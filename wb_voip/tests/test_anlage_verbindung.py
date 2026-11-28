@@ -1,5 +1,14 @@
+import base64
+import hashlib
+import hmac
+import os
+from datetime import datetime, timezone
+from unittest.mock import patch
+
+from cryptography.fernet import Fernet
+
 from odoo.exceptions import AccessError, ValidationError
-from odoo.tests import tagged
+from odoo.tests import freeze_time, tagged
 
 from .common import WbVoipCase
 
@@ -145,3 +154,145 @@ class TestAnlageVerbindung(WbVoipCase):
         # Der Server kennt 486 als Grund (besetzt)
         from odoo.addons.wb_voip.models.wb_voip_anruf import SIP_GRUND_ZUSTAND_EINGEHEND
         self.assertEqual(SIP_GRUND_ZUSTAND_EINGEHEND['486'], 'abgelehnt')
+
+
+@tagged('wb_voip', 'post_install', '-at_install')
+class TestAnlageTurn(WbVoipCase):
+    """TURN relay with short-lived credentials (coturn ``use-auth-secret``, TURN REST API)."""
+
+    GEHEIMNIS = 'labor-test'
+    TURN_URLS = 'turn:turn.example.org:3478?transport=udp\nturns:turn.example.org:5349'
+
+    def _turn_einrichten(self, urls=TURN_URLS, geheimnis=GEHEIMNIS):
+        # Als su wie die Systemverwaltung (Testklasse läuft als Superuser)
+        self.anlage.write({'turn_urls': urls, 'turn_geheimnis': geheimnis})
+
+    def _zugang(self):
+        return self.user_a.with_user(self.user_a)._wb_voip_zugang()
+
+    def test_turn_geheimnis_nicht_lesbar(self):
+        self._turn_einrichten()
+        manager = self.anlage.with_user(self.user_manager)
+        for feld in ('turn_geheimnis_enc', 'turn_geheimnis'):
+            with self.subTest(feld=feld), self.assertRaises(AccessError):
+                manager.read([feld])
+        # Auch die Systemverwaltung liest nur leer, gespeichert ist das Chiffrat
+        system = self.anlage.with_user(self.env.ref('base.user_admin'))
+        self.assertFalse(system.read(['turn_geheimnis'])[0]['turn_geheimnis'])
+        chiffrat = self.anlage.sudo().turn_geheimnis_enc
+        self.assertTrue(chiffrat)
+        self.assertNotIn(self.GEHEIMNIS, chiffrat)
+        self.assertEqual(
+            Fernet(self.voip_schluessel.encode()).decrypt(chiffrat.encode()).decode(), self.GEHEIMNIS)
+
+    def test_turn_felder_nur_systemverwaltung(self):
+        manager = self.anlage.with_user(self.user_manager)
+        for feld, wert in (('turn_urls', 'turn:fremd.example.invalid:3478'),
+                           ('turn_geheimnis', 'fremd'),
+                           ('turn_geheimnis_enc', 'fremd')):
+            with self.subTest(feld=feld), self.assertRaises(AccessError):
+                manager.write({feld: wert})
+        self.assertFalse(self.anlage.turn_urls)
+        self.assertFalse(self.anlage.sudo().turn_geheimnis_enc)
+        self.anlage.with_user(self.env.ref('base.user_admin')).write(
+            {'turn_urls': 'turn:turn.example.org:3478', 'turn_geheimnis': self.GEHEIMNIS})
+        self.assertTrue(self.anlage.sudo().turn_geheimnis_enc)
+
+    def test_turn_zugang_hmac(self):
+        self._turn_einrichten()
+        jetzt = datetime(2026, 11, 28, 10, 0, 0, tzinfo=timezone.utc)
+        with freeze_time('2026-11-28 10:00:00'):
+            zugang = self._zugang()
+        ablauf = int(jetzt.timestamp()) + 43200
+        turn = zugang['ice_servers'][-1]
+        self.assertEqual(turn['urls'], ['turn:turn.example.org:3478?transport=udp',
+                                        'turns:turn.example.org:5349'])
+        self.assertEqual(turn['username'], f'{ablauf}:{self.user_a.id}')
+        self.assertTrue(turn['username'].startswith(f'{ablauf}:'))
+        erwartet = base64.b64encode(hmac.new(
+            self.GEHEIMNIS.encode(), turn['username'].encode(), hashlib.sha1).digest()).decode()
+        self.assertEqual(turn['credential'], erwartet)
+        self.assertEqual(set(turn), {'urls', 'username', 'credential'})
+
+    def test_turn_zugang_direkt(self):
+        self._turn_einrichten()
+        with freeze_time('2026-11-28 10:00:00'):
+            turn = self.anlage._wb_voip_turn_zugang(self.user_a)
+            self.assertEqual(turn, self._zugang()['ice_servers'][-1])
+
+    def test_zugang_standard_ohne_turn(self):
+        # Standard = heutiges Verhalten: ohne STUN und TURN keine ICE-Server
+        zugang = self._zugang()
+        self.assertEqual(zugang['ice_servers'], [])
+        self.assertEqual(zugang['ice_server_urls'], [])
+        self.anlage.ice_server_urls = 'stun:stun.example.org:3478'
+        zugang = self._zugang()
+        self.assertEqual(zugang['ice_servers'], [{'urls': ['stun:stun.example.org:3478']}])
+        self.assertEqual(zugang['ice_server_urls'], ['stun:stun.example.org:3478'])
+
+    def test_zugang_stun_und_turn(self):
+        self.anlage.ice_server_urls = 'stun:stun.example.org:3478'
+        self._turn_einrichten()
+        zugang = self._zugang()
+        self.assertEqual(len(zugang['ice_servers']), 2)
+        self.assertEqual(zugang['ice_servers'][0], {'urls': ['stun:stun.example.org:3478']})
+        # Altclients bekommen weiter nur die STUN-Liste
+        self.assertEqual(zugang['ice_server_urls'], ['stun:stun.example.org:3478'])
+
+    def test_zugang_ohne_geheimnis(self):
+        self.anlage.turn_urls = 'turn:turn.example.org:3478'
+        zugang = self._zugang()
+        self.assertEqual(zugang['ice_servers'], [])
+        self.assertFalse(self.anlage._wb_voip_turn_zugang(self.user_a))
+        # Ohne URL auch mit Geheimnis kein Eintrag
+        self.anlage.write({'turn_urls': False, 'turn_geheimnis': self.GEHEIMNIS})
+        self.assertEqual(self._zugang()['ice_servers'], [])
+
+    def test_geheimnis_in_keinem_wert_des_zugangs(self):
+        self._turn_einrichten()
+        zugang = self._zugang()
+        chiffrat = self.anlage.sudo().turn_geheimnis_enc
+        self.assertNotIn(self.GEHEIMNIS, repr(zugang))
+        self.assertNotIn(chiffrat, repr(zugang))
+        self.assertTrue(any('credential' in eintrag for eintrag in zugang['ice_servers']))
+
+    def test_geheimnis_leeren(self):
+        self._turn_einrichten()
+        self.anlage.turn_geheimnis = False
+        self.assertFalse(self.anlage.sudo().turn_geheimnis_enc)
+        self.assertEqual(self._zugang()['ice_servers'], [])
+
+    def test_turn_ohne_schluessel_kein_eintrag(self):
+        self._turn_einrichten()
+        umgebung = {k: v for k, v in os.environ.items() if k != 'WB_VOIP_FERNET_KEY'}
+        with patch.dict(os.environ, umgebung, clear=True), \
+                self.assertLogs('odoo.addons.wb_voip.models.wb_voip_anlage', 'WARNING') as log:
+            self.assertFalse(self.anlage._wb_voip_turn_zugang(self.user_a))
+        text = '\n'.join(log.output)
+        self.assertNotIn(self.GEHEIMNIS, text)
+        self.assertNotIn(self.anlage.sudo().turn_geheimnis_enc, text)
+
+    def test_turn_chiffrat_unlesbar_kein_eintrag(self):
+        self._turn_einrichten()
+        anderer = Fernet.generate_key().decode()
+        with patch.dict(os.environ, {'WB_VOIP_FERNET_KEY': anderer}), \
+                self.assertLogs('odoo.addons.wb_voip.models.wb_voip_anlage', 'WARNING') as log:
+            self.assertFalse(self.anlage._wb_voip_turn_zugang(self.user_a))
+        self.assertNotIn(self.GEHEIMNIS, '\n'.join(log.output))
+
+    def test_turn_url_muster(self):
+        for gut in ('turn:host:3478?transport=udp', 'turns:t.example.org:5349', 'TURN:turn.example.org',
+                    'turn:turn.example.org:3478\n\nturns:turn.example.org:5349', ''):
+            with self.subTest(wert=gut):
+                self.anlage.turn_urls = gut
+        for falsch in ('http://x', 'stun:stun.example.org', 'turn: x', 'turn:a b', 'turnx:host',
+                       '\n'.join(f'turn:t{i}.example.org' for i in range(6)),
+                       'turn:' + 'a' * 300):
+            with self.subTest(wert=falsch), self.assertRaises(ValidationError) as fehler:
+                self.anlage.turn_urls = falsch
+            self.assertIn('turn:', str(fehler.exception))
+
+    def test_stun_feld_nimmt_weiter_kein_turn(self):
+        with self.assertRaises(ValidationError):
+            self.anlage.ice_server_urls = 'turn:turn.example.org:3478'
+        self.assertIn('TURN', self.anlage._fields['ice_server_urls'].help)

@@ -1268,15 +1268,6 @@ msgid "ICE servers (STUN)"
 msgstr ""
 
 #. module: wb_voip
-#. odoo-python
-#: code:addons/wb_voip/models/wb_voip_anlage.py:0
-msgid ""
-"ICE servers: at most %(anzahl)s lines, one URL each starting with stun:, "
-"e.g. stun:stun.example.org:3478. Only stun: is allowed; TURN is not "
-"supported yet."
-msgstr ""
-
-#. module: wb_voip
 #: model:ir.model.fields,field_description:wb_voip.field_ir_actions_server__id
 #: model:ir.model.fields,field_description:wb_voip.field_ir_http__id
 #: model:ir.model.fields,field_description:wb_voip.field_mail_activity__id
@@ -1926,14 +1917,6 @@ msgstr ""
 #. module: wb_voip
 #: model:ir.model.fields,field_description:wb_voip.field_wb_voip_aktion_assistent__option_ids
 msgid "Option"
-msgstr ""
-
-#. module: wb_voip
-#: model:ir.model.fields,help:wb_voip.field_wb_voip_anlage__ice_server_urls
-msgid ""
-"Optional, one URL per line, e.g. stun:stun.example.org:3478. TURN servers "
-"are not supported yet. Empty = no STUN; that is enough if the PBX relays "
-"media itself."
 msgstr ""
 
 #. module: wb_voip
@@ -3419,11 +3402,6 @@ msgid "e.g. wss://anlage.example/ws"
 msgstr ""
 
 #. module: wb_voip
-#: model_terms:ir.ui.view,arch_db:wb_voip.wb_voip_anlage_view_form
-msgid "empty = no STUN/TURN"
-msgstr ""
-
-#. module: wb_voip
 #: model_terms:ir.ui.view,arch_db:wb_voip.wb_voip_aktion_assistent_view_form
 #: model_terms:ir.ui.view,arch_db:wb_voip.wb_voip_aktion_view_form
 msgid "fa-user"
@@ -3619,4 +3597,66 @@ msgstr ""
 #. odoo-javascript
 #: code:addons/wb_voip/static/src/dienste/telefon_dienst.js:0
 msgid "Attended transfer is switched off for this PBX."
+msgstr ""
+
+#. module: wb_voip
+#. odoo-python
+#: code:addons/wb_voip/models/wb_voip_anlage.py:0
+msgid "ICE servers: at most %(anzahl)s lines, one URL each starting with stun:, e.g. stun:stun.example.org:3478. Only stun: is allowed; TURN: see own field."
+msgstr ""
+
+#. module: wb_voip
+#. odoo-python
+#: code:addons/wb_voip/models/wb_voip_anlage.py:0
+msgid "TURN servers: at most %(anzahl)s lines, one URL each starting with turn: or turns:, e.g. turn:turn.example.org:3478?transport=udp."
+msgstr ""
+
+#. module: wb_voip
+#: model:ir.model.fields,help:wb_voip.field_wb_voip_anlage__ice_server_urls
+msgid "Optional, one URL per line, e.g. stun:stun.example.org:3478. TURN: see own field. Empty = no STUN; that is enough if the PBX relays media itself."
+msgstr ""
+
+#. module: wb_voip
+#: model:ir.model.fields,field_description:wb_voip.field_wb_voip_anlage__turn_urls
+msgid "TURN servers"
+msgstr ""
+
+#. module: wb_voip
+#: model:ir.model.fields,help:wb_voip.field_wb_voip_anlage__turn_urls
+msgid "Optional, one URL per line (at most 5), e.g. turn:turn.example.org:3478?transport=udp or turns:turn.example.org:5349. Needs the shared secret below (coturn: use-auth-secret, static-auth-secret). Empty = no TURN."
+msgstr ""
+
+#. module: wb_voip
+#: model:ir.model.fields,field_description:wb_voip.field_wb_voip_anlage__turn_geheimnis
+msgid "TURN shared secret"
+msgstr ""
+
+#. module: wb_voip
+#: model:ir.model.fields,help:wb_voip.field_wb_voip_anlage__turn_geheimnis
+msgid "Shared secret of the TURN server (coturn: static-auth-secret). Stored encrypted, never shown again. The browser only receives credentials valid for 12 hours."
+msgstr ""
+
+#. module: wb_voip
+#: model:ir.model.fields,field_description:wb_voip.field_wb_voip_anlage__turn_geheimnis_enc
+msgid "TURN shared secret (encrypted)"
+msgstr ""
+
+#. module: wb_voip
+#: model:ir.model.fields,field_description:wb_voip.field_wb_voip_anlage__turn_geheimnis_gesetzt
+msgid "TURN secret saved"
+msgstr ""
+
+#. module: wb_voip
+#: model_terms:ir.ui.view,arch_db:wb_voip.wb_voip_anlage_view_form
+msgid "empty = no STUN"
+msgstr ""
+
+#. module: wb_voip
+#: model_terms:ir.ui.view,arch_db:wb_voip.wb_voip_anlage_view_form
+msgid "empty = no TURN"
+msgstr ""
+
+#. module: wb_voip
+#: model_terms:ir.ui.view,arch_db:wb_voip.wb_voip_anlage_view_form
+msgid "enter to replace"
 msgstr ""

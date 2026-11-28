@@ -220,7 +220,9 @@ class ResUsers(models.Model):
             'reason_anderswo': bool(anlage.reason_anderswo) if anlage else True,
             'uebergeben_rueckfrage': bool(anlage.uebergeben_rueckfrage) if anlage else True,
             'dtmf_modus': anlage.dtmf_modus or 'rfc4733',
+            # Altclients lesen nur die STUN-Liste; neue Clients ``ice_servers`` (mit TURN)
             'ice_server_urls': anlage._wb_voip_ice_urls() if anlage else [],
+            'ice_servers': anlage._wb_voip_ice_servers(self) if anlage else [],
         }
 
     @api.model

@@ -52,10 +52,53 @@ function zufall() {
     return Math.random().toString(36).slice(2, 12);
 }
 
-/** RTCIceServer-Liste aus den URLs der Anlage (leer = kein STUN/TURN). */
-export function iceServer(urls) {
+/** Nur STUN aus der alten Form (Liste von URLs); TURN ohne Zugangsdaten würde werfen. */
+function stunServer(urls) {
     const liste = Array.isArray(urls) ? urls.filter((url) => typeof url === "string" && /^stun:/i.test(url)) : [];
     return liste.length ? [{ urls: liste }] : [];
+}
+
+/**
+ * Ein RTCIceServer aus ``ice_servers``, nur wenn wohlgeformt: ``urls`` eine nicht leere Liste
+ * von Texten mit stun:, turn: oder turns:; TURN nur mit Text-``username`` und -``credential``
+ * (sonst wirft RTCPeerConnection). Weitergegeben werden nur diese drei Schlüssel.
+ */
+function iceEintrag(eintrag) {
+    if (!eintrag || typeof eintrag !== "object" || !Array.isArray(eintrag.urls) || !eintrag.urls.length) {
+        return null;
+    }
+    if (!eintrag.urls.every((url) => typeof url === "string" && /^(stun|turns?):\S+$/i.test(url))) {
+        return null;
+    }
+    const sauber = { urls: [...eintrag.urls] };
+    for (const schluessel of ["username", "credential"]) {
+        if (schluessel in eintrag) {
+            if (typeof eintrag[schluessel] !== "string") {
+                return null;
+            }
+            sauber[schluessel] = eintrag[schluessel];
+        }
+    }
+    const mitTurn = sauber.urls.some((url) => /^turns?:/i.test(url));
+    if (mitTurn && !(sauber.username && sauber.credential)) {
+        return null;
+    }
+    return sauber;
+}
+
+/**
+ * RTCIceServer-Liste aus dem Zugang (leer = kein STUN/TURN). Neue Server senden
+ * ``ice_servers`` (STUN plus TURN mit zeitlich begrenzten Zugangsdaten), ältere nur
+ * ``ice_server_urls`` (STUN). Eine reine URL-Liste wird wie ``ice_server_urls`` behandelt.
+ */
+export function iceServer(zugang) {
+    if (Array.isArray(zugang)) {
+        return stunServer(zugang);
+    }
+    if (Array.isArray(zugang?.ice_servers)) {
+        return zugang.ice_servers.map(iceEintrag).filter(Boolean);
+    }
+    return stunServer(zugang?.ice_server_urls);
 }
 
 // --- SIP.js ---------------------------------------------------------------------------
@@ -456,7 +499,7 @@ export class SipJsAgent extends Sender {
             // Nur ICE-Server der Anlage; ohne Eintrag keiner. SIP.js fragt sonst
             // stun.l.google.com (Daten an Dritte, DSGVO Art. 5/44).
             sessionDescriptionHandlerFactoryOptions: {
-                peerConnectionConfiguration: { iceServers: iceServer(zugang.ice_server_urls) },
+                peerConnectionConfiguration: { iceServers: iceServer(zugang) },
             },
             authorizationUsername: zugang.sip_benutzer,
             authorizationPassword: zugang.sip_passwort || "",

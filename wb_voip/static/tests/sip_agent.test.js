@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test } from "@odoo/hoot";
 import { translatedTerms, translationLoaded } from "@web/core/l10n/translation";
 
-import { SipJsAgent, SipJsSitzung, sipfragStatus } from "@wb_voip/dienste/sip_agent";
+import { SipJsAgent, SipJsSitzung, iceServer, sipfragStatus } from "@wb_voip/dienste/sip_agent";
 
 import { FakeUhr } from "./sip_fake";
 
@@ -336,4 +336,74 @@ test("SipJsAgent liest reason_anderswo und dtmf_modus aus dem Zugang", () => {
     const anders = new SipJsAgent({ ...zugang, reason_anderswo: false, dtmf_modus: "info" }, SIP);
     expect(anders._reasonAnderswo).toBe(false);
     expect(anders._dtmfModus).toBe("info");
+});
+
+// --- ICE/TURN -------------------------------------------------------------------------
+
+test("iceServer: ice_servers mit TURN wird unverändert übernommen", () => {
+    const liste = [{ urls: ["turns:t.example:5349"], username: "u", credential: "c" }];
+    expect(iceServer({ ice_servers: liste })).toEqual(liste);
+    const mitStun = [
+        { urls: ["stun:stun.example.org:3478"] },
+        { urls: ["turn:turn.example.org:3478?transport=udp", "turns:turn.example.org:5349"], username: "1:2", credential: "x" },
+    ];
+    expect(iceServer({ ice_servers: mitStun, ice_server_urls: ["stun:stun.example.org:3478"] })).toEqual(mitStun);
+});
+
+test("iceServer: alte Form mit ice_server_urls funktioniert weiter", () => {
+    expect(iceServer({ ice_server_urls: ["stun:stun.example.org:3478"] })).toEqual([
+        { urls: ["stun:stun.example.org:3478"] },
+    ]);
+    expect(iceServer({ ice_server_urls: ["turn:turn.example.org"] })).toEqual([]);
+    expect(iceServer({})).toEqual([]);
+    expect(iceServer(null)).toEqual([]);
+    // Frühere Aufrufform: direkt die URL-Liste
+    expect(iceServer(["stun:stun.example.org"])).toEqual([{ urls: ["stun:stun.example.org"] }]);
+});
+
+test("iceServer: leere ice_servers-Liste heißt keine ICE-Server", () => {
+    expect(iceServer({ ice_servers: [], ice_server_urls: ["stun:stun.example.org"] })).toEqual([]);
+});
+
+test("iceServer: fehlerhafte Einträge werden verworfen", () => {
+    const gut = { urls: ["turn:turn.example.org"], username: "u", credential: "c" };
+    expect(
+        iceServer({
+            ice_servers: [
+                null,
+                "stun:stun.example.org",
+                { urls: "stun:stun.example.org" },
+                { urls: [] },
+                { urls: ["http://x"] },
+                { urls: ["stun:ok.example.org", 5] },
+                { urls: ["turn:turn.example.org"] },
+                { urls: ["turn:turn.example.org"], username: 1, credential: "c" },
+                { urls: ["turn:turn.example.org"], username: "u", credential: {} },
+                gut,
+            ],
+        })
+    ).toEqual([gut]);
+});
+
+test("iceServer: nur urls, username und credential werden weitergegeben", () => {
+    expect(
+        iceServer({
+            ice_servers: [{ urls: ["turns:t.example:5349"], username: "u", credential: "c", credentialType: "oauth", extra: 1 }],
+        })
+    ).toEqual([{ urls: ["turns:t.example:5349"], username: "u", credential: "c" }]);
+});
+
+test("SipJsAgent übergibt ice_servers an die PeerConnection", () => {
+    const merker = {};
+    const SIP = {
+        UserAgent: class {
+            constructor(optionen) {
+                merker.optionen = optionen;
+            }
+        },
+    };
+    SIP.UserAgent.makeURI = () => ({});
+    const liste = [{ urls: ["turns:t.example:5349"], username: "u", credential: "c" }];
+    new SipJsAgent({ sip_domain: "a.test", sip_benutzer: "100", ws_url: "wss://a.test", ice_servers: liste }, SIP);
+    expect(merker.optionen.sessionDescriptionHandlerFactoryOptions.peerConnectionConfiguration.iceServers).toEqual(liste);
 });

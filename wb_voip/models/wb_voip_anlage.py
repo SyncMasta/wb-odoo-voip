@@ -1,20 +1,42 @@
+import base64
+import hashlib
+import hmac
+import logging
 import re
+import time
 
 from odoo import api, fields, models
-from odoo.exceptions import AccessError, ValidationError
+from odoo.exceptions import AccessError, UserError, ValidationError
+
+from ..tools import geheimnis
+
+_logger = logging.getLogger(__name__)
 
 # ICE-Server: nur STUN (RFC 7064), ohne Leerzeichen, begrenzt in Anzahl und Länge.
-# TURN braucht Benutzername und Passwort (sonst wirft RTCPeerConnection), kommt später.
+# TURN (RFC 7065) steht im eigenen Feld ``turn_urls``: es braucht Benutzername und Passwort
+# (sonst wirft RTCPeerConnection), die der Server je Benutzer zeitlich begrenzt erzeugt.
 ICE_URL_MUSTER = re.compile(r'^stun:\S+$', re.IGNORECASE)
 ICE_MAX_ZEILEN = 10
 ICE_MAX_LAENGE = 255
+TURN_URL_MUSTER = re.compile(r'^turns?:\S+$', re.IGNORECASE)
+TURN_MAX_ZEILEN = 5
+# Gültigkeit der TURN-Zugangsdaten (TURN REST API, draft-uberti-behave-turn-rest): 12 h
+TURN_GUELTIG_S = 43200
 # Heranholen: Wahlpräfix der Anlage, nur Ziffern, * und # (kein Wählstring mit Steuerzeichen)
 HERANHOLEN_MUSTER = re.compile(r'[0-9*#]{1,8}')
 # Felder, an denen der Browser sich anmeldet: nur die Systemverwaltung ändert sie
 # (``country_id`` gehört dazu: das Land der Anlage gilt bei der Zielprüfung als Inland)
 # Amtsholung: Ziffer(n), die die Anlage vor einer Außenwahl erwartet (höchstens 4, leer = keine)
 AMTSHOLUNG_MUSTER = re.compile(r'[0-9]{0,4}')
-VERBINDUNGSFELDER = frozenset({'ws_url', 'sip_domain', 'ice_server_urls', 'country_id'})
+VERBINDUNGSFELDER = frozenset({
+    'ws_url', 'sip_domain', 'ice_server_urls', 'country_id',
+    'turn_urls', 'turn_geheimnis', 'turn_geheimnis_enc',
+})
+
+
+def _jetzt():
+    """Return the current Unix time in seconds (own helper so that tests can patch it)."""
+    return int(time.time())
 
 
 class WbVoipAnlage(models.Model):
@@ -35,8 +57,26 @@ class WbVoipAnlage(models.Model):
     # Standard leer: der Browser fragt dann keinen fremden STUN-Server (keine Daten an Dritte)
     ice_server_urls = fields.Text(
         string='ICE servers (STUN)',
-        help="Optional, one URL per line, e.g. stun:stun.example.org:3478. TURN servers are not supported "
-             "yet. Empty = no STUN; that is enough if the PBX relays media itself.")
+        help="Optional, one URL per line, e.g. stun:stun.example.org:3478. TURN: see own field. "
+             "Empty = no STUN; that is enough if the PBX relays media itself.")
+    # TURN-Relay (z. B. coturn mit use-auth-secret): der Browser bekommt nie das Geheimnis,
+    # nur je Benutzer erzeugte Zugangsdaten mit 12 h Gültigkeit
+    turn_urls = fields.Text(
+        string='TURN servers',
+        help="Optional, one URL per line (at most 5), e.g. turn:turn.example.org:3478?transport=udp "
+             "or turns:turn.example.org:5349. Needs the shared secret below (coturn: use-auth-secret, "
+             "static-auth-secret). Empty = no TURN.")
+    # Nur schreibbar: liefert beim Lesen immer leer, gespeichert wird das Chiffrat
+    turn_geheimnis = fields.Char(
+        string='TURN shared secret', compute='_compute_turn_geheimnis',
+        inverse='_inverse_turn_geheimnis', store=False, copy=False,
+        groups='base.group_system',
+        help="Shared secret of the TURN server (coturn: static-auth-secret). Stored encrypted, "
+             "never shown again. The browser only receives credentials valid for 12 hours.")
+    turn_geheimnis_enc = fields.Char(
+        string='TURN shared secret (encrypted)', groups='base.group_system', copy=False)
+    turn_geheimnis_gesetzt = fields.Boolean(
+        string='TURN secret saved', compute='_compute_turn_geheimnis_gesetzt')
     country_id = fields.Many2one(
         'res.country', string='Country',
         default=lambda self: self.env.ref('base.de', raise_if_not_found=False),
@@ -83,6 +123,23 @@ class WbVoipAnlage(models.Model):
 
     verbindung_gesperrt = fields.Boolean(
         string='Connection data locked', compute='_compute_verbindung_gesperrt')
+
+    def _compute_turn_geheimnis(self):
+        for anlage in self:
+            anlage.turn_geheimnis = False
+
+    def _inverse_turn_geheimnis(self):
+        for anlage in self:
+            klartext = anlage.turn_geheimnis
+            chiffrat = geheimnis.verschluesseln(self.env, klartext) if klartext else False
+            anlage.sudo().turn_geheimnis_enc = chiffrat
+        # Klartext nicht im Cache lassen: nächstes Lesen rechnet neu (leer)
+        self.invalidate_recordset(['turn_geheimnis'])
+
+    @api.depends('turn_geheimnis_enc')
+    def _compute_turn_geheimnis_gesetzt(self):
+        for anlage in self:
+            anlage.turn_geheimnis_gesetzt = bool(anlage.sudo().turn_geheimnis_enc)
 
     @api.depends_context('uid')
     def _compute_verbindung_gesperrt(self):
@@ -148,7 +205,64 @@ class WbVoipAnlage(models.Model):
                     len(url) > ICE_MAX_LAENGE or not ICE_URL_MUSTER.match(url) for url in urls):
                 raise ValidationError(self.env._(
                     "ICE servers: at most %(anzahl)s lines, one URL each starting with stun:, e.g. "
-                    "stun:stun.example.org:3478. Only stun: is allowed; TURN is not supported yet.", anzahl=ICE_MAX_ZEILEN))
+                    "stun:stun.example.org:3478. Only stun: is allowed; TURN: see own field.", anzahl=ICE_MAX_ZEILEN))
+
+    def _wb_voip_turn_url_liste(self):
+        """Return the TURN server URLs of this PBX as a list (empty lines dropped)."""
+        self.ensure_one()
+        return [zeile.strip() for zeile in (self.turn_urls or '').splitlines() if zeile.strip()]
+
+    @api.constrains('turn_urls')
+    def _check_turn_urls(self):
+        for anlage in self:
+            urls = anlage._wb_voip_turn_url_liste()
+            if len(urls) > TURN_MAX_ZEILEN or any(
+                    len(url) > ICE_MAX_LAENGE or not TURN_URL_MUSTER.match(url) for url in urls):
+                raise ValidationError(self.env._(
+                    "TURN servers: at most %(anzahl)s lines, one URL each starting with turn: or turns:, "
+                    "e.g. turn:turn.example.org:3478?transport=udp.", anzahl=TURN_MAX_ZEILEN))
+
+    def _wb_voip_turn_zugang(self, user):
+        """Return short-lived TURN credentials of ``user`` as RTCIceServer dict, or False.
+
+        Scheme of the TURN REST API (coturn ``use-auth-secret``): the user name is
+        ``<expiry>:<user id>``, the password is base64(HMAC-SHA1(secret, user name)). The
+        secret itself never leaves the server. Without URLs, secret or a usable key: False.
+        """
+        self.ensure_one()
+        anlage = self.sudo()
+        urls = anlage._wb_voip_turn_url_liste()
+        chiffrat = anlage.turn_geheimnis_enc
+        if not urls or not chiffrat:
+            return False
+        if not geheimnis.schluessel_vorhanden():
+            # Nie Inhalt ausgeben, nur den Umstand
+            _logger.warning("[wb_voip] TURN skipped: WB_VOIP_FERNET_KEY missing")
+            return False
+        try:
+            klartext = geheimnis.entschluesseln(self.env, chiffrat)
+        except UserError:
+            _logger.warning("[wb_voip] TURN skipped: shared secret unreadable")
+            return False
+        benutzername = f"{_jetzt() + TURN_GUELTIG_S}:{user.id}"
+        signatur = hmac.new(klartext.encode(), benutzername.encode(), hashlib.sha1).digest()
+        return {
+            'urls': urls,
+            'username': benutzername,
+            'credential': base64.b64encode(signatur).decode(),
+        }
+
+    def _wb_voip_ice_servers(self, user):
+        """Return the RTCIceServer list for ``user``: STUN as before, plus TURN if configured."""
+        self.ensure_one()
+        server = []
+        stun = self._wb_voip_ice_urls()
+        if stun:
+            server.append({'urls': stun})
+        turn = self._wb_voip_turn_zugang(user)
+        if turn:
+            server.append(turn)
+        return server
 
     @api.constrains('heranholen_praefix')
     def _check_heranholen_praefix(self):

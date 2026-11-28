@@ -33,7 +33,11 @@
                         </group>
                     </group>
                     <group string="Network">
-                        <field name="ice_server_urls" readonly="verbindung_gesperrt" placeholder="empty = no STUN/TURN"/>
+                        <field name="ice_server_urls" readonly="verbindung_gesperrt" placeholder="empty = no STUN"/>
+                        <field name="turn_urls" readonly="verbindung_gesperrt" placeholder="empty = no TURN"/>
+                        <field name="turn_geheimnis" password="True" groups="base.group_system"
+                               placeholder="enter to replace"/>
+                        <field name="turn_geheimnis_gesetzt"/>
                     </group>
                     <group string="Dialling">
                         <field name="waehlformat"/>
