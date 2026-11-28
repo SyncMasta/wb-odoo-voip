@@ -18,7 +18,7 @@ Beispieladressen in dieser Anleitung (`pbx.example.com`, Nummern im Bereich `030
 | Odoo-Adresse | **HTTPS mit gültigem Zertifikat.** Der Browser gibt Mikrofon und WebRTC nur in einem sicheren Kontext frei. |
 | Telefonanlage | SIP über WebSocket mit TLS (`wss://`, RFC 7118) und WebRTC-fähigen Nebenstellen, eine Nebenstelle je Benutzer |
 | Netzwerk | Der Browser jedes Benutzers erreicht die `wss://`-Adresse der Anlage und deren Medienports. |
-| ICE | Optional. Unterstützt werden nur `stun:`-URLs; TURN wird nicht unterstützt. Ohne Eintrag fragt der Browser keinen fremden STUN-Server. |
+| ICE | Optional: eigene STUN-Server (`stun:`) und ein eigener TURN-Server mit zeitlich begrenzten Zugangsdaten (Abschnitt 5, „TURN“). Ohne Eintrag fragt der Browser keinen fremden STUN- oder TURN-Server. |
 | Browser | aktueller Chrome, Edge oder Firefox |
 | Lizenz | gültiger Lizenzschlüssel für den Produktcode `VOIP` |
 
@@ -96,9 +96,86 @@ aller Benutzer abgreifen würde.
 | ICE-Server (STUN) | optional, eine URL je Zeile, nur `stun:`, z. B. `stun:stun.example.org:3478`, höchstens 10 Zeilen. Leer reicht, wenn die Anlage die Medien selbst vermittelt. |
 | Modus | **Test** simuliert die Gegenstelle ohne echte Anlage (zum Ausprobieren); **Produktiv** meldet sich an der Anlage an |
 | Heranholen-Präfix | optional, Wahlpräfix der Anlage zum Heranholen eines klingelnden Kollegen (z. B. `**` bei Asterisk-Anlagen), höchstens 8 Zeichen aus `0-9`, `*`, `#`; leer = Heranholen aus |
+| TURN-Server | optional, eine URL je Zeile (höchstens 5), `turn:` oder `turns:`, z. B. `turn:turn.example.com:3478?transport=udp` oder `turns:turn.example.com:5349?transport=tcp`; `turns:` nur über TCP. Leer = kein TURN. |
+| TURN-Geheimnis | gemeinsames Geheimnis des TURN-Servers (coturn: `static-auth-secret`). Nur schreibbar, verschlüsselt gespeichert (Fernet), nie wieder angezeigt; „TURN-Geheimnis gespeichert“ zeigt, dass eines vorliegt. |
+| Wählformat | wie das Softphone internationale Nummern wählt: **+ als 00** (Standard, `+49 30 …` → `0049 30 …`), **E.164 mit +** (das `+` bleibt) oder **National mit Amtsholung** (Nummern im Land der Anlage national mit `0`, andere Länder mit `00`, beides hinter der Amtsholung). Interne Nebenstellen (ohne führende `0`) und Codes mit `*` oder `#` werden immer unverändert gewählt, auch ohne Amtsholung davor. |
+| Amtsholung | nur beim Wählformat „National mit Amtsholung“: Ziffer(n), die die Anlage vor einer externen Nummer erwartet, z. B. `0`, höchstens 4 Ziffern; leer = keine |
+| Abweisen-Code | SIP-Status beim Ablehnen eines eingehenden Anrufs: **603 Decline** (Standard) oder **486 Busy Here** (manche Anlagen leiten nur 486 an Anrufer oder Mailbox weiter). In beiden Fällen steht der Anruf in der Anrufliste als „abgelehnt“ (nicht „besetzt“). |
+| Erkennung „anderswo angenommen“ | Standard an: Ein CANCEL mit `Reason: SIP;cause=200;text="Call completed elsewhere"` (RFC 3326) gilt als „anderswo angenommen“, z. B. bei Rufgruppen. Aus, wenn die Anlage diesen Header falsch sendet; der Anruf zählt dann als verpasst. |
+| Übergabe mit Rückfrage (REFER mit Replaces) | Standard an. Aus blendet „Mit Rückfrage“ und „Verbinden“ aus (für Anlagen ohne REFER mit Replaces, RFC 3891); blindes Übergeben und die Konferenz im Browser bleiben. |
+| DTMF-Verfahren | **RTP (RFC 4733) zuerst** (Standard), Rückfall auf SIP INFO; oder **SIP INFO zuerst**, Rückfall auf RTP |
+| Prüfnummer | Nummer, die der Selbsttest „Anlage prüfen“ anruft (unten), höchstens 16 Zeichen aus `0-9`, `*`, `#`; leer = kein Prüfanruf |
 
-Name, Modus und Heranholen-Präfix darf auch ein VoIP-Administrator ändern. Neue Anlagen stehen zunächst auf „Test“;
-erst nach der Einrichtung der Benutzer auf „Produktiv“ stellen.
+Name, Modus, Heranholen-Präfix, Wählformat, Amtsholung, die Schalter unter „Verhalten der Anlage“ und die Prüfnummer
+darf auch ein VoIP-Administrator ändern; STUN, TURN-Server und TURN-Geheimnis nur die Systemverwaltung. Neue Anlagen
+stehen zunächst auf „Test“; erst nach der Einrichtung der Benutzer auf „Produktiv“ stellen.
+
+**Die Einstellungen wirken, sobald das Telefon neu verbindet:** Odoo neu laden oder im Softphone „Neu verbinden“.
+Bis dahin arbeitet ein offener Tab mit dem alten Stand. Welche Werte für welche Anlage passen, steht in
+[kompatibilitaet.md](kompatibilitaet.md).
+
+### TURN (coturn mit `use-auth-secret`)
+
+TURN braucht man nur, wenn Browser und Anlage keinen direkten Medienweg finden (z. B. symmetrisches NAT, gesperrte
+UDP-Ports) und die Anlage die Medien nicht selbst vermittelt. WB VoIP nutzt das Verfahren der TURN-REST-API: Odoo
+erzeugt je Benutzer Zugangsdaten, die 12 Stunden gelten. Der Benutzername ist `<Ablaufzeit>:<Kennung>`, das
+Passwort `base64(HMAC-SHA1(Geheimnis, Benutzername))`. Das Geheimnis verlässt den Server nie; ein offener Tab holt
+sich vor dem Ablauf neue Zugangsdaten (ohne SIP-Passwort).
+
+Beispiel für coturn (`/etc/turnserver.conf`, Werte anpassen):
+
+```ini
+listening-port=3478
+tls-listening-port=5349
+realm=turn.example.com
+use-auth-secret
+static-auth-secret=<Geheimnis, z. B. aus: openssl rand -hex 32>
+cert=/etc/ssl/turn.example.com.crt
+pkey=/etc/ssl/turn.example.com.key
+fingerprint
+no-cli
+# Relay nicht in interne Netze; die Adresse der Anlage bei Bedarf mit allowed-peer-ip freigeben
+denied-peer-ip=10.0.0.0-10.255.255.255
+denied-peer-ip=172.16.0.0-172.31.255.255
+denied-peer-ip=192.168.0.0-192.168.255.255
+```
+
+An der Anlage in Odoo: TURN-Server `turn:turn.example.com:3478?transport=udp` (und bei Bedarf
+`turns:turn.example.com:5349?transport=tcp`), TURN-Geheimnis = `static-auth-secret`. Danach Odoo neu laden.
+
+- **Datenschutz:** Der TURN-Server sieht die IP-Adressen der Browser und je Benutzer eine pseudonyme Kennung
+  (16 Hexadezimalzeichen, abgeleitet aus Geheimnis, Datenbank-UUID und Benutzer-ID), nie Namen oder die Odoo-ID. Die
+  Kennung steht in seinen Logs. Betreibt ein Dritter den TURN-Server, ist ein Vertrag zur Auftragsverarbeitung nötig
+  (Art. 28 DSGVO).
+- **Sperren:** Ausgegebene Zugangsdaten gelten bis zu 12 Stunden weiter. Wer einen Benutzer deaktiviert oder ihm die
+  Nebenstelle nimmt, sperrt TURN für ihn also erst nach höchstens 12 Stunden. Im Notfall das Geheimnis auf dem
+  TURN-Server und in Odoo gleichzeitig wechseln: Dann werden alle ausgegebenen Zugangsdaten sofort ungültig, die
+  übrigen Benutzer bekommen beim nächsten Neuladen neue.
+- **Audit-Log:** Module, die Schreibzugriffe mitschreiben (z. B. OCA `auditlog`), können das Geheimnis aus den
+  geschriebenen Werten im Klartext speichern. Die Felder `turn_geheimnis` (Anlage) und `wb_voip_sip_passwort`
+  (Benutzer) dort von der Protokollierung ausnehmen.
+
+### Anlage prüfen (Selbsttest)
+
+Der Knopf **Anlage prüfen** im Formular der Anlage prüft die Verbindung aus dem Browser heraus. Er erscheint nur für
+VoIP-Administratoren, die selbst eine Nebenstelle an dieser Anlage haben, und muss im Tab laufen, der das Telefon hält.
+Auf der Seite „Prüfung starten“ drücken; die Prüfung dauert etwa 15 Sekunden und zeigt vier Punkte:
+
+1. an der Anlage registriert;
+2. Prüfanruf auf die Prüfnummer binnen 10 s angenommen;
+3. Ton binnen 5 s empfangen;
+4. DTMF „1“ gesendet.
+
+- **Prüfnummer:** Empfohlen ist eine Ansage der Anlage (Playback): Sie sendet Ton, ohne dass jemand spricht. Bei einem
+  Echo-Test bitte etwas sagen, sobald der Anruf angenommen ist.
+- Punkt 3 ist eine Schätzung: Er misst nur, ob der Pegel der Empfangsspur eine Schwelle (etwa −46 dBFS) überschreitet,
+  nicht die Sprachqualität.
+- Punkt 4 bestätigt nur den Versand auf SIP-Ebene (RTP-Ton vom Browser angenommen bzw. SIP INFO mit 2xx beantwortet),
+  nicht, dass die Anlage die Ziffer erkannt hat.
+- Während der Prüfung werden eingehende Anrufe abgewiesen (480) und erscheinen als verpasst.
+- Das Ergebnis steht an der Anlage im Reiter „Prüfungen“: Benutzer, Zeitpunkt, die vier Punkte, Meldung und die
+  Browser-Kennung (User-Agent, höchstens 200 Zeichen). Lesen dürfen VoIP-Administratoren, löschen nur die
+  Systemverwaltung.
 
 ## 6. Benutzer einrichten
 
@@ -276,7 +353,11 @@ Gerät und Dauer).
 | Sofort „Nicht verbunden“ ohne Meldung der Anlage | `wss://`-Adresse falsch oder nicht erreichbar, Zertifikat der Anlage ungültig (siehe unten), Firewall oder Proxy sperrt WebSocket. In der Browser-Konsole (Netzwerk) die Fehlermeldung des WebSocket ansehen. |
 | „Telefonie ist noch nicht eingerichtet.“ oder „Softphone ist auf dem Server nicht konfiguriert.“ | Zweite Meldung: `WB_VOIP_FERNET_KEY` fehlt am Odoo-Prozess (Abschnitt 4). Erste Meldung: Telefonie ist für den Benutzer noch nicht fertig eingerichtet (Abschnitt 6). |
 | „Telefon ist für diesen Benutzer nicht eingerichtet.“ | Anlage und SIP-Benutzer am Benutzer eintragen; Gruppe „WB VoIP: Benutzer“ prüfen. |
-| Kein Ton oder einseitiger Ton | Medien kommen nicht durch (ICE). Prüfen: Mikrofon im Browser erlaubt; die Anlage vermittelt Medien selbst oder ein erreichbarer `stun:`-Server ist an der Anlage eingetragen; Firewall lässt die Medienports (UDP, Bereich der Anlage) zu. TURN wird nicht unterstützt: Hinter symmetrischem NAT ohne Medienvermittlung durch die Anlage funktioniert WebRTC dann nicht. |
+| Kein Ton oder einseitiger Ton | Medien kommen nicht durch (ICE). Prüfen: Mikrofon im Browser erlaubt; die Anlage vermittelt Medien selbst oder ein erreichbarer `stun:`-Server ist an der Anlage eingetragen; Firewall lässt die Medienports (UDP, Bereich der Anlage) zu. Hinter symmetrischem NAT ohne Medienvermittlung durch die Anlage einen TURN-Server eintragen (Abschnitt 5). „Anlage prüfen“ zeigt, ob Ton ankommt. |
+| Anruf steht als „verpasst“, obwohl ein Kollege angenommen hat (Rufgruppe) | Die Anlage sendet beim Abbruch keinen Reason-Header „Call completed elsewhere“, oder die Erkennung ist an der Anlage ausgeschaltet. Umgekehrt (alles „anderswo“): Erkennung ausschalten. Danach neu verbinden. |
+| Tastentöne (DTMF) kommen nicht an | DTMF-Verfahren an der Anlage umstellen (RTP zuerst bzw. SIP INFO zuerst), dann neu verbinden. |
+| „Verbinden“ (Übergabe mit Rückfrage) scheitert | Die Anlage unterstützt REFER mit Replaces nicht. „Übergabe mit Rückfrage“ an der Anlage ausschalten; blindes Übergeben bleibt. |
+| Externe Nummern werden falsch gewählt | Wählformat und Amtsholung an der Anlage prüfen (Abschnitt 5); Einstellungen wirken nach dem Neuverbinden. |
 | Zertifikatsfehler bei `wss://` | Der Browser prüft das TLS-Zertifikat der Anlage wie bei jeder Webseite: gültig, nicht abgelaufen, Name passt zum Host der URL, vollständige Kette. Selbstsignierte Zertifikate lehnt der Browser ab. Zertifikat auf der Anlage erneuern; zum Prüfen die `https://`-Adresse desselben Hosts im Browser öffnen. |
 | Mikrofon wird nicht gefragt oder „Browser unterstützt das Softphone nicht“ | Odoo läuft nicht über HTTPS (kein sicherer Kontext) oder der Browser ist zu alt. |
 | „Lizenz fehlt oder abgelaufen“ | Lizenz nicht aktiviert, abgelaufen oder die Datenbank passt nicht zur lizenzierten Instanz (Abschnitt 3). Anrufen und Anmelden sind gesperrt, Protokolle bleiben les- und bearbeitbar. Schalter der Ansitel-Tasten bleiben grau. Der Lizenz-Status unter Einstellungen › WB Lizenzen zeigt die Meldung des Lizenzservers. |

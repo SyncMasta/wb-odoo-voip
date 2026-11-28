@@ -18,7 +18,7 @@ Example addresses in this guide (`pbx.example.com`, numbers in the range `030 23
 | Odoo address | **HTTPS with a valid certificate.** Browsers only grant microphone and WebRTC access in a secure context. |
 | PBX | SIP over WebSocket with TLS (`wss://`, RFC 7118) and WebRTC-capable extensions, one extension per user |
 | Network | Every user's browser can reach the PBX `wss://` address and its media ports. |
-| ICE | Optional. Only `stun:` URLs are supported; TURN is not supported. With no entry the browser does not query a third-party STUN server. |
+| ICE | Optional: your own STUN servers (`stun:`) and your own TURN server with time-limited credentials (section 5, "TURN"). With no entry the browser does not query a third-party STUN or TURN server. |
 | Browser | current Chrome, Edge or Firefox |
 | License | a valid license key for product code `VOIP` |
 
@@ -90,9 +90,82 @@ browser logs in at the stored address, so a wrong address would hand every user'
 | ICE servers (STUN) | optional, one URL per line, `stun:` only, e.g. `stun:stun.example.org:3478`, at most 10 lines. Empty is enough if the PBX relays media itself. |
 | Mode | **Test** simulates the far end without a real PBX (for trying out); **Production** registers with the PBX |
 | Pick-up prefix | optional dial prefix of the PBX for picking up a colleague's ringing call (e.g. `**` on Asterisk-based PBXs), at most 8 characters from `0-9`, `*`, `#`; empty = pick-up off |
+| TURN servers | optional, one URL per line (at most 5), `turn:` or `turns:`, e.g. `turn:turn.example.com:3478?transport=udp` or `turns:turn.example.com:5349?transport=tcp`; `turns:` over TCP only. Empty = no TURN. |
+| TURN shared secret | shared secret of the TURN server (coturn: `static-auth-secret`). Write-only, stored encrypted (Fernet), never shown again; "TURN secret saved" shows that one is stored. |
+| Dial format | how the softphone dials international numbers: **+ as 00** (default, `+49 30 …` → `0049 30 …`), **E.164 with +** (the `+` is kept) or **National with trunk prefix** (numbers in the PBX country nationally with `0`, other countries with `00`, both after the trunk prefix). Internal extensions (no leading `0`) and codes with `*` or `#` are always dialled unchanged, without a trunk prefix in front. |
+| Trunk prefix | only with the dial format "National with trunk prefix": digit(s) the PBX expects before an outside number, e.g. `0`, at most 4 digits; empty = none |
+| Reject code | SIP status sent when rejecting an incoming call: **603 Decline** (default) or **486 Busy Here** (some PBXs only forward 486 to the caller or to voicemail). Either way the call shows as "Rejected" in the call list (not "Busy"). |
+| Answered-elsewhere detection | On by default: a CANCEL with `Reason: SIP;cause=200;text="Call completed elsewhere"` (RFC 3326) counts as "answered elsewhere", e.g. with ring groups. Switch off if the PBX sends this header wrongly; the call then counts as missed. |
+| Attended transfer (REFER with Replaces) | On by default. Off hides "With consult call" and "Connect" (for PBXs without REFER with Replaces, RFC 3891); the blind transfer and the conference mixed in the browser stay. |
+| DTMF method | **RTP (RFC 4733) first** (default), falls back to SIP INFO; or **SIP INFO first**, falls back to RTP |
+| Test number | number the self-test "Check PBX" calls (below), at most 16 characters from `0-9`, `*`, `#`; empty = no test call |
 
-A VoIP administrator may also change name, mode and pick-up prefix. New PBXs start in "Test"; switch to "Production" only
-after the users are set up.
+A VoIP administrator may also change name, mode, pick-up prefix, dial format, trunk prefix, the switches under "PBX
+behaviour" and the test number; STUN, TURN servers and TURN shared secret only system administrators. New PBXs start in
+"Test"; switch to "Production" only after the users are set up.
+
+**The settings take effect when the phone reconnects:** reload Odoo or press "Reconnect" in the softphone. Until then an
+open tab keeps working with the old values. Which values suit which PBX: [kompatibilitaet.md](kompatibilitaet.md)
+(compatibility list).
+
+### TURN (coturn with `use-auth-secret`)
+
+You only need TURN if browser and PBX find no direct media path (e.g. symmetric NAT, blocked UDP ports) and the PBX does
+not relay media itself. WB VoIP uses the TURN REST API scheme: Odoo issues per-user credentials valid for 12 hours. The
+user name is `<expiry>:<id>`, the password `base64(HMAC-SHA1(secret, user name))`. The secret never leaves the server;
+an open tab fetches new credentials before they expire (without the SIP password).
+
+Example for coturn (`/etc/turnserver.conf`, adjust the values):
+
+```ini
+listening-port=3478
+tls-listening-port=5349
+realm=turn.example.com
+use-auth-secret
+static-auth-secret=<secret, e.g. from: openssl rand -hex 32>
+cert=/etc/ssl/turn.example.com.crt
+pkey=/etc/ssl/turn.example.com.key
+fingerprint
+no-cli
+# no relaying into internal networks; allow the PBX address with allowed-peer-ip if needed
+denied-peer-ip=10.0.0.0-10.255.255.255
+denied-peer-ip=172.16.0.0-172.31.255.255
+denied-peer-ip=192.168.0.0-192.168.255.255
+```
+
+On the PBX in Odoo: TURN servers `turn:turn.example.com:3478?transport=udp` (and if needed
+`turns:turn.example.com:5349?transport=tcp`), TURN shared secret = `static-auth-secret`. Then reload Odoo.
+
+- **Privacy:** the TURN server sees the browsers' IP addresses and a pseudonymous ID per user (16 hex digits, derived
+  from the secret, the database UUID and the user id), never names or the Odoo id. The ID appears in its logs. If a third
+  party runs the TURN server, you need a data processing agreement (Art. 28 GDPR).
+- **Revoking:** issued credentials stay valid for up to 12 hours. Deactivating a user or removing the extension therefore
+  blocks TURN for that user only after at most 12 hours. In an emergency, change the secret on the TURN server and in
+  Odoo at the same time: all issued credentials become invalid at once, the other users get new ones when they reload
+  Odoo.
+- **Audit log:** modules that record writes (e.g. OCA `auditlog`) may store the secret in plain text from the written
+  values. Exclude the fields `turn_geheimnis` (PBX) and `wb_voip_sip_passwort` (user) from logging there.
+
+### Check PBX (self-test)
+
+The button **Check PBX** in the PBX form tests the connection from the browser. It only shows for VoIP administrators who
+have an extension at this PBX themselves, and it must run in the tab that holds the phone. Press "Start check" on the
+page; the check takes about 15 seconds and shows four items:
+
+1. registered on the PBX;
+2. test call to the test number answered within 10 s;
+3. audio received within 5 s;
+4. DTMF "1" sent.
+
+- **Test number:** an announcement (playback) number of the PBX is recommended: it sends audio without anyone speaking.
+  With an echo test, please say something once the call is answered.
+- Item 3 is a heuristic: it only measures whether the level of the received track exceeds a threshold (about −46 dBFS),
+  not the speech quality.
+- Item 4 only confirms sending at SIP level (RTP tone accepted by the browser or SIP INFO answered with 2xx), not that the
+  PBX recognised the digit.
+- Incoming calls during the check are rejected (480) and appear as missed calls.
+- The result is stored at the PBX in the tab "Checks": user, time, the four items, message and the browser identifier
+  (user agent, at most 200 characters). VoIP administrators can read it; only system administrators can delete it.
 
 ## 6. Set up users
 
@@ -263,7 +336,11 @@ answered on a desk phone or through forwarding appear as "answered elsewhere" wi
 | Immediately "Not connected" with no PBX message | `wss://` address wrong or unreachable, PBX certificate invalid (see below), firewall or proxy blocks WebSocket. Look at the WebSocket error in the browser console (network tab). |
 | "Telephony is not set up yet." or "The softphone is not configured on the server." | Second message: `WB_VOIP_FERNET_KEY` is missing from the Odoo process (section 4). First message: telephony is not fully set up for the user (section 6). |
 | "The phone is not set up for this user." | Enter PBX and SIP user on the user; check the group "WB VoIP: User". |
-| No audio or one-way audio | Media is not getting through (ICE). Check: microphone allowed in the browser; the PBX relays media itself or a reachable `stun:` server is entered on the PBX; the firewall allows the media ports (UDP, the PBX's range). TURN is not supported: behind symmetric NAT with no media relay on the PBX, WebRTC will not work. |
+| No audio or one-way audio | Media is not getting through (ICE). Check: microphone allowed in the browser; the PBX relays media itself or a reachable `stun:` server is entered on the PBX; the firewall allows the media ports (UDP, the PBX's range). Behind symmetric NAT with no media relay on the PBX, enter a TURN server (section 5). "Check PBX" shows whether audio arrives. |
+| Call shows as "missed" although a colleague answered (ring group) | The PBX sends no Reason header "Call completed elsewhere" when it cancels, or the detection is switched off at the PBX. The other way round (everything "answered elsewhere"): switch the detection off. Then reconnect. |
+| Keypad tones (DTMF) do not arrive | Change the DTMF method at the PBX (RTP first or SIP INFO first), then reconnect. |
+| "Connect" (attended transfer) fails | The PBX does not support REFER with Replaces. Switch off "Attended transfer" at the PBX; the blind transfer stays. |
+| Outside numbers are dialled wrongly | Check dial format and trunk prefix at the PBX (section 5); settings take effect after reconnecting. |
 | Certificate error on `wss://` | The browser checks the PBX TLS certificate like any website: valid, not expired, name matches the URL host, complete chain. Self-signed certificates are rejected. Renew the certificate on the PBX; to test, open the `https://` address of the same host in the browser. |
 | No microphone prompt, or "browser does not support the softphone" | Odoo is not served over HTTPS (no secure context) or the browser is too old. |
 | "License missing or expired" | License not activated, expired, or the database does not match the licensed instance (section 3). Calling and registering are blocked, call logs stay readable and editable. Ansitel keys stay grey. License status under Settings › WB Lizenzen shows the license server's message. |

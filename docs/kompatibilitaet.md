@@ -1,0 +1,74 @@
+# Kompatibilität mit Telefonanlagen
+
+Welche Telefonanlagen mit dem Browser-Softphone von WB VoIP geprüft sind, mit welchen Einstellungen an der Anlage in
+Odoo (Einstellungen › Technisch › WB VoIP › Telefonanlagen) und was dabei auffiel. Die Felder sind in
+[einrichtung.md](einrichtung.md), Abschnitt 5, beschrieben (englisch: [setup.md](setup.md)).
+
+*English: list of PBXs tested with the WB VoIP browser softphone, the PBX settings used in Odoo and notes. Field
+descriptions: [setup.md](setup.md), section 5.*
+
+Eine Anlage, die hier nicht steht, kann trotzdem funktionieren, wenn sie SIP über WebSocket mit TLS (`wss://`,
+RFC 7118) und WebRTC-Nebenstellen (DTLS-SRTP, ICE) anbietet. Vor dem Produktiveinsatz „Anlage prüfen“ laufen lassen
+und die Punkte unten mit echten Gesprächen nachstellen.
+
+## Geprüfte Anlagen
+
+| Anlage | Version | geprüft am | Selbsttest | Einstellungen | Hinweise |
+|---|---|---|---|---|---|
+| Asterisk (PJSIP, Debian-Paket) | 22.10.1 | 28.11.2026 | 4 von 4 grün (Prüfnummer: Echo-Test, mit Testton aus dem Browser) | Wählformat „+ als 00“, Abweisen-Code 603, Erkennung „anderswo angenommen“ an, Übergabe mit Rückfrage an, DTMF „RTP (RFC 4733) zuerst“; kein STUN/TURN | Asterisk-22-Testinstallation mit Chromium 156. Geprüft: Anmelden, Anruf zwischen zwei Nebenstellen mit Ton in beide Richtungen, DTMF (RFC 4733) an eine Ansage mit Ziffernabfrage, blindes Übergeben, Übergeben mit Rückfrage (REFER mit Replaces), Protokoll „erreicht“, Rufgruppe: Asterisk sendet CANCEL mit `Reason: SIP;cause=200;text="Call completed elsewhere"`; Schalter aus → „verpasst“ geprüft. „Anderswo angenommen“ wurde dabei zunächst nicht erkannt (Fehler im Softphone, behoben in 19.0.6.0.0, mit automatischem Test abgesichert); der erneute Lauf gegen die Anlage steht noch aus. Siehe unten. |
+
+## Asterisk
+
+Getestet mit Asterisk 22.10.1 (Debian-Paket) und `chan_pjsip`. Einstellungen der Nebenstellen in `pjsip.conf`:
+
+```ini
+[transport-wss]
+type=transport
+protocol=wss
+bind=0.0.0.0
+
+[1001]
+type=endpoint
+transport=transport-wss
+context=intern
+webrtc=yes              ; ICE, DTLS-SRTP, AVPF, rtcp_mux
+media_encryption=dtls
+dtls_auto_generate_cert=yes
+dtls_verify=fingerprint
+dtls_setup=actpass
+disallow=all
+allow=ulaw,alaw
+dtmf_mode=rfc4733
+direct_media=no
+auth=1001
+aors=1001
+
+[1001]
+type=auth
+auth_type=userpass
+username=1001
+password=<SIP-Passwort>
+
+[1001]
+type=aor
+max_contacts=1          ; eine Registrierung je Nebenstelle (WB VoIP meldet nur einen Tab an)
+remove_existing=yes
+```
+
+Den WebSocket mit TLS stellt `http.conf` bereit (`tlsenable=yes`, `tlsbindaddr=0.0.0.0:8089`, Zertifikat einer
+Zertifizierungsstelle, der die Browser vertrauen). WebSocket-URL in Odoo: `wss://<anlage>:8089/ws`.
+
+- **„Anderswo angenommen“:** Asterisk sendet beim Abbruch der übrigen Ziele einer Rufgruppe (`Dial(PJSIP/1001&PJSIP/1002)`)
+  ein CANCEL mit `Reason: SIP;cause=200;text="Call completed elsewhere"` und zusätzlich `Reason: Q.850;cause=26`
+  (im SIP-Mitschnitt geprüft). Die Erkennung kann an bleiben.
+- **Übergeben:** Blind (REFER) und mit Rückfrage (REFER mit Replaces) funktionieren mit den Standardwerten
+  (`allow_transfer=yes`). Das Ziel wird im Kontext der übergebenden Nebenstelle gewählt.
+- **DTMF:** `dtmf_mode=rfc4733` an der Nebenstelle; Einstellung „RTP (RFC 4733) zuerst“.
+- **Codecs:** Getestet nur mit G.711 (ulaw/alaw). Opus ist nicht geprüft.
+- **Rufgruppe:** Ruft eine Nebenstelle eine Gruppe an, in der sie selbst steht, klingelt es bei ihr nicht.
+- **Selbsttest:** Mit einer Echo-Nummer (`Echo()`) braucht Punkt 3 Ton vom Mikrofon. Empfohlen ist eine Ansage
+  (`Playback()`), die ohne Sprechen Ton liefert.
+
+**Nicht geprüft** (Stand 28.11.2026): TURN, STUN, Heranholen (`**`), Konferenz im Browser, zweite Leitung/Anklopfen,
+Abweisen-Code 486, DTMF über SIP INFO, Wählformate „E.164 mit +“ und „National mit Amtsholung“, Anlagen hinter NAT,
+Firefox und Edge.
