@@ -76,6 +76,21 @@ test("waehlbar: + wird 00, sonst nur Ziffern, * und #", () => {
     expect(waehlbar(null)).toBe("");
 });
 
+test("waehlbar: Wählformat der Anlage", () => {
+    const national = { format: "national", landesvorwahl: "49", amtsholung: "0" };
+    expect(waehlbar("+49 30 23125 100")).toBe("00493023125100");
+    expect(waehlbar("+49 30 23125 100", { format: "00" })).toBe("00493023125100");
+    expect(waehlbar("+49 30 23125 100", { format: "e164" })).toBe("+493023125100");
+    expect(waehlbar("0170/123-45 67", { format: "e164" })).toBe("01701234567");
+    expect(waehlbar("+49 30 23125 100", national)).toBe("003023125100");
+    expect(waehlbar("+33 1 23 45", national)).toBe("0003312345");
+    expect(waehlbar("030 23125 100", { format: "national", amtsholung: "0" })).toBe("003023125100");
+    expect(waehlbar("**1001", { format: "e164" })).toBe("**1001");
+    expect(waehlbar("*21#", national)).toBe("*21#");
+    expect(waehlbar("", national)).toBe("");
+    expect(waehlbar("+49 30 23125 100", { format: "national", landesvorwahl: "49" })).toBe("03023125100");
+});
+
 test("Dienst ist in der Registry", () => {
     expect(registry.category("services").contains("wb_voip_telefon")).toBe(true);
 });

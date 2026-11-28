@@ -35,10 +35,33 @@ const ABGEWIESEN_MERKEN = 100;
 const HALTER_FRAGE_MS = 1000;
 const DTMF = /^[0-9*#]$/;
 
-/** Wählbare Form: führendes „+“ wird „00“, sonst nur Ziffern, „*“ und „#“. */
-export function waehlbar(nummer) {
+/**
+ * Wählbare Form einer Nummer nach dem Wählformat der Anlage.
+ * - ``00`` (Standard): führendes „+“ wird „00“, sonst nur Ziffern, „*“ und „#“.
+ * - ``e164``: führendes „+“ bleibt.
+ * - ``national``: „+“ mit eigener Landesvorwahl → Amtsholung + „0“ + Rest, anderes „+“ →
+ *   Amtsholung + „00“ + Rest, sonst Amtsholung + Ziffern; Codes mit „*“/„#“ am Anfang bleiben.
+ */
+export function waehlbar(nummer, { format = "00", amtsholung = "", landesvorwahl = "" } = {}) {
     const roh = String(nummer ?? "").trim();
-    return (roh.startsWith("+") ? "00" : "") + roh.replace(/[^0-9*#]/g, "");
+    const ziffern = roh.replace(/[^0-9*#]/g, "");
+    const plus = roh.startsWith("+");
+    if (format === "e164") {
+        return (plus && ziffern ? "+" : "") + ziffern;
+    }
+    if (format === "national") {
+        if (!ziffern || /^[*#]/.test(ziffern)) {
+            return ziffern;
+        }
+        if (plus) {
+            if (landesvorwahl && ziffern.startsWith(landesvorwahl)) {
+                return amtsholung + "0" + ziffern.slice(landesvorwahl.length);
+            }
+            return amtsholung + "00" + ziffern;
+        }
+        return amtsholung + ziffern;
+    }
+    return (plus ? "00" : "") + ziffern;
 }
 
 // Steuerzeichen (C0, DEL, C1) und Bidi-Steuerzeichen, die eine Anzeige verfälschen können
@@ -109,6 +132,8 @@ export class TelefonDienst {
         meldung = null,
     }) {
         this.orm = orm;
+        // Wählformat der Anlage (aus dem Zugang), Standard = heutiges Verhalten
+        this._waehlOptionen = {};
         this.sperren = sperren;
         this._kanalFabrik = kanalFabrik;
         this.kanal = kanal ?? kanalFabrik?.() ?? null;
@@ -349,12 +374,19 @@ export class TelefonDienst {
         this.state.teamAktiv = status.team_aktiv === true;
 
         let agent;
+        let waehlOptionen = {};
         try {
             let zugang = await this.orm.call("res.users", "wb_voip_zugang_lesen", []);
             if (!aktuell()) {
                 return;
             }
             agent = await this.agentFabrik(zugang, { uhr: this.uhr });
+            // nur das Wählformat behalten (kein Passwort)
+            waehlOptionen = {
+                format: zugang.waehlformat || "00",
+                amtsholung: zugang.amtsholung || "",
+                landesvorwahl: zugang.landesvorwahl || "",
+            };
             zugang = null; // Passwort nicht länger als nötig halten
         } catch (fehler) {
             if (!aktuell()) {
@@ -369,6 +401,7 @@ export class TelefonDienst {
             return;
         }
         this._agent = agent;
+        this._waehlOptionen = waehlOptionen;
         agent.on("invitation", (sitzung) => {
             if (this._agent === agent) {
                 this._eingehend(sitzung);
@@ -623,7 +656,7 @@ export class TelefonDienst {
         if (!this._istHalter) {
             return this._weiterreichen(nummer, resModel, resId);
         }
-        const ziel = waehlbar(nummer);
+        const ziel = waehlbar(nummer, this._waehlOptionen);
         if (!ziel) {
             this.state.fehler = _t("No dialable number.");
             return false;
@@ -1211,7 +1244,7 @@ export class TelefonDienst {
      */
     async rueckfrage(nummer) {
         const kontext = this._laufend();
-        const ziel = waehlbar(nummer);
+        const ziel = waehlbar(nummer, this._waehlOptionen);
         if (!kontext) {
             this.state.fehler = _t("A consult call is only possible during a call.");
             return false;
@@ -1577,7 +1610,7 @@ export class TelefonDienst {
 
     async weiterleiten(nummer) {
         const kontext = this._laufend();
-        const ziel = waehlbar(nummer);
+        const ziel = waehlbar(nummer, this._waehlOptionen);
         if (!kontext || !ziel || this._verbindet || this._konferenz) {
             return false;
         }

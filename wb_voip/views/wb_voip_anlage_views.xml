@@ -35,6 +35,10 @@
                     <group string="Network">
                         <field name="ice_server_urls" readonly="verbindung_gesperrt" placeholder="empty = no STUN/TURN"/>
                     </group>
+                    <group string="Dialling">
+                        <field name="waehlformat"/>
+                        <field name="amtsholung" invisible="waehlformat != 'national'" placeholder="e.g. 0"/>
+                    </group>
                     <group string="Team">
                         <field name="heranholen_praefix" placeholder="e.g. ** (empty = pick-up off)"/>
                     </group>

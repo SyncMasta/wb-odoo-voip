@@ -211,6 +211,10 @@ class ResUsers(models.Model):
             'sip_benutzer': benutzer.wb_voip_sip_benutzer or False,
             'sip_passwort': geheimnis.entschluesseln(self.env, chiffrat) if chiffrat else False,
             'land': anlage.country_id.code or False,
+            'waehlformat': anlage.waehlformat or '00',
+            'amtsholung': anlage.amtsholung or '',
+            # Landesvorwahl ohne „+“ (z. B. „49“), leer ohne Land
+            'landesvorwahl': str(anlage.country_id.phone_code) if anlage.country_id.phone_code else '',
             'ice_server_urls': anlage._wb_voip_ice_urls() if anlage else [],
         }
 

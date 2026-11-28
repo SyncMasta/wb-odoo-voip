@@ -3444,3 +3444,68 @@ msgstr "↪ angenommen von %s (%s)"
 #: model:ir.model.fields.selection,name:wb_voip.selection__wb_voip_protokoll__ergebnis__falsche_nummer
 msgid "Wrong number"
 msgstr "Falsche Nummer"
+
+#. module: wb_voip
+#: model:ir.model.fields,field_description:wb_voip.field_wb_voip_anlage__waehlformat
+msgid "Dial format"
+msgstr "Wählformat"
+
+#. module: wb_voip
+#: model:ir.model.fields,help:wb_voip.field_wb_voip_anlage__waehlformat
+msgid ""
+"How the softphone dials international numbers. '+ as 00': a leading + "
+"becomes 00 (default). 'E.164 with +': the + is kept. 'National with tr"
+"unk prefix': numbers of the PBX country are dialled nationally, other "
+"countries with 00, both after the trunk prefix."
+msgstr ""
+"Wie das Softphone Nummern wählt. „+ as 00“: ein führendes + wird zu 00"
+" (Standard). „E.164 with +“: das + bleibt. „National with trunk prefix"
+"“: Nummern aus dem Land der Anlage werden national gewählt, andere Län"
+"der mit 00, beides nach der Amtsholung."
+
+#. module: wb_voip
+#: model:ir.model.fields,field_description:wb_voip.field_wb_voip_anlage__amtsholung
+msgid "Trunk prefix"
+msgstr "Amtsholung"
+
+#. module: wb_voip
+#: model:ir.model.fields,help:wb_voip.field_wb_voip_anlage__amtsholung
+msgid ""
+"Digit(s) the PBX expects before an outside number, e.g. 0. At most 4 d"
+"igits. Used only with the dial format 'National with trunk prefix'. Em"
+"pty = none."
+msgstr ""
+"Ziffer(n), die die Anlage vor einer Nummer nach außen erwartet, z. B. "
+"0. Höchstens 4 Ziffern. Wirkt nur beim Wählformat „National with trunk"
+" prefix“. Leer = keine."
+
+#. module: wb_voip
+#: model:ir.model.fields.selection,name:wb_voip.selection__wb_voip_anlage__waehlformat__00
+msgid "+ as 00"
+msgstr "+ als 00"
+
+#. module: wb_voip
+#: model:ir.model.fields.selection,name:wb_voip.selection__wb_voip_anlage__waehlformat__e164
+msgid "E.164 with +"
+msgstr "E.164 mit +"
+
+#. module: wb_voip
+#: model:ir.model.fields.selection,name:wb_voip.selection__wb_voip_anlage__waehlformat__national
+msgid "National with trunk prefix"
+msgstr "National mit Amtsholung"
+
+#. module: wb_voip
+#. odoo-python
+#: code:addons/wb_voip/models/wb_voip_anlage.py:0
+msgid "Trunk prefix: at most 4 digits, 0-9 only."
+msgstr "Amtsholung: höchstens 4 Ziffern, nur 0-9."
+
+#. module: wb_voip
+#: model_terms:ir.ui.view,arch_db:wb_voip.wb_voip_anlage_view_form
+msgid "Dialling"
+msgstr "Wählen"
+
+#. module: wb_voip
+#: model_terms:ir.ui.view,arch_db:wb_voip.wb_voip_anlage_view_form
+msgid "e.g. 0"
+msgstr "z. B. 0"

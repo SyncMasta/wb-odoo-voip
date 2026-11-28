@@ -12,6 +12,8 @@ ICE_MAX_LAENGE = 255
 HERANHOLEN_MUSTER = re.compile(r'[0-9*#]{1,8}')
 # Felder, an denen der Browser sich anmeldet: nur die Systemverwaltung ändert sie
 # (``country_id`` gehört dazu: das Land der Anlage gilt bei der Zielprüfung als Inland)
+# Amtsholung: Ziffer(n), die die Anlage vor einer Außenwahl erwartet (höchstens 4, leer = keine)
+AMTSHOLUNG_MUSTER = re.compile(r'[0-9]{0,4}')
 VERBINDUNGSFELDER = frozenset({'ws_url', 'sip_domain', 'ice_server_urls', 'country_id'})
 
 
@@ -44,6 +46,18 @@ class WbVoipAnlage(models.Model):
         string='Pick-up prefix',
         help="Dial prefix of the PBX for picking up a colleague's ringing call, e.g. **. At most 8 "
              "characters from 0-9, * and #. Empty = pick-up off.")
+
+    waehlformat = fields.Selection(
+        [('00', '+ as 00'), ('e164', 'E.164 with +'), ('national', 'National with trunk prefix')],
+        string='Dial format', default='00', required=True,
+        help="How the softphone dials international numbers. '+ as 00': a leading + becomes 00 "
+             "(default). 'E.164 with +': the + is kept. 'National with trunk prefix': numbers of "
+             "the PBX country are dialled nationally, other countries with 00, both after the "
+             "trunk prefix.")
+    amtsholung = fields.Char(
+        string='Trunk prefix',
+        help="Digit(s) the PBX expects before an outside number, e.g. 0. At most 4 digits. Used "
+             "only with the dial format 'National with trunk prefix'. Empty = none.")
 
     verbindung_gesperrt = fields.Boolean(
         string='Connection data locked', compute='_compute_verbindung_gesperrt')
@@ -121,3 +135,10 @@ class WbVoipAnlage(models.Model):
             if wert and not HERANHOLEN_MUSTER.fullmatch(wert):
                 raise ValidationError(self.env._(
                     "Pick-up prefix: at most 8 characters, digits, * and # only."))
+
+    @api.constrains('amtsholung')
+    def _check_amtsholung(self):
+        for anlage in self:
+            if anlage.amtsholung and not AMTSHOLUNG_MUSTER.fullmatch(anlage.amtsholung):
+                raise ValidationError(self.env._(
+                    "Trunk prefix: at most 4 digits, 0-9 only."))

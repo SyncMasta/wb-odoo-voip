@@ -1,4 +1,4 @@
-from odoo.exceptions import AccessError
+from odoo.exceptions import AccessError, ValidationError
 from odoo.tests import tagged
 
 from .common import WbVoipCase
@@ -93,3 +93,28 @@ class TestAnlageVerbindung(WbVoipCase):
     def test_sperre_fuer_ansicht(self):
         self.assertTrue(self.anlage.with_user(self.user_manager).verbindung_gesperrt)
         self.assertFalse(self.anlage.with_user(self._system()).verbindung_gesperrt)
+
+    def test_zugang_waehlformat_standard(self):
+        # Standard = heutiges Verhalten: "+" als 00, keine Amtsholung
+        self.assertEqual(self.anlage.waehlformat, '00')
+        self.assertFalse(self.anlage.amtsholung)
+        zugang = self.user_a.with_user(self.user_a)._wb_voip_zugang()
+        self.assertEqual(zugang['waehlformat'], '00')
+        self.assertEqual(zugang['amtsholung'], '')
+        self.assertEqual(zugang['landesvorwahl'], '49')
+
+    def test_zugang_waehlformat_national(self):
+        self.anlage.write({'waehlformat': 'national', 'amtsholung': '0',
+                           'country_id': self.env.ref('base.at').id})
+        zugang = self.user_a.with_user(self.user_a)._wb_voip_zugang()
+        self.assertEqual(zugang['waehlformat'], 'national')
+        self.assertEqual(zugang['amtsholung'], '0')
+        self.assertEqual(zugang['landesvorwahl'], '43')
+
+    def test_amtsholung_muster(self):
+        for gut in ('', '0', '9', '0123'):
+            with self.subTest(wert=gut):
+                self.anlage.amtsholung = gut
+        for falsch in ('0a', '12345', '+0', ' 0', '0\n'):
+            with self.subTest(wert=falsch), self.assertRaises(ValidationError):
+                self.anlage.amtsholung = falsch
