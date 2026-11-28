@@ -13,8 +13,7 @@ am richtigen Datensatz.
 > TURN mit zeitlich begrenzten Zugangsdaten und der Selbsttest „Anlage prüfen“. Alle Funktionen sind mit automatischen
 > Tests abgesichert. **Gegen eine echte Anlage geprüft** (Asterisk 22.10.1 in einer Asterisk-22-Testinstallation,
 > Chromium, 28.11.2026): Anmelden, Anruf mit Ton in beide Richtungen, DTMF, blindes Übergeben, Übergeben mit
-> Rückfrage, Protokoll, Rufgruppe (Erkennung „anderswo angenommen“ nach einer Korrektur nur automatisch getestet,
-> erneuter Lauf gegen die Anlage steht aus) und der Selbsttest; Ergebnis und Einstellungen in
+> Rückfrage, Protokoll, Rufgruppe mit „anderswo angenommen“ und der Selbsttest; Ergebnis und Einstellungen in
 > [docs/kompatibilitaet.md](docs/kompatibilitaet.md). **Noch nicht gegen eine echte Anlage geprüft:** TURN, Heranholen,
 > Konferenz, zweite Leitung, andere Anlagen und Browser; die Ansitel-Anbindung nur mit simulierter Anlage. Die
 > Team-Übersicht ist standardmäßig an (seit 19.0.4.5.0 auch für vorhandene Firmen; vor dem Produktiveinsatz prüfen,
