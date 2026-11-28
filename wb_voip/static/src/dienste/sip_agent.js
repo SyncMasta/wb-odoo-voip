@@ -492,6 +492,10 @@ export class SipJsAgent extends Sender {
         // Wiederverbinden); Standard = Asterisk/Ansitel
         this._reasonAnderswo = zugang.reason_anderswo !== false;
         this._dtmfModus = zugang.dtmf_modus === "info" ? "info" : "rfc4733";
+        // Eigenes Objekt behalten: SIP.js liest peerConnectionConfiguration für jede neue Sitzung
+        // erneut (UserAgent kopiert die Optionen nur eine Ebene tief), so wirken erneuerte
+        // TURN-Zugangsdaten ohne neue Registrierung
+        this._pcKonfig = { iceServers: iceServer(zugang) };
         const { UserAgent } = SIP;
         this._ua = new UserAgent({
             uri: this._uri(zugang.sip_benutzer),
@@ -499,7 +503,7 @@ export class SipJsAgent extends Sender {
             // Nur ICE-Server der Anlage; ohne Eintrag keiner. SIP.js fragt sonst
             // stun.l.google.com (Daten an Dritte, DSGVO Art. 5/44).
             sessionDescriptionHandlerFactoryOptions: {
-                peerConnectionConfiguration: { iceServers: iceServer(zugang) },
+                peerConnectionConfiguration: this._pcKonfig,
             },
             authorizationUsername: zugang.sip_benutzer,
             authorizationPassword: zugang.sip_passwort || "",
@@ -523,6 +527,11 @@ export class SipJsAgent extends Sender {
         }
         return uri;
     }
+    /** Ersetzt die ICE-Server für künftige Sitzungen (laufende behalten ihre Verbindung). */
+    iceServerSetzen(liste) {
+        this._pcKonfig.iceServers = iceServer({ ice_servers: liste });
+    }
+
     async register() {
         const { Registerer, RegistererState } = this.SIP;
         await this._ua.start();
@@ -670,6 +679,9 @@ export class TestAgent extends Sender {
         super();
         this._uhr = uhr;
     }
+    /** Simulation: keine PeerConnection, nichts zu tun. */
+    iceServerSetzen() {}
+
     register() {
         return Promise.resolve();
     }

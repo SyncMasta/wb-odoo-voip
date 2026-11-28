@@ -426,6 +426,10 @@ export class FakeAgent extends Sender {
         this.invites = [];
         this.gestoppt = false;
         this.abmeldungen = 0;
+        this.iceListen = []; // je iceServerSetzen() die übergebene Liste
+    }
+    iceServerSetzen(liste) {
+        this.iceListen.push(liste);
     }
     register() {
         this.fabrik.registrierungen.push(this.fabrik.uhr ? this.fabrik.uhr.jetzt() : 0);

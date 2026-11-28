@@ -3602,8 +3602,8 @@ msgstr "ICE-Server: höchstens %(anzahl)s Zeilen, je eine URL mit stun:, z. B. s
 #. module: wb_voip
 #. odoo-python
 #: code:addons/wb_voip/models/wb_voip_anlage.py:0
-msgid "TURN servers: at most %(anzahl)s lines, one URL each starting with turn: or turns:, e.g. turn:turn.example.org:3478?transport=udp."
-msgstr "TURN-Server: höchstens %(anzahl)s Zeilen, je eine URL mit turn: oder turns:, z. B. turn:turn.example.org:3478?transport=udp."
+msgid "TURN servers: at most %(anzahl)s lines, one URL each starting with turn: or turns:, e.g. turn:turn.example.org:3478?transport=udp. turns: works only over TCP (no transport=udp)."
+msgstr "TURN-Server: höchstens %(anzahl)s Zeilen, je eine URL mit turn: oder turns:, z. B. turn:turn.example.org:3478?transport=udp. turns: geht nur über TCP (kein transport=udp)."
 
 #. module: wb_voip
 #: model:ir.model.fields,help:wb_voip.field_wb_voip_anlage__ice_server_urls

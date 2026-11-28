@@ -19,6 +19,8 @@ ICE_URL_MUSTER = re.compile(r'^stun:\S+$', re.IGNORECASE)
 ICE_MAX_ZEILEN = 10
 ICE_MAX_LAENGE = 255
 TURN_URL_MUSTER = re.compile(r'^turns?:\S+$', re.IGNORECASE)
+# turns: läuft über TLS, also nur TCP (RFC 7065 Abschnitt 3)
+TURNS_UDP_MUSTER = re.compile(r'^turns:[^?]*\?(?:.*&)?transport=udp(?:&|$)', re.IGNORECASE)
 TURN_MAX_ZEILEN = 5
 # Gültigkeit der TURN-Zugangsdaten (TURN REST API, draft-uberti-behave-turn-rest): 12 h
 TURN_GUELTIG_S = 43200
@@ -217,17 +219,21 @@ class WbVoipAnlage(models.Model):
         for anlage in self:
             urls = anlage._wb_voip_turn_url_liste()
             if len(urls) > TURN_MAX_ZEILEN or any(
-                    len(url) > ICE_MAX_LAENGE or not TURN_URL_MUSTER.match(url) for url in urls):
+                    len(url) > ICE_MAX_LAENGE or not TURN_URL_MUSTER.match(url)
+                    or TURNS_UDP_MUSTER.match(url) for url in urls):
                 raise ValidationError(self.env._(
                     "TURN servers: at most %(anzahl)s lines, one URL each starting with turn: or turns:, "
-                    "e.g. turn:turn.example.org:3478?transport=udp.", anzahl=TURN_MAX_ZEILEN))
+                    "e.g. turn:turn.example.org:3478?transport=udp. turns: works only over TCP "
+                    "(no transport=udp).", anzahl=TURN_MAX_ZEILEN))
 
     def _wb_voip_turn_zugang(self, user):
         """Return short-lived TURN credentials of ``user`` as RTCIceServer dict, or False.
 
         Scheme of the TURN REST API (coturn ``use-auth-secret``): the user name is
-        ``<expiry>:<user id>``, the password is base64(HMAC-SHA1(secret, user name)). The
-        secret itself never leaves the server. Without URLs, secret or a usable key: False.
+        ``<expiry>:<opaque id>``, the password is base64(HMAC-SHA1(secret, user name)). The
+        opaque id is derived from the secret, the database UUID and the user id, so the TURN
+        server never sees the Odoo user id. The secret itself never leaves the server. Without
+        URLs, secret or a usable key: False.
         """
         self.ensure_one()
         anlage = self.sudo()
@@ -244,7 +250,7 @@ class WbVoipAnlage(models.Model):
         except UserError:
             _logger.warning("[wb_voip] TURN skipped: shared secret unreadable")
             return False
-        benutzername = f"{_jetzt() + TURN_GUELTIG_S}:{user.id}"
+        benutzername = f"{_jetzt() + TURN_GUELTIG_S}:{anlage._wb_voip_turn_kennung(klartext, user)}"
         signatur = hmac.new(klartext.encode(), benutzername.encode(), hashlib.sha1).digest()
         return {
             'urls': urls,
@@ -252,17 +258,33 @@ class WbVoipAnlage(models.Model):
             'credential': base64.b64encode(signatur).decode(),
         }
 
-    def _wb_voip_ice_servers(self, user):
-        """Return the RTCIceServer list for ``user``: STUN as before, plus TURN if configured."""
+    def _wb_voip_turn_kennung(self, klartext, user):
+        """Return the opaque TURN user part: HMAC-SHA256(secret, "<db uuid>:<user id>"), 16 hex digits."""
+        db_uuid = self.env['ir.config_parameter'].sudo().get_param('database.uuid') or ''
+        return hmac.new(klartext.encode(), f"{db_uuid}:{user.id}".encode(),
+                        hashlib.sha256).hexdigest()[:16]
+
+    def _wb_voip_ice_daten(self, user):
+        """Return ``{'ice_servers': [...], 'ablauf': int | False}`` for ``user``.
+
+        STUN as before, plus TURN if configured; ``ablauf`` is the Unix time at which the TURN
+        credentials expire (False without TURN).
+        """
         self.ensure_one()
         server = []
         stun = self._wb_voip_ice_urls()
         if stun:
             server.append({'urls': stun})
         turn = self._wb_voip_turn_zugang(user)
+        ablauf = False
         if turn:
             server.append(turn)
-        return server
+            ablauf = int(turn['username'].split(':', 1)[0])
+        return {'ice_servers': server, 'ablauf': ablauf}
+
+    def _wb_voip_ice_servers(self, user):
+        """Return the RTCIceServer list for ``user``: STUN as before, plus TURN if configured."""
+        return self._wb_voip_ice_daten(user)['ice_servers']
 
     @api.constrains('heranholen_praefix')
     def _check_heranholen_praefix(self):

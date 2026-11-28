@@ -3608,7 +3608,7 @@ msgstr ""
 #. module: wb_voip
 #. odoo-python
 #: code:addons/wb_voip/models/wb_voip_anlage.py:0
-msgid "TURN servers: at most %(anzahl)s lines, one URL each starting with turn: or turns:, e.g. turn:turn.example.org:3478?transport=udp."
+msgid "TURN servers: at most %(anzahl)s lines, one URL each starting with turn: or turns:, e.g. turn:turn.example.org:3478?transport=udp. turns: works only over TCP (no transport=udp)."
 msgstr ""
 
 #. module: wb_voip

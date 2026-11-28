@@ -203,6 +203,7 @@ class ResUsers(models.Model):
         benutzer = self.sudo()
         anlage = benutzer.wb_voip_anlage_id
         chiffrat = benutzer.wb_voip_sip_passwort_enc
+        ice = self._wb_voip_ice()
         return {
             'anlage_id': anlage.id or False,
             'modus': anlage.modus or False,
@@ -222,8 +223,20 @@ class ResUsers(models.Model):
             'dtmf_modus': anlage.dtmf_modus or 'rfc4733',
             # Altclients lesen nur die STUN-Liste; neue Clients ``ice_servers`` (mit TURN)
             'ice_server_urls': anlage._wb_voip_ice_urls() if anlage else [],
-            'ice_servers': anlage._wb_voip_ice_servers(self) if anlage else [],
+            'ice_servers': ice['ice_servers'],
+            # Ablauf der TURN-Zugangsdaten (Unix-Zeit, False ohne TURN): der Client erneuert vorher
+            'ice_ablauf': ice['ablauf'],
         }
+
+    def _wb_voip_ice(self):
+        """Return ``{'ice_servers', 'ablauf'}`` of the current user (never of others)."""
+        self.ensure_one()
+        if self != self.env.user:
+            raise AccessError(self.env._("SIP credentials are readable only by the user themselves."))
+        anlage = self.sudo().wb_voip_anlage_id
+        if not anlage:
+            return {'ice_servers': [], 'ablauf': False}
+        return anlage._wb_voip_ice_daten(self)
 
     @api.model
     @nur_voip_benutzer
@@ -231,6 +244,18 @@ class ResUsers(models.Model):
     def wb_voip_zugang_lesen(self):
         """Return SIP access data of the current user (license gated)."""
         return self.env.user._wb_voip_zugang()
+
+    @api.model
+    @nur_voip_benutzer
+    @license_required(PRODUKT_CODE)
+    def wb_voip_ice_servers_lesen(self):
+        """Return only fresh ICE servers of the current user: ``{'ice_servers', 'ablauf'}``.
+
+        Used by long-running tabs to renew the TURN credentials before they expire; contains
+        no SIP password or other access data.
+        """
+        ice = self.env.user._wb_voip_ice()
+        return {'ice_servers': ice['ice_servers'], 'ablauf': ice['ablauf']}
 
     def _wb_voip_eingerichtet(self):
         """Return True if the user is a VoIP user with a PBX and a SIP user name."""

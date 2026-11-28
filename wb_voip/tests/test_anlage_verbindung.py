@@ -7,7 +7,7 @@ from unittest.mock import patch
 
 from cryptography.fernet import Fernet
 
-from odoo.exceptions import AccessError, ValidationError
+from odoo.exceptions import AccessError, UserError, ValidationError
 from odoo.tests import freeze_time, tagged
 
 from .common import WbVoipCase
@@ -173,9 +173,30 @@ class TestAnlageTurn(WbVoipCase):
     def test_turn_geheimnis_nicht_lesbar(self):
         self._turn_einrichten()
         manager = self.anlage.with_user(self.user_manager)
+        chiffrat = self.anlage.sudo().turn_geheimnis_enc
+        # Mit Exportrecht (Odoo 19: base.group_allow_export), damit der Export bis zur Feldprüfung kommt
+        export_gruppe = self.env.ref('base.group_allow_export', raise_if_not_found=False)
+        if export_gruppe:
+            self.user_manager.group_ids = [(4, export_gruppe.id)]
         for feld in ('turn_geheimnis_enc', 'turn_geheimnis'):
             with self.subTest(feld=feld), self.assertRaises(AccessError):
                 manager.read([feld])
+            with self.subTest(feld=feld, weg='search_read'), self.assertRaises(AccessError):
+                manager.search_read([], [feld])
+            with self.subTest(feld=feld, weg='export_data'):
+                try:
+                    export = manager.export_data([feld])
+                except (AccessError, UserError):
+                    export = {}
+                self.assertNotIn(self.GEHEIMNIS, repr(export))
+                self.assertNotIn(chiffrat, repr(export))
+            self.assertNotIn(feld, manager.fields_get())
+        # Suchen nach dem Chiffrat verrät nichts
+        try:
+            treffer = manager.search([('turn_geheimnis_enc', '!=', False)])
+        except (AccessError, ValueError):
+            treffer = manager.browse()
+        self.assertNotIn(self.anlage, treffer)
         # Auch die Systemverwaltung liest nur leer, gespeichert ist das Chiffrat
         system = self.anlage.with_user(self.env.ref('base.user_admin'))
         self.assertFalse(system.read(['turn_geheimnis'])[0]['turn_geheimnis'])
@@ -198,6 +219,11 @@ class TestAnlageTurn(WbVoipCase):
             {'turn_urls': 'turn:turn.example.org:3478', 'turn_geheimnis': self.GEHEIMNIS})
         self.assertTrue(self.anlage.sudo().turn_geheimnis_enc)
 
+    def _kennung(self, user):
+        db_uuid = self.env['ir.config_parameter'].sudo().get_param('database.uuid') or ''
+        return hmac.new(self.GEHEIMNIS.encode(), f'{db_uuid}:{user.id}'.encode(),
+                        hashlib.sha256).hexdigest()[:16]
+
     def test_turn_zugang_hmac(self):
         self._turn_einrichten()
         jetzt = datetime(2026, 11, 28, 10, 0, 0, tzinfo=timezone.utc)
@@ -207,12 +233,54 @@ class TestAnlageTurn(WbVoipCase):
         turn = zugang['ice_servers'][-1]
         self.assertEqual(turn['urls'], ['turn:turn.example.org:3478?transport=udp',
                                         'turns:turn.example.org:5349'])
-        self.assertEqual(turn['username'], f'{ablauf}:{self.user_a.id}')
+        self.assertEqual(turn['username'], f'{ablauf}:{self._kennung(self.user_a)}')
         self.assertTrue(turn['username'].startswith(f'{ablauf}:'))
+        self.assertEqual(zugang['ice_ablauf'], ablauf)
         erwartet = base64.b64encode(hmac.new(
             self.GEHEIMNIS.encode(), turn['username'].encode(), hashlib.sha1).digest()).decode()
         self.assertEqual(turn['credential'], erwartet)
         self.assertEqual(set(turn), {'urls', 'username', 'credential'})
+
+    def test_turn_kennung_pseudonym(self):
+        # Der TURN-Server sieht nie die Odoo-Benutzer-ID, nur eine undurchsichtige Kennung
+        self._turn_einrichten()
+        a = self.anlage._wb_voip_turn_zugang(self.user_a)['username'].split(':', 1)[1]
+        b = self.anlage._wb_voip_turn_zugang(self.user_b)['username'].split(':', 1)[1]
+        self.assertRegex(a, r'^[0-9a-f]{16}$')
+        self.assertNotEqual(a, b)
+        self.assertNotEqual(a, str(self.user_a.id))
+        self.assertEqual(a, self._kennung(self.user_a))
+
+    def test_ice_servers_lesen_nur_ice(self):
+        self._lizenz_gueltig()
+        self.anlage.ice_server_urls = 'stun:stun.example.org:3478'
+        self._turn_einrichten()
+        with freeze_time('2026-11-28 10:00:00'):
+            daten = self.env['res.users'].with_user(self.user_a).wb_voip_ice_servers_lesen()
+        self.assertEqual(set(daten), {'ice_servers', 'ablauf'})
+        self.assertNotIn('geheim', repr(daten))  # SIP-Passwort von A
+        self.assertNotIn(self.GEHEIMNIS, repr(daten))
+        self.assertEqual(daten['ablauf'], int(datetime(2026, 11, 28, 10, tzinfo=timezone.utc).timestamp()) + 43200)
+        self.assertEqual(daten['ice_servers'][0], {'urls': ['stun:stun.example.org:3478']})
+        self.assertEqual(daten['ice_servers'][1]['username'].split(':')[0], str(daten['ablauf']))
+
+    def test_ice_servers_lesen_ohne_turn(self):
+        self._lizenz_gueltig()
+        daten = self.env['res.users'].with_user(self.user_a).wb_voip_ice_servers_lesen()
+        self.assertEqual(daten, {'ice_servers': [], 'ablauf': False})
+        self.assertIs(self._zugang()['ice_ablauf'], False)
+
+    def test_ice_servers_lesen_nur_voip_benutzer(self):
+        self._lizenz_gueltig()
+        ohne = self.env['res.users'].with_context(no_reset_password=True).create({
+            'name': 'Ohne VoIP', 'login': 'wb_voip_turn_ohne', 'email': 'turn-ohne@example.com',
+            'group_ids': [(6, 0, [self.env.ref('base.group_user').id])],
+        })
+        with self.assertRaises(AccessError):
+            self.env['res.users'].with_user(ohne).wb_voip_ice_servers_lesen()
+        # Fremde ICE-Daten nie lesbar
+        with self.assertRaises(AccessError):
+            self.user_b.with_user(self.user_a)._wb_voip_ice()
 
     def test_turn_zugang_direkt(self):
         self._turn_einrichten()
@@ -286,11 +354,20 @@ class TestAnlageTurn(WbVoipCase):
             with self.subTest(wert=gut):
                 self.anlage.turn_urls = gut
         for falsch in ('http://x', 'stun:stun.example.org', 'turn: x', 'turn:a b', 'turnx:host',
+                       'turns:turn.example.org:5349?transport=udp', 'TURNS:t.example.org?transport=UDP',
                        '\n'.join(f'turn:t{i}.example.org' for i in range(6)),
                        'turn:' + 'a' * 300):
             with self.subTest(wert=falsch), self.assertRaises(ValidationError) as fehler:
                 self.anlage.turn_urls = falsch
             self.assertIn('turn:', str(fehler.exception))
+
+    def test_turns_nur_tcp(self):
+        # RFC 7065: turns: läuft über TLS (TCP), turn: darf udp oder tcp
+        self.anlage.turn_urls = 'turns:turn.example.org:5349?transport=tcp'
+        self.anlage.turn_urls = 'turn:turn.example.org:3478?transport=udp'
+        with self.assertRaises(ValidationError) as fehler:
+            self.anlage.turn_urls = 'turns:turn.example.org:5349?transport=udp'
+        self.assertIn('transport=udp', str(fehler.exception))
 
     def test_stun_feld_nimmt_weiter_kein_turn(self):
         with self.assertRaises(ValidationError):

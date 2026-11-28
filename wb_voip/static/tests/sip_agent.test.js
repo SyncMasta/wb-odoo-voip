@@ -407,3 +407,31 @@ test("SipJsAgent übergibt ice_servers an die PeerConnection", () => {
     new SipJsAgent({ sip_domain: "a.test", sip_benutzer: "100", ws_url: "wss://a.test", ice_servers: liste }, SIP);
     expect(merker.optionen.sessionDescriptionHandlerFactoryOptions.peerConnectionConfiguration.iceServers).toEqual(liste);
 });
+
+test("SipJsAgent.iceServerSetzen: neue Sitzungen bekommen die neue Liste", () => {
+    const merker = {};
+    const SIP = {
+        UserAgent: class {
+            constructor(optionen) {
+                // wie SIP.js 0.21.2: Optionen nur eine Ebene tief kopiert
+                merker.optionen = { ...optionen };
+            }
+        },
+    };
+    SIP.UserAgent.makeURI = () => ({});
+    const alt = [{ urls: ["turns:t.example:5349"], username: "1:a", credential: "a" }];
+    const neu = [{ urls: ["turns:t.example:5349"], username: "2:b", credential: "b" }];
+    const agent = new SipJsAgent(
+        { sip_domain: "a.test", sip_benutzer: "100", ws_url: "wss://a.test", ice_servers: alt },
+        SIP
+    );
+    const konfig = merker.optionen.sessionDescriptionHandlerFactoryOptions.peerConnectionConfiguration;
+    expect(konfig.iceServers).toEqual(alt);
+    agent.iceServerSetzen(neu);
+    // die SDH-Fabrik liest dieses Objekt für jede neue Sitzung
+    expect(
+        merker.optionen.sessionDescriptionHandlerFactoryOptions.peerConnectionConfiguration.iceServers
+    ).toEqual(neu);
+    agent.iceServerSetzen([{ urls: ["turn:x.example"] }]);
+    expect(konfig.iceServers).toEqual([]);
+});

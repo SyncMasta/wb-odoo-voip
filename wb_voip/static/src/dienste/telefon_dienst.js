@@ -19,6 +19,14 @@ export const WIEDERHOLUNG_MS = [3000, 10_000, 30_000, 60_000];
 export const LEBENSZEICHEN_MS = 60_000;
 /** Takt, in dem der Telefon-Tab dem Team „angemeldet“ meldet (Server: gültig 150 s). */
 export const TEAM_LEBENSZEICHEN_MS = 60_000;
+/**
+ * TURN-Zugangsdaten (12 h gültig) erneuern: 2 h vor Ablauf, beim Sichtbarwerden des Tabs schon
+ * bei weniger als 1 h Rest; nach einem Fehler in 10 min erneut. coturn prüft den Ablauf auch bei
+ * Refresh/CreatePermission, deshalb mit Vorlauf.
+ */
+export const ICE_VORLAUF_S = 7200;
+export const ICE_SICHTBAR_REST_S = 3600;
+export const ICE_WIEDERHOLEN_MS = 600_000;
 /** Neue Versuche für wb_voip_beendet; danach schließt der Server-Cron den Anruf. */
 export const BEENDET_WIEDERHOLUNG_MS = [2000, 5000, 10_000];
 /** Höchstlänge der Notiz (wie auf dem Server geprüft). */
@@ -201,6 +209,9 @@ export class TelefonDienst {
         this._popupWarten = []; // Protokoll-Popups, bis keine Leitung mehr läuft
         this._teamTimer = null; // Takt des Team-Lebenszeichens (nur im Telefon-Tab)
         this._teamGemeldet = false; // dem Server zuletzt „angemeldet“ gemeldet
+        this._iceAblauf = null; // Ablauf der TURN-Zugangsdaten (Unix-Zeit in s), null = ohne TURN
+        this._iceTimer = null;
+        this._iceLaeuft = false;
 
         this._kanalVerbinden();
         // Tab wird geschlossen, neu geladen oder in den bfcache gelegt: sofort an der Anlage
@@ -220,6 +231,16 @@ export class TelefonDienst {
         };
         this._fenster?.addEventListener("pagehide", this._beiPagehide);
         this._fenster?.addEventListener("pageshow", this._beiPageshow);
+        // Nach langem Ruhen (Rechner im Standby, Timer verspätet) beim Sichtbarwerden prüfen
+        this._beiSichtbarkeit = () => {
+            if (this._fenster?.document?.visibilityState === "hidden") {
+                return;
+            }
+            if (this._iceAblauf && this._iceAblauf * 1000 - this.uhr.jetzt() < ICE_SICHTBAR_REST_S * 1000) {
+                this._iceErneuern();
+            }
+        };
+        this._fenster?.addEventListener("visibilitychange", this._beiSichtbarkeit);
     }
 
     _kanalVerbinden() {
@@ -384,6 +405,7 @@ export class TelefonDienst {
         let waehlOptionen = {};
         let abweisenCode = 603;
         let rueckfrageErlaubt = true;
+        let iceAblauf = null;
         try {
             let zugang = await this.orm.call("res.users", "wb_voip_zugang_lesen", []);
             if (!aktuell()) {
@@ -398,6 +420,7 @@ export class TelefonDienst {
             };
             abweisenCode = zugang.abweisen_code === "486" ? 486 : 603;
             rueckfrageErlaubt = zugang.uebergeben_rueckfrage !== false;
+            iceAblauf = Number.isInteger(zugang.ice_ablauf) ? zugang.ice_ablauf : null;
             zugang = null; // Passwort nicht länger als nötig halten
         } catch (fehler) {
             if (!aktuell()) {
@@ -439,6 +462,66 @@ export class TelefonDienst {
         this.state.status = "verbunden";
         this.state.fehler = null;
         this._teamStarten();
+        this._iceAblauf = iceAblauf;
+        this._icePlanen();
+    }
+
+    // --- TURN-Zugangsdaten erneuern -----------------------------------------------------
+
+    /**
+     * Plant die Erneuerung ``ICE_VORLAUF_S`` vor dem Ablauf; ohne TURN kein Timer. Frühestens
+     * nach ``ICE_WIEDERHOLEN_MS``: geht die Uhr des Browsers gegenüber dem Server vor, entsteht
+     * so keine Schleife sofortiger Abrufe.
+     */
+    _icePlanen(ms = null) {
+        this._iceStoppen();
+        if (!this._iceAblauf || !this._agent) {
+            return;
+        }
+        const warten =
+            ms ??
+            Math.max(ICE_WIEDERHOLEN_MS, (this._iceAblauf - ICE_VORLAUF_S) * 1000 - this.uhr.jetzt());
+        this._iceTimer = this.uhr.setTimeout(() => {
+            this._iceTimer = null;
+            this._iceErneuern();
+        }, warten);
+    }
+
+    _iceStoppen() {
+        if (this._iceTimer !== null) {
+            this.uhr.clearTimeout(this._iceTimer);
+            this._iceTimer = null;
+        }
+    }
+
+    /**
+     * Holt frische ICE-Server (nur diese, kein Passwort) und gibt sie dem Agenten für künftige
+     * Sitzungen. Bei einem Fehler bleibt die alte Liste, neuer Versuch in 10 min.
+     */
+    async _iceErneuern() {
+        const agent = this._agent;
+        if (!agent || this._iceLaeuft) {
+            return;
+        }
+        this._iceLaeuft = true;
+        this._iceStoppen();
+        let daten;
+        try {
+            daten = await this.orm.call("res.users", "wb_voip_ice_servers_lesen", []);
+        } catch {
+            if (this._agent === agent) {
+                this._icePlanen(ICE_WIEDERHOLEN_MS);
+            }
+            return;
+        } finally {
+            this._iceLaeuft = false;
+        }
+        if (this._agent !== agent) {
+            return;
+        }
+        agent.iceServerSetzen?.(Array.isArray(daten?.ice_servers) ? daten.ice_servers : []);
+        this._iceAblauf = Number.isInteger(daten?.ablauf) ? daten.ablauf : null;
+        this._icePlanen();
     }
 
     // --- Team-Lebenszeichen -----------------------------------------------------------
@@ -559,6 +642,8 @@ export class TelefonDienst {
     _agentBeenden() {
         const agent = this._agent;
         this._agent = null;
+        this._iceStoppen();
+        this._iceAblauf = null;
         // ohne Registrierung gilt der Tab im Team als abgemeldet
         this._teamBeenden();
         if (agent) {
