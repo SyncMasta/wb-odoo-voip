@@ -52,8 +52,9 @@ class TestVerpasst(WbVoipCase):
         self.assertEqual(daten['zustand'], 'abgelehnt')
         self.assertTrue(daten['protokoll_id'])
 
-    def test_eingehend_486_besetzt(self):
-        self.assertEqual(self._anruf().wb_voip_beendet(False, '486')['zustand'], 'besetzt')
+    def test_eingehend_486_abgelehnt(self):
+        # eingehend kommt 486 nur von der eigenen Abweisung (Anlage mit Abweisen-Code 486)
+        self.assertEqual(self._anruf().wb_voip_beendet(False, '486')['zustand'], 'abgelehnt')
 
     def test_ausgehend_487_bleibt_abgelehnt(self):
         daten = self._anruf('ausgehend').wb_voip_beendet(False, '487')

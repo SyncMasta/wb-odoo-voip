@@ -265,7 +265,7 @@ test("reason_anderswo aus: CANCEL mit Reason „Call completed elsewhere“ ist 
 });
 
 /** Sitzung mit sendDtmf (RTP) und info (SIP INFO), beides protokolliert. */
-function sitzungMitDtmf(agent, { rtp = true, infoFehler = false } = {}) {
+function sitzungMitDtmf(agent, { rtp = true, infoAbgelehnt = false } = {}) {
     const session = fakeSitzung();
     const log = [];
     session.sessionDescriptionHandler = {
@@ -276,7 +276,11 @@ function sitzungMitDtmf(agent, { rtp = true, infoFehler = false } = {}) {
     };
     session.info = (optionen) => {
         log.push(["info", optionen.requestOptions.body.contentType]);
-        return infoFehler ? Promise.reject(new Error("x")) : Promise.resolve();
+        // SIP.js meldet eine abgelehnte INFO nur über requestDelegate.onReject
+        if (infoAbgelehnt) {
+            optionen.requestDelegate.onReject({ message: { statusCode: 415 } });
+        }
+        return Promise.resolve();
     };
     return { sitzung: new SipJsSitzung(agent, session, { ausgehend: true }), log };
 }
@@ -303,8 +307,16 @@ test("DTMF: Modus info sendet zuerst INFO application/dtmf-relay", async () => {
     expect(log).toEqual([["info", "application/dtmf-relay"]]);
 });
 
-test("DTMF: Modus info fällt bei abgelehntem INFO auf RTP zurück", async () => {
-    const { sitzung, log } = sitzungMitDtmf({ ...FAKE_AGENT, _dtmfModus: "info" }, { infoFehler: true });
+test("DTMF: Modus info sendet bei angenommenem INFO kein RTP dazu", async () => {
+    const { sitzung, log } = sitzungMitDtmf({ ...FAKE_AGENT, _dtmfModus: "info" });
+    sitzung.dtmf("5");
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(log).toEqual([["info", "application/dtmf-relay"]]);
+});
+
+test("DTMF: Modus info fällt bei abgelehntem INFO (onReject) auf RTP zurück", async () => {
+    const { sitzung, log } = sitzungMitDtmf({ ...FAKE_AGENT, _dtmfModus: "info" }, { infoAbgelehnt: true });
     sitzung.dtmf("5");
     await Promise.resolve();
     await Promise.resolve();

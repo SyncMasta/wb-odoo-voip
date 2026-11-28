@@ -41,7 +41,7 @@
                         <button type="button" class="o_wb_voip_team_uebergeben btn btn-sm btn-outline-primary"
                                 t-att-title="beschriftung('uebergeben', kollege)" t-att-aria-label="beschriftung('uebergeben', kollege)"
                                 t-on-click="() => this.uebergeben(kollege)">Transfer</button>
-                        <button t-if="kannRueckfrage" type="button"
+                        <button t-if="kannRueckfrage and telefonState.rueckfrageErlaubt !== false" type="button"
                                 class="o_wb_voip_team_rueckfrage btn btn-sm btn-outline-secondary"
                                 t-att-title="beschriftung('rueckfrage', kollege)" t-att-aria-label="beschriftung('rueckfrage', kollege)"
                                 t-on-click="() => this.rueckfrage(kollege)">With consult call</button>

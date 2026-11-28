@@ -71,9 +71,10 @@ class WbVoipAnlage(models.Model):
              "elsewhere\" as 'answered on another device'. Switch off if the PBX sends this "
              "header wrongly: the call then counts as missed.")
     uebergeben_rueckfrage = fields.Boolean(
-        string='Attended transfer', default=True,
-        help="Show the consult call button (attended transfer with REFER/Replaces). Switch off "
-             "if the PBX does not support it; the blind transfer stays.")
+        string='Attended transfer (REFER with Replaces)', default=True,
+        help="Controls the consult-transfer buttons: 'With consult call' and 'Connect'. Switch "
+             "off if the PBX does not support REFER with Replaces. The blind transfer and the "
+             "conference mixed in the browser stay.")
     dtmf_modus = fields.Selection(
         [('rfc4733', 'RTP (RFC 4733) first'), ('info', 'SIP INFO first')],
         string='DTMF method', default='rfc4733', required=True,

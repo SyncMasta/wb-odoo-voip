@@ -40,7 +40,7 @@ class TestProtokoll(WbVoipCase):
 
     def test_ergebnis_aus_zustand(self):
         erreicht = self._fuehren(self._anruf())
-        besetzt = self._anruf(sip_call_id='b').wb_voip_beendet(False, '486')
+        besetzt = self._anruf(sip_call_id='b', richtung='ausgehend').wb_voip_beendet(False, '486')
         nie = self._anruf(sip_call_id='c').wb_voip_beendet(False, False)
         Protokoll = self.env['wb.voip.protokoll']
         self.assertEqual(Protokoll.browse(erreicht['protokoll_id']).ergebnis, 'erreicht')

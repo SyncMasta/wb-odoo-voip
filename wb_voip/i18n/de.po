@@ -3559,18 +3559,20 @@ msgstr ""
 
 #. module: wb_voip
 #: model:ir.model.fields,field_description:wb_voip.field_wb_voip_anlage__uebergeben_rueckfrage
-msgid "Attended transfer"
-msgstr "Übergabe mit Rückfrage"
+msgid "Attended transfer (REFER with Replaces)"
+msgstr "Übergabe mit Rückfrage (REFER mit Replaces)"
 
 #. module: wb_voip
 #: model:ir.model.fields,help:wb_voip.field_wb_voip_anlage__uebergeben_rueckfrage
 msgid ""
-"Show the consult call button (attended transfer with REFER/Replaces). "
-"Switch off if the PBX does not support it; the blind transfer stays."
+"Controls the consult-transfer buttons: 'With consult call' and 'Connec"
+"t'. Switch off if the PBX does not support REFER with Replaces. The bl"
+"ind transfer and the conference mixed in the browser stay."
 msgstr ""
-"Zeigt den Rückfrage-Knopf (Übergabe mit REFER/Replaces). Ausschalten, "
-"wenn die Anlage das nicht unterstützt; das direkte Weiterleiten bleibt"
-"."
+"Steuert die Knöpfe der Übergabe mit Rückfrage: „Mit Rückfrage“ und „Ve"
+"rbinden“. Ausschalten, wenn die Anlage REFER mit Replaces nicht unters"
+"tützt. Direktes Weiterleiten und die im Browser gemischte Konferenz bl"
+"eiben."
 
 #. module: wb_voip
 #: model:ir.model.fields,field_description:wb_voip.field_wb_voip_anlage__dtmf_modus
@@ -3600,3 +3602,9 @@ msgstr "SIP INFO zuerst"
 #: model_terms:ir.ui.view,arch_db:wb_voip.wb_voip_anlage_view_form
 msgid "PBX behaviour"
 msgstr "Verhalten der Anlage"
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/dienste/telefon_dienst.js:0
+msgid "Attended transfer is switched off for this PBX."
+msgstr "Die Übergabe mit Rückfrage ist für diese Anlage ausgeschaltet."

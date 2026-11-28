@@ -139,7 +139,6 @@ export class TelefonDienst {
         // Weitere Anlagen-Einstellungen (Zugang): Abweisen-Code und Rückfrage; Standard = heute.
         // Wie das Wählformat einmal beim Verbinden gelesen, Änderungen wirken nach dem Wiederverbinden.
         this._abweisenCode = 603;
-        this.rueckfrageErlaubt = true;
         this.sperren = sperren;
         this._kanalFabrik = kanalFabrik;
         this.kanal = kanal ?? kanalFabrik?.() ?? null;
@@ -163,6 +162,8 @@ export class TelefonDienst {
          */
         this.state = reactive({
             status: "aus",
+            // Übergabe mit Rückfrage (REFER/Replaces) erlaubt; aus dem Zugang, reaktiv für die Ansicht
+            rueckfrageErlaubt: true,
             anruf: null,
             gehaltener: null,
             klopfend: null,
@@ -413,7 +414,7 @@ export class TelefonDienst {
         this._agent = agent;
         this._waehlOptionen = waehlOptionen;
         this._abweisenCode = abweisenCode;
-        this.rueckfrageErlaubt = rueckfrageErlaubt;
+        this.state.rueckfrageErlaubt = rueckfrageErlaubt;
         agent.on("invitation", (sitzung) => {
             if (this._agent === agent) {
                 this._eingehend(sitzung);
@@ -1163,6 +1164,15 @@ export class TelefonDienst {
         }
     }
 
+    /** Übergabe mit Rückfrage (REFER mit Replaces) für diese Anlage erlaubt. */
+    get rueckfrageErlaubt() {
+        return this.state.rueckfrageErlaubt !== false;
+    }
+
+    set rueckfrageErlaubt(wert) {
+        this.state.rueckfrageErlaubt = wert;
+    }
+
     async ablehnen() {
         const kontext = this._klopfend || this._aktiv;
         if (!kontext || kontext.angenommen || kontext.anruf.richtung !== "eingehend") {
@@ -1322,6 +1332,10 @@ export class TelefonDienst {
      * Endet eine Leitung während des Wartens, endet nur diese.
      */
     async verbinden() {
+        if (this.state.rueckfrageErlaubt === false) {
+            this.state.fehler = _t("Attended transfer is switched off for this PBX.");
+            return false;
+        }
         if (this._verbindet || this._konferenz) {
             return false; // läuft schon bzw. Konferenz (Knopf ist gesperrt)
         }

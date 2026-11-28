@@ -141,7 +141,7 @@ class TestAnlageVerbindung(WbVoipCase):
         self.anlage.with_user(self.user_manager).write({'abweisen_code': '486', 'dtmf_modus': 'info'})
         self.assertEqual(self.anlage.abweisen_code, '486')
 
-    def test_beendet_grund_486_wird_besetzt(self):
+    def test_beendet_grund_486_eingehend_abgelehnt(self):
         # Der Server kennt 486 als Grund (besetzt)
         from odoo.addons.wb_voip.models.wb_voip_anruf import SIP_GRUND_ZUSTAND_EINGEHEND
-        self.assertEqual(SIP_GRUND_ZUSTAND_EINGEHEND['486'], 'besetzt')
+        self.assertEqual(SIP_GRUND_ZUSTAND_EINGEHEND['486'], 'abgelehnt')

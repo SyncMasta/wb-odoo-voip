@@ -3577,14 +3577,15 @@ msgstr ""
 
 #. module: wb_voip
 #: model:ir.model.fields,field_description:wb_voip.field_wb_voip_anlage__uebergeben_rueckfrage
-msgid "Attended transfer"
+msgid "Attended transfer (REFER with Replaces)"
 msgstr ""
 
 #. module: wb_voip
 #: model:ir.model.fields,help:wb_voip.field_wb_voip_anlage__uebergeben_rueckfrage
 msgid ""
-"Show the consult call button (attended transfer with REFER/Replaces). "
-"Switch off if the PBX does not support it; the blind transfer stays."
+"Controls the consult-transfer buttons: 'With consult call' and 'Connec"
+"t'. Switch off if the PBX does not support REFER with Replaces. The bl"
+"ind transfer and the conference mixed in the browser stay."
 msgstr ""
 
 #. module: wb_voip
@@ -3612,4 +3613,10 @@ msgstr ""
 #. module: wb_voip
 #: model_terms:ir.ui.view,arch_db:wb_voip.wb_voip_anlage_view_form
 msgid "PBX behaviour"
+msgstr ""
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/dienste/telefon_dienst.js:0
+msgid "Attended transfer is switched off for this PBX."
 msgstr ""
