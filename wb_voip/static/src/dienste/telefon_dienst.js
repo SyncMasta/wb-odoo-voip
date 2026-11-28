@@ -204,6 +204,7 @@ export class TelefonDienst {
         this._rueckfrageLaeuft = false; // Halten vor der Rückfrage läuft noch
         this._verbindet = null; // {aktiv, gehalten, beideBeendet} während „Verbinden“
         this._konferenz = null; // {aktiv, gehalten, handle} ab dem Aufbau der Konferenz
+        this._pruefanruf = null; // Sitzung des Selbsttests „Anlage prüfen“ (ohne Server-Anruf)
         this._abgewiesenIds = new Set(); // Call-IDs schon gemeldeter 480-Anrufe
         this._abgewiesenZeiten = []; // Meldezeiten im laufenden Minutenfenster
         this._popupWarten = []; // Protokoll-Popups, bis keine Leitung mehr läuft
@@ -354,7 +355,7 @@ export class TelefonDienst {
 
     /** Neuer Verbindungsversuch sofort; setzt die Wartezeiten zurück. */
     async neuVerbinden() {
-        if (this._leitungen().length) {
+        if (this._leitungen().length || this._pruefanruf) {
             // Ein neuer Agent würde den laufenden Anruf abbrechen
             this.state.fehler = _t("Please hang up first.");
             return;
@@ -657,6 +658,8 @@ export class TelefonDienst {
     _agentBeenden() {
         const agent = this._agent;
         this._agent = null;
+        // ein laufender Prüfanruf endet mit dem Agenten
+        this._pruefanruf = null;
         this._iceStoppen();
         this._iceAblaufMs = null;
         // ohne Registrierung gilt der Tab im Team als abgemeldet
@@ -778,7 +781,7 @@ export class TelefonDienst {
             this.state.fehler = _t("The phone is not connected.");
             return false;
         }
-        if (this._leitungen().length || this._verbindet) {
+        if (this._leitungen().length || this._verbindet || this._pruefanruf) {
             this.state.fehler = _t("A call is already in progress.");
             return false;
         }
@@ -798,7 +801,8 @@ export class TelefonDienst {
         // Kennung kommt von außen (SIP-Header): kürzen und Steuerzeichen entfernen
         const kennung = anruferKennung(sitzung.remoteNummer);
         let platz = "aktiv";
-        if (this._aktiv || this._gehalten || this._verbindet) {
+        if (this._aktiv || this._gehalten || this._verbindet || this._pruefanruf) {
+            // Während des Selbsttests ist keine Leitung aktiv: dann ebenfalls 480.
             // Zweite Leitung nur neben einem laufenden Gespräch; sonst (oder als dritter
             // Anruf) 480 wie bisher, auf dem Server als verpasst gemeldet
             if (
@@ -859,6 +863,56 @@ export class TelefonDienst {
                 this.orm.call("wb.voip.anruf", "wb_voip_abgewiesen_melden", [kennung, sitzung.callId])
             )
             .catch((fehler) => console.debug("wb_voip: abgewiesener Anruf nicht gemeldet", fehler));
+    }
+
+    // --- Selbsttest „Anlage prüfen“ ------------------------------------------------------
+
+    /**
+     * Starts the test call of the self-test on the running agent (no second registration).
+     * The call is not reported to the server: no call record, no call log, no popup, no team
+     * display. While it runs, dialling is refused and incoming calls get 480.
+     * Returns the session; throws an Error with a user text if the call cannot start.
+     */
+    pruefanrufStarten(nummer) {
+        if (!this._istHalter) {
+            throw new Error(_t("The phone runs in another Odoo tab. Start the check there."));
+        }
+        if (this.state.status !== "verbunden" || !this._agent) {
+            throw new Error(_t("The phone is not connected."));
+        }
+        if (this._leitungen().length || this._verbindet || this._pruefanruf) {
+            throw new Error(_t("Please hang up first."));
+        }
+        const ziel = waehlbar(nummer, this._waehlOptionen);
+        if (!ziel) {
+            throw new Error(_t("No dialable number."));
+        }
+        const sitzung = this._agent.invite(ziel);
+        this._pruefanruf = sitzung;
+        sitzung.on("beendet", () => {
+            if (this._pruefanruf === sitzung) {
+                this._pruefanruf = null;
+            }
+        });
+        return sitzung;
+    }
+
+    /** Ends the test call: BYE once answered, otherwise CANCEL; nothing if already over. */
+    async pruefanrufBeenden(sitzung, angenommen) {
+        if (!sitzung || this._pruefanruf !== sitzung) {
+            return;
+        }
+        this._pruefanruf = null;
+        try {
+            await (angenommen ? sitzung.bye() : sitzung.cancel());
+        } catch {
+            // Sitzung war schon beendet
+        }
+    }
+
+    /** True while a call (or the test call) occupies the phone. */
+    belegt() {
+        return Boolean(this._leitungen().length || this._verbindet || this._pruefanruf);
     }
 
     /** Alle belegten Leitungen; die aktive zuletzt (beim Beenden wird so nichts zurückgeholt). */

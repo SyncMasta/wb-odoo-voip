@@ -297,6 +297,18 @@ export class FakeAudioContext {
     createGain() {
         return this._neu(new FakeKnoten("verstaerkung", { gain: { value: 1 } }));
     }
+    /** AnalyserNode-Ersatz: liefert gleichbleibend ``pegel`` des Kontexts (Selbsttest). */
+    createAnalyser() {
+        const kontext = this;
+        return this._neu(
+            new FakeKnoten("analyse", {
+                fftSize: 2048,
+                getFloatTimeDomainData(puffer) {
+                    puffer.fill(kontext.pegel || 0);
+                },
+            })
+        );
+    }
     createMediaStreamDestination() {
         const spur = new FakeSpur();
         return this._neu(

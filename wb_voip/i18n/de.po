@@ -3654,3 +3654,219 @@ msgstr "leer = kein TURN"
 #: model_terms:ir.ui.view,arch_db:wb_voip.wb_voip_anlage_view_form
 msgid "enter to replace"
 msgstr "zum Ersetzen eingeben"
+
+#. module: wb_voip
+#: model:ir.model.fields,field_description:wb_voip.field_wb_voip_anlage_pruefung__ton
+msgid "Audio received"
+msgstr "Ton empfangen"
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/pruefung/pruefung.js:0
+msgid "Audio received within 5 s"
+msgstr "Ton binnen 5 s empfangen"
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/pruefung/pruefung.xml:0
+msgid "Back to the PBX"
+msgstr "Zurück zur Anlage"
+
+#. module: wb_voip
+#: model:ir.model.fields,field_description:wb_voip.field_wb_voip_anlage_pruefung__browser
+msgid "Browser"
+msgstr "Browser"
+
+#. module: wb_voip
+#: model:ir.model.fields,field_description:wb_voip.field_wb_voip_anlage_pruefung__anruf
+msgid "Call answered"
+msgstr "Anruf angenommen"
+
+#. module: wb_voip
+#. odoo-javascript
+#. odoo-python
+#: code:addons/wb_voip/models/wb_voip_anlage.py:0
+#: code:addons/wb_voip/static/src/pruefung/pruefung.xml:0
+#: model_terms:ir.ui.view,arch_db:wb_voip.wb_voip_anlage_view_form
+msgid "Check PBX"
+msgstr "Anlage prüfen"
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/pruefung/pruefung.xml:0
+msgid "Check again"
+msgstr "Erneut prüfen"
+
+#. module: wb_voip
+#: model:ir.model.fields,field_description:wb_voip.field_wb_voip_anlage__pruefen_moeglich
+msgid "Check possible"
+msgstr "Prüfung möglich"
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/pruefung/pruefung.xml:0
+msgid "Check running …"
+msgstr "Prüfung läuft …"
+
+#. module: wb_voip
+#: model:ir.model.fields,field_description:wb_voip.field_wb_voip_anlage_pruefung__user_id
+msgid "Checked by"
+msgstr "Geprüft von"
+
+#. module: wb_voip
+#: model:ir.model.fields,field_description:wb_voip.field_wb_voip_anlage__pruefung_ids
+#: model_terms:ir.ui.view,arch_db:wb_voip.wb_voip_anlage_view_form
+msgid "Checks"
+msgstr "Prüfungen"
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/pruefung/pruefung.js:0
+msgid "DTMF 1 sent"
+msgstr "DTMF 1 gesendet"
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/pruefung/pruefung.js:0
+msgid "DTMF failed: %s"
+msgstr "DTMF fehlgeschlagen: %s"
+
+#. module: wb_voip
+#: model:ir.model.fields,field_description:wb_voip.field_wb_voip_anlage_pruefung__dtmf
+msgid "DTMF sent"
+msgstr "DTMF gesendet"
+
+#. module: wb_voip
+#: model:ir.model.fields,field_description:wb_voip.field_wb_voip_anlage_pruefung__meldung
+msgid "Message"
+msgstr "Meldung"
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/pruefung/pruefung.js:0
+msgid "No audio received within 5 s."
+msgstr "Binnen 5 s kein Ton empfangen."
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/pruefung/pruefung.js:0
+msgid "Not registered on the PBX"
+msgstr "Nicht an der Anlage registriert"
+
+#. module: wb_voip
+#: model:ir.model.fields,help:wb_voip.field_wb_voip_anlage__pruef_nummer
+msgid ""
+"Number the self-test 'Check PBX' calls, e.g. the echo test of the PBX. At "
+"most 16 characters from 0-9, * and #. Empty = no test call."
+msgstr "Nummer, die der Selbsttest „Anlage prüfen“ anruft, z. B. der Echo-Test der Anlage. Höchstens 16 Zeichen aus 0-9, * und #. Leer = kein Prüfanruf."
+
+#. module: wb_voip
+#: model:ir.model,name:wb_voip.model_wb_voip_anlage_pruefung
+msgid "PBX check"
+msgstr "Anlagenprüfung"
+
+#. module: wb_voip
+#. odoo-python
+#: code:addons/wb_voip/models/wb_voip_anlage_pruefung.py:0
+msgid "PBX checks are stored only by the check itself."
+msgstr "Anlagenprüfungen speichert nur die Prüfung selbst."
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/pruefung/pruefung.js:0
+msgid "Please enter a test number at the PBX."
+msgstr "Bitte Prüfnummer an der Anlage eintragen."
+
+#. module: wb_voip
+#: model:ir.model.fields,field_description:wb_voip.field_wb_voip_anlage_pruefung__registriert
+msgid "Registered"
+msgstr "Registriert"
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/pruefung/pruefung.js:0
+msgid "Registered on the PBX"
+msgstr "An der Anlage registriert"
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/pruefung/pruefung.xml:0
+msgid "Result saved at the PBX."
+msgstr "Ergebnis an der Anlage gespeichert."
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/pruefung/pruefung.js:0
+msgid "Test call answered within 10 s"
+msgstr "Prüfanruf binnen 10 s angenommen"
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/pruefung/pruefung.js:0
+msgid "Test call ended without answer (%s)."
+msgstr "Prüfanruf ohne Annahme beendet (%s)."
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/pruefung/pruefung.js:0
+msgid "Test call ended without answer."
+msgstr "Prüfanruf ohne Annahme beendet."
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/pruefung/pruefung.js:0
+msgid "Test call not answered within 10 s."
+msgstr "Prüfanruf nicht binnen 10 s angenommen."
+
+#. module: wb_voip
+#: model:ir.model.fields,field_description:wb_voip.field_wb_voip_anlage__pruef_nummer
+msgid "Test number"
+msgstr "Prüfnummer"
+
+#. module: wb_voip
+#. odoo-python
+#: code:addons/wb_voip/models/wb_voip_anlage.py:0
+msgid "Test number: at most 16 characters, digits, * and # only."
+msgstr "Prüfnummer: höchstens 16 Zeichen, nur Ziffern, * und #."
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/pruefung/pruefung.xml:0
+msgid ""
+"The check registers, calls the test number of the PBX, measures the received"
+" audio and sends DTMF 1. With an echo test number, please say something once"
+" the call is answered."
+msgstr "Die Prüfung registriert, ruft die Prüfnummer der Anlage an, misst den empfangenen Ton und sendet DTMF 1. Bei einer Echo-Test-Nummer sagen Sie bitte etwas, sobald der Anruf angenommen ist."
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/dienste/telefon_dienst.js:0
+#: code:addons/wb_voip/static/src/pruefung/pruefung.js:0
+msgid "The phone runs in another Odoo tab. Start the check there."
+msgstr "Das Telefon läuft in einem anderen Odoo-Tab. Starten Sie die Prüfung dort."
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/pruefung/pruefung.js:0
+msgid "The test call ended early."
+msgstr "Der Prüfanruf endete vorzeitig."
+
+#. module: wb_voip
+#: model:ir.model.fields,help:wb_voip.field_wb_voip_anlage__pruefen_moeglich
+msgid ""
+"True if the current user is a WB VoIP administrator with an extension at "
+"this PBX."
+msgstr "Wahr, wenn der aktuelle Benutzer WB-VoIP-Administrator mit einer Nebenstelle an dieser Anlage ist."
+
+#. module: wb_voip
+#. odoo-javascript
+#. odoo-python
+#: code:addons/wb_voip/models/wb_voip_anlage.py:0
+#: code:addons/wb_voip/static/src/pruefung/pruefung.js:0
+msgid "You need an extension at this PBX to check it."
+msgstr "Zum Prüfen brauchen Sie eine Nebenstelle an dieser Anlage."
+
+#. module: wb_voip
+#: model_terms:ir.ui.view,arch_db:wb_voip.wb_voip_anlage_view_form
+msgid "e.g. echo test number"
+msgstr "z. B. Echo-Test-Nummer"

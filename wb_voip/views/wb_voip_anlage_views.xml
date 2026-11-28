@@ -19,6 +19,12 @@
         <field name="model">wb.voip.anlage</field>
         <field name="arch" type="xml">
             <form>
+                <header>
+                    <field name="pruefen_moeglich" invisible="1"/>
+                    <button name="action_wb_voip_pruefen" type="object" string="Check PBX"
+                            class="btn-secondary" groups="wb_voip.group_wb_voip_manager"
+                            invisible="not pruefen_moeglich"/>
+                </header>
                 <sheet>
                     <group>
                         <group>
@@ -48,10 +54,27 @@
                         <field name="reason_anderswo"/>
                         <field name="uebergeben_rueckfrage"/>
                         <field name="dtmf_modus"/>
+                        <field name="pruef_nummer" placeholder="e.g. echo test number"/>
                     </group>
                     <group string="Team">
                         <field name="heranholen_praefix" placeholder="e.g. ** (empty = pick-up off)"/>
                     </group>
+                    <notebook groups="wb_voip.group_wb_voip_manager">
+                        <page string="Checks" name="pruefungen">
+                            <field name="pruefung_ids" readonly="1">
+                                <list create="0" delete="0">
+                                    <field name="datum"/>
+                                    <field name="user_id"/>
+                                    <field name="registriert"/>
+                                    <field name="anruf"/>
+                                    <field name="ton"/>
+                                    <field name="dtmf"/>
+                                    <field name="meldung"/>
+                                    <field name="browser" optional="hide"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
                 </sheet>
             </form>
         </field>

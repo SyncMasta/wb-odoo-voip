@@ -9,6 +9,8 @@ from odoo import api, fields, models
 from odoo.exceptions import AccessError, UserError, ValidationError
 
 from ..tools import geheimnis
+from ..tools.rechte import GRUPPE_MANAGER, nur_voip_manager
+from .wb_voip_anlage_pruefung import BROWSER_MAX, ERGEBNIS_BOOLEANS, MELDUNG_MAX, text_bereinigen
 
 _logger = logging.getLogger(__name__)
 
@@ -30,6 +32,8 @@ HERANHOLEN_MUSTER = re.compile(r'[0-9*#]{1,8}')
 # (``country_id`` gehört dazu: das Land der Anlage gilt bei der Zielprüfung als Inland)
 # Amtsholung: Ziffer(n), die die Anlage vor einer Außenwahl erwartet (höchstens 4, leer = keine)
 AMTSHOLUNG_MUSTER = re.compile(r'[0-9]{0,4}')
+# Prüfnummer des Selbsttests (z. B. Echo-Test der Anlage): nur Ziffern, * und #
+PRUEF_NUMMER_MUSTER = re.compile(r'[0-9*#]{1,16}')
 VERBINDUNGSFELDER = frozenset({
     'ws_url', 'sip_domain', 'ice_server_urls', 'country_id',
     'turn_urls', 'turn_geheimnis', 'turn_geheimnis_enc',
@@ -125,6 +129,26 @@ class WbVoipAnlage(models.Model):
 
     verbindung_gesperrt = fields.Boolean(
         string='Connection data locked', compute='_compute_verbindung_gesperrt')
+
+    # Selbsttest „Anlage prüfen“: Standard leer, dann gibt es keinen Prüfanruf
+    pruef_nummer = fields.Char(
+        string='Test number',
+        help="Number the self-test 'Check PBX' calls, e.g. the echo test of the PBX. At most 16 "
+             "characters from 0-9, * and #. Empty = no test call.")
+    pruefung_ids = fields.One2many(
+        'wb.voip.anlage.pruefung', 'anlage_id', string='Checks', readonly=True,
+        groups='wb_voip.group_wb_voip_manager')
+    pruefen_moeglich = fields.Boolean(
+        string='Check possible', compute='_compute_pruefen_moeglich',
+        help="True if the current user is a WB VoIP administrator with an extension at this PBX.")
+
+    @api.depends_context('uid')
+    def _compute_pruefen_moeglich(self):
+        benutzer = self.env.user
+        moeglich = benutzer.has_group(GRUPPE_MANAGER) and bool(benutzer.sudo().wb_voip_sip_benutzer)
+        eigene = benutzer.sudo().wb_voip_anlage_id
+        for anlage in self:
+            anlage.pruefen_moeglich = bool(moeglich and anlage.id and anlage == eigene)
 
     def _compute_turn_geheimnis(self):
         for anlage in self:
@@ -305,3 +329,51 @@ class WbVoipAnlage(models.Model):
             if anlage.amtsholung and not AMTSHOLUNG_MUSTER.fullmatch(anlage.amtsholung):
                 raise ValidationError(self.env._(
                     "Trunk prefix: at most 4 digits, 0-9 only."))
+
+    @api.constrains('pruef_nummer')
+    def _check_pruef_nummer(self):
+        for anlage in self:
+            if anlage.pruef_nummer and not PRUEF_NUMMER_MUSTER.fullmatch(anlage.pruef_nummer):
+                raise ValidationError(self.env._(
+                    "Test number: at most 16 characters, digits, * and # only."))
+
+    def _pruefen_pruefen(self):
+        """Raise ``AccessError`` unless the user may check this PBX (manager with extension here)."""
+        self.ensure_one()
+        if not self.env.user.has_group(GRUPPE_MANAGER):
+            raise AccessError(self.env._("For WB VoIP administrators only."))
+        if not self.pruefen_moeglich:
+            raise AccessError(self.env._("You need an extension at this PBX to check it."))
+
+    @nur_voip_manager
+    def action_wb_voip_pruefen(self):
+        """Open the self-test "Check PBX" in the browser (phone tab)."""
+        self._pruefen_pruefen()
+        return {
+            'type': 'ir.actions.client',
+            'tag': 'wb_voip_anlage_pruefen',
+            'name': self.env._("Check PBX"),
+            'params': {'anlage_id': self.id},
+        }
+
+    @nur_voip_manager
+    def wb_voip_pruefung_speichern(self, ergebnis):
+        """Store the result of the self-test and return the id of the new check.
+
+        Only the keys registriert, anruf, ton, dtmf (True only if exactly ``True``), meldung
+        (at most 500 characters) and browser (at most 200) are taken; control characters are
+        removed. User and date are set by the server.
+        """
+        self._pruefen_pruefen()
+        if not isinstance(ergebnis, dict):
+            raise UserError(self.env._("Invalid value: %s.", self.env._("Result")))
+        werte = {schluessel: ergebnis.get(schluessel) is True for schluessel in ERGEBNIS_BOOLEANS}
+        werte.update({
+            'anlage_id': self.id,
+            'user_id': self.env.uid,
+            'datum': fields.Datetime.now(),
+            'meldung': text_bereinigen(ergebnis.get('meldung'), MELDUNG_MAX),
+            'browser': text_bereinigen(ergebnis.get('browser'), BROWSER_MAX),
+        })
+        # Werte sind geprüft; Anlegen nur hier (create verlangt sudo)
+        return self.env['wb.voip.anlage.pruefung'].sudo().create(werte).id
