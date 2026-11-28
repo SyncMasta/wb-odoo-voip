@@ -209,9 +209,12 @@ export class TelefonDienst {
         this._popupWarten = []; // Protokoll-Popups, bis keine Leitung mehr läuft
         this._teamTimer = null; // Takt des Team-Lebenszeichens (nur im Telefon-Tab)
         this._teamGemeldet = false; // dem Server zuletzt „angemeldet“ gemeldet
-        this._iceAblauf = null; // Ablauf der TURN-Zugangsdaten (Unix-Zeit in s), null = ohne TURN
+        // Ablauf der TURN-Zugangsdaten nach der Uhr dieses Browsers (ms), null = ohne TURN.
+        // Der Server liefert nur die Restgültigkeit: seine Uhr kann von der des Browsers abweichen.
+        this._iceAblaufMs = null;
         this._iceTimer = null;
         this._iceLaeuft = false;
+        this._iceWiederholung = false; // nach einem Fehler wartet ein neuer Versuch (10 min)
 
         this._kanalVerbinden();
         // Tab wird geschlossen, neu geladen oder in den bfcache gelegt: sofort an der Anlage
@@ -236,7 +239,11 @@ export class TelefonDienst {
             if (this._fenster?.document?.visibilityState === "hidden") {
                 return;
             }
-            if (this._iceAblauf && this._iceAblauf * 1000 - this.uhr.jetzt() < ICE_SICHTBAR_REST_S * 1000) {
+            // Nach einem Fehler gilt die Wartezeit, ein laufender Abruf wird nicht verdoppelt
+            if (this._iceLaeuft || this._iceWiederholung) {
+                return;
+            }
+            if (this._iceAblaufMs && this._iceAblaufMs - this.uhr.jetzt() < ICE_SICHTBAR_REST_S * 1000) {
                 this._iceErneuern();
             }
         };
@@ -405,7 +412,7 @@ export class TelefonDienst {
         let waehlOptionen = {};
         let abweisenCode = 603;
         let rueckfrageErlaubt = true;
-        let iceAblauf = null;
+        let iceAblaufMs = null;
         try {
             let zugang = await this.orm.call("res.users", "wb_voip_zugang_lesen", []);
             if (!aktuell()) {
@@ -420,7 +427,7 @@ export class TelefonDienst {
             };
             abweisenCode = zugang.abweisen_code === "486" ? 486 : 603;
             rueckfrageErlaubt = zugang.uebergeben_rueckfrage !== false;
-            iceAblauf = Number.isInteger(zugang.ice_ablauf) ? zugang.ice_ablauf : null;
+            iceAblaufMs = this._iceAblaufAus(zugang.ice_gueltig_s);
             zugang = null; // Passwort nicht länger als nötig halten
         } catch (fehler) {
             if (!aktuell()) {
@@ -462,8 +469,13 @@ export class TelefonDienst {
         this.state.status = "verbunden";
         this.state.fehler = null;
         this._teamStarten();
-        this._iceAblauf = iceAblauf;
+        this._iceAblaufMs = iceAblaufMs;
         this._icePlanen();
+    }
+
+    /** Lokaler Ablauf (ms) aus der Restgültigkeit des Servers (s); null ohne TURN. */
+    _iceAblaufAus(gueltigS) {
+        return Number.isInteger(gueltigS) && gueltigS > 0 ? this.uhr.jetzt() + gueltigS * 1000 : null;
     }
 
     // --- TURN-Zugangsdaten erneuern -----------------------------------------------------
@@ -475,19 +487,22 @@ export class TelefonDienst {
      */
     _icePlanen(ms = null) {
         this._iceStoppen();
-        if (!this._iceAblauf || !this._agent) {
+        if (!this._iceAblaufMs || !this._agent) {
             return;
         }
+        this._iceWiederholung = ms !== null;
         const warten =
             ms ??
-            Math.max(ICE_WIEDERHOLEN_MS, (this._iceAblauf - ICE_VORLAUF_S) * 1000 - this.uhr.jetzt());
+            Math.max(ICE_WIEDERHOLEN_MS, this._iceAblaufMs - ICE_VORLAUF_S * 1000 - this.uhr.jetzt());
         this._iceTimer = this.uhr.setTimeout(() => {
             this._iceTimer = null;
+            this._iceWiederholung = false;
             this._iceErneuern();
         }, warten);
     }
 
     _iceStoppen() {
+        this._iceWiederholung = false;
         if (this._iceTimer !== null) {
             this.uhr.clearTimeout(this._iceTimer);
             this._iceTimer = null;
@@ -520,7 +535,7 @@ export class TelefonDienst {
             return;
         }
         agent.iceServerSetzen?.(Array.isArray(daten?.ice_servers) ? daten.ice_servers : []);
-        this._iceAblauf = Number.isInteger(daten?.ablauf) ? daten.ablauf : null;
+        this._iceAblaufMs = this._iceAblaufAus(daten?.gueltig_s);
         this._icePlanen();
     }
 
@@ -643,7 +658,7 @@ export class TelefonDienst {
         const agent = this._agent;
         this._agent = null;
         this._iceStoppen();
-        this._iceAblauf = null;
+        this._iceAblaufMs = null;
         // ohne Registrierung gilt der Tab im Team als abgemeldet
         this._teamBeenden();
         if (agent) {

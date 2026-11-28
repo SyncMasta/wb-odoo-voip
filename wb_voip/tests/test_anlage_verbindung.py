@@ -221,8 +221,8 @@ class TestAnlageTurn(WbVoipCase):
 
     def _kennung(self, user):
         db_uuid = self.env['ir.config_parameter'].sudo().get_param('database.uuid') or ''
-        return hmac.new(self.GEHEIMNIS.encode(), f'{db_uuid}:{user.id}'.encode(),
-                        hashlib.sha256).hexdigest()[:16]
+        schluessel = hmac.new(self.GEHEIMNIS.encode(), b'wb_voip-kennung', hashlib.sha256).digest()
+        return hmac.new(schluessel, f'{db_uuid}:{user.id}'.encode(), hashlib.sha256).hexdigest()[:16]
 
     def test_turn_zugang_hmac(self):
         self._turn_einrichten()
@@ -235,7 +235,8 @@ class TestAnlageTurn(WbVoipCase):
                                         'turns:turn.example.org:5349'])
         self.assertEqual(turn['username'], f'{ablauf}:{self._kennung(self.user_a)}')
         self.assertTrue(turn['username'].startswith(f'{ablauf}:'))
-        self.assertEqual(zugang['ice_ablauf'], ablauf)
+        self.assertEqual(zugang['ice_gueltig_s'], 43200)
+        self.assertNotIn('ice_ablauf', zugang)
         erwartet = base64.b64encode(hmac.new(
             self.GEHEIMNIS.encode(), turn['username'].encode(), hashlib.sha1).digest()).decode()
         self.assertEqual(turn['credential'], erwartet)
@@ -257,18 +258,19 @@ class TestAnlageTurn(WbVoipCase):
         self._turn_einrichten()
         with freeze_time('2026-11-28 10:00:00'):
             daten = self.env['res.users'].with_user(self.user_a).wb_voip_ice_servers_lesen()
-        self.assertEqual(set(daten), {'ice_servers', 'ablauf'})
+        self.assertEqual(set(daten), {'ice_servers', 'gueltig_s'})
         self.assertNotIn('geheim', repr(daten))  # SIP-Passwort von A
         self.assertNotIn(self.GEHEIMNIS, repr(daten))
-        self.assertEqual(daten['ablauf'], int(datetime(2026, 11, 28, 10, tzinfo=timezone.utc).timestamp()) + 43200)
+        self.assertEqual(daten['gueltig_s'], 43200)
         self.assertEqual(daten['ice_servers'][0], {'urls': ['stun:stun.example.org:3478']})
-        self.assertEqual(daten['ice_servers'][1]['username'].split(':')[0], str(daten['ablauf']))
+        ablauf = int(datetime(2026, 11, 28, 10, tzinfo=timezone.utc).timestamp()) + 43200
+        self.assertEqual(daten['ice_servers'][1]['username'].split(':')[0], str(ablauf))
 
     def test_ice_servers_lesen_ohne_turn(self):
         self._lizenz_gueltig()
         daten = self.env['res.users'].with_user(self.user_a).wb_voip_ice_servers_lesen()
-        self.assertEqual(daten, {'ice_servers': [], 'ablauf': False})
-        self.assertIs(self._zugang()['ice_ablauf'], False)
+        self.assertEqual(daten, {'ice_servers': [], 'gueltig_s': False})
+        self.assertIs(self._zugang()['ice_gueltig_s'], False)
 
     def test_ice_servers_lesen_nur_voip_benutzer(self):
         self._lizenz_gueltig()

@@ -774,22 +774,23 @@ test("ICE: TURN-Einträge werden nicht an iceServers übergeben", () => {
 
 // --- TURN-Zugangsdaten erneuern (12 h gültig) -----------------------------------------
 
-const TURN_ALT = [{ urls: ["turns:turn.example.org:5349"], username: "44200:alt", credential: "a" }];
-const TURN_NEU = [{ urls: ["turns:turn.example.org:5349"], username: "80200:neu", credential: "n" }];
-// FakeUhr startet bei 1_000_000 ms = 1000 s; Ablauf 12 h später, Erneuerung 2 h vorher
-const ABLAUF_S = 1000 + 43200;
-const ERNEUERN_MS = (ABLAUF_S - 7200) * 1000 - 1_000_000;
+// Benutzernamen tragen die (absolute) Serverzeit, der Client nutzt nur die Restgültigkeit
+const TURN_ALT = [{ urls: ["turns:turn.example.org:5349"], username: "1800043200:alt", credential: "a" }];
+const TURN_NEU = [{ urls: ["turns:turn.example.org:5349"], username: "1800079200:neu", credential: "n" }];
+// 12 h gültig, Erneuerung 2 h vor dem lokalen Ablauf
+const GUELTIG_S = 43200;
+const ERNEUERN_MS = (GUELTIG_S - 7200) * 1000;
 
-function turnWelt() {
+function turnWelt({ zugangGueltig = GUELTIG_S, neuGueltig = GUELTIG_S } = {}) {
     const welt = umgebung();
     welt.orm.antworten["res.users.wb_voip_zugang_lesen"] = () => ({
         ...ZUGANG_PROD,
         ice_servers: TURN_ALT,
-        ice_ablauf: ABLAUF_S,
+        ice_gueltig_s: zugangGueltig,
     });
     welt.orm.antworten["res.users.wb_voip_ice_servers_lesen"] = () => ({
         ice_servers: TURN_NEU,
-        ablauf: ABLAUF_S + 36000,
+        gueltig_s: neuGueltig,
     });
     return welt;
 }
@@ -803,13 +804,27 @@ test("TURN: Zugangsdaten werden 2 h vor Ablauf erneuert", async () => {
     await welt.uhr.vorspulen(1);
     expect(welt.orm.zaehle("wb_voip_ice_servers_lesen")).toBe(1);
     expect(agent.iceListen).toEqual([TURN_NEU]);
-    // nächster Termin nach dem neuen Ablauf (10 h später), keine erneute Registrierung
-    await welt.uhr.vorspulen(36000 * 1000 - 1);
+    // nächster Termin wieder 10 h nach dem Abruf, keine erneute Registrierung
+    await welt.uhr.vorspulen(ERNEUERN_MS - 1);
     expect(welt.orm.zaehle("wb_voip_ice_servers_lesen")).toBe(1);
     await welt.uhr.vorspulen(1);
     expect(welt.orm.zaehle("wb_voip_ice_servers_lesen")).toBe(2);
     expect(welt.fabrik.anzahlRegister).toBe(1);
     welt.aufraeumen();
+});
+
+test("TURN: abweichende Browser-Uhr – Erneuerung 2 h vor dem lokalen Ablauf", async () => {
+    for (const start of [5_000, 4_102_444_800_000]) {
+        // Browser-Uhr weit vor bzw. weit hinter der Serverzeit in den Benutzernamen (2027)
+        const welt = turnWelt();
+        welt.uhr.t = start;
+        await verbundenerDienst(welt);
+        await welt.uhr.vorspulen(ERNEUERN_MS - 1);
+        expect(welt.orm.zaehle("wb_voip_ice_servers_lesen")).toBe(0);
+        await welt.uhr.vorspulen(1);
+        expect(welt.orm.zaehle("wb_voip_ice_servers_lesen")).toBe(1);
+        welt.aufraeumen();
+    }
 });
 
 test("TURN: Fehler beim Erneuern behält die alte Liste und wiederholt nach 10 min", async () => {
@@ -837,15 +852,8 @@ test("TURN: Fehler beim Erneuern behält die alte Liste und wiederholt nach 10 m
     welt.aufraeumen();
 });
 
-test("TURN: veralteter Ablauf (Uhr geht vor) erneuert höchstens alle 10 min", async () => {
-    const welt = turnWelt();
-    // Server liefert immer denselben, aus Sicht des Browsers schon fälligen Ablauf
-    welt.orm.antworten["res.users.wb_voip_ice_servers_lesen"] = () => ({ ice_servers: TURN_NEU, ablauf: 1000 });
-    welt.orm.antworten["res.users.wb_voip_zugang_lesen"] = () => ({
-        ...ZUGANG_PROD,
-        ice_servers: TURN_ALT,
-        ice_ablauf: 1000,
-    });
+test("TURN: kurze Restgültigkeit erneuert höchstens alle 10 min", async () => {
+    const welt = turnWelt({ zugangGueltig: 1800, neuGueltig: 1800 });
     await verbundenerDienst(welt);
     await welt.uhr.vorspulen(600_000 - 1);
     expect(welt.orm.zaehle("wb_voip_ice_servers_lesen")).toBe(0);
@@ -856,9 +864,10 @@ test("TURN: veralteter Ablauf (Uhr geht vor) erneuert höchstens alle 10 min", a
     welt.aufraeumen();
 });
 
-test("TURN: ohne Ablauf (kein TURN) kein Timer und kein Abruf", async () => {
+test("TURN: ohne TURN kein Timer und kein Abruf", async () => {
     const welt = umgebung();
-    welt.orm.antworten["res.users.wb_voip_ice_servers_lesen"] = () => ({ ice_servers: [], ablauf: false });
+    welt.orm.antworten["res.users.wb_voip_zugang_lesen"] = () => ({ ...ZUGANG_PROD, ice_gueltig_s: false });
+    welt.orm.antworten["res.users.wb_voip_ice_servers_lesen"] = () => ({ ice_servers: [], gueltig_s: false });
     await verbundenerDienst(welt);
     await welt.uhr.vorspulen(48 * 3600 * 1000);
     expect(welt.orm.zaehle("wb_voip_ice_servers_lesen")).toBe(0);
@@ -876,11 +885,39 @@ test("TURN: Sichtbarwerden mit weniger als 1 h Rest erneuert sofort", async () =
     await welt.uhr.vorspulen(0);
     expect(welt.orm.zaehle("wb_voip_ice_servers_lesen")).toBe(0);
     // Rechner im Standby: Zeit läuft, der Timer hat noch nicht ausgelöst
-    welt.uhr.t += (43200 - 1800) * 1000;
+    welt.uhr.t += (GUELTIG_S - 1800) * 1000;
     fenster.dispatchEvent(new Event("visibilitychange"));
     await welt.uhr.vorspulen(0);
     expect(welt.orm.zaehle("wb_voip_ice_servers_lesen")).toBe(1);
     expect(agent.iceListen).toEqual([TURN_NEU]);
+    welt.aufraeumen();
+});
+
+test("TURN: Sichtbarwerden hält die Wartezeit nach einem Fehler ein", async () => {
+    const welt = turnWelt();
+    let fehler = true;
+    const gut = welt.orm.antworten["res.users.wb_voip_ice_servers_lesen"];
+    welt.orm.antworten["res.users.wb_voip_ice_servers_lesen"] = (...args) => {
+        if (fehler) {
+            throw new Error("Netz weg");
+        }
+        return gut(...args);
+    };
+    const fenster = new EventTarget();
+    const dienst = welt.dienst("tab-1", { fenster });
+    dienst.start();
+    await welt.uhr.vorspulen(0);
+    await welt.uhr.vorspulen(ERNEUERN_MS);
+    expect(welt.orm.zaehle("wb_voip_ice_servers_lesen")).toBe(1);
+    // Standby: weniger als 1 h Rest, der neue Versuch ist geplant, aber noch nicht gelaufen.
+    // Der Abruf beginnt synchron im Ereignis, deshalb direkt danach zählen.
+    welt.uhr.t += 3700 * 1000;
+    fenster.dispatchEvent(new Event("visibilitychange"));
+    expect(welt.orm.zaehle("wb_voip_ice_servers_lesen")).toBe(1);
+    fehler = false;
+    // der geplante Versuch läuft (einmal)
+    await welt.uhr.vorspulen(0);
+    expect(welt.orm.zaehle("wb_voip_ice_servers_lesen")).toBe(2);
     welt.aufraeumen();
 });
 

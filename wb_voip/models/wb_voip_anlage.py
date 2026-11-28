@@ -259,16 +259,21 @@ class WbVoipAnlage(models.Model):
         }
 
     def _wb_voip_turn_kennung(self, klartext, user):
-        """Return the opaque TURN user part: HMAC-SHA256(secret, "<db uuid>:<user id>"), 16 hex digits."""
+        """Return the opaque TURN user part (16 hex digits).
+
+        HMAC-SHA256 over ``"<db uuid>:<user id>"`` with a key derived from the secret
+        (``HMAC-SHA256(secret, b"wb_voip-kennung")``), so the secret is not used for two purposes.
+        """
         db_uuid = self.env['ir.config_parameter'].sudo().get_param('database.uuid') or ''
-        return hmac.new(klartext.encode(), f"{db_uuid}:{user.id}".encode(),
-                        hashlib.sha256).hexdigest()[:16]
+        schluessel = hmac.new(klartext.encode(), b"wb_voip-kennung", hashlib.sha256).digest()
+        return hmac.new(schluessel, f"{db_uuid}:{user.id}".encode(), hashlib.sha256).hexdigest()[:16]
 
     def _wb_voip_ice_daten(self, user):
-        """Return ``{'ice_servers': [...], 'ablauf': int | False}`` for ``user``.
+        """Return ``{'ice_servers': [...], 'gueltig_s': int | False}`` for ``user``.
 
-        STUN as before, plus TURN if configured; ``ablauf`` is the Unix time at which the TURN
-        credentials expire (False without TURN).
+        STUN as before, plus TURN if configured; ``gueltig_s`` is the remaining validity of the
+        TURN credentials in seconds (False without TURN). Relative on purpose: the browser clock
+        may differ from the server clock.
         """
         self.ensure_one()
         server = []
@@ -276,11 +281,11 @@ class WbVoipAnlage(models.Model):
         if stun:
             server.append({'urls': stun})
         turn = self._wb_voip_turn_zugang(user)
-        ablauf = False
+        gueltig_s = False
         if turn:
             server.append(turn)
-            ablauf = int(turn['username'].split(':', 1)[0])
-        return {'ice_servers': server, 'ablauf': ablauf}
+            gueltig_s = max(0, int(turn['username'].split(':', 1)[0]) - _jetzt())
+        return {'ice_servers': server, 'gueltig_s': gueltig_s}
 
     def _wb_voip_ice_servers(self, user):
         """Return the RTCIceServer list for ``user``: STUN as before, plus TURN if configured."""

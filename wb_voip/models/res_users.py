@@ -224,18 +224,19 @@ class ResUsers(models.Model):
             # Altclients lesen nur die STUN-Liste; neue Clients ``ice_servers`` (mit TURN)
             'ice_server_urls': anlage._wb_voip_ice_urls() if anlage else [],
             'ice_servers': ice['ice_servers'],
-            # Ablauf der TURN-Zugangsdaten (Unix-Zeit, False ohne TURN): der Client erneuert vorher
-            'ice_ablauf': ice['ablauf'],
+            # Restgültigkeit der TURN-Zugangsdaten in s (False ohne TURN), relativ wegen
+            # abweichender Browser-Uhr: der Client erneuert vorher
+            'ice_gueltig_s': ice['gueltig_s'],
         }
 
     def _wb_voip_ice(self):
-        """Return ``{'ice_servers', 'ablauf'}`` of the current user (never of others)."""
+        """Return ``{'ice_servers', 'gueltig_s'}`` of the current user (never of others)."""
         self.ensure_one()
         if self != self.env.user:
             raise AccessError(self.env._("SIP credentials are readable only by the user themselves."))
         anlage = self.sudo().wb_voip_anlage_id
         if not anlage:
-            return {'ice_servers': [], 'ablauf': False}
+            return {'ice_servers': [], 'gueltig_s': False}
         return anlage._wb_voip_ice_daten(self)
 
     @api.model
@@ -249,13 +250,13 @@ class ResUsers(models.Model):
     @nur_voip_benutzer
     @license_required(PRODUKT_CODE)
     def wb_voip_ice_servers_lesen(self):
-        """Return only fresh ICE servers of the current user: ``{'ice_servers', 'ablauf'}``.
+        """Return only fresh ICE servers of the current user: ``{'ice_servers', 'gueltig_s'}``.
 
         Used by long-running tabs to renew the TURN credentials before they expire; contains
         no SIP password or other access data.
         """
         ice = self.env.user._wb_voip_ice()
-        return {'ice_servers': ice['ice_servers'], 'ablauf': ice['ablauf']}
+        return {'ice_servers': ice['ice_servers'], 'gueltig_s': ice['gueltig_s']}
 
     def _wb_voip_eingerichtet(self):
         """Return True if the user is a VoIP user with a PBX and a SIP user name."""
