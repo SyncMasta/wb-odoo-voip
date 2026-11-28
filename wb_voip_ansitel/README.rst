@@ -226,3 +226,6 @@ Bekannte Grenzen des Abgleichs:
   Gruppe rechnen mit dem ersten Vorkommen.
 * Die Amtsleitung nie in die Geräte-Tabelle eintragen; eine Handy-Mailbox hinter einer Weiterleitung zählt als
   Weiterleitung.
+* Warteschlangen-Mitglieder, die über ``Local/…``-Kanäle angebunden sind (Aufbau wie bei FreePBX), und externe
+  Mitglieder über die Amtsleitung werden nicht als Annahme erkannt; für die übrigen Mitglieder erscheint der Anruf dann
+  als „verpasst“.
