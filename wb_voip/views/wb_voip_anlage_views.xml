@@ -39,6 +39,12 @@
                         <field name="waehlformat"/>
                         <field name="amtsholung" invisible="waehlformat != 'national'" placeholder="e.g. 0"/>
                     </group>
+                    <group string="PBX behaviour">
+                        <field name="abweisen_code"/>
+                        <field name="reason_anderswo"/>
+                        <field name="uebergeben_rueckfrage"/>
+                        <field name="dtmf_modus"/>
+                    </group>
                     <group string="Team">
                         <field name="heranholen_praefix" placeholder="e.g. ** (empty = pick-up off)"/>
                     </group>

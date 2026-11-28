@@ -115,7 +115,7 @@
                             t-on-click="weiterleiten">
                         <i class="fa fa-share" aria-hidden="true"/>
                     </button>
-                    <button t-if="zweiteFrei" type="button" class="o_wb_voip_rueckfrage btn btn-outline-primary"
+                    <button t-if="zweiteFrei and telefon.rueckfrageErlaubt !== false" type="button" class="o_wb_voip_rueckfrage btn btn-outline-primary"
                             title="With consult call" aria-label="With consult call"
                             t-on-click="rueckfrage">
                         <i class="fa fa-pause me-1" aria-hidden="true"/>Consult call

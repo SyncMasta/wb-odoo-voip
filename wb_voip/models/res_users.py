@@ -215,6 +215,11 @@ class ResUsers(models.Model):
             'amtsholung': anlage.amtsholung or '',
             # Landesvorwahl ohne „+“ (z. B. „49“), leer ohne Land
             'landesvorwahl': str(anlage.country_id.phone_code) if anlage.country_id.phone_code else '',
+            # Verhalten der Anlage (Standard = Asterisk/Ansitel)
+            'abweisen_code': anlage.abweisen_code or '603',
+            'reason_anderswo': bool(anlage.reason_anderswo) if anlage else True,
+            'uebergeben_rueckfrage': bool(anlage.uebergeben_rueckfrage) if anlage else True,
+            'dtmf_modus': anlage.dtmf_modus or 'rfc4733',
             'ice_server_urls': anlage._wb_voip_ice_urls() if anlage else [],
         }
 

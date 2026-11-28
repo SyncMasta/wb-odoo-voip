@@ -3513,3 +3513,90 @@ msgstr "Wählen"
 #: model_terms:ir.ui.view,arch_db:wb_voip.wb_voip_anlage_view_form
 msgid "e.g. 0"
 msgstr "z. B. 0"
+
+#. module: wb_voip
+#: model:ir.model.fields,field_description:wb_voip.field_wb_voip_anlage__abweisen_code
+msgid "Reject code"
+msgstr "Abweisen-Code"
+
+#. module: wb_voip
+#: model:ir.model.fields,help:wb_voip.field_wb_voip_anlage__abweisen_code
+msgid ""
+"SIP status the softphone sends when the user rejects an incoming call."
+" 603 Decline is the default; some PBXs only forward 486 Busy Here to t"
+"he caller or to voicemail."
+msgstr ""
+"SIP-Status, den das Softphone sendet, wenn der Benutzer einen eingehen"
+"den Anruf abweist. Standard ist 603 Decline; manche Anlagen leiten nur"
+" 486 Busy Here an den Anrufer oder die Mailbox weiter."
+
+#. module: wb_voip
+#: model:ir.model.fields.selection,name:wb_voip.selection__wb_voip_anlage__abweisen_code__603
+msgid "603 Decline"
+msgstr "603 Abgelehnt (Decline)"
+
+#. module: wb_voip
+#: model:ir.model.fields.selection,name:wb_voip.selection__wb_voip_anlage__abweisen_code__486
+msgid "486 Busy Here"
+msgstr "486 Besetzt (Busy Here)"
+
+#. module: wb_voip
+#: model:ir.model.fields,field_description:wb_voip.field_wb_voip_anlage__reason_anderswo
+msgid "Answered-elsewhere detection"
+msgstr "Erkennung „anderswo angenommen“"
+
+#. module: wb_voip
+#: model:ir.model.fields,help:wb_voip.field_wb_voip_anlage__reason_anderswo
+msgid ""
+"Recognise a CANCEL with the header Reason: SIP;cause=200;text=\"Call c"
+"ompleted elsewhere\" as 'answered on another device'. Switch off if th"
+"e PBX sends this header wrongly: the call then counts as missed."
+msgstr ""
+"Ein CANCEL mit dem Header Reason: SIP;cause=200;text=\"Call completed "
+"elsewhere\" gilt als „auf anderem Gerät angenommen“. Ausschalten, wenn"
+" die Anlage den Header falsch sendet: Der Anruf zählt dann als verpass"
+"t."
+
+#. module: wb_voip
+#: model:ir.model.fields,field_description:wb_voip.field_wb_voip_anlage__uebergeben_rueckfrage
+msgid "Attended transfer"
+msgstr "Übergabe mit Rückfrage"
+
+#. module: wb_voip
+#: model:ir.model.fields,help:wb_voip.field_wb_voip_anlage__uebergeben_rueckfrage
+msgid ""
+"Show the consult call button (attended transfer with REFER/Replaces). "
+"Switch off if the PBX does not support it; the blind transfer stays."
+msgstr ""
+"Zeigt den Rückfrage-Knopf (Übergabe mit REFER/Replaces). Ausschalten, "
+"wenn die Anlage das nicht unterstützt; das direkte Weiterleiten bleibt"
+"."
+
+#. module: wb_voip
+#: model:ir.model.fields,field_description:wb_voip.field_wb_voip_anlage__dtmf_modus
+msgid "DTMF method"
+msgstr "DTMF-Verfahren"
+
+#. module: wb_voip
+#: model:ir.model.fields,help:wb_voip.field_wb_voip_anlage__dtmf_modus
+msgid ""
+"How keypad tones are sent. 'RTP (RFC 4733) first' falls back to SIP IN"
+"FO, 'SIP INFO first' falls back to RTP."
+msgstr ""
+"Wie Tastentöne gesendet werden. „RTP (RFC 4733) zuerst“ weicht auf SIP"
+" INFO aus, „SIP INFO zuerst“ auf RTP."
+
+#. module: wb_voip
+#: model:ir.model.fields.selection,name:wb_voip.selection__wb_voip_anlage__dtmf_modus__rfc4733
+msgid "RTP (RFC 4733) first"
+msgstr "RTP (RFC 4733) zuerst"
+
+#. module: wb_voip
+#: model:ir.model.fields.selection,name:wb_voip.selection__wb_voip_anlage__dtmf_modus__info
+msgid "SIP INFO first"
+msgstr "SIP INFO zuerst"
+
+#. module: wb_voip
+#: model_terms:ir.ui.view,arch_db:wb_voip.wb_voip_anlage_view_form
+msgid "PBX behaviour"
+msgstr "Verhalten der Anlage"

@@ -270,6 +270,34 @@ test("Ablehnen sendet 603", async () => {
     welt.aufraeumen();
 });
 
+test("abweisen_code 486: Ablehnen sendet 486, Grund 486", async () => {
+    const welt = umgebung();
+    welt.orm.antworten["res.users.wb_voip_zugang_lesen"] = () => ({ ...ZUGANG_PROD, abweisen_code: "486" });
+    const dienst = await verbundenerDienst(welt);
+    const sitzung = welt.fabrik.agenten[0].eingehend("+49 30 1234");
+    await welt.uhr.vorspulen(0);
+    await dienst.ablehnen();
+    await welt.uhr.vorspulen(0);
+    expect(sitzung.hat("reject")).toEqual([["reject", { statusCode: 486 }]]);
+    expect(welt.orm.letzter("wb_voip_beendet").args[2]).toBe("486");
+    welt.aufraeumen();
+});
+
+test("rueckfrageErlaubt: Standard an, uebergeben_rueckfrage false schaltet aus", async () => {
+    const welt = umgebung();
+    let dienst = await verbundenerDienst(welt);
+    expect(dienst.rueckfrageErlaubt).toBe(true);
+    welt.aufraeumen();
+    const welt2 = umgebung();
+    welt2.orm.antworten["res.users.wb_voip_zugang_lesen"] = () => ({
+        ...ZUGANG_PROD,
+        uebergeben_rueckfrage: false,
+    });
+    dienst = await verbundenerDienst(welt2);
+    expect(dienst.rueckfrageErlaubt).toBe(false);
+    welt2.aufraeumen();
+});
+
 test("Ohne Lizenz keine Registrierung", async () => {
     const welt = umgebung();
     welt.orm.antworten["res.users.wb_voip_status"] = () => ({

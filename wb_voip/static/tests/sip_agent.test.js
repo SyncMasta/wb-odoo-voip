@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test } from "@odoo/hoot";
 import { translatedTerms, translationLoaded } from "@web/core/l10n/translation";
 
-import { SipJsSitzung, sipfragStatus } from "@wb_voip/dienste/sip_agent";
+import { SipJsAgent, SipJsSitzung, sipfragStatus } from "@wb_voip/dienste/sip_agent";
 
 import { FakeUhr } from "./sip_fake";
 
@@ -247,4 +247,81 @@ test("Verbinden: ohne NOTIFY, aber Anlage hat die gehaltene Leitung beendet – 
     gehalten.beenden();
     await uhr.vorspulen(15_000);
     expect(await ergebnis).toBe("ok");
+});
+
+// --- Einstellungen je Anlage: Reason-Header und DTMF-Reihenfolge ------------------------------
+
+test("reason_anderswo aus: CANCEL mit Reason „Call completed elsewhere“ ist 487", async () => {
+    const session = fakeSitzung();
+    const agent = { ...FAKE_AGENT, _reasonAnderswo: false };
+    const sitzung = new SipJsSitzung(agent, session, { ausgehend: false });
+    const gemeldet = [];
+    sitzung.on("beendet", (daten) => gemeldet.push(daten.grund));
+    session.delegate.onCancel(mitReason('SIP;cause=200;text="Call completed elsewhere"'));
+    session.beenden();
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(gemeldet).toEqual(["487"]);
+});
+
+/** Sitzung mit sendDtmf (RTP) und info (SIP INFO), beides protokolliert. */
+function sitzungMitDtmf(agent, { rtp = true, infoFehler = false } = {}) {
+    const session = fakeSitzung();
+    const log = [];
+    session.sessionDescriptionHandler = {
+        sendDtmf: (ziffer) => {
+            log.push(["rtp", ziffer]);
+            return rtp;
+        },
+    };
+    session.info = (optionen) => {
+        log.push(["info", optionen.requestOptions.body.contentType]);
+        return infoFehler ? Promise.reject(new Error("x")) : Promise.resolve();
+    };
+    return { sitzung: new SipJsSitzung(agent, session, { ausgehend: true }), log };
+}
+
+test("DTMF: Standard sendet RTP zuerst, kein INFO bei Erfolg", async () => {
+    const { sitzung, log } = sitzungMitDtmf(FAKE_AGENT);
+    sitzung.dtmf("5");
+    expect(log).toEqual([["rtp", "5"]]);
+});
+
+test("DTMF: Standard fällt ohne RTP auf INFO zurück", async () => {
+    const { sitzung, log } = sitzungMitDtmf(FAKE_AGENT, { rtp: false });
+    sitzung.dtmf("5");
+    expect(log).toEqual([
+        ["rtp", "5"],
+        ["info", "application/dtmf-relay"],
+    ]);
+});
+
+test("DTMF: Modus info sendet zuerst INFO application/dtmf-relay", async () => {
+    const { sitzung, log } = sitzungMitDtmf({ ...FAKE_AGENT, _dtmfModus: "info" });
+    sitzung.dtmf("5");
+    await Promise.resolve();
+    expect(log).toEqual([["info", "application/dtmf-relay"]]);
+});
+
+test("DTMF: Modus info fällt bei abgelehntem INFO auf RTP zurück", async () => {
+    const { sitzung, log } = sitzungMitDtmf({ ...FAKE_AGENT, _dtmfModus: "info" }, { infoFehler: true });
+    sitzung.dtmf("5");
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(log).toEqual([
+        ["info", "application/dtmf-relay"],
+        ["rtp", "5"],
+    ]);
+});
+
+test("SipJsAgent liest reason_anderswo und dtmf_modus aus dem Zugang", () => {
+    const SIP = { UserAgent: class { constructor() {} } };
+    SIP.UserAgent.makeURI = () => ({});
+    const zugang = { sip_domain: "a.test", sip_benutzer: "100", ws_url: "wss://a.test" };
+    const standard = new SipJsAgent(zugang, SIP);
+    expect(standard._reasonAnderswo).toBe(true);
+    expect(standard._dtmfModus).toBe("rfc4733");
+    const anders = new SipJsAgent({ ...zugang, reason_anderswo: false, dtmf_modus: "info" }, SIP);
+    expect(anders._reasonAnderswo).toBe(false);
+    expect(anders._dtmfModus).toBe("info");
 });

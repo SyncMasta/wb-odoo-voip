@@ -118,3 +118,30 @@ class TestAnlageVerbindung(WbVoipCase):
         for falsch in ('0a', '12345', '+0', ' 0', '0\n'):
             with self.subTest(wert=falsch), self.assertRaises(ValidationError):
                 self.anlage.amtsholung = falsch
+
+    def test_zugang_pbx_verhalten_standard(self):
+        # Standard = heutiges Verhalten (Asterisk/Ansitel)
+        zugang = self.user_a.with_user(self.user_a)._wb_voip_zugang()
+        self.assertEqual(zugang['abweisen_code'], '603')
+        self.assertIs(zugang['reason_anderswo'], True)
+        self.assertIs(zugang['uebergeben_rueckfrage'], True)
+        self.assertEqual(zugang['dtmf_modus'], 'rfc4733')
+
+    def test_zugang_pbx_verhalten_angepasst(self):
+        self.anlage.write({'abweisen_code': '486', 'reason_anderswo': False,
+                           'uebergeben_rueckfrage': False, 'dtmf_modus': 'info'})
+        zugang = self.user_a.with_user(self.user_a)._wb_voip_zugang()
+        self.assertEqual(zugang['abweisen_code'], '486')
+        self.assertIs(zugang['reason_anderswo'], False)
+        self.assertIs(zugang['uebergeben_rueckfrage'], False)
+        self.assertEqual(zugang['dtmf_modus'], 'info')
+
+    def test_pbx_verhalten_fuer_manager_aenderbar(self):
+        # Verhaltenseinstellung, keine Verbindungsdaten: Manager darf sie setzen
+        self.anlage.with_user(self.user_manager).write({'abweisen_code': '486', 'dtmf_modus': 'info'})
+        self.assertEqual(self.anlage.abweisen_code, '486')
+
+    def test_beendet_grund_486_wird_besetzt(self):
+        # Der Server kennt 486 als Grund (besetzt)
+        from odoo.addons.wb_voip.models.wb_voip_anruf import SIP_GRUND_ZUSTAND_EINGEHEND
+        self.assertEqual(SIP_GRUND_ZUSTAND_EINGEHEND['486'], 'besetzt')

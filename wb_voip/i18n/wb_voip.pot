@@ -3538,3 +3538,78 @@ msgstr ""
 #: model_terms:ir.ui.view,arch_db:wb_voip.wb_voip_anlage_view_form
 msgid "e.g. 0"
 msgstr ""
+
+#. module: wb_voip
+#: model:ir.model.fields,field_description:wb_voip.field_wb_voip_anlage__abweisen_code
+msgid "Reject code"
+msgstr ""
+
+#. module: wb_voip
+#: model:ir.model.fields,help:wb_voip.field_wb_voip_anlage__abweisen_code
+msgid ""
+"SIP status the softphone sends when the user rejects an incoming call."
+" 603 Decline is the default; some PBXs only forward 486 Busy Here to t"
+"he caller or to voicemail."
+msgstr ""
+
+#. module: wb_voip
+#: model:ir.model.fields.selection,name:wb_voip.selection__wb_voip_anlage__abweisen_code__603
+msgid "603 Decline"
+msgstr ""
+
+#. module: wb_voip
+#: model:ir.model.fields.selection,name:wb_voip.selection__wb_voip_anlage__abweisen_code__486
+msgid "486 Busy Here"
+msgstr ""
+
+#. module: wb_voip
+#: model:ir.model.fields,field_description:wb_voip.field_wb_voip_anlage__reason_anderswo
+msgid "Answered-elsewhere detection"
+msgstr ""
+
+#. module: wb_voip
+#: model:ir.model.fields,help:wb_voip.field_wb_voip_anlage__reason_anderswo
+msgid ""
+"Recognise a CANCEL with the header Reason: SIP;cause=200;text=\"Call c"
+"ompleted elsewhere\" as 'answered on another device'. Switch off if th"
+"e PBX sends this header wrongly: the call then counts as missed."
+msgstr ""
+
+#. module: wb_voip
+#: model:ir.model.fields,field_description:wb_voip.field_wb_voip_anlage__uebergeben_rueckfrage
+msgid "Attended transfer"
+msgstr ""
+
+#. module: wb_voip
+#: model:ir.model.fields,help:wb_voip.field_wb_voip_anlage__uebergeben_rueckfrage
+msgid ""
+"Show the consult call button (attended transfer with REFER/Replaces). "
+"Switch off if the PBX does not support it; the blind transfer stays."
+msgstr ""
+
+#. module: wb_voip
+#: model:ir.model.fields,field_description:wb_voip.field_wb_voip_anlage__dtmf_modus
+msgid "DTMF method"
+msgstr ""
+
+#. module: wb_voip
+#: model:ir.model.fields,help:wb_voip.field_wb_voip_anlage__dtmf_modus
+msgid ""
+"How keypad tones are sent. 'RTP (RFC 4733) first' falls back to SIP IN"
+"FO, 'SIP INFO first' falls back to RTP."
+msgstr ""
+
+#. module: wb_voip
+#: model:ir.model.fields.selection,name:wb_voip.selection__wb_voip_anlage__dtmf_modus__rfc4733
+msgid "RTP (RFC 4733) first"
+msgstr ""
+
+#. module: wb_voip
+#: model:ir.model.fields.selection,name:wb_voip.selection__wb_voip_anlage__dtmf_modus__info
+msgid "SIP INFO first"
+msgstr ""
+
+#. module: wb_voip
+#: model_terms:ir.ui.view,arch_db:wb_voip.wb_voip_anlage_view_form
+msgid "PBX behaviour"
+msgstr ""

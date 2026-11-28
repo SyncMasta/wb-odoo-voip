@@ -60,6 +60,26 @@ class WbVoipAnlage(models.Model):
         help="Digit(s) the PBX expects before an outside number, e.g. 0. At most 4 digits. Used "
              "only with the dial format 'National with trunk prefix'. Empty = none.")
 
+    abweisen_code = fields.Selection(
+        [('603', '603 Decline'), ('486', '486 Busy Here')],
+        string='Reject code', default='603', required=True,
+        help="SIP status the softphone sends when the user rejects an incoming call. 603 Decline "
+             "is the default; some PBXs only forward 486 Busy Here to the caller or to voicemail.")
+    reason_anderswo = fields.Boolean(
+        string='Answered-elsewhere detection', default=True,
+        help="Recognise a CANCEL with the header Reason: SIP;cause=200;text=\"Call completed "
+             "elsewhere\" as 'answered on another device'. Switch off if the PBX sends this "
+             "header wrongly: the call then counts as missed.")
+    uebergeben_rueckfrage = fields.Boolean(
+        string='Attended transfer', default=True,
+        help="Show the consult call button (attended transfer with REFER/Replaces). Switch off "
+             "if the PBX does not support it; the blind transfer stays.")
+    dtmf_modus = fields.Selection(
+        [('rfc4733', 'RTP (RFC 4733) first'), ('info', 'SIP INFO first')],
+        string='DTMF method', default='rfc4733', required=True,
+        help="How keypad tones are sent. 'RTP (RFC 4733) first' falls back to SIP INFO, 'SIP "
+             "INFO first' falls back to RTP.")
+
     verbindung_gesperrt = fields.Boolean(
         string='Connection data locked', compute='_compute_verbindung_gesperrt')
 

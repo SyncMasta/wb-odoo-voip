@@ -454,6 +454,18 @@ test("Anrufansicht: Team-Übersicht ausgeschaltet – kein Team-Knopf, freie Num
     welt.dienst.stop();
 });
 
+test("Anrufansicht: ohne rueckfrageErlaubt kein Rückfrage-Knopf, Weiterleiten bleibt", async () => {
+    const welt = await ansicht();
+    welt.dienst.rueckfrageErlaubt = false;
+    await imGespraech(welt);
+    await animationFrame();
+    await click(".o_wb_voip_weiterleiten_umschalten");
+    await animationFrame();
+    expect(".o_wb_voip_rueckfrage").toHaveCount(0);
+    expect(".o_wb_voip_weiterleiten").toHaveCount(1);
+    welt.dienst.stop();
+});
+
 test("Anrufansicht: Leiste „Gehalten“ mit Zurück und Verbinden", async () => {
     const welt = await ansicht();
     const { erste, zweite } = await mitRueckfrage(welt);

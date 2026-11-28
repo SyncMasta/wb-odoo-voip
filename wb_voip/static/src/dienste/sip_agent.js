@@ -107,7 +107,11 @@ function anderswoEintrag(eintrag) {
  * „Call completed elsewhere“), sonst „487“. Alle Reason-Header und alle Einträge je Header
  * zählen; Einträge anderer Protokolle (z. B. Q.850) werden ignoriert.
  */
-export function cancelGrund(nachricht) {
+export function cancelGrund(nachricht, { anderswo = true } = {}) {
+    if (!anderswo) {
+        // Anlage sendet den Reason-Header unzuverlässig: jedes CANCEL ist ein Abbruch des Anrufers
+        return "487";
+    }
     let werte = [];
     try {
         if (typeof nachricht?.getHeaders === "function") {
@@ -207,7 +211,7 @@ export class SipJsSitzung extends Sender {
             session.delegate = {
                 ...(session.delegate || {}),
                 onCancel: (nachricht) => {
-                    this._grund = cancelGrund(nachricht);
+                    this._grund = cancelGrund(nachricht, { anderswo: agent._reasonAnderswo !== false });
                 },
             };
         }
@@ -308,12 +312,8 @@ export class SipJsSitzung extends Sender {
         return { sender, empfang, mikrofon };
     }
     dtmf(ziffer) {
-        // RFC 4733 über RTP; sonst SIP INFO
-        if (this._sdh?.sendDtmf?.(ziffer)) {
-            return;
-        }
-        this._session
-            .info({
+        const info = () =>
+            this._session.info({
                 requestOptions: {
                     body: {
                         contentDisposition: "render",
@@ -321,8 +321,23 @@ export class SipJsSitzung extends Sender {
                         content: `Signal=${ziffer}\r\nDuration=160`,
                     },
                 },
-            })
-            .catch(() => {});
+            });
+        if (this._agent._dtmfModus === "info") {
+            // SIP INFO zuerst; lehnt die Anlage ab, RFC 4733 über RTP als Rückfall
+            info().catch(() => {
+                try {
+                    this._sdh?.sendDtmf?.(ziffer);
+                } catch {
+                    // kein Rückfall möglich
+                }
+            });
+            return;
+        }
+        // RFC 4733 über RTP; sonst SIP INFO
+        if (this._sdh?.sendDtmf?.(ziffer)) {
+            return;
+        }
+        info().catch(() => {});
     }
     refer(ziel) {
         if (ziel instanceof SipJsSitzung) {
@@ -426,6 +441,10 @@ export class SipJsAgent extends Sender {
         this._domain = zugang.sip_domain;
         this._gestoppt = false;
         this._registerer = null;
+        // Verhalten der Anlage, einmal beim Verbinden gelesen (Änderungen wirken nach dem
+        // Wiederverbinden); Standard = Asterisk/Ansitel
+        this._reasonAnderswo = zugang.reason_anderswo !== false;
+        this._dtmfModus = zugang.dtmf_modus === "info" ? "info" : "rfc4733";
         const { UserAgent } = SIP;
         this._ua = new UserAgent({
             uri: this._uri(zugang.sip_benutzer),

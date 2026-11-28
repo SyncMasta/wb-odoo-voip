@@ -136,6 +136,10 @@ export class TelefonDienst {
         this.orm = orm;
         // Wählformat der Anlage (aus dem Zugang), Standard = heutiges Verhalten
         this._waehlOptionen = {};
+        // Weitere Anlagen-Einstellungen (Zugang): Abweisen-Code und Rückfrage; Standard = heute.
+        // Wie das Wählformat einmal beim Verbinden gelesen, Änderungen wirken nach dem Wiederverbinden.
+        this._abweisenCode = 603;
+        this.rueckfrageErlaubt = true;
         this.sperren = sperren;
         this._kanalFabrik = kanalFabrik;
         this.kanal = kanal ?? kanalFabrik?.() ?? null;
@@ -377,6 +381,8 @@ export class TelefonDienst {
 
         let agent;
         let waehlOptionen = {};
+        let abweisenCode = 603;
+        let rueckfrageErlaubt = true;
         try {
             let zugang = await this.orm.call("res.users", "wb_voip_zugang_lesen", []);
             if (!aktuell()) {
@@ -389,6 +395,8 @@ export class TelefonDienst {
                 amtsholung: zugang.amtsholung || "",
                 landesvorwahl: zugang.landesvorwahl || "",
             };
+            abweisenCode = zugang.abweisen_code === "486" ? 486 : 603;
+            rueckfrageErlaubt = zugang.uebergeben_rueckfrage !== false;
             zugang = null; // Passwort nicht länger als nötig halten
         } catch (fehler) {
             if (!aktuell()) {
@@ -404,6 +412,8 @@ export class TelefonDienst {
         }
         this._agent = agent;
         this._waehlOptionen = waehlOptionen;
+        this._abweisenCode = abweisenCode;
+        this.rueckfrageErlaubt = rueckfrageErlaubt;
         agent.on("invitation", (sitzung) => {
             if (this._agent === agent) {
                 this._eingehend(sitzung);
@@ -1159,11 +1169,11 @@ export class TelefonDienst {
             return;
         }
         try {
-            await kontext.sitzung.reject({ statusCode: 603 });
+            await kontext.sitzung.reject({ statusCode: this._abweisenCode });
         } catch {
             // Anruf ist ohnehin vorbei
         }
-        await this._beenden(kontext, "603");
+        await this._beenden(kontext, String(this._abweisenCode));
     }
 
     async auflegen() {
