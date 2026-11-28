@@ -44,6 +44,10 @@
                         <field name="turn_geheimnis" password="True" groups="base.group_system"
                                placeholder="enter to replace"/>
                         <field name="turn_geheimnis_gesetzt"/>
+                        <button name="action_turn_geheimnis_entfernen" type="object"
+                                string="Remove TURN secret" class="btn-link" colspan="2"
+                                groups="base.group_system" invisible="not turn_geheimnis_gesetzt"
+                                confirm="Remove the stored TURN shared secret? The browser then no longer gets TURN credentials."/>
                     </group>
                     <group string="Dialling">
                         <field name="waehlformat"/>

@@ -125,7 +125,11 @@ class TestAnlagePruefung(WbVoipCase):
         manager.write({'pruef_nummer': '600'})
         self.assertEqual(self.anlage.pruef_nummer, '600')
         manager.write({'pruef_nummer': '*43#'})
-        for falsch in ('600 1', '+49600', 'x', '1' * 17, '6\n0'):
+        manager.write({'pruef_nummer': '#9'})
+        manager.write({'pruef_nummer': '1' * 16})
+        # Nur interne Nummern: der Prüfanruf umgeht Zielprüfung und Protokoll
+        for falsch in ('600 1', '+49600', 'x', '1' * 17, '6\n0', '0', '0600', '00491701234567',
+                       '+600', ''.join(['0', '*', '1'])):
             with self.subTest(wert=falsch), self.assertRaises(ValidationError):
                 manager.write({'pruef_nummer': falsch})
         manager.write({'pruef_nummer': False})

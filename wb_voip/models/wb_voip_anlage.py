@@ -28,12 +28,14 @@ TURN_MAX_ZEILEN = 5
 TURN_GUELTIG_S = 43200
 # Heranholen: Wahlpräfix der Anlage, nur Ziffern, * und # (kein Wählstring mit Steuerzeichen)
 HERANHOLEN_MUSTER = re.compile(r'[0-9*#]{1,8}')
-# Felder, an denen der Browser sich anmeldet: nur die Systemverwaltung ändert sie
-# (``country_id`` gehört dazu: das Land der Anlage gilt bei der Zielprüfung als Inland)
 # Amtsholung: Ziffer(n), die die Anlage vor einer Außenwahl erwartet (höchstens 4, leer = keine)
 AMTSHOLUNG_MUSTER = re.compile(r'[0-9]{0,4}')
-# Prüfnummer des Selbsttests (z. B. Echo-Test der Anlage): nur Ziffern, * und #
-PRUEF_NUMMER_MUSTER = re.compile(r'[0-9*#]{1,16}')
+# Prüfnummer des Selbsttests (z. B. Echo-Test der Anlage): nur interne Nummern und Codes aus
+# Ziffern, * und #, nicht mit 0 oder + am Anfang. Der Prüfanruf umgeht die Zielprüfung des
+# Servers und das Anrufprotokoll, darf also nie nach außen wählen.
+PRUEF_NUMMER_MUSTER = re.compile(r'[1-9*#][0-9*#]{0,15}')
+# Felder, an denen der Browser sich anmeldet: nur die Systemverwaltung ändert sie
+# (``country_id`` gehört dazu: das Land der Anlage gilt bei der Zielprüfung als Inland)
 VERBINDUNGSFELDER = frozenset({
     'ws_url', 'sip_domain', 'ice_server_urls', 'country_id',
     'turn_urls', 'turn_geheimnis', 'turn_geheimnis_enc',
@@ -100,7 +102,10 @@ class WbVoipAnlage(models.Model):
              "(default). 'E.164 with +': the + is kept. 'National with trunk prefix': numbers of "
              "the PBX country are dialled nationally, other countries with 00, both after the "
              "trunk prefix. Numbers starting with 0 get the trunk prefix; internal extensions "
-             "(no leading 0) and codes with * or # are dialled unchanged.")
+             "(no leading 0) and codes with * or # are dialled unchanged. 'National' replaces the "
+             "country code by 0: for countries that keep the leading 0 in international format "
+             "(e.g. Italy +39) or use another national prefix (e.g. NANP +1) choose '+ as 00' or "
+             "'E.164 with +'.")
     amtsholung = fields.Char(
         string='Trunk prefix',
         help="Digit(s) the PBX expects before an outside number, e.g. 0. At most 4 digits. Used "
@@ -136,8 +141,9 @@ class WbVoipAnlage(models.Model):
         help="Number the self-test 'Check PBX' calls. Recommended: an announcement or playback "
              "number of the PBX, it sends audio without anyone speaking; an echo test works if you "
              "speak during the check. The audio step is a heuristic (level threshold). Incoming "
-             "calls during the check (about 15 s) are rejected and appear as missed calls. At most "
-             "16 characters from 0-9, * and #. Empty = no test call.")
+             "calls during the check (about 15 s) are rejected and appear as missed calls. Only "
+             "internal numbers or codes: at most 16 characters from 0-9, * and #, not starting "
+             "with 0 (the test call is not logged and must never go outside). Empty = no test call.")
     pruefung_ids = fields.One2many(
         'wb.voip.anlage.pruefung', 'anlage_id', string='Checks', readonly=True,
         groups='wb_voip.group_wb_voip_manager')
@@ -160,10 +166,18 @@ class WbVoipAnlage(models.Model):
     def _inverse_turn_geheimnis(self):
         for anlage in self:
             klartext = anlage.turn_geheimnis
-            chiffrat = geheimnis.verschluesseln(self.env, klartext) if klartext else False
-            anlage.sudo().turn_geheimnis_enc = chiffrat
+            # Leer (Formular, Import, RPC) heißt „nicht ändern“; Entfernen nur per Knopf
+            if isinstance(klartext, str) and klartext.strip():
+                anlage.sudo().turn_geheimnis_enc = geheimnis.verschluesseln(self.env, klartext)
         # Klartext nicht im Cache lassen: nächstes Lesen rechnet neu (leer)
         self.invalidate_recordset(['turn_geheimnis'])
+
+    def action_turn_geheimnis_entfernen(self):
+        """Remove the stored TURN shared secret (system administrators only)."""
+        self._nur_system(self.env._("Only system administrators may change the PBX connection data."))
+        # Recht oben geprüft; das Chiffrat-Feld ist nur für die Systemverwaltung
+        self.sudo().write({'turn_geheimnis_enc': False})
+        return True
 
     @api.depends('turn_geheimnis_enc')
     def _compute_turn_geheimnis_gesetzt(self):
@@ -295,19 +309,19 @@ class WbVoipAnlage(models.Model):
         schluessel = hmac.new(klartext.encode(), b"wb_voip-kennung", hashlib.sha256).digest()
         return hmac.new(schluessel, f"{db_uuid}:{user.id}".encode(), hashlib.sha256).hexdigest()[:16]
 
-    def _wb_voip_ice_daten(self, user):
+    def _wb_voip_ice_daten(self, user, mit_turn=True):
         """Return ``{'ice_servers': [...], 'gueltig_s': int | False}`` for ``user``.
 
-        STUN as before, plus TURN if configured; ``gueltig_s`` is the remaining validity of the
-        TURN credentials in seconds (False without TURN). Relative on purpose: the browser clock
-        may differ from the server clock.
+        STUN as before, plus TURN if configured and ``mit_turn``; ``gueltig_s`` is the remaining
+        validity of the TURN credentials in seconds (False without TURN). Relative on purpose:
+        the browser clock may differ from the server clock.
         """
         self.ensure_one()
         server = []
         stun = self._wb_voip_ice_urls()
         if stun:
             server.append({'urls': stun})
-        turn = self._wb_voip_turn_zugang(user)
+        turn = mit_turn and self._wb_voip_turn_zugang(user)
         gueltig_s = False
         if turn:
             server.append(turn)
@@ -338,7 +352,8 @@ class WbVoipAnlage(models.Model):
         for anlage in self:
             if anlage.pruef_nummer and not PRUEF_NUMMER_MUSTER.fullmatch(anlage.pruef_nummer):
                 raise ValidationError(self.env._(
-                    "Test number: at most 16 characters, digits, * and # only."))
+                    "Test number: internal numbers only, at most 16 characters, digits, * and #, "
+                    "not starting with 0."))
 
     def _pruefen_pruefen(self):
         """Raise ``AccessError`` unless the user may check this PBX (manager with extension here)."""

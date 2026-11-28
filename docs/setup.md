@@ -91,14 +91,14 @@ browser logs in at the stored address, so a wrong address would hand every user'
 | Mode | **Test** simulates the far end without a real PBX (for trying out); **Production** registers with the PBX |
 | Pick-up prefix | optional dial prefix of the PBX for picking up a colleague's ringing call (e.g. `**` on Asterisk-based PBXs), at most 8 characters from `0-9`, `*`, `#`; empty = pick-up off |
 | TURN servers | optional, one URL per line (at most 5), `turn:` or `turns:`, e.g. `turn:turn.example.com:3478?transport=udp` or `turns:turn.example.com:5349?transport=tcp`; `turns:` over TCP only. Empty = no TURN. |
-| TURN shared secret | shared secret of the TURN server (coturn: `static-auth-secret`). Write-only, stored encrypted (Fernet), never shown again; "TURN secret saved" shows that one is stored. |
-| Dial format | how the softphone dials international numbers: **+ as 00** (default, `+49 30 …` → `0049 30 …`), **E.164 with +** (the `+` is kept) or **National with trunk prefix** (numbers in the PBX country nationally with `0`, other countries with `00`, both after the trunk prefix). Internal extensions (no leading `0`) and codes with `*` or `#` are always dialled unchanged, without a trunk prefix in front. |
+| TURN shared secret | shared secret of the TURN server (coturn: `static-auth-secret`). Write-only, stored encrypted (Fernet), never shown again; "TURN secret saved" shows that one is stored. An empty value changes nothing; remove it only with the button "Remove TURN secret" (system administrators). |
+| Dial format | how the softphone dials international numbers: **+ as 00** (default, `+49 30 …` → `0049 30 …`), **E.164 with +** (the `+` is kept) or **National with trunk prefix** (numbers in the PBX country nationally with `0`, other countries with `00`, both after the trunk prefix). Internal extensions (no leading `0`) and codes with `*` or `#` are always dialled unchanged, without a trunk prefix in front. Limit of "National": the country code is replaced by `0`. Countries that keep the leading `0` in international format (e.g. Italy `+39 06 …`) or use another national prefix (e.g. North America/NANP `+1`) need "+ as 00" or "E.164 with +". |
 | Trunk prefix | only with the dial format "National with trunk prefix": digit(s) the PBX expects before an outside number, e.g. `0`, at most 4 digits; empty = none |
 | Reject code | SIP status sent when rejecting an incoming call: **603 Decline** (default) or **486 Busy Here** (some PBXs only forward 486 to the caller or to voicemail). Either way the call shows as "Rejected" in the call list (not "Busy"). |
 | Answered-elsewhere detection | On by default: a CANCEL with `Reason: SIP;cause=200;text="Call completed elsewhere"` (RFC 3326) counts as "answered elsewhere", e.g. with ring groups. Switch off if the PBX sends this header wrongly; the call then counts as missed. |
 | Attended transfer (REFER with Replaces) | On by default. Off hides "With consult call" and "Connect" (for PBXs without REFER with Replaces, RFC 3891); the blind transfer and the conference mixed in the browser stay. |
 | DTMF method | **RTP (RFC 4733) first** (default), falls back to SIP INFO; or **SIP INFO first**, falls back to RTP |
-| Test number | number the self-test "Check PBX" calls (below), at most 16 characters from `0-9`, `*`, `#`; empty = no test call |
+| Test number | number the self-test "Check PBX" calls (below). Internal numbers or codes only: at most 16 characters from `0-9`, `*`, `#`, not starting with `0` or `+`, because the test call bypasses the server's target check and the call log; empty = no test call |
 
 A VoIP administrator may also change name, mode, pick-up prefix, dial format, trunk prefix, the switches under "PBX
 behaviour" and the test number; STUN, TURN servers and TURN shared secret only system administrators. New PBXs start in
@@ -113,7 +113,8 @@ open tab keeps working with the old values. Which values suit which PBX: [kompat
 You only need TURN if browser and PBX find no direct media path (e.g. symmetric NAT, blocked UDP ports) and the PBX does
 not relay media itself. WB VoIP uses the TURN REST API scheme: Odoo issues per-user credentials valid for 12 hours. The
 user name is `<expiry>:<id>`, the password `base64(HMAC-SHA1(secret, user name))`. The secret never leaves the server;
-an open tab fetches new credentials before they expire (without the SIP password).
+an open tab fetches new credentials before they expire (without the SIP password). Credentials are issued only to
+users with a PBX and SIP user at a PBX in mode "prod"; otherwise the browser gets the STUN servers only.
 
 Example for coturn (`/etc/turnserver.conf`, adjust the values):
 

@@ -164,8 +164,8 @@ class TestAnlageTurn(WbVoipCase):
     TURN_URLS = 'turn:turn.example.org:3478?transport=udp\nturns:turn.example.org:5349'
 
     def _turn_einrichten(self, urls=TURN_URLS, geheimnis=GEHEIMNIS):
-        # Als su wie die Systemverwaltung (Testklasse läuft als Superuser)
-        self.anlage.write({'turn_urls': urls, 'turn_geheimnis': geheimnis})
+        # Als su wie die Systemverwaltung (Testklasse läuft als Superuser); TURN nur im Produktivmodus
+        self.anlage.write({'turn_urls': urls, 'turn_geheimnis': geheimnis, 'modus': 'prod'})
 
     def _zugang(self):
         return self.user_a.with_user(self.user_a)._wb_voip_zugang()
@@ -326,11 +326,45 @@ class TestAnlageTurn(WbVoipCase):
         self.assertNotIn(chiffrat, repr(zugang))
         self.assertTrue(any('credential' in eintrag for eintrag in zugang['ice_servers']))
 
-    def test_geheimnis_leeren(self):
+    def test_geheimnis_leer_schreiben_behaelt_chiffrat(self):
+        # Ein leerer Wert (Formular, Import, RPC) löscht das gespeicherte Geheimnis nicht
         self._turn_einrichten()
-        self.anlage.turn_geheimnis = False
+        chiffrat = self.anlage.sudo().turn_geheimnis_enc
+        for leer in (False, '', '   '):
+            with self.subTest(wert=leer):
+                self.anlage.turn_geheimnis = leer
+                self.assertEqual(self.anlage.sudo().turn_geheimnis_enc, chiffrat)
+        self.assertTrue(self._zugang()['ice_gueltig_s'])
+
+    def test_geheimnis_entfernen(self):
+        self._turn_einrichten()
+        manager = self.anlage.with_user(self.user_manager)
+        with self.assertRaises(AccessError):
+            manager.action_turn_geheimnis_entfernen()
+        self.assertTrue(self.anlage.sudo().turn_geheimnis_enc)
+        self.anlage.with_user(self.env.ref('base.user_admin')).action_turn_geheimnis_entfernen()
         self.assertFalse(self.anlage.sudo().turn_geheimnis_enc)
+        self.assertFalse(self.anlage.turn_geheimnis_gesetzt)
         self.assertEqual(self._zugang()['ice_servers'], [])
+
+    def test_turn_nur_eingerichtet_und_produktiv(self):
+        self.anlage.ice_server_urls = 'stun:stun.example.org:3478'
+        self._turn_einrichten()
+        stun = [{'urls': ['stun:stun.example.org:3478']}]
+        self.assertEqual(len(self._zugang()['ice_servers']), 2)
+        # Testmodus: keine TURN-Zugangsdaten, STUN bleibt
+        self.anlage.modus = 'test'
+        zugang = self._zugang()
+        self.assertEqual((zugang['ice_servers'], zugang['ice_gueltig_s']), (stun, False))
+        self._lizenz_gueltig()
+        daten = self.env['res.users'].with_user(self.user_a).wb_voip_ice_servers_lesen()
+        self.assertEqual(daten, {'ice_servers': stun, 'gueltig_s': False})
+        # Produktiv, aber ohne SIP-Benutzer (nicht eingerichtet): ebenfalls kein TURN
+        self.anlage.modus = 'prod'
+        self.user_a.wb_voip_sip_benutzer = False
+        daten = self.env['res.users'].with_user(self.user_a).wb_voip_ice_servers_lesen()
+        self.assertEqual(daten, {'ice_servers': stun, 'gueltig_s': False})
+        self.assertNotIn('credential', repr(self._zugang()))
 
     def test_turn_ohne_schluessel_kein_eintrag(self):
         self._turn_einrichten()

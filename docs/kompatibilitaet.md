@@ -67,7 +67,8 @@ Zertifizierungsstelle, der die Browser vertrauen). WebSocket-URL in Odoo: `wss:/
 - **Codecs:** Getestet nur mit G.711 (ulaw/alaw). Opus ist nicht geprüft.
 - **Rufgruppe:** Ruft eine Nebenstelle eine Gruppe an, in der sie selbst steht, klingelt es bei ihr nicht.
 - **Selbsttest:** Mit einer Echo-Nummer (`Echo()`) braucht Punkt 3 Ton vom Mikrofon. Empfohlen ist eine Ansage
-  (`Playback()`), die ohne Sprechen Ton liefert.
+  (`Playback()`), die ohne Sprechen Ton liefert. Der Echo-Test mit Testton aus dem Browser (künstliches Mikrofon)
+  belegt den Medienweg in beide Richtungen, nicht die Sprachqualität mit echtem Mikrofon und echter Sprache.
 
 **Nicht geprüft** (Stand 28.11.2026): TURN, STUN, Heranholen (`**`), Konferenz im Browser, zweite Leitung/Anklopfen,
 Abweisen-Code 486, DTMF über SIP INFO, Wählformate „E.164 mit +“ und „National mit Amtsholung“, Anlagen hinter NAT,

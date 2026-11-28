@@ -230,14 +230,20 @@ class ResUsers(models.Model):
         }
 
     def _wb_voip_ice(self):
-        """Return ``{'ice_servers', 'gueltig_s'}`` of the current user (never of others)."""
+        """Return ``{'ice_servers', 'gueltig_s'}`` of the current user (never of others).
+
+        TURN credentials only for a user set up for telephony (``_wb_voip_eingerichtet``) at a
+        PBX in production mode; otherwise STUN only.
+        """
         self.ensure_one()
         if self != self.env.user:
             raise AccessError(self.env._("SIP credentials are readable only by the user themselves."))
         anlage = self.sudo().wb_voip_anlage_id
         if not anlage:
             return {'ice_servers': [], 'gueltig_s': False}
-        return anlage._wb_voip_ice_daten(self)
+        # TURN-Zugangsdaten nur für eingerichtete Benutzer an einer produktiven Anlage
+        mit_turn = anlage.modus == 'prod' and self._wb_voip_eingerichtet()
+        return anlage._wb_voip_ice_daten(self, mit_turn=mit_turn)
 
     @api.model
     @nur_voip_benutzer

@@ -1419,7 +1419,9 @@ msgid ""
 "prefix': numbers of the PBX country are dialled nationally, other countries "
 "with 00, both after the trunk prefix. Numbers starting with 0 get the trunk "
 "prefix; internal extensions (no leading 0) and codes with * or # are dialled"
-" unchanged."
+" unchanged. 'National' replaces the country code by 0: for countries that "
+"keep the leading 0 in international format (e.g. Italy +39) or use another "
+"national prefix (e.g. NANP +1) choose '+ as 00' or 'E.164 with +'."
 msgstr ""
 
 #. module: wb_voip
@@ -2002,7 +2004,7 @@ msgstr ""
 
 #. module: wb_voip
 #: model:ir.model.fields,help:wb_voip.field_wb_voip_anlage__pruef_nummer
-msgid "Number the self-test 'Check PBX' calls. Recommended: an announcement or playback number of the PBX, it sends audio without anyone speaking; an echo test works if you speak during the check. The audio step is a heuristic (level threshold). Incoming calls during the check (about 15 s) are rejected and appear as missed calls. At most 16 characters from 0-9, * and #. Empty = no test call."
+msgid "Number the self-test 'Check PBX' calls. Recommended: an announcement or playback number of the PBX, it sends audio without anyone speaking; an echo test works if you speak during the check. The audio step is a heuristic (level threshold). Incoming calls during the check (about 15 s) are rejected and appear as missed calls. Only internal numbers or codes: at most 16 characters from 0-9, * and #, not starting with 0 (the test call is not logged and must never go outside). Empty = no test call."
 msgstr ""
 
 #. module: wb_voip
@@ -2997,7 +2999,9 @@ msgstr ""
 #. module: wb_voip
 #. odoo-python
 #: code:addons/wb_voip/models/wb_voip_anlage.py:0
-msgid "Test number: at most 16 characters, digits, * and # only."
+msgid ""
+"Test number: internal numbers only, at most 16 characters, digits, * and #, "
+"not starting with 0."
 msgstr ""
 
 #. module: wb_voip
@@ -3919,4 +3923,14 @@ msgstr ""
 #. odoo-javascript
 #: code:addons/wb_voip/static/src/pruefung/pruefung.xml:0
 msgid "Start check"
+msgstr ""
+
+#. module: wb_voip
+#: model_terms:ir.ui.view,arch_db:wb_voip.wb_voip_anlage_view_form
+msgid "Remove TURN secret"
+msgstr ""
+
+#. module: wb_voip
+#: model_terms:ir.ui.view,arch_db:wb_voip.wb_voip_anlage_view_form
+msgid "Remove the stored TURN shared secret? The browser then no longer gets TURN credentials."
 msgstr ""
