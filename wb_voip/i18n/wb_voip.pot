@@ -3490,7 +3490,9 @@ msgid ""
 "How the softphone dials international numbers. '+ as 00': a leading + "
 "becomes 00 (default). 'E.164 with +': the + is kept. 'National with tr"
 "unk prefix': numbers of the PBX country are dialled nationally, other "
-"countries with 00, both after the trunk prefix."
+"countries with 00, both after the trunk prefix. Numbers starting with "
+"0 get the trunk prefix; internal extensions (no leading 0) and codes w"
+"ith * or # are dialled unchanged."
 msgstr ""
 
 #. module: wb_voip

@@ -53,7 +53,8 @@ class WbVoipAnlage(models.Model):
         help="How the softphone dials international numbers. '+ as 00': a leading + becomes 00 "
              "(default). 'E.164 with +': the + is kept. 'National with trunk prefix': numbers of "
              "the PBX country are dialled nationally, other countries with 00, both after the "
-             "trunk prefix.")
+             "trunk prefix. Numbers starting with 0 get the trunk prefix; internal extensions "
+             "(no leading 0) and codes with * or # are dialled unchanged.")
     amtsholung = fields.Char(
         string='Trunk prefix',
         help="Digit(s) the PBX expects before an outside number, e.g. 0. At most 4 digits. Used "

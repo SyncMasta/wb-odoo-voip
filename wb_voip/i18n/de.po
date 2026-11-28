@@ -3456,12 +3456,16 @@ msgid ""
 "How the softphone dials international numbers. '+ as 00': a leading + "
 "becomes 00 (default). 'E.164 with +': the + is kept. 'National with tr"
 "unk prefix': numbers of the PBX country are dialled nationally, other "
-"countries with 00, both after the trunk prefix."
+"countries with 00, both after the trunk prefix. Numbers starting with "
+"0 get the trunk prefix; internal extensions (no leading 0) and codes w"
+"ith * or # are dialled unchanged."
 msgstr ""
 "Wie das Softphone Nummern wählt. „+ as 00“: ein führendes + wird zu 00"
 " (Standard). „E.164 with +“: das + bleibt. „National with trunk prefix"
 "“: Nummern aus dem Land der Anlage werden national gewählt, andere Län"
-"der mit 00, beides nach der Amtsholung."
+"der mit 00, beides nach der Amtsholung. Nummern mit führender 0 bekomm"
+"en die Amtsholung; interne Nebenstellen (ohne führende 0) und Codes mi"
+"t * oder # werden unverändert gewählt."
 
 #. module: wb_voip
 #: model:ir.model.fields,field_description:wb_voip.field_wb_voip_anlage__amtsholung

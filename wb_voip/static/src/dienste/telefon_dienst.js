@@ -40,7 +40,8 @@ const DTMF = /^[0-9*#]$/;
  * - ``00`` (Standard): führendes „+“ wird „00“, sonst nur Ziffern, „*“ und „#“.
  * - ``e164``: führendes „+“ bleibt.
  * - ``national``: „+“ mit eigener Landesvorwahl → Amtsholung + „0“ + Rest, anderes „+“ →
- *   Amtsholung + „00“ + Rest, sonst Amtsholung + Ziffern; Codes mit „*“/„#“ am Anfang bleiben.
+ *   Amtsholung + „00“ + Rest, führende „0“ → Amtsholung + Ziffern; Codes mit „*“/„#“ und interne
+ *   Nebenstellen (ohne führende 0) bleiben unverändert.
  */
 export function waehlbar(nummer, { format = "00", amtsholung = "", landesvorwahl = "" } = {}) {
     const roh = String(nummer ?? "").trim();
@@ -59,7 +60,8 @@ export function waehlbar(nummer, { format = "00", amtsholung = "", landesvorwahl
             }
             return amtsholung + "00" + ziffern;
         }
-        return amtsholung + ziffern;
+        // Nummer mit führender 0: Amtsholung davor; alles andere (interne Nebenstelle) bleibt
+        return ziffern.startsWith("0") ? amtsholung + ziffern : ziffern;
     }
     return (plus ? "00" : "") + ziffern;
 }

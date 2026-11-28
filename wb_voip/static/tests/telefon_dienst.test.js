@@ -87,6 +87,9 @@ test("waehlbar: Wählformat der Anlage", () => {
     expect(waehlbar("030 23125 100", { format: "national", amtsholung: "0" })).toBe("003023125100");
     expect(waehlbar("**1001", { format: "e164" })).toBe("**1001");
     expect(waehlbar("*21#", national)).toBe("*21#");
+    expect(waehlbar("101", { format: "national", amtsholung: "0" })).toBe("101");
+    expect(waehlbar("1002", national)).toBe("1002");
+    expect(waehlbar("0049 30 1", national)).toBe("00049301");
     expect(waehlbar("", national)).toBe("");
     expect(waehlbar("+49 30 23125 100", { format: "national", landesvorwahl: "49" })).toBe("03023125100");
 });
