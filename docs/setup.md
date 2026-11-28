@@ -317,6 +317,11 @@ The cron "WB VoIP Ansitel: Abgleich mit der Anrufliste" (call list sync) runs ev
 token and reads the call list (`getcdr`, at most 1000 rows per request). Calls Odoo did not see (Odoo was closed) and calls
 answered on a desk phone or through forwarding appear as "answered elsewhere" with device and duration.
 
+The call list is authoritative: a call that only the browser reported as "answered elsewhere" (CANCEL with Reason header,
+without device and without colleague) but that nobody answered according to the call list becomes "missed" (log "not
+reached", callback activity, entry in "Missed"). If the call list names a device or a colleague, it stays "answered
+elsewhere".
+
 - Window: from = state − 4 hours, to = now − 60 seconds, at most 6 hours per run; the first run reads the last 30 minutes.
 - The sync also runs without a valid license (it only reads and never switches anything on the PBX).
 - Limits: if the PBX returns more than 50 pages per request, the window is halved; if that is not enough, that piece is

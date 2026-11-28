@@ -198,7 +198,7 @@ class AbgleichCase(AnsitelCase):
             Geraet.create({'name': name, 'peer_name': peer, 'anlage_id': cls.anlage.id,
                            'user_id': user.id if user else False})
         cls.kunden = {i: cls.env['res.partner'].create({'name': f'Kunde {i}', 'phone': e164(i)})
-                      for i in range(1, 30)}
+                      for i in range(1, 34)}
         cls.Anruf = cls.env['wb.voip.anruf']
         cls.Protokoll = cls.env['wb.voip.protokoll']
         cls.typ = cls.env.ref('wb_voip.wb_voip_activity_type_rueckruf')
@@ -626,6 +626,70 @@ class TestAbgleichRegeln(AbgleichCase):
         self.assertFalse(protokoll.exists())
         self.assertEqual((anruf.protokoll_id.ergebnis, anruf.protokoll_id.dauer_sek), ('erreicht', 45))
         self.assertEqual(self.Anruf.with_user(self.user_a).wb_voip_verpasst_liste(), [])
+
+    def anderswo_vom_browser(self, user, kunde, zeit):
+        """A call the browser ended with ``anderswo`` (CANCEL with Reason cause=200), unlinked."""
+        anruf = self.softphone(user, kunde, zeit)
+        self.assertEqual(anruf.wb_voip_beendet(False, 'anderswo')['zustand'], 'anderswo')
+        self.assertFalse(anruf.angenommen_anruf_id or anruf.wb_voip_geraet or anruf.protokoll_id)
+        return anruf
+
+    def test_browser_anderswo_niemand_nimmt_an_wird_verpasst(self):
+        anruf = self.anderswo_vom_browser(self.user_a, 20, BASIS)
+        Anruf = self.Anruf.with_user(self.user_a)
+        # vor dem Abgleich unsichtbar (weder Gerät noch Kollege)
+        self.assertEqual(Anruf.wb_voip_verpasst_liste(), [])
+        self.lauf([cdr('L30', BASIS, '10', 'PJSIP/TelA-000030', 'NO ANSWER', nummer(20))])
+        self.assertEqual(self.von_gruppe('L30', self.user_a), anruf)
+        self.assertEqual((anruf.zustand, anruf.wb_voip_geraet, anruf.wb_voip_herkunft),
+                         ('verpasst', False, 'softphone'))
+        self.assertTrue(anruf.ende)
+        self.assertTrue(anruf.rueckruf_aktivitaet_id.active)
+        self.assertEqual(anruf.rueckruf_aktivitaet_id.user_id, self.user_a)
+        self.assertEqual(len(self.aktivitaeten(20)), 1)
+        self.assertEqual(anruf.protokoll_id.ergebnis, 'nicht_erreicht')
+        self.assertEqual(Anruf.wb_voip_verpasst_zaehler(), 1)
+        zeile = Anruf.wb_voip_verpasst_liste()[0]
+        self.assertEqual((zeile['art'], zeile['anruf_id']), ('verpasst', anruf.id))
+        self.assertIn((self.user_a.id, 'wb_voip/verpasst'), self.bus)
+
+    def test_browser_anderswo_zweiter_lauf_ohne_wirkung(self):
+        anruf = self.anderswo_vom_browser(self.user_a, 31, BASIS)
+        zeilen = [cdr('L31', BASIS, '10', 'PJSIP/TelA-000031', 'NO ANSWER', nummer(31))]
+        self.lauf(zeilen)
+        self.assertEqual(anruf.zustand, 'verpasst')
+        aktivitaet, protokoll = anruf.rueckruf_aktivitaet_id, anruf.protokoll_id
+        vorher = self.zaehlen()
+        self.bus.clear()
+        self.lauf(zeilen)
+        self.assertEqual(self.zaehlen(), vorher)
+        self.assertEqual((anruf.zustand, anruf.rueckruf_aktivitaet_id, anruf.protokoll_id),
+                         ('verpasst', aktivitaet, protokoll))
+        self.assertEqual(len(self.aktivitaeten(31)), 1)
+        self.assertNotIn((self.user_a.id, 'wb_voip/verpasst'), self.bus)
+
+    def test_browser_anderswo_kollege_laut_anrufliste(self):
+        anruf_a = self.anderswo_vom_browser(self.user_a, 32, BASIS)
+        self.lauf([cdr('L32', BASIS, '10', 'PJSIP/TelA-000032', 'NO ANSWER', nummer(32)),
+                   cdr('L32', BASIS, '20', 'PJSIP/TischB-000033', 'ANSWERED', nummer(32), billsec=70)])
+        anruf_b = self.von_gruppe('L32', self.user_b)
+        self.assertEqual((anruf_a.zustand, anruf_a.angenommen_anruf_id, anruf_a.wb_voip_geraet),
+                         ('anderswo', anruf_b, 'Tisch B'))
+        self.assertFalse(anruf_a.rueckruf_aktivitaet_id)
+        self.assertFalse(anruf_a.protokoll_id)
+        self.assertFalse(self.aktivitaeten(32))
+        Anruf = self.Anruf.with_user(self.user_a)
+        self.assertEqual(Anruf.wb_voip_verpasst_zaehler(), 0)
+        zeile = Anruf.wb_voip_verpasst_liste()[0]
+        self.assertEqual((zeile['art'], zeile['kollege']['name']), ('anderswo', self.user_b.name))
+
+    def test_browser_anderswo_gemeinsames_geraet_laut_anrufliste(self):
+        anruf = self.anderswo_vom_browser(self.user_a, 33, BASIS)
+        self.lauf([cdr('L33', BASIS, '10', 'PJSIP/TelA-000034', 'NO ANSWER', nummer(33)),
+                   cdr('L33', BASIS, '30', 'PJSIP/Empfang-000035', 'ANSWERED', nummer(33), billsec=40)])
+        self.assertEqual((anruf.zustand, anruf.wb_voip_geraet, anruf.dauer_sek), ('anderswo', 'Empfang', 40))
+        self.assertFalse(anruf.rueckruf_aktivitaet_id)
+        self.assertFalse(self.aktivitaeten(33))
 
     def test_laeuft_nie_angefasst(self):
         anruf = self.softphone(self.user_a, 7, BASIS)

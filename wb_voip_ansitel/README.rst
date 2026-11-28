@@ -188,7 +188,9 @@ an einem Tischtelefon, einem anderen Gerät oder über eine Weiterleitung angeno
   in der Geräte-Tabelle noch als SIP-Benutzer der Anlage vorkommt; die Amtsleitung also nie als Gerät eintragen.
 * Beteiligt sind Benutzer der Anlage, deren Nebenstelle angerufen wurde, deren SIP-Benutzer ein Gerät der Gruppe ist
   oder denen ein Gerät der Gruppe gehört. Fehlt ihr Anruf, wird er angelegt (Herkunft „Anrufliste der Anlage“).
-* Nirgends angenommen: verpasst, mit Protokoll und Rückruf-Aktivität wie im Softphone. Mit dem eigenen
+* Nirgends angenommen: verpasst, mit Protokoll und Rückruf-Aktivität wie im Softphone; ebenso ein Anruf, den nur der
+  Browser als „anderswo angenommen“ gemeldet hat (Reason-Header, ohne Gerät und ohne Kollegen): die Anrufliste ist
+  maßgeblich (ab 19.0.2.0.3). Mit dem eigenen
   Softphone-Konto angenommen: ein klingelnder oder verpasster Anruf wird beendet (Annahme = Beginn + Klingelzeit,
   Dauer laut Anlage, Protokoll „erreicht“), ein angenommener bleibt. Sonst:
   „anderswo angenommen“ mit Gerät und Dauer (beim Kollegen mit Verweis auf dessen Anruf); Rückruf-Aktivität und

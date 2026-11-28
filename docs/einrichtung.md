@@ -331,6 +331,11 @@ Anrufliste (`getcdr`, höchstens 1000 Zeilen je Abruf). So erscheinen auch Anruf
 geschlossen), und Anrufe, die an einem Tischtelefon oder per Weiterleitung angenommen wurden („anderswo angenommen“ mit
 Gerät und Dauer).
 
+Die Anrufliste ist maßgeblich: Ein Anruf, den nur der Browser als „anderswo angenommen“ gemeldet hat (CANCEL mit
+Reason-Header, ohne Gerät und ohne Kollegen), den laut Anrufliste aber niemand angenommen hat, wird „verpasst“ (Protokoll
+„nicht erreicht“, Rückruf-Aktivität, Eintrag in „Verpasst“). Nennt die Anrufliste ein Gerät oder einen Kollegen, bleibt
+er „anderswo angenommen“.
+
 - Fenster: von = Stand − 4 Stunden, bis = jetzt − 60 Sekunden, höchstens 6 Stunden je Lauf; der erste Lauf liest die
   letzten 30 Minuten.
 - Der Abgleich läuft auch ohne gültige Lizenz (er liest nur und schaltet nichts an der Anlage).

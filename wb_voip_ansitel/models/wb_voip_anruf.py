@@ -399,7 +399,9 @@ class WbVoipAnruf(models.Model):
         """Apply the result of the call list to this call; True if something changed.
 
         * Not answered anywhere: a ringing (or new) call becomes ``verpasst`` with log and
-          callback activity (Phase-4 logic), anything else stays.
+          callback activity (Phase-4 logic); so does an ``anderswo`` call without device and
+          without colleague link (only the browser reported it; the call list is authoritative).
+          Anything else stays.
         * Answered with the user's own softphone account: a provisional ``klingelt``/``verpasst``
           becomes ``beendet`` (answer time and duration from the list) with the log "reached"
           (core path, after the missed follow-up was undone); answered calls stay as they are.
@@ -413,7 +415,11 @@ class WbVoipAnruf(models.Model):
         anruf = self.sudo()
         aus_anlage = anruf.wb_voip_herkunft == 'anlage'
         if not geraet:
-            if anruf.zustand not in VORLAEUFIG:
+            # Die Anrufliste ist maßgeblich: ein „anderswo“, das nur der Browser gemeldet hat
+            # (CANCEL mit Reason cause=200, ohne Gerät und ohne Kollegen), wurde nirgends angenommen
+            ungeklaert = anruf.zustand == 'anderswo' \
+                and not anruf.wb_voip_geraet and not anruf.angenommen_anruf_id
+            if anruf.zustand not in VORLAEUFIG and not ungeklaert:
                 return False
             anruf.write({'zustand': 'verpasst',
                          'ende': ende if aus_anlage else (anruf.ende or fields.Datetime.now())})
