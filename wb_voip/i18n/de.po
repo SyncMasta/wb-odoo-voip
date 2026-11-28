@@ -3757,8 +3757,8 @@ msgstr "Nicht an der Anlage registriert"
 
 #. module: wb_voip
 #: model:ir.model.fields,help:wb_voip.field_wb_voip_anlage__pruef_nummer
-msgid "Number the self-test 'Check PBX' calls. Recommended: an announcement or playback number of the PBX, it sends audio without anyone speaking; an echo test works if you speak during the check. The audio step is a heuristic (level threshold). Incoming calls during the check (about 15 s) are rejected and appear as missed calls. Only internal numbers or codes: at most 16 characters from 0-9, * and #, not starting with 0 (the test call is not logged and must never go outside). Empty = no test call."
-msgstr "Nummer, die der Selbsttest „Anlage prüfen“ anruft. Empfohlen: eine Ansage- oder Wiedergabe-Nummer der Anlage, sie sendet Ton, ohne dass jemand spricht; ein Echo-Test funktioniert, wenn Sie während der Prüfung sprechen. Der Ton-Schritt ist eine Schätzung (Pegelschwelle). Eingehende Anrufe während der Prüfung (etwa 15 s) werden abgewiesen und erscheinen als verpasst. Nur interne Nummern oder Codes: höchstens 16 Zeichen aus 0-9, * und #, nicht mit 0 am Anfang (der Prüfanruf wird nicht protokolliert und darf nie nach außen gehen). Leer = kein Prüfanruf."
+msgid "Number the self-test 'Check PBX' calls. Recommended: an announcement or playback number of the PBX, it sends audio without anyone speaking; an echo test works if you speak during the check. The audio step is a heuristic (level threshold). Incoming calls during the check (about 15 s) are rejected and appear as missed calls. At most 16 characters from 0-9, * and #, not starting with 0 or +; the check only rejects external formats. Choosing an internal test number (e.g. an echo or announcement extension) is the administrator's responsibility: the test call is not logged, so never use emergency or short numbers or * / # codes that forward outside. Empty = no test call."
+msgstr "Nummer, die der Selbsttest „Anlage prüfen“ anruft. Empfohlen: eine Ansage- oder Wiedergabe-Nummer der Anlage, sie sendet Ton, ohne dass jemand spricht; ein Echo-Test funktioniert, wenn Sie während der Prüfung sprechen. Der Ton-Schritt ist eine Schätzung (Pegelschwelle). Eingehende Anrufe während der Prüfung (etwa 15 s) werden abgewiesen und erscheinen als verpasst. Höchstens 16 Zeichen aus 0-9, * und #, nicht mit 0 oder + am Anfang; die Prüfung weist nur externe Formate ab. Eine interne Prüfnummer (z. B. Echo- oder Ansage-Nebenstelle) zu wählen, liegt in der Verantwortung der Verwaltung: Der Prüfanruf wird nicht protokolliert, deshalb nie Notruf- oder Kurzwahlnummern und keine *-/#-Codes verwenden, die nach außen weiterleiten. Leer = kein Prüfanruf."
 
 #. module: wb_voip
 #: model:ir.model,name:wb_voip.model_wb_voip_anlage_pruefung
@@ -3827,9 +3827,9 @@ msgstr "Prüfnummer"
 #. odoo-python
 #: code:addons/wb_voip/models/wb_voip_anlage.py:0
 msgid ""
-"Test number: internal numbers only, at most 16 characters, digits, * and #, "
-"not starting with 0."
-msgstr "Prüfnummer: nur interne Nummern, höchstens 16 Zeichen, Ziffern, * und #, nicht mit 0 am Anfang."
+"Test number: at most 16 characters, digits, * and #, not starting with 0 or "
+"+. Use an internal test number (e.g. echo or announcement) only."
+msgstr "Prüfnummer: höchstens 16 Zeichen, Ziffern, * und #, nicht mit 0 oder + am Anfang. Nur eine interne Prüfnummer (z. B. Echo oder Ansage) verwenden."
 
 #. module: wb_voip
 #. odoo-javascript

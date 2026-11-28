@@ -30,9 +30,10 @@ TURN_GUELTIG_S = 43200
 HERANHOLEN_MUSTER = re.compile(r'[0-9*#]{1,8}')
 # Amtsholung: Ziffer(n), die die Anlage vor einer Außenwahl erwartet (höchstens 4, leer = keine)
 AMTSHOLUNG_MUSTER = re.compile(r'[0-9]{0,4}')
-# Prüfnummer des Selbsttests (z. B. Echo-Test der Anlage): nur interne Nummern und Codes aus
-# Ziffern, * und #, nicht mit 0 oder + am Anfang. Der Prüfanruf umgeht die Zielprüfung des
-# Servers und das Anrufprotokoll, darf also nie nach außen wählen.
+# Prüfnummer des Selbsttests (z. B. Echo-Test der Anlage): Ziffern, * und #, nicht mit 0 oder +
+# am Anfang. Das Muster weist nur externe Formate ab; ob die Nummer wirklich intern ist (keine
+# Notruf-/Kurzwahl, kein *-/#-Code mit Weiterleitung nach außen), verantwortet die Verwaltung.
+# Der Prüfanruf umgeht die Zielprüfung des Servers und das Anrufprotokoll.
 PRUEF_NUMMER_MUSTER = re.compile(r'[1-9*#][0-9*#]{0,15}')
 # Felder, an denen der Browser sich anmeldet: nur die Systemverwaltung ändert sie
 # (``country_id`` gehört dazu: das Land der Anlage gilt bei der Zielprüfung als Inland)
@@ -141,9 +142,12 @@ class WbVoipAnlage(models.Model):
         help="Number the self-test 'Check PBX' calls. Recommended: an announcement or playback "
              "number of the PBX, it sends audio without anyone speaking; an echo test works if you "
              "speak during the check. The audio step is a heuristic (level threshold). Incoming "
-             "calls during the check (about 15 s) are rejected and appear as missed calls. Only "
-             "internal numbers or codes: at most 16 characters from 0-9, * and #, not starting "
-             "with 0 (the test call is not logged and must never go outside). Empty = no test call.")
+             "calls during the check (about 15 s) are rejected and appear as missed calls. At most "
+             "16 characters from 0-9, * and #, not starting with 0 or +; the check only rejects "
+             "external formats. Choosing an internal test number (e.g. an echo or announcement "
+             "extension) is the administrator's responsibility: the test call is not logged, so "
+             "never use emergency or short numbers or * / # codes that forward outside. Empty = no "
+             "test call.")
     pruefung_ids = fields.One2many(
         'wb.voip.anlage.pruefung', 'anlage_id', string='Checks', readonly=True,
         groups='wb_voip.group_wb_voip_manager')
@@ -328,10 +332,6 @@ class WbVoipAnlage(models.Model):
             gueltig_s = max(0, int(turn['username'].split(':', 1)[0]) - _jetzt())
         return {'ice_servers': server, 'gueltig_s': gueltig_s}
 
-    def _wb_voip_ice_servers(self, user):
-        """Return the RTCIceServer list for ``user``: STUN as before, plus TURN if configured."""
-        return self._wb_voip_ice_daten(user)['ice_servers']
-
     @api.constrains('heranholen_praefix')
     def _check_heranholen_praefix(self):
         for anlage in self:
@@ -352,8 +352,8 @@ class WbVoipAnlage(models.Model):
         for anlage in self:
             if anlage.pruef_nummer and not PRUEF_NUMMER_MUSTER.fullmatch(anlage.pruef_nummer):
                 raise ValidationError(self.env._(
-                    "Test number: internal numbers only, at most 16 characters, digits, * and #, "
-                    "not starting with 0."))
+                    "Test number: at most 16 characters, digits, * and #, not starting with 0 or +. "
+                    "Use an internal test number (e.g. echo or announcement) only."))
 
     def _pruefen_pruefen(self):
         """Raise ``AccessError`` unless the user may check this PBX (manager with extension here)."""

@@ -2004,7 +2004,7 @@ msgstr ""
 
 #. module: wb_voip
 #: model:ir.model.fields,help:wb_voip.field_wb_voip_anlage__pruef_nummer
-msgid "Number the self-test 'Check PBX' calls. Recommended: an announcement or playback number of the PBX, it sends audio without anyone speaking; an echo test works if you speak during the check. The audio step is a heuristic (level threshold). Incoming calls during the check (about 15 s) are rejected and appear as missed calls. Only internal numbers or codes: at most 16 characters from 0-9, * and #, not starting with 0 (the test call is not logged and must never go outside). Empty = no test call."
+msgid "Number the self-test 'Check PBX' calls. Recommended: an announcement or playback number of the PBX, it sends audio without anyone speaking; an echo test works if you speak during the check. The audio step is a heuristic (level threshold). Incoming calls during the check (about 15 s) are rejected and appear as missed calls. At most 16 characters from 0-9, * and #, not starting with 0 or +; the check only rejects external formats. Choosing an internal test number (e.g. an echo or announcement extension) is the administrator's responsibility: the test call is not logged, so never use emergency or short numbers or * / # codes that forward outside. Empty = no test call."
 msgstr ""
 
 #. module: wb_voip
@@ -3000,8 +3000,8 @@ msgstr ""
 #. odoo-python
 #: code:addons/wb_voip/models/wb_voip_anlage.py:0
 msgid ""
-"Test number: internal numbers only, at most 16 characters, digits, * and #, "
-"not starting with 0."
+"Test number: at most 16 characters, digits, * and #, not starting with 0 or "
+"+. Use an internal test number (e.g. echo or announcement) only."
 msgstr ""
 
 #. module: wb_voip
