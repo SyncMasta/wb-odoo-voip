@@ -98,7 +98,7 @@ browser logs in at the stored address, so a wrong address would hand every user'
 | Answered-elsewhere detection | On by default: a CANCEL with `Reason: SIP;cause=200;text="Call completed elsewhere"` (RFC 3326) counts as "answered elsewhere", e.g. with ring groups. Switch off if the PBX sends this header wrongly; the call then counts as missed. |
 | Attended transfer (REFER with Replaces) | On by default. Off hides "With consult call" and "Connect" (for PBXs without REFER with Replaces, RFC 3891); the blind transfer and the conference mixed in the browser stay. |
 | DTMF method | **RTP (RFC 4733) first** (default), falls back to SIP INFO; or **SIP INFO first**, falls back to RTP |
-| Test number | number the self-test "Check PBX" calls (below). Internal numbers or codes only: at most 16 characters from `0-9`, `*`, `#`, not starting with `0` or `+`, because the test call bypasses the server's target check and the call log; empty = no test call |
+| Test number | number the self-test "Check PBX" calls (below). At most 16 characters from `0-9`, `*`, `#`, not starting with `0` or `+`; the check only rejects external formats. The test call bypasses the server's target check and the call log: choosing an internal test number (e.g. an echo or announcement extension) is the administrator's responsibility; never use emergency or short numbers or `*`/`#` codes that forward outside; empty = no test call |
 
 A VoIP administrator may also change name, mode, pick-up prefix, dial format, trunk prefix, the switches under "PBX
 behaviour" and the test number; STUN, TURN servers and TURN shared secret only system administrators. New PBXs start in
@@ -322,6 +322,9 @@ The call list is authoritative: a call that only the browser reported as "answer
 without device and without colleague) but that nobody answered according to the call list becomes "missed" (log "not
 reached", callback activity, entry in "Missed"). If the call list names a device or a colleague, it stays "answered
 elsewhere".
+
+Queues (from `wb_voip_ansitel` 19.0.2.0.4): if a member answers, the other members see the call as "answered elsewhere"
+with device (no "missed", no callback activity). If no member answered (caller hung up, voicemail), it stays "missed".
 
 - Window: from = state − 4 hours, to = now − 60 seconds, at most 6 hours per run; the first run reads the last 30 minutes.
 - The sync also runs without a valid license (it only reads and never switches anything on the PBX).

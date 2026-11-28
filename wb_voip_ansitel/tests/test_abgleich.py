@@ -833,14 +833,44 @@ class TestAbgleichRegeln(AbgleichCase):
             cdr('L16', BASIS, '10', 'PJSIP/TelA-000011', 'NO ANSWER', nummer(16)),
             cdr('L16', BASIS + timedelta(seconds=20), '10', 'Local/vm-10@default-0005;1', 'ANSWERED',
                 nummer(16), billsec=25, lastapp='VoiceMail'),
-            cdr('L17', BASIS, '10', 'PJSIP/TischA-000012', 'ANSWERED', nummer(17), billsec=25,
-                lastapp='Queue'),
+            # Antwortzweig der Warteschlange selbst: ANSWERED, aber ohne Zielkanal
+            cdr('L17', BASIS, '10', '', 'ANSWERED', nummer(17), billsec=25, lastapp='Queue'),
         ])
         anruf = self.von_gruppe('L16', self.user_a)
         self.assertEqual((anruf.zustand, anruf.wb_voip_geraet), ('verpasst', False))
         self.assertTrue(anruf.rueckruf_aktivitaet_id.active)
         self.assertFalse(alt.erledigt)
         self.assertEqual(self.von_gruppe('L17', self.user_a).zustand, 'verpasst')
+
+    def test_warteschlange_von_mitglied_angenommen(self):
+        # Warteschlange: A und B klingeln, B nimmt am Tischtelefon an
+        self.lauf([
+            cdr('L30', BASIS, '10', '', 'ANSWERED', nummer(30), billsec=50, lastapp='Queue'),
+            cdr('L30', BASIS, '10', 'PJSIP/TelA-000030', 'NO ANSWER', nummer(30), lastapp='Queue'),
+            cdr('L30', BASIS, '20', 'PJSIP/TischB-000031', 'ANSWERED', nummer(30), billsec=45,
+                lastapp='Queue'),
+        ])
+        anruf = self.von_gruppe('L30', self.user_a)
+        self.assertEqual((anruf.zustand, anruf.wb_voip_geraet, anruf.dauer_sek),
+                         ('anderswo', 'Tisch B', 45))
+        self.assertFalse(anruf.rueckruf_aktivitaet_id)
+        self.assertFalse(self.aktivitaeten(30))
+        self.assertFalse(self.Anruf.sudo().search(
+            [('nummer_e164', '=', e164(30)), ('zustand', '=', 'verpasst')]))
+
+    def test_warteschlange_nicht_angenommen(self):
+        # Alle Mitglieder klingeln, der Anrufer legt auf bzw. landet auf dem Anrufbeantworter
+        self.lauf([
+            cdr('L31', BASIS, '10', '', 'ANSWERED', nummer(31), billsec=30, lastapp='Queue'),
+            cdr('L31', BASIS, '10', 'PJSIP/TelA-000032', 'NO ANSWER', nummer(31), lastapp='Queue'),
+            cdr('L31', BASIS, '20', 'PJSIP/TischB-000033', 'NO ANSWER', nummer(31), lastapp='Queue'),
+            cdr('L31', BASIS + timedelta(seconds=30), '10', 'Local/vm-10@default-0031;1', 'ANSWERED',
+                nummer(31), billsec=20, lastapp='VoiceMail'),
+        ])
+        for user in (self.user_a, self.user_b):
+            anruf = self.von_gruppe('L31', user)
+            self.assertEqual((anruf.zustand, anruf.wb_voip_geraet), ('verpasst', False))
+        self.assertTrue(self.aktivitaeten(31))
 
     def test_amtsleitung_ist_kein_geraet(self):
         # Ausgehender Zweig auf einem unbekannten Gerät = Amtsleitung; ein Dial darauf ist keine Annahme

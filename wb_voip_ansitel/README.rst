@@ -181,10 +181,12 @@ an einem Tischtelefon, einem anderen Gerät oder über eine Weiterleitung angeno
 * Geräte sind nur ``PJSIP/…``- und ``SIP/…``-Kanäle; andere Techniken (z. B. IAX2, DAHDI) nennen kein Gerät.
 * Verarbeitet wird je ``linkedid`` eine Gruppe mit mindestens einem eingehenden Zweig, und erst, wenn ihr letzter
   Zweig vor „bis“ endete. Doppelt gelesene Gruppen ändern nichts (je Benutzer und ``linkedid`` ein Anruf).
-* Angenommen ist ein Zweig mit ``ANSWERED`` und ``Dial`` auf einem Gerät, das nicht die Amtsleitung ist;
-  Weiterleitung: ein ``Local/…``-Zweig (oder ein eingehender Zweig auf der Amtsleitung) und ein ausgehender Zweig auf
-  der Amtsleitung mit ``ANSWERED`` und Gesprächsdauer > 0. Anrufbeantworter, Warteschlange und ``Local`` ohne
-  angenommenen Amtszweig gelten als nicht angenommen. Amtsleitung ist das Gerät eines ausgehenden Zweigs, das weder
+* Angenommen ist ein Zweig mit ``ANSWERED`` und ``Dial`` oder ``Queue`` auf einem Gerät, das nicht die Amtsleitung
+  ist (ab 19.0.2.0.4 auch ``Queue``: Nimmt ein Mitglied einer Warteschlange an, sehen die anderen Mitglieder „anderswo
+  angenommen“ mit Gerät); Weiterleitung: ein ``Local/…``-Zweig (oder ein eingehender Zweig auf der Amtsleitung) und ein
+  ausgehender Zweig auf der Amtsleitung mit ``ANSWERED`` und Gesprächsdauer > 0. Anrufbeantworter, eine Warteschlange,
+  in der kein Mitglied angenommen hat (ihr eigener Antwortzweig hat keinen Zielkanal und damit kein Gerät), und
+  ``Local`` ohne angenommenen Amtszweig gelten als nicht angenommen. Amtsleitung ist das Gerät eines ausgehenden Zweigs, das weder
   in der Geräte-Tabelle noch als SIP-Benutzer der Anlage vorkommt; die Amtsleitung also nie als Gerät eintragen.
 * Beteiligt sind Benutzer der Anlage, deren Nebenstelle angerufen wurde, deren SIP-Benutzer ein Gerät der Gruppe ist
   oder denen ein Gerät der Gruppe gehört. Fehlt ihr Anruf, wird er angelegt (Herkunft „Anrufliste der Anlage“).

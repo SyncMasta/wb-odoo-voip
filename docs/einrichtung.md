@@ -104,7 +104,7 @@ aller Benutzer abgreifen würde.
 | Erkennung „anderswo angenommen“ | Standard an: Ein CANCEL mit `Reason: SIP;cause=200;text="Call completed elsewhere"` (RFC 3326) gilt als „anderswo angenommen“, z. B. bei Rufgruppen. Aus, wenn die Anlage diesen Header falsch sendet; der Anruf zählt dann als verpasst. |
 | Übergabe mit Rückfrage (REFER mit Replaces) | Standard an. Aus blendet „Mit Rückfrage“ und „Verbinden“ aus (für Anlagen ohne REFER mit Replaces, RFC 3891); blindes Übergeben und die Konferenz im Browser bleiben. |
 | DTMF-Verfahren | **RTP (RFC 4733) zuerst** (Standard), Rückfall auf SIP INFO; oder **SIP INFO zuerst**, Rückfall auf RTP |
-| Prüfnummer | Nummer, die der Selbsttest „Anlage prüfen“ anruft (unten). Nur interne Nummern oder Codes: höchstens 16 Zeichen aus `0-9`, `*`, `#`, nicht mit `0` oder `+` am Anfang, weil der Prüfanruf an der Zielprüfung des Servers und am Anrufprotokoll vorbeigeht; leer = kein Prüfanruf |
+| Prüfnummer | Nummer, die der Selbsttest „Anlage prüfen“ anruft (unten). Höchstens 16 Zeichen aus `0-9`, `*`, `#`, nicht mit `0` oder `+` am Anfang; die Prüfung weist nur externe Formate ab. Der Prüfanruf geht an der Zielprüfung des Servers und am Anrufprotokoll vorbei: Eine interne Prüfnummer (z. B. Echo- oder Ansage-Nebenstelle) zu wählen, liegt in der Verantwortung der Verwaltung; nie Notruf- oder Kurzwahlnummern und keine `*`-/`#`-Codes, die nach außen weiterleiten; leer = kein Prüfanruf |
 
 Name, Modus, Heranholen-Präfix, Wählformat, Amtsholung, die Schalter unter „Verhalten der Anlage“ und die Prüfnummer
 darf auch ein VoIP-Administrator ändern; STUN, TURN-Server und TURN-Geheimnis nur die Systemverwaltung. Neue Anlagen
@@ -336,6 +336,10 @@ Die Anrufliste ist maßgeblich: Ein Anruf, den nur der Browser als „anderswo a
 Reason-Header, ohne Gerät und ohne Kollegen), den laut Anrufliste aber niemand angenommen hat, wird „verpasst“ (Protokoll
 „nicht erreicht“, Rückruf-Aktivität, Eintrag in „Verpasst“). Nennt die Anrufliste ein Gerät oder einen Kollegen, bleibt
 er „anderswo angenommen“.
+
+Warteschlangen (ab `wb_voip_ansitel` 19.0.2.0.4): Nimmt ein Mitglied an, steht der Anruf bei den anderen Mitgliedern als
+„anderswo angenommen“ mit Gerät (kein „verpasst“, keine Rückruf-Aktivität). Hat kein Mitglied angenommen (Anrufer legt
+auf, Anrufbeantworter), bleibt er „verpasst“.
 
 - Fenster: von = Stand − 4 Stunden, bis = jetzt − 60 Sekunden, höchstens 6 Stunden je Lauf; der erste Lauf liest die
   letzten 30 Minuten.

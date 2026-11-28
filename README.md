@@ -8,7 +8,7 @@ Notizen und findet später nicht mehr, wer wann mit wem gesprochen hat. WB VoIP 
 Klick aus jedem Telefonfeld, eingehende Anrufe mit Namen des Kontakts, und nach jedem Gespräch ein Protokolleintrag
 am richtigen Datensatz.
 
-> **Stand:** `wb_voip` 19.0.6.0.0, `wb_voip_crm` 19.0.2.1.0, `wb_voip_ansitel` 19.0.2.0.3. Neu: Einstellungen je
+> **Stand:** `wb_voip` 19.0.6.0.0, `wb_voip_crm` 19.0.2.1.0, `wb_voip_ansitel` 19.0.2.0.4. Neu: Einstellungen je
 > Anlage (Wählformat und Amtsholung, Abweisen-Code, Erkennung „anderswo angenommen“, Übergabe mit Rückfrage, DTMF-Verfahren),
 > TURN mit zeitlich begrenzten Zugangsdaten und der Selbsttest „Anlage prüfen“. Alle Funktionen sind mit automatischen
 > Tests abgesichert. **Gegen eine echte Anlage geprüft** (Asterisk 22.10.1 in einer Asterisk-22-Testinstallation,
@@ -22,7 +22,9 @@ am richtigen Datensatz.
 > **Update 19.0.6.0.0:** Anrufe, die in einer Rufgruppe ein Kollege angenommen hat, erscheinen jetzt als „anderswo
 > angenommen“ statt als „verpasst“ (Schalter „Erkennung ‚anderswo angenommen‘“ je Anlage). Mit dem Zusatzmodul
 > `wb_voip_ansitel` bleibt die Anrufliste der Anlage maßgeblich: Hat laut Anrufliste niemand angenommen, wird ein solcher
-> Anruf beim Abgleich wieder „verpasst“ (mit Protokoll und Rückruf-Aktivität).
+> Anruf beim Abgleich wieder „verpasst“ (mit Protokoll und Rückruf-Aktivität). Ab `wb_voip_ansitel` 19.0.2.0.4 gilt
+> das auch für Warteschlangen: Hat ein Kollege angenommen, steht der Anruf bei den anderen als „anderswo angenommen“
+> mit Gerät.
 
 ---
 
