@@ -148,12 +148,21 @@ function anderswoEintrag(eintrag) {
  * Grund eines CANCEL vor der Annahme: „anderswo“, wenn ein anderes Gerät angenommen hat
  * (Reason-Header nach RFC 3326: ein Eintrag des Protokolls SIP mit cause=200 bzw. Text
  * „Call completed elsewhere“), sonst „487“. Alle Reason-Header und alle Einträge je Header
- * zählen; Einträge anderer Protokolle (z. B. Q.850) werden ignoriert.
+ * zählen; Einträge anderer Protokolle (z. B. Q.850) werden ignoriert. ``nachricht`` ist die
+ * IncomingRequestMessage oder das Cancel-Objekt von SIP.js (mit ``request``).
  */
 export function cancelGrund(nachricht, { anderswo = true } = {}) {
     if (!anderswo) {
         // Anlage sendet den Reason-Header unzuverlässig: jedes CANCEL ist ein Abbruch des Anrufers
         return "487";
+    }
+    // SIP.js 0.21 übergibt an delegate.onCancel ein Cancel-Objekt; die Nachricht steht in ``request``
+    if (nachricht && typeof nachricht.getHeaders !== "function" && typeof nachricht.getHeader !== "function") {
+        try {
+            nachricht = nachricht.request;
+        } catch {
+            nachricht = null;
+        }
     }
     let werte = [];
     try {

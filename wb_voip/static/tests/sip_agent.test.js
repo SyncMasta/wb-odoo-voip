@@ -82,6 +82,27 @@ test("Q.850;cause=200 allein ist 487 (nur Protokoll SIP zählt)", async () => {
     expect(await grundNachCancel(mitReasons(['Q.850;cause=16;text="Call completed elsewhere"']))).toBe("487");
 });
 
+// SIP.js 0.21.2 ruft delegate.onCancel mit einem Cancel-Objekt auf (Getter ``request`` liefert die
+// IncomingRequestMessage), nicht mit der Nachricht selbst; so kam es im Labor gegen Asterisk 22
+class FakeCancel {
+    constructor(nachricht) {
+        this._nachricht = nachricht;
+    }
+    get request() {
+        return this._nachricht;
+    }
+}
+
+test("CANCEL aus SIP.js (Cancel-Objekt mit request) mit Reason cause=200 ist „anderswo“", async () => {
+    const nachricht = mitReasons(['SIP;cause=200;text="Call completed elsewhere"', "Q.850;cause=26"]);
+    expect(await grundNachCancel(new FakeCancel(nachricht))).toBe("anderswo");
+});
+
+test("CANCEL aus SIP.js (Cancel-Objekt) ohne Reason ist 487", async () => {
+    expect(await grundNachCancel(new FakeCancel(mitReasons([])))).toBe("487");
+    expect(await grundNachCancel(new FakeCancel(undefined))).toBe("487");
+});
+
 test("Mehrere Einträge in einem Reason-Header, auch mit Komma im Text", async () => {
     expect(await grundNachCancel(mitReasons(['Q.850;cause=16;text="a, b", SIP;cause=200']))).toBe("anderswo");
     expect(await grundNachCancel(mitReasons(['SIP;cause=2000', 'SIP;cause=487']))).toBe("487");
