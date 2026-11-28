@@ -413,6 +413,11 @@ export class FakeSitzung extends Sender {
     }
     dtmf(ziffer) {
         this._merke("dtmf", ziffer);
+        // wie SipJsSitzung: Versprechen mit „gesendet?“; Tests setzen dtmfErgebnis
+        // (true/false oder ein eigenes Versprechen)
+        return this.dtmfErgebnis instanceof Promise
+            ? this.dtmfErgebnis
+            : Promise.resolve(this.dtmfErgebnis ?? true);
     }
     refer(ziel) {
         this._merke("refer", ziel);

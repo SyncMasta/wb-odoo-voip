@@ -330,14 +330,10 @@ msgid "Audio received within 5 s"
 msgstr ""
 
 #. module: wb_voip
-#: model_terms:ir.ui.view,arch_db:wb_voip.wb_voip_aktion_assistent_view_form
-msgid "Back"
-msgstr ""
-
-#. module: wb_voip
 #. odoo-javascript
+#: model_terms:ir.ui.view,arch_db:wb_voip.wb_voip_aktion_assistent_view_form
 #: code:addons/wb_voip/static/src/pruefung/pruefung.xml:0
-msgid "Back to the PBX"
+msgid "Back"
 msgstr ""
 
 #. module: wb_voip
@@ -2006,9 +2002,7 @@ msgstr ""
 
 #. module: wb_voip
 #: model:ir.model.fields,help:wb_voip.field_wb_voip_anlage__pruef_nummer
-msgid ""
-"Number the self-test 'Check PBX' calls, e.g. the echo test of the PBX. At "
-"most 16 characters from 0-9, * and #. Empty = no test call."
+msgid "Number the self-test 'Check PBX' calls. Recommended: an announcement or playback number of the PBX, it sends audio without anyone speaking; an echo test works if you speak during the check. The audio step is a heuristic (level threshold). Incoming calls during the check (about 15 s) are rejected and appear as missed calls. At most 16 characters from 0-9, * and #. Empty = no test call."
 msgstr ""
 
 #. module: wb_voip
@@ -3901,4 +3895,28 @@ msgstr ""
 #. odoo-javascript
 #: code:addons/wb_voip/static/src/verpasst/verpasst_liste.js:0
 msgid "↪ answered by %s (%s)"
+msgstr ""
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/pruefung/pruefung.js:0
+msgid "DTMF 1 not confirmed within 3 s."
+msgstr ""
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/pruefung/pruefung.xml:0
+msgid "Please start the check from the PBX form."
+msgstr ""
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/pruefung/pruefung.xml:0
+msgid "Incoming calls during the check (about 15 s) are rejected and appear as missed calls."
+msgstr ""
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/pruefung/pruefung.xml:0
+msgid "Start check"
 msgstr ""

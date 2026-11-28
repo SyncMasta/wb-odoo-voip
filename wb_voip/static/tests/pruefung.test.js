@@ -4,6 +4,7 @@ import { translatedTerms, translationLoaded } from "@web/core/l10n/translation";
 import { TelefonDienst } from "@wb_voip/dienste/telefon_dienst";
 import {
     PRUEF_ANNAHME_MS,
+    PRUEF_DTMF_MS,
     PRUEF_TON_MS,
     anlagePruefen,
 } from "@wb_voip/pruefung/pruefung";
@@ -62,7 +63,7 @@ function umgebung({ pruefNummer = "600", moeglich = true } = {}) {
         return dienst;
     };
     welt.audioKontext = () => {
-        const kontext = new FakeAudioContext();
+        const kontext = new (welt.KontextKlasse || FakeAudioContext)();
         kontext.pegel = welt.pegel;
         welt.kontexte.push(kontext);
         return kontext;
@@ -296,6 +297,68 @@ test("Anlage prüfen: Speichern scheitert → Meldung, Anruf trotzdem beendet", 
     const antwort = await lauf;
     expect(antwort.gespeichert).toBe(false);
     expect(antwort.fehler).toBe("Zugriff verweigert");
+    expect(sitzung.hat("bye").length).toBe(1);
+    dienst.stop();
+});
+
+/** AudioContext, dessen resume() nie fertig wird (Autoplay ohne Benutzeraktion). */
+class HaengenderKontext extends FakeAudioContext {
+    resume() {
+        return new Promise(() => {});
+    }
+}
+
+test("Anlage prüfen: hängendes resume() → Ton false, Auflegen und Speichern in der Frist", async () => {
+    const welt = umgebung();
+    welt.pegel = 0.2;
+    welt.KontextKlasse = HaengenderKontext;
+    const dienst = await verbunden(welt);
+    const lauf = welt.pruefen(dienst);
+    await welt.uhr.vorspulen(0);
+    const sitzung = welt.fabrik.letzterAgent.invites[0];
+    sitzung.gegenstelleNimmtAn();
+    await welt.uhr.vorspulen(PRUEF_TON_MS - 1);
+    expect(sitzung.hat("bye")).toEqual([]);
+    await welt.uhr.vorspulen(1);
+    const antwort = await lauf;
+    expect(antwort.ergebnis).toEqual({ registriert: true, anruf: true, ton: false, dtmf: true });
+    expect(sitzung.hat("bye").length).toBe(1);
+    expect(antwort.gespeichert).toBe(42);
+    expect(welt.kontexte[0].geschlossen).toBe(true);
+    dienst.stop();
+});
+
+test("Anlage prüfen: DTMF nicht bestätigt → dtmf false", async () => {
+    const welt = umgebung();
+    welt.pegel = 0.2;
+    const dienst = await verbunden(welt);
+    const lauf = welt.pruefen(dienst);
+    await welt.uhr.vorspulen(0);
+    const sitzung = welt.fabrik.letzterAgent.invites[0];
+    sitzung.dtmfErgebnis = false;
+    sitzung.gegenstelleNimmtAn();
+    await welt.uhr.vorspulen(500);
+    const antwort = await lauf;
+    expect(antwort.ergebnis).toEqual({ registriert: true, anruf: true, ton: true, dtmf: false });
+    expect(antwort.meldung).toBe("DTMF 1 not confirmed within 3 s.");
+    expect(sitzung.hat("bye").length).toBe(1);
+    dienst.stop();
+});
+
+test("Anlage prüfen: DTMF ohne Antwort → nach 3 s false und auflegen", async () => {
+    const welt = umgebung();
+    welt.pegel = 0.2;
+    const dienst = await verbunden(welt);
+    const lauf = welt.pruefen(dienst);
+    await welt.uhr.vorspulen(0);
+    const sitzung = welt.fabrik.letzterAgent.invites[0];
+    sitzung.dtmfErgebnis = new Promise(() => {});
+    sitzung.gegenstelleNimmtAn();
+    await welt.uhr.vorspulen(PRUEF_DTMF_MS - 1);
+    expect(sitzung.hat("bye")).toEqual([]);
+    await welt.uhr.vorspulen(1);
+    const antwort = await lauf;
+    expect(antwort.ergebnis.dtmf).toBe(false);
     expect(sitzung.hat("bye").length).toBe(1);
     dienst.stop();
 });

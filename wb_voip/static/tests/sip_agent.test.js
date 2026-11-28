@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test } from "@odoo/hoot";
 import { translatedTerms, translationLoaded } from "@web/core/l10n/translation";
 
-import { SipJsAgent, SipJsSitzung, iceServer, sipfragStatus } from "@wb_voip/dienste/sip_agent";
+import { SipJsAgent, SipJsSitzung, TestAgent, iceServer, sipfragStatus } from "@wb_voip/dienste/sip_agent";
 
 import { FakeUhr } from "./sip_fake";
 
@@ -265,7 +265,7 @@ test("reason_anderswo aus: CANCEL mit Reason „Call completed elsewhere“ ist 
 });
 
 /** Sitzung mit sendDtmf (RTP) und info (SIP INFO), beides protokolliert. */
-function sitzungMitDtmf(agent, { rtp = true, infoAbgelehnt = false } = {}) {
+function sitzungMitDtmf(agent, { rtp = true, infoAbgelehnt = false, infoAngenommen = false } = {}) {
     const session = fakeSitzung();
     const log = [];
     session.sessionDescriptionHandler = {
@@ -279,6 +279,8 @@ function sitzungMitDtmf(agent, { rtp = true, infoAbgelehnt = false } = {}) {
         // SIP.js meldet eine abgelehnte INFO nur über requestDelegate.onReject
         if (infoAbgelehnt) {
             optionen.requestDelegate.onReject({ message: { statusCode: 415 } });
+        } else if (infoAngenommen) {
+            optionen.requestDelegate.onAccept({ message: { statusCode: 200 } });
         }
         return Promise.resolve();
     };
@@ -324,6 +326,55 @@ test("DTMF: Modus info fällt bei abgelehntem INFO (onReject) auf RTP zurück", 
         ["info", "application/dtmf-relay"],
         ["rtp", "5"],
     ]);
+});
+
+test("DTMF-Ergebnis: Modus info, INFO mit 2xx beantwortet → true", async () => {
+    const { sitzung, log } = sitzungMitDtmf({ ...FAKE_AGENT, _dtmfModus: "info" }, { infoAngenommen: true });
+    expect(await sitzung.dtmf("1")).toBe(true);
+    expect(log).toEqual([["info", "application/dtmf-relay"]]);
+});
+
+test("DTMF-Ergebnis: Modus info, INFO abgelehnt und RTP ok → true", async () => {
+    const { sitzung, log } = sitzungMitDtmf({ ...FAKE_AGENT, _dtmfModus: "info" }, { infoAbgelehnt: true });
+    expect(await sitzung.dtmf("1")).toBe(true);
+    expect(log).toEqual([
+        ["info", "application/dtmf-relay"],
+        ["rtp", "1"],
+    ]);
+});
+
+test("DTMF-Ergebnis: Modus info, INFO abgelehnt und RTP false → false", async () => {
+    const { sitzung } = sitzungMitDtmf(
+        { ...FAKE_AGENT, _dtmfModus: "info" },
+        { infoAbgelehnt: true, rtp: false }
+    );
+    expect(await sitzung.dtmf("1")).toBe(false);
+});
+
+test("DTMF-Ergebnis: Standard, RTP ok → true ohne INFO", async () => {
+    const { sitzung, log } = sitzungMitDtmf(FAKE_AGENT);
+    expect(await sitzung.dtmf("1")).toBe(true);
+    expect(log).toEqual([["rtp", "1"]]);
+});
+
+test("DTMF-Ergebnis: Standard, RTP false und INFO abgelehnt → false", async () => {
+    const { sitzung } = sitzungMitDtmf(FAKE_AGENT, { rtp: false, infoAbgelehnt: true });
+    expect(await sitzung.dtmf("1")).toBe(false);
+});
+
+test("DTMF-Ergebnis: Sitzung nicht aufgebaut (keine Medien, INFO scheitert) → false", async () => {
+    const session = fakeSitzung();
+    session.sessionDescriptionHandler = undefined;
+    session.info = () => Promise.reject(new Error("Session not established"));
+    const sitzung = new SipJsSitzung(FAKE_AGENT, session, { ausgehend: true });
+    expect(await sitzung.dtmf("1")).toBe(false);
+    const info = new SipJsSitzung({ ...FAKE_AGENT, _dtmfModus: "info" }, session, { ausgehend: true });
+    expect(await info.dtmf("1")).toBe(false);
+});
+
+test("DTMF-Ergebnis: TestAgent meldet gesendet", async () => {
+    const agent = new TestAgent({}, { uhr: new FakeUhr() });
+    expect(await agent.invite("600").dtmf("1")).toBe(true);
 });
 
 test("SipJsAgent liest reason_anderswo und dtmf_modus aus dem Zugang", () => {

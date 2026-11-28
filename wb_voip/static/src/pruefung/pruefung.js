@@ -1,4 +1,4 @@
-import { Component, onWillStart, useState } from "@odoo/owl";
+import { Component, useState } from "@odoo/owl";
 import { _t } from "@web/core/l10n/translation";
 import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
@@ -11,11 +11,32 @@ export const PRUEF_TON_MS = 5000;
 export const PRUEF_TAKT_MS = 100;
 /** RMS-Schwelle (etwa -46 dBFS): darüber gilt die Empfangsspur als hörbar. */
 export const PRUEF_TON_SCHWELLE = 0.005;
+/** Wartezeit auf die Bestätigung des DTMF-Tons (RTP angenommen oder 2xx auf INFO). */
+export const PRUEF_DTMF_MS = 3000;
 const MELDUNG_MAX = 500;
 const BROWSER_MAX = 200;
 
 function fehlerText(fehler) {
     return String(fehler?.data?.message || fehler?.message || fehler || "");
+}
+
+/**
+ * Wartet auf ``versprechen``, höchstens ``ms`` (Uhr des Dienstes); danach ``ersatz``.
+ * Ein abgelehntes Versprechen ergibt ebenfalls ``ersatz``.
+ */
+function mitFrist(versprechen, uhr, ms, ersatz) {
+    return new Promise((fertig) => {
+        let erledigt = false;
+        const ende = (wert) => {
+            if (!erledigt) {
+                erledigt = true;
+                uhr.clearTimeout(timer);
+                fertig(wert);
+            }
+        };
+        const timer = uhr.setTimeout(() => ende(ersatz), Math.max(0, ms));
+        Promise.resolve(versprechen).then(ende, () => ende(ersatz));
+    });
 }
 
 /** Wartet auf ``angenommen`` oder ``beendet`` der Sitzung, höchstens ``ms``. */
@@ -42,14 +63,18 @@ function aufAnnahmeWarten(sitzung, uhr, ms) {
 async function pegelMessen(empfang, { uhr, audioKontext, ms, vorbei }) {
     let kontext;
     try {
+        // Frist ab jetzt: resume() kann ohne Benutzeraktion ewig hängen (Autoplay-Regeln)
+        const start = uhr.jetzt();
         kontext = audioKontext();
-        await kontext.resume?.();
+        await mitFrist(kontext.resume?.(), uhr, ms, null);
+        if (vorbei() || uhr.jetzt() - start >= ms) {
+            return false;
+        }
         const quelle = kontext.createMediaStreamSource(empfang);
         const analyse = kontext.createAnalyser();
         analyse.fftSize = 2048;
         quelle.connect(analyse);
         const puffer = new Float32Array(analyse.fftSize);
-        const start = uhr.jetzt();
         for (;;) {
             analyse.getFloatTimeDomainData(puffer);
             let summe = 0;
@@ -154,12 +179,19 @@ export async function anlagePruefen({ dienst, orm, anlageId, browser = "", audio
             }
         }
         if (angenommen && !vorbei) {
-            // 4. DTMF „1“
+            // 4. DTMF „1“: gesendet = RTP angenommen oder INFO mit 2xx beantwortet
+            let gesendet = false;
+            let dtmfFehler = null;
             try {
-                sitzung.dtmf("1");
-                ergebnis.dtmf = true;
+                gesendet = await mitFrist(sitzung.dtmf("1"), uhr, PRUEF_DTMF_MS, false);
             } catch (fehler) {
-                meldungen.push(_t("DTMF failed: %s", fehlerText(fehler)));
+                dtmfFehler = fehlerText(fehler);
+            }
+            ergebnis.dtmf = gesendet === true;
+            if (dtmfFehler) {
+                meldungen.push(_t("DTMF failed: %s", dtmfFehler));
+            } else if (!ergebnis.dtmf && !vorbei) {
+                meldungen.push(_t("DTMF 1 not confirmed within 3 s."));
             }
         } else if (angenommen) {
             meldungen.push(_t("The test call ended early."));
@@ -184,7 +216,17 @@ export async function anlagePruefen({ dienst, orm, anlageId, browser = "", audio
     return { ergebnis, meldung, gespeichert, fehler };
 }
 
-/** Client-Action ``wb_voip_anlage_pruefen``: führt den Selbsttest aus und zeigt das Ergebnis. */
+/** Neuer AudioContext des Browsers (für die Pegelmessung). */
+function neuerAudioKontext() {
+    return new (window.AudioContext || window.webkitAudioContext)();
+}
+
+/**
+ * Client-Action ``wb_voip_anlage_pruefen``: zeigt den Selbsttest und startet ihn erst auf
+ * Knopfdruck. So wählt ein erneutes Einhängen (Breadcrumb, Verlauf, Neuladen) nie von selbst,
+ * und der AudioContext entsteht in der Benutzeraktion (sonst bleibt er wegen der
+ * Autoplay-Regeln oft angehalten).
+ */
 export class AnlagePruefen extends Component {
     static template = "wb_voip.AnlagePruefen";
     static props = ["*"];
@@ -193,7 +235,8 @@ export class AnlagePruefen extends Component {
         this.orm = useService("orm");
         this.telefon = useService("wb_voip_telefon");
         this.action = useService("action");
-        this.anlageId = this.props.action?.params?.anlage_id || false;
+        const anlageId = this.props.action?.params?.anlage_id;
+        this.anlageId = Number.isInteger(anlageId) && anlageId > 0 ? anlageId : false;
         this.state = useState({ laeuft: false, antwort: null });
         this.schritte = [
             { name: "registriert", text: _t("Registered on the PBX") },
@@ -201,41 +244,57 @@ export class AnlagePruefen extends Component {
             { name: "ton", text: _t("Audio received within 5 s") },
             { name: "dtmf", text: _t("DTMF 1 sent") },
         ];
-        onWillStart(() => {
-            // Start ohne await: die Ansicht zeigt den Fortschritt
-            this.pruefen();
-        });
+        // Erzeugung des AudioContext; Tests ersetzen sie
+        this.audioKontextFabrik = this.props.audioKontextFabrik || neuerAudioKontext;
     }
 
     async pruefen() {
-        if (this.state.laeuft || !Number.isInteger(this.anlageId)) {
+        if (this.state.laeuft || !this.anlageId) {
             return;
         }
         this.state.laeuft = true;
         this.state.antwort = null;
+        // In der Klick-Behandlung anlegen und anstoßen, damit resume() die Benutzeraktion hat
+        let kontext = null;
+        try {
+            kontext = this.audioKontextFabrik();
+            Promise.resolve(kontext.resume?.()).catch(() => {});
+        } catch {
+            kontext = null;
+        }
         try {
             this.state.antwort = await anlagePruefen({
                 dienst: this.telefon,
                 orm: this.orm,
                 anlageId: this.anlageId,
                 browser: navigator.userAgent || "",
-                audioKontext: () => new (window.AudioContext || window.webkitAudioContext)(),
+                audioKontext: () => {
+                    if (!kontext) {
+                        throw new Error("no AudioContext");
+                    }
+                    return kontext;
+                },
             });
         } catch (fehler) {
             this.state.antwort = { abbruch: fehlerText(fehler) };
         } finally {
+            // auch wenn die Messung nicht lief (Abbruch, kein Anruf)
+            try {
+                Promise.resolve(kontext?.close?.()).catch(() => {});
+            } catch {
+                // schon geschlossen
+            }
             this.state.laeuft = false;
         }
     }
 
     zurueck() {
-        this.action.doAction({
-            type: "ir.actions.act_window",
-            res_model: "wb.voip.anlage",
-            res_id: this.anlageId,
-            views: [[false, "form"]],
-            target: "current",
-        });
+        // Zurück wie per Breadcrumb, ohne neuen Breadcrumb-Eintrag
+        if (this.env.config?.historyBack) {
+            this.env.config.historyBack();
+            return;
+        }
+        this.action.restore().catch(() => {});
     }
 }
 

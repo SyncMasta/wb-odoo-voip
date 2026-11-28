@@ -133,8 +133,11 @@ class WbVoipAnlage(models.Model):
     # Selbsttest „Anlage prüfen“: Standard leer, dann gibt es keinen Prüfanruf
     pruef_nummer = fields.Char(
         string='Test number',
-        help="Number the self-test 'Check PBX' calls, e.g. the echo test of the PBX. At most 16 "
-             "characters from 0-9, * and #. Empty = no test call.")
+        help="Number the self-test 'Check PBX' calls. Recommended: an announcement or playback "
+             "number of the PBX, it sends audio without anyone speaking; an echo test works if you "
+             "speak during the check. The audio step is a heuristic (level threshold). Incoming "
+             "calls during the check (about 15 s) are rejected and appear as missed calls. At most "
+             "16 characters from 0-9, * and #. Empty = no test call.")
     pruefung_ids = fields.One2many(
         'wb.voip.anlage.pruefung', 'anlage_id', string='Checks', readonly=True,
         groups='wb_voip.group_wb_voip_manager')

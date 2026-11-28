@@ -354,11 +354,16 @@ export class SipJsSitzung extends Sender {
         }
         return { sender, empfang, mikrofon };
     }
+    /**
+     * Sends one DTMF digit. Resolves to true if it went out: RTP (RFC 4733) accepted by the
+     * browser, or the SIP INFO answered with 2xx. False otherwise (e.g. session not
+     * established, INFO rejected without RTP). Never rejects; callers may ignore the result.
+     */
     dtmf(ziffer) {
         const info = (requestDelegate) =>
             this._session.info({
                 // Eine abgelehnte INFO (415/488/501) meldet SIP.js nur über onReject
-                ...(requestDelegate ? { requestDelegate } : {}),
+                requestDelegate,
                 requestOptions: {
                     body: {
                         contentDisposition: "render",
@@ -367,24 +372,48 @@ export class SipJsSitzung extends Sender {
                     },
                 },
             });
-        if (this._agent._dtmfModus === "info") {
-            // SIP INFO zuerst; lehnt die Anlage ab (onReject) oder geht sie gar nicht raus
-            // (Sitzung nicht aufgebaut), RFC 4733 über RTP als Rückfall
-            const rtp = () => {
-                try {
-                    this._sdh?.sendDtmf?.(ziffer);
-                } catch {
-                    // kein Rückfall möglich
+        const rtpSenden = () => {
+            try {
+                return Boolean(this._sdh?.sendDtmf?.(ziffer));
+            } catch {
+                return false;
+            }
+        };
+        return new Promise((fertig) => {
+            let erledigt = false;
+            const ende = (wert) => {
+                if (!erledigt) {
+                    erledigt = true;
+                    fertig(wert);
                 }
             };
-            info({ onReject: rtp }).catch(rtp);
-            return;
-        }
-        // RFC 4733 über RTP; sonst SIP INFO
-        if (this._sdh?.sendDtmf?.(ziffer)) {
-            return;
-        }
-        info().catch(() => {});
+            if (this._agent._dtmfModus === "info") {
+                // SIP INFO zuerst; lehnt die Anlage ab (onReject) oder geht sie gar nicht raus
+                // (Sitzung nicht aufgebaut), RFC 4733 über RTP als Rückfall
+                const rtp = () => {
+                    if (!erledigt) {
+                        ende(rtpSenden());
+                    }
+                };
+                try {
+                    Promise.resolve(info({ onAccept: () => ende(true), onReject: rtp })).catch(rtp);
+                } catch {
+                    rtp();
+                }
+                return;
+            }
+            // RFC 4733 über RTP; sonst SIP INFO
+            if (rtpSenden()) {
+                ende(true);
+                return;
+            }
+            const nein = () => ende(false);
+            try {
+                Promise.resolve(info({ onAccept: () => ende(true), onReject: nein })).catch(nein);
+            } catch {
+                nein();
+            }
+        });
     }
     refer(ziel) {
         if (ziel instanceof SipJsSitzung) {
@@ -660,7 +689,10 @@ class TestSitzung extends Sender {
     mute(an) {
         this._mikrofon.stummSchalten(an);
     }
-    dtmf() {}
+    dtmf() {
+        // Simulation: gilt als gesendet
+        return Promise.resolve(true);
+    }
     konferenzMedien() {
         return null;
     }
