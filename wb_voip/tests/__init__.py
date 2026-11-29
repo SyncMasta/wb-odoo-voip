@@ -32,3 +32,4 @@ from . import test_migration_quellsprache
 from . import test_sprache_gespeichert
 from . import test_sprache_firma
 from . import test_benutzergrenze
+from . import test_anlage_pruefung

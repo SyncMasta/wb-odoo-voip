@@ -203,6 +203,7 @@ class ResUsers(models.Model):
         benutzer = self.sudo()
         anlage = benutzer.wb_voip_anlage_id
         chiffrat = benutzer.wb_voip_sip_passwort_enc
+        ice = self._wb_voip_ice()
         return {
             'anlage_id': anlage.id or False,
             'modus': anlage.modus or False,
@@ -211,8 +212,38 @@ class ResUsers(models.Model):
             'sip_benutzer': benutzer.wb_voip_sip_benutzer or False,
             'sip_passwort': geheimnis.entschluesseln(self.env, chiffrat) if chiffrat else False,
             'land': anlage.country_id.code or False,
+            'waehlformat': anlage.waehlformat or '00',
+            'amtsholung': anlage.amtsholung or '',
+            # Landesvorwahl ohne „+“ (z. B. „49“), leer ohne Land
+            'landesvorwahl': str(anlage.country_id.phone_code) if anlage.country_id.phone_code else '',
+            # Verhalten der Anlage (Standard = Asterisk/Ansitel)
+            'abweisen_code': anlage.abweisen_code or '603',
+            'reason_anderswo': bool(anlage.reason_anderswo) if anlage else True,
+            'uebergeben_rueckfrage': bool(anlage.uebergeben_rueckfrage) if anlage else True,
+            'dtmf_modus': anlage.dtmf_modus or 'rfc4733',
+            # Altclients lesen nur die STUN-Liste; neue Clients ``ice_servers`` (mit TURN)
             'ice_server_urls': anlage._wb_voip_ice_urls() if anlage else [],
+            'ice_servers': ice['ice_servers'],
+            # Restgültigkeit der TURN-Zugangsdaten in s (False ohne TURN), relativ wegen
+            # abweichender Browser-Uhr: der Client erneuert vorher
+            'ice_gueltig_s': ice['gueltig_s'],
         }
+
+    def _wb_voip_ice(self):
+        """Return ``{'ice_servers', 'gueltig_s'}`` of the current user (never of others).
+
+        TURN credentials only for a user set up for telephony (``_wb_voip_eingerichtet``) at a
+        PBX in production mode; otherwise STUN only.
+        """
+        self.ensure_one()
+        if self != self.env.user:
+            raise AccessError(self.env._("SIP credentials are readable only by the user themselves."))
+        anlage = self.sudo().wb_voip_anlage_id
+        if not anlage:
+            return {'ice_servers': [], 'gueltig_s': False}
+        # TURN-Zugangsdaten nur für eingerichtete Benutzer an einer produktiven Anlage
+        mit_turn = anlage.modus == 'prod' and self._wb_voip_eingerichtet()
+        return anlage._wb_voip_ice_daten(self, mit_turn=mit_turn)
 
     @api.model
     @nur_voip_benutzer
@@ -220,6 +251,18 @@ class ResUsers(models.Model):
     def wb_voip_zugang_lesen(self):
         """Return SIP access data of the current user (license gated)."""
         return self.env.user._wb_voip_zugang()
+
+    @api.model
+    @nur_voip_benutzer
+    @license_required(PRODUKT_CODE)
+    def wb_voip_ice_servers_lesen(self):
+        """Return only fresh ICE servers of the current user: ``{'ice_servers', 'gueltig_s'}``.
+
+        Used by long-running tabs to renew the TURN credentials before they expire; contains
+        no SIP password or other access data.
+        """
+        ice = self.env.user._wb_voip_ice()
+        return {'ice_servers': ice['ice_servers'], 'gueltig_s': ice['gueltig_s']}
 
     def _wb_voip_eingerichtet(self):
         """Return True if the user is a VoIP user with a PBX and a SIP user name."""

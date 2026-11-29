@@ -297,6 +297,18 @@ export class FakeAudioContext {
     createGain() {
         return this._neu(new FakeKnoten("verstaerkung", { gain: { value: 1 } }));
     }
+    /** AnalyserNode-Ersatz: liefert gleichbleibend ``pegel`` des Kontexts (Selbsttest). */
+    createAnalyser() {
+        const kontext = this;
+        return this._neu(
+            new FakeKnoten("analyse", {
+                fftSize: 2048,
+                getFloatTimeDomainData(puffer) {
+                    puffer.fill(kontext.pegel || 0);
+                },
+            })
+        );
+    }
     createMediaStreamDestination() {
         const spur = new FakeSpur();
         return this._neu(
@@ -401,6 +413,11 @@ export class FakeSitzung extends Sender {
     }
     dtmf(ziffer) {
         this._merke("dtmf", ziffer);
+        // wie SipJsSitzung: Versprechen mit „gesendet?“; Tests setzen dtmfErgebnis
+        // (true/false oder ein eigenes Versprechen)
+        return this.dtmfErgebnis instanceof Promise
+            ? this.dtmfErgebnis
+            : Promise.resolve(this.dtmfErgebnis ?? true);
     }
     refer(ziel) {
         this._merke("refer", ziel);
@@ -426,6 +443,10 @@ export class FakeAgent extends Sender {
         this.invites = [];
         this.gestoppt = false;
         this.abmeldungen = 0;
+        this.iceListen = []; // je iceServerSetzen() die übergebene Liste
+    }
+    iceServerSetzen(liste) {
+        this.iceListen.push(liste);
     }
     register() {
         this.fabrik.registrierungen.push(this.fabrik.uhr ? this.fabrik.uhr.jetzt() : 0);

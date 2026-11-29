@@ -23,7 +23,7 @@
                         t-att-disabled="verbindet"
                         t-att-title="zurueckText" t-att-aria-label="zurueckText"
                         t-on-click="zurueck" t-esc="zurueckText"/>
-                <button type="button" class="o_wb_voip_verbinden btn btn-sm btn-primary"
+                <button t-if="state.rueckfrageErlaubt !== false" type="button" class="o_wb_voip_verbinden btn btn-sm btn-primary"
                         t-att-disabled="!laeuft or verbindet"
                         title="Connect the held call with this one"
                         aria-label="Connect the held call with this one"
@@ -115,7 +115,7 @@
                             t-on-click="weiterleiten">
                         <i class="fa fa-share" aria-hidden="true"/>
                     </button>
-                    <button t-if="zweiteFrei" type="button" class="o_wb_voip_rueckfrage btn btn-outline-primary"
+                    <button t-if="zweiteFrei and state.rueckfrageErlaubt !== false" type="button" class="o_wb_voip_rueckfrage btn btn-outline-primary"
                             title="With consult call" aria-label="With consult call"
                             t-on-click="rueckfrage">
                         <i class="fa fa-pause me-1" aria-hidden="true"/>Consult call

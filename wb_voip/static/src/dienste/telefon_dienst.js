@@ -19,6 +19,14 @@ export const WIEDERHOLUNG_MS = [3000, 10_000, 30_000, 60_000];
 export const LEBENSZEICHEN_MS = 60_000;
 /** Takt, in dem der Telefon-Tab dem Team „angemeldet“ meldet (Server: gültig 150 s). */
 export const TEAM_LEBENSZEICHEN_MS = 60_000;
+/**
+ * TURN-Zugangsdaten (12 h gültig) erneuern: 2 h vor Ablauf, beim Sichtbarwerden des Tabs schon
+ * bei weniger als 1 h Rest; nach einem Fehler in 10 min erneut. coturn prüft den Ablauf auch bei
+ * Refresh/CreatePermission, deshalb mit Vorlauf.
+ */
+export const ICE_VORLAUF_S = 7200;
+export const ICE_SICHTBAR_REST_S = 3600;
+export const ICE_WIEDERHOLEN_MS = 600_000;
 /** Neue Versuche für wb_voip_beendet; danach schließt der Server-Cron den Anruf. */
 export const BEENDET_WIEDERHOLUNG_MS = [2000, 5000, 10_000];
 /** Höchstlänge der Notiz (wie auf dem Server geprüft). */
@@ -35,10 +43,35 @@ const ABGEWIESEN_MERKEN = 100;
 const HALTER_FRAGE_MS = 1000;
 const DTMF = /^[0-9*#]$/;
 
-/** Wählbare Form: führendes „+“ wird „00“, sonst nur Ziffern, „*“ und „#“. */
-export function waehlbar(nummer) {
+/**
+ * Wählbare Form einer Nummer nach dem Wählformat der Anlage.
+ * - ``00`` (Standard): führendes „+“ wird „00“, sonst nur Ziffern, „*“ und „#“.
+ * - ``e164``: führendes „+“ bleibt.
+ * - ``national``: „+“ mit eigener Landesvorwahl → Amtsholung + „0“ + Rest, anderes „+“ →
+ *   Amtsholung + „00“ + Rest, führende „0“ → Amtsholung + Ziffern; Codes mit „*“/„#“ und interne
+ *   Nebenstellen (ohne führende 0) bleiben unverändert.
+ */
+export function waehlbar(nummer, { format = "00", amtsholung = "", landesvorwahl = "" } = {}) {
     const roh = String(nummer ?? "").trim();
-    return (roh.startsWith("+") ? "00" : "") + roh.replace(/[^0-9*#]/g, "");
+    const ziffern = roh.replace(/[^0-9*#]/g, "");
+    const plus = roh.startsWith("+");
+    if (format === "e164") {
+        return (plus && ziffern ? "+" : "") + ziffern;
+    }
+    if (format === "national") {
+        if (!ziffern || /^[*#]/.test(ziffern)) {
+            return ziffern;
+        }
+        if (plus) {
+            if (landesvorwahl && ziffern.startsWith(landesvorwahl)) {
+                return amtsholung + "0" + ziffern.slice(landesvorwahl.length);
+            }
+            return amtsholung + "00" + ziffern;
+        }
+        // Nummer mit führender 0: Amtsholung davor; alles andere (interne Nebenstelle) bleibt
+        return ziffern.startsWith("0") ? amtsholung + ziffern : ziffern;
+    }
+    return (plus ? "00" : "") + ziffern;
 }
 
 // Steuerzeichen (C0, DEL, C1) und Bidi-Steuerzeichen, die eine Anzeige verfälschen können
@@ -109,6 +142,11 @@ export class TelefonDienst {
         meldung = null,
     }) {
         this.orm = orm;
+        // Wählformat der Anlage (aus dem Zugang), Standard = heutiges Verhalten
+        this._waehlOptionen = {};
+        // Weitere Anlagen-Einstellungen (Zugang): Abweisen-Code und Rückfrage; Standard = heute.
+        // Wie das Wählformat einmal beim Verbinden gelesen, Änderungen wirken nach dem Wiederverbinden.
+        this._abweisenCode = 603;
         this.sperren = sperren;
         this._kanalFabrik = kanalFabrik;
         this.kanal = kanal ?? kanalFabrik?.() ?? null;
@@ -132,6 +170,8 @@ export class TelefonDienst {
          */
         this.state = reactive({
             status: "aus",
+            // Übergabe mit Rückfrage (REFER/Replaces) erlaubt; aus dem Zugang, reaktiv für die Ansicht
+            rueckfrageErlaubt: true,
             anruf: null,
             gehaltener: null,
             klopfend: null,
@@ -164,11 +204,18 @@ export class TelefonDienst {
         this._rueckfrageLaeuft = false; // Halten vor der Rückfrage läuft noch
         this._verbindet = null; // {aktiv, gehalten, beideBeendet} während „Verbinden“
         this._konferenz = null; // {aktiv, gehalten, handle} ab dem Aufbau der Konferenz
+        this._pruefanruf = null; // Sitzung des Selbsttests „Anlage prüfen“ (ohne Server-Anruf)
         this._abgewiesenIds = new Set(); // Call-IDs schon gemeldeter 480-Anrufe
         this._abgewiesenZeiten = []; // Meldezeiten im laufenden Minutenfenster
         this._popupWarten = []; // Protokoll-Popups, bis keine Leitung mehr läuft
         this._teamTimer = null; // Takt des Team-Lebenszeichens (nur im Telefon-Tab)
         this._teamGemeldet = false; // dem Server zuletzt „angemeldet“ gemeldet
+        // Ablauf der TURN-Zugangsdaten nach der Uhr dieses Browsers (ms), null = ohne TURN.
+        // Der Server liefert nur die Restgültigkeit: seine Uhr kann von der des Browsers abweichen.
+        this._iceAblaufMs = null;
+        this._iceTimer = null;
+        this._iceLaeuft = false;
+        this._iceWiederholung = false; // nach einem Fehler wartet ein neuer Versuch (10 min)
 
         this._kanalVerbinden();
         // Tab wird geschlossen, neu geladen oder in den bfcache gelegt: sofort an der Anlage
@@ -188,6 +235,20 @@ export class TelefonDienst {
         };
         this._fenster?.addEventListener("pagehide", this._beiPagehide);
         this._fenster?.addEventListener("pageshow", this._beiPageshow);
+        // Nach langem Ruhen (Rechner im Standby, Timer verspätet) beim Sichtbarwerden prüfen
+        this._beiSichtbarkeit = () => {
+            if (this._fenster?.document?.visibilityState === "hidden") {
+                return;
+            }
+            // Nach einem Fehler gilt die Wartezeit, ein laufender Abruf wird nicht verdoppelt
+            if (this._iceLaeuft || this._iceWiederholung) {
+                return;
+            }
+            if (this._iceAblaufMs && this._iceAblaufMs - this.uhr.jetzt() < ICE_SICHTBAR_REST_S * 1000) {
+                this._iceErneuern();
+            }
+        };
+        this._fenster?.addEventListener("visibilitychange", this._beiSichtbarkeit);
     }
 
     _kanalVerbinden() {
@@ -294,7 +355,7 @@ export class TelefonDienst {
 
     /** Neuer Verbindungsversuch sofort; setzt die Wartezeiten zurück. */
     async neuVerbinden() {
-        if (this._leitungen().length) {
+        if (this._leitungen().length || this._pruefanruf) {
             // Ein neuer Agent würde den laufenden Anruf abbrechen
             this.state.fehler = _t("Please hang up first.");
             return;
@@ -349,12 +410,25 @@ export class TelefonDienst {
         this.state.teamAktiv = status.team_aktiv === true;
 
         let agent;
+        let waehlOptionen = {};
+        let abweisenCode = 603;
+        let rueckfrageErlaubt = true;
+        let iceAblaufMs = null;
         try {
             let zugang = await this.orm.call("res.users", "wb_voip_zugang_lesen", []);
             if (!aktuell()) {
                 return;
             }
             agent = await this.agentFabrik(zugang, { uhr: this.uhr });
+            // nur das Wählformat behalten (kein Passwort)
+            waehlOptionen = {
+                format: zugang.waehlformat || "00",
+                amtsholung: zugang.amtsholung || "",
+                landesvorwahl: zugang.landesvorwahl || "",
+            };
+            abweisenCode = zugang.abweisen_code === "486" ? 486 : 603;
+            rueckfrageErlaubt = zugang.uebergeben_rueckfrage !== false;
+            iceAblaufMs = this._iceAblaufAus(zugang.ice_gueltig_s);
             zugang = null; // Passwort nicht länger als nötig halten
         } catch (fehler) {
             if (!aktuell()) {
@@ -369,6 +443,9 @@ export class TelefonDienst {
             return;
         }
         this._agent = agent;
+        this._waehlOptionen = waehlOptionen;
+        this._abweisenCode = abweisenCode;
+        this.state.rueckfrageErlaubt = rueckfrageErlaubt;
         agent.on("invitation", (sitzung) => {
             if (this._agent === agent) {
                 this._eingehend(sitzung);
@@ -393,6 +470,74 @@ export class TelefonDienst {
         this.state.status = "verbunden";
         this.state.fehler = null;
         this._teamStarten();
+        this._iceAblaufMs = iceAblaufMs;
+        this._icePlanen();
+    }
+
+    /** Lokaler Ablauf (ms) aus der Restgültigkeit des Servers (s); null ohne TURN. */
+    _iceAblaufAus(gueltigS) {
+        return Number.isInteger(gueltigS) && gueltigS > 0 ? this.uhr.jetzt() + gueltigS * 1000 : null;
+    }
+
+    // --- TURN-Zugangsdaten erneuern -----------------------------------------------------
+
+    /**
+     * Plant die Erneuerung ``ICE_VORLAUF_S`` vor dem Ablauf; ohne TURN kein Timer. Frühestens
+     * nach ``ICE_WIEDERHOLEN_MS``: geht die Uhr des Browsers gegenüber dem Server vor, entsteht
+     * so keine Schleife sofortiger Abrufe.
+     */
+    _icePlanen(ms = null) {
+        this._iceStoppen();
+        if (!this._iceAblaufMs || !this._agent) {
+            return;
+        }
+        this._iceWiederholung = ms !== null;
+        const warten =
+            ms ??
+            Math.max(ICE_WIEDERHOLEN_MS, this._iceAblaufMs - ICE_VORLAUF_S * 1000 - this.uhr.jetzt());
+        this._iceTimer = this.uhr.setTimeout(() => {
+            this._iceTimer = null;
+            this._iceWiederholung = false;
+            this._iceErneuern();
+        }, warten);
+    }
+
+    _iceStoppen() {
+        this._iceWiederholung = false;
+        if (this._iceTimer !== null) {
+            this.uhr.clearTimeout(this._iceTimer);
+            this._iceTimer = null;
+        }
+    }
+
+    /**
+     * Holt frische ICE-Server (nur diese, kein Passwort) und gibt sie dem Agenten für künftige
+     * Sitzungen. Bei einem Fehler bleibt die alte Liste, neuer Versuch in 10 min.
+     */
+    async _iceErneuern() {
+        const agent = this._agent;
+        if (!agent || this._iceLaeuft) {
+            return;
+        }
+        this._iceLaeuft = true;
+        this._iceStoppen();
+        let daten;
+        try {
+            daten = await this.orm.call("res.users", "wb_voip_ice_servers_lesen", []);
+        } catch {
+            if (this._agent === agent) {
+                this._icePlanen(ICE_WIEDERHOLEN_MS);
+            }
+            return;
+        } finally {
+            this._iceLaeuft = false;
+        }
+        if (this._agent !== agent) {
+            return;
+        }
+        agent.iceServerSetzen?.(Array.isArray(daten?.ice_servers) ? daten.ice_servers : []);
+        this._iceAblaufMs = this._iceAblaufAus(daten?.gueltig_s);
+        this._icePlanen();
     }
 
     // --- Team-Lebenszeichen -----------------------------------------------------------
@@ -513,6 +658,10 @@ export class TelefonDienst {
     _agentBeenden() {
         const agent = this._agent;
         this._agent = null;
+        // ein laufender Prüfanruf endet mit dem Agenten
+        this._pruefanruf = null;
+        this._iceStoppen();
+        this._iceAblaufMs = null;
         // ohne Registrierung gilt der Tab im Team als abgemeldet
         this._teamBeenden();
         if (agent) {
@@ -623,7 +772,7 @@ export class TelefonDienst {
         if (!this._istHalter) {
             return this._weiterreichen(nummer, resModel, resId);
         }
-        const ziel = waehlbar(nummer);
+        const ziel = waehlbar(nummer, this._waehlOptionen);
         if (!ziel) {
             this.state.fehler = _t("No dialable number.");
             return false;
@@ -632,7 +781,7 @@ export class TelefonDienst {
             this.state.fehler = _t("The phone is not connected.");
             return false;
         }
-        if (this._leitungen().length || this._verbindet) {
+        if (this._leitungen().length || this._verbindet || this._pruefanruf) {
             this.state.fehler = _t("A call is already in progress.");
             return false;
         }
@@ -652,7 +801,8 @@ export class TelefonDienst {
         // Kennung kommt von außen (SIP-Header): kürzen und Steuerzeichen entfernen
         const kennung = anruferKennung(sitzung.remoteNummer);
         let platz = "aktiv";
-        if (this._aktiv || this._gehalten || this._verbindet) {
+        if (this._aktiv || this._gehalten || this._verbindet || this._pruefanruf) {
+            // Während des Selbsttests ist keine Leitung aktiv: dann ebenfalls 480.
             // Zweite Leitung nur neben einem laufenden Gespräch; sonst (oder als dritter
             // Anruf) 480 wie bisher, auf dem Server als verpasst gemeldet
             if (
@@ -713,6 +863,56 @@ export class TelefonDienst {
                 this.orm.call("wb.voip.anruf", "wb_voip_abgewiesen_melden", [kennung, sitzung.callId])
             )
             .catch((fehler) => console.debug("wb_voip: abgewiesener Anruf nicht gemeldet", fehler));
+    }
+
+    // --- Selbsttest „Anlage prüfen“ ------------------------------------------------------
+
+    /**
+     * Starts the test call of the self-test on the running agent (no second registration).
+     * The call is not reported to the server: no call record, no call log, no popup, no team
+     * display. While it runs, dialling is refused and incoming calls get 480.
+     * Returns the session; throws an Error with a user text if the call cannot start.
+     */
+    pruefanrufStarten(nummer) {
+        if (!this._istHalter) {
+            throw new Error(_t("The phone runs in another Odoo tab. Start the check there."));
+        }
+        if (this.state.status !== "verbunden" || !this._agent) {
+            throw new Error(_t("The phone is not connected."));
+        }
+        if (this._leitungen().length || this._verbindet || this._pruefanruf) {
+            throw new Error(_t("Please hang up first."));
+        }
+        const ziel = waehlbar(nummer, this._waehlOptionen);
+        if (!ziel) {
+            throw new Error(_t("No dialable number."));
+        }
+        const sitzung = this._agent.invite(ziel);
+        this._pruefanruf = sitzung;
+        sitzung.on("beendet", () => {
+            if (this._pruefanruf === sitzung) {
+                this._pruefanruf = null;
+            }
+        });
+        return sitzung;
+    }
+
+    /** Ends the test call: BYE once answered, otherwise CANCEL; nothing if already over. */
+    async pruefanrufBeenden(sitzung, angenommen) {
+        if (!sitzung || this._pruefanruf !== sitzung) {
+            return;
+        }
+        this._pruefanruf = null;
+        try {
+            await (angenommen ? sitzung.bye() : sitzung.cancel());
+        } catch {
+            // Sitzung war schon beendet
+        }
+    }
+
+    /** True while a call (or the test call) occupies the phone. */
+    belegt() {
+        return Boolean(this._leitungen().length || this._verbindet || this._pruefanruf);
     }
 
     /** Alle belegten Leitungen; die aktive zuletzt (beim Beenden wird so nichts zurückgeholt). */
@@ -1118,17 +1318,26 @@ export class TelefonDienst {
         }
     }
 
+    /** Übergabe mit Rückfrage (REFER mit Replaces) für diese Anlage erlaubt. */
+    get rueckfrageErlaubt() {
+        return this.state.rueckfrageErlaubt !== false;
+    }
+
+    set rueckfrageErlaubt(wert) {
+        this.state.rueckfrageErlaubt = wert;
+    }
+
     async ablehnen() {
         const kontext = this._klopfend || this._aktiv;
         if (!kontext || kontext.angenommen || kontext.anruf.richtung !== "eingehend") {
             return;
         }
         try {
-            await kontext.sitzung.reject({ statusCode: 603 });
+            await kontext.sitzung.reject({ statusCode: this._abweisenCode });
         } catch {
             // Anruf ist ohnehin vorbei
         }
-        await this._beenden(kontext, "603");
+        await this._beenden(kontext, String(this._abweisenCode));
     }
 
     async auflegen() {
@@ -1211,7 +1420,7 @@ export class TelefonDienst {
      */
     async rueckfrage(nummer) {
         const kontext = this._laufend();
-        const ziel = waehlbar(nummer);
+        const ziel = waehlbar(nummer, this._waehlOptionen);
         if (!kontext) {
             this.state.fehler = _t("A consult call is only possible during a call.");
             return false;
@@ -1277,6 +1486,10 @@ export class TelefonDienst {
      * Endet eine Leitung während des Wartens, endet nur diese.
      */
     async verbinden() {
+        if (this.state.rueckfrageErlaubt === false) {
+            this.state.fehler = _t("Attended transfer is switched off for this PBX.");
+            return false;
+        }
         if (this._verbindet || this._konferenz) {
             return false; // läuft schon bzw. Konferenz (Knopf ist gesperrt)
         }
@@ -1577,7 +1790,7 @@ export class TelefonDienst {
 
     async weiterleiten(nummer) {
         const kontext = this._laufend();
-        const ziel = waehlbar(nummer);
+        const ziel = waehlbar(nummer, this._waehlOptionen);
         if (!kontext || !ziel || this._verbindet || this._konferenz) {
             return false;
         }

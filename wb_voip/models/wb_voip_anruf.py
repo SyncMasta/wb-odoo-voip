@@ -47,6 +47,7 @@ SIP_GRUND_ZUSTAND_EINGEHEND = {
     **SIP_GRUND_ZUSTAND,
     '487': 'verpasst',
     '480': 'verpasst',
+    '486': 'abgelehnt',  # eingehend nur die eigene Abweisung (Anlage mit Abweisen-Code 486)
     'anderswo': 'anderswo',
 }
 # Gleichzeitige Anrufe (Anlage klingelt bei mehreren Benutzern): gleiche E.164-Nummer, eingehend,
@@ -560,7 +561,8 @@ class WbVoipAnruf(models.Model):
           (only within ``NACHTRAEGLICH_ANGENOMMEN_SEKUNDEN`` after the start, else no-op)
         * not answered, incoming, ``anderswo``       -> ``anderswo`` (answered on another
           device; no log entry)
-        * not answered, ``603`` -> ``abgelehnt``; ``486`` or ``600`` -> ``besetzt``
+        * not answered, ``603`` -> ``abgelehnt``; incoming ``486`` (own reject) -> ``abgelehnt``;
+          outgoing ``486`` or ``600`` -> ``besetzt``
         * not answered, anything else / no reason     -> ``fehlgeschlagen``
 
         (see ``SIP_GRUND_ZUSTAND`` and ``SIP_GRUND_ZUSTAND_EINGEHEND``). ``dauer_sek`` counts from the answer. A call

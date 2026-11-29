@@ -22,6 +22,9 @@ _logger = logging.getLogger(__name__)
 OHNE_NUMMER = ('anonymous', 'unknown', 'restricted')
 # Vorläufige Zustände: der Abgleich darf sie endgültig machen
 VORLAEUFIG = ('neu', 'klingelt')
+# Anwendungen, mit denen ein Gerät einen Anruf annimmt: direkt (Dial) oder als Mitglied einer
+# Warteschlange (Queue); der Antwortzweig der Warteschlange selbst hat keinen Zielkanal
+ANNAHME_APPS = ('Dial', 'Queue')
 # Höchstlängen der Angaben aus der Anrufliste (fremde Daten)
 MAX_LINKEDID = 128
 MAX_GERAET = 128
@@ -294,11 +297,13 @@ class WbVoipAnruf(models.Model):
 
         ``zweige``: incoming legs first.
 
-        * Answered on a device: leg with ``ANSWERED`` and ``lastapp`` ``Dial`` on a device that
-          is not the trunk.
+        * Answered on a device: leg with ``ANSWERED`` and ``lastapp`` ``Dial`` or ``Queue`` on a
+          device that is not the trunk (the queue's own answer leg has no ``dstchannel`` and
+          therefore no device).
         * Forwarding: a ``Local/...`` leg or an incoming leg on the trunk, and an outgoing leg
           on the trunk with ``ANSWERED`` and ``billsec`` > 0 in the same group.
-        * Otherwise (voicemail, queue, ``Local`` without answered trunk leg): not answered.
+        * Otherwise (voicemail, queue nobody answered, ``Local`` without answered trunk leg):
+          not answered.
 
         Trunk = device of an outgoing leg that is neither in the device table nor a SIP user of
         the PBX. Known limit: a mobile mailbox behind a forwarding answers from the PBX's point
@@ -320,7 +325,8 @@ class WbVoipAnruf(models.Model):
         for zweig in zweige:
             geraet = geraet_von(zweig)
             if geraet and geraet != WEITERLEITUNG and geraet not in amt \
-                    and zweig.get('disposition') == 'ANSWERED' and zweig.get('lastapp') == 'Dial':
+                    and zweig.get('disposition') == 'ANSWERED' \
+                    and zweig.get('lastapp') in ANNAHME_APPS:
                 return geraet, _ganzzahl(zweig.get('billsec')), _annahmezeit(zweig)
         umgeleitet = any(
             geraet_von(z) == WEITERLEITUNG
@@ -399,7 +405,9 @@ class WbVoipAnruf(models.Model):
         """Apply the result of the call list to this call; True if something changed.
 
         * Not answered anywhere: a ringing (or new) call becomes ``verpasst`` with log and
-          callback activity (Phase-4 logic), anything else stays.
+          callback activity (Phase-4 logic); so does an ``anderswo`` call without device and
+          without colleague link (only the browser reported it; the call list is authoritative).
+          Anything else stays.
         * Answered with the user's own softphone account: a provisional ``klingelt``/``verpasst``
           becomes ``beendet`` (answer time and duration from the list) with the log "reached"
           (core path, after the missed follow-up was undone); answered calls stay as they are.
@@ -413,7 +421,11 @@ class WbVoipAnruf(models.Model):
         anruf = self.sudo()
         aus_anlage = anruf.wb_voip_herkunft == 'anlage'
         if not geraet:
-            if anruf.zustand not in VORLAEUFIG:
+            # Die Anrufliste ist maßgeblich: ein „anderswo“, das nur der Browser gemeldet hat
+            # (CANCEL mit Reason cause=200, ohne Gerät und ohne Kollegen), wurde nirgends angenommen
+            ungeklaert = anruf.zustand == 'anderswo' and not anruf.erledigt \
+                and not anruf.wb_voip_geraet and not anruf.angenommen_anruf_id
+            if anruf.zustand not in VORLAEUFIG and not ungeklaert:
                 return False
             anruf.write({'zustand': 'verpasst',
                          'ende': ende if aus_anlage else (anruf.ende or fields.Datetime.now())})

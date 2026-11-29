@@ -49,7 +49,12 @@ class TestAnruf(WbVoipCase):
         daten = self._beginnen()
         anruf = self.env['wb.voip.anruf'].with_user(self.user_a).browse(daten['id'])
         self.assertEqual(anruf.wb_voip_beendet(False, '603')['zustand'], 'abgelehnt')
+        # eingehend: 486 ist die eigene Abweisung (Anlage mit Abweisen-Code 486)
         daten = self._beginnen(sip_call_id='def')
+        anruf = self.env['wb.voip.anruf'].with_user(self.user_a).browse(daten['id'])
+        self.assertEqual(anruf.wb_voip_beendet(False, '486')['zustand'], 'abgelehnt')
+        # ausgehend: Gegenstelle besetzt
+        daten = self._beginnen(sip_call_id='ghi', richtung='ausgehend')
         anruf = self.env['wb.voip.anruf'].with_user(self.user_a).browse(daten['id'])
         self.assertEqual(anruf.wb_voip_beendet(False, '486')['zustand'], 'besetzt')
 

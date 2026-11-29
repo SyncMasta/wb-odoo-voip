@@ -13,3 +13,5 @@ wb_voip_layout_manager,wb.voip.layout Administrator,model_wb_voip_layout,group_w
 wb_voip_layout_block_manager,wb.voip.layout.block Administrator,model_wb_voip_layout_block,group_wb_voip_manager,1,1,1,1
 wb_voip_aktion_assistent_manager,wb.voip.aktion.assistent Administrator,model_wb_voip_aktion_assistent,group_wb_voip_manager,1,1,1,1
 wb_voip_aktion_assistent_option_manager,wb.voip.aktion.assistent.option Administrator,model_wb_voip_aktion_assistent_option,group_wb_voip_manager,1,1,1,1
+wb_voip_anlage_pruefung_manager,wb.voip.anlage.pruefung Administrator,model_wb_voip_anlage_pruefung,group_wb_voip_manager,1,0,0,0
+wb_voip_anlage_pruefung_system,wb.voip.anlage.pruefung Systemverwaltung,model_wb_voip_anlage_pruefung,base.group_system,1,0,0,1

@@ -1,6 +1,7 @@
 # Produktcode in der Lizenz-Registry (wb_License_System/DECISIONS.md)
 PRODUKT_CODE = 'VOIP'
 
+from . import wb_voip_anlage_pruefung  # noqa: E402
 from . import wb_voip_anlage  # noqa: E402
 from . import res_company  # noqa: E402
 from . import res_groups  # noqa: E402

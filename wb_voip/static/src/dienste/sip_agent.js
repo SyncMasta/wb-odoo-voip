@@ -52,10 +52,53 @@ function zufall() {
     return Math.random().toString(36).slice(2, 12);
 }
 
-/** RTCIceServer-Liste aus den URLs der Anlage (leer = kein STUN/TURN). */
-export function iceServer(urls) {
+/** Nur STUN aus der alten Form (Liste von URLs); TURN ohne Zugangsdaten würde werfen. */
+function stunServer(urls) {
     const liste = Array.isArray(urls) ? urls.filter((url) => typeof url === "string" && /^stun:/i.test(url)) : [];
     return liste.length ? [{ urls: liste }] : [];
+}
+
+/**
+ * Ein RTCIceServer aus ``ice_servers``, nur wenn wohlgeformt: ``urls`` eine nicht leere Liste
+ * von Texten mit stun:, turn: oder turns:; TURN nur mit Text-``username`` und -``credential``
+ * (sonst wirft RTCPeerConnection). Weitergegeben werden nur diese drei Schlüssel.
+ */
+function iceEintrag(eintrag) {
+    if (!eintrag || typeof eintrag !== "object" || !Array.isArray(eintrag.urls) || !eintrag.urls.length) {
+        return null;
+    }
+    if (!eintrag.urls.every((url) => typeof url === "string" && /^(stun|turns?):\S+$/i.test(url))) {
+        return null;
+    }
+    const sauber = { urls: [...eintrag.urls] };
+    for (const schluessel of ["username", "credential"]) {
+        if (schluessel in eintrag) {
+            if (typeof eintrag[schluessel] !== "string") {
+                return null;
+            }
+            sauber[schluessel] = eintrag[schluessel];
+        }
+    }
+    const mitTurn = sauber.urls.some((url) => /^turns?:/i.test(url));
+    if (mitTurn && !(sauber.username && sauber.credential)) {
+        return null;
+    }
+    return sauber;
+}
+
+/**
+ * RTCIceServer-Liste aus dem Zugang (leer = kein STUN/TURN). Neue Server senden
+ * ``ice_servers`` (STUN plus TURN mit zeitlich begrenzten Zugangsdaten), ältere nur
+ * ``ice_server_urls`` (STUN). Eine reine URL-Liste wird wie ``ice_server_urls`` behandelt.
+ */
+export function iceServer(zugang) {
+    if (Array.isArray(zugang)) {
+        return stunServer(zugang);
+    }
+    if (Array.isArray(zugang?.ice_servers)) {
+        return zugang.ice_servers.map(iceEintrag).filter(Boolean);
+    }
+    return stunServer(zugang?.ice_server_urls);
 }
 
 // --- SIP.js ---------------------------------------------------------------------------
@@ -105,9 +148,22 @@ function anderswoEintrag(eintrag) {
  * Grund eines CANCEL vor der Annahme: „anderswo“, wenn ein anderes Gerät angenommen hat
  * (Reason-Header nach RFC 3326: ein Eintrag des Protokolls SIP mit cause=200 bzw. Text
  * „Call completed elsewhere“), sonst „487“. Alle Reason-Header und alle Einträge je Header
- * zählen; Einträge anderer Protokolle (z. B. Q.850) werden ignoriert.
+ * zählen; Einträge anderer Protokolle (z. B. Q.850) werden ignoriert. ``nachricht`` ist die
+ * IncomingRequestMessage oder das Cancel-Objekt von SIP.js (mit ``request``).
  */
-export function cancelGrund(nachricht) {
+export function cancelGrund(nachricht, { anderswo = true } = {}) {
+    if (!anderswo) {
+        // Anlage sendet den Reason-Header unzuverlässig: jedes CANCEL ist ein Abbruch des Anrufers
+        return "487";
+    }
+    // SIP.js 0.21 übergibt an delegate.onCancel ein Cancel-Objekt; die Nachricht steht in ``request``
+    if (nachricht && typeof nachricht.getHeaders !== "function" && typeof nachricht.getHeader !== "function") {
+        try {
+            nachricht = nachricht.request;
+        } catch {
+            nachricht = null;
+        }
+    }
     let werte = [];
     try {
         if (typeof nachricht?.getHeaders === "function") {
@@ -207,7 +263,7 @@ export class SipJsSitzung extends Sender {
             session.delegate = {
                 ...(session.delegate || {}),
                 onCancel: (nachricht) => {
-                    this._grund = cancelGrund(nachricht);
+                    this._grund = cancelGrund(nachricht, { anderswo: agent._reasonAnderswo !== false });
                 },
             };
         }
@@ -307,13 +363,16 @@ export class SipJsSitzung extends Sender {
         }
         return { sender, empfang, mikrofon };
     }
+    /**
+     * Sends one DTMF digit. Resolves to true if it went out: RTP (RFC 4733) accepted by the
+     * browser, or the SIP INFO answered with 2xx. False otherwise (e.g. session not
+     * established, INFO rejected without RTP). Never rejects; callers may ignore the result.
+     */
     dtmf(ziffer) {
-        // RFC 4733 über RTP; sonst SIP INFO
-        if (this._sdh?.sendDtmf?.(ziffer)) {
-            return;
-        }
-        this._session
-            .info({
+        const info = (requestDelegate) =>
+            this._session.info({
+                // Eine abgelehnte INFO (415/488/501) meldet SIP.js nur über onReject
+                requestDelegate,
                 requestOptions: {
                     body: {
                         contentDisposition: "render",
@@ -321,8 +380,49 @@ export class SipJsSitzung extends Sender {
                         content: `Signal=${ziffer}\r\nDuration=160`,
                     },
                 },
-            })
-            .catch(() => {});
+            });
+        const rtpSenden = () => {
+            try {
+                return Boolean(this._sdh?.sendDtmf?.(ziffer));
+            } catch {
+                return false;
+            }
+        };
+        return new Promise((fertig) => {
+            let erledigt = false;
+            const ende = (wert) => {
+                if (!erledigt) {
+                    erledigt = true;
+                    fertig(wert);
+                }
+            };
+            if (this._agent._dtmfModus === "info") {
+                // SIP INFO zuerst; lehnt die Anlage ab (onReject) oder geht sie gar nicht raus
+                // (Sitzung nicht aufgebaut), RFC 4733 über RTP als Rückfall
+                const rtp = () => {
+                    if (!erledigt) {
+                        ende(rtpSenden());
+                    }
+                };
+                try {
+                    Promise.resolve(info({ onAccept: () => ende(true), onReject: rtp })).catch(rtp);
+                } catch {
+                    rtp();
+                }
+                return;
+            }
+            // RFC 4733 über RTP; sonst SIP INFO
+            if (rtpSenden()) {
+                ende(true);
+                return;
+            }
+            const nein = () => ende(false);
+            try {
+                Promise.resolve(info({ onAccept: () => ende(true), onReject: nein })).catch(nein);
+            } catch {
+                nein();
+            }
+        });
     }
     refer(ziel) {
         if (ziel instanceof SipJsSitzung) {
@@ -426,6 +526,14 @@ export class SipJsAgent extends Sender {
         this._domain = zugang.sip_domain;
         this._gestoppt = false;
         this._registerer = null;
+        // Verhalten der Anlage, einmal beim Verbinden gelesen (Änderungen wirken nach dem
+        // Wiederverbinden); Standard = Asterisk/Ansitel
+        this._reasonAnderswo = zugang.reason_anderswo !== false;
+        this._dtmfModus = zugang.dtmf_modus === "info" ? "info" : "rfc4733";
+        // Eigenes Objekt behalten: SIP.js liest peerConnectionConfiguration für jede neue Sitzung
+        // erneut (UserAgent kopiert die Optionen nur eine Ebene tief), so wirken erneuerte
+        // TURN-Zugangsdaten ohne neue Registrierung
+        this._pcKonfig = { iceServers: iceServer(zugang) };
         const { UserAgent } = SIP;
         this._ua = new UserAgent({
             uri: this._uri(zugang.sip_benutzer),
@@ -433,7 +541,7 @@ export class SipJsAgent extends Sender {
             // Nur ICE-Server der Anlage; ohne Eintrag keiner. SIP.js fragt sonst
             // stun.l.google.com (Daten an Dritte, DSGVO Art. 5/44).
             sessionDescriptionHandlerFactoryOptions: {
-                peerConnectionConfiguration: { iceServers: iceServer(zugang.ice_server_urls) },
+                peerConnectionConfiguration: this._pcKonfig,
             },
             authorizationUsername: zugang.sip_benutzer,
             authorizationPassword: zugang.sip_passwort || "",
@@ -457,6 +565,11 @@ export class SipJsAgent extends Sender {
         }
         return uri;
     }
+    /** Ersetzt die ICE-Server für künftige Sitzungen (laufende behalten ihre Verbindung). */
+    iceServerSetzen(liste) {
+        this._pcKonfig.iceServers = iceServer({ ice_servers: liste });
+    }
+
     async register() {
         const { Registerer, RegistererState } = this.SIP;
         await this._ua.start();
@@ -585,7 +698,10 @@ class TestSitzung extends Sender {
     mute(an) {
         this._mikrofon.stummSchalten(an);
     }
-    dtmf() {}
+    dtmf() {
+        // Simulation: gilt als gesendet
+        return Promise.resolve(true);
+    }
     konferenzMedien() {
         return null;
     }
@@ -604,6 +720,9 @@ export class TestAgent extends Sender {
         super();
         this._uhr = uhr;
     }
+    /** Simulation: keine PeerConnection, nichts zu tun. */
+    iceServerSetzen() {}
+
     register() {
         return Promise.resolve();
     }

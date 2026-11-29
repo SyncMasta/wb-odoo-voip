@@ -19,6 +19,12 @@
         <field name="model">wb.voip.anlage</field>
         <field name="arch" type="xml">
             <form>
+                <header>
+                    <field name="pruefen_moeglich" invisible="1"/>
+                    <button name="action_wb_voip_pruefen" type="object" string="Check PBX"
+                            class="btn-secondary" groups="wb_voip.group_wb_voip_manager"
+                            invisible="not pruefen_moeglich"/>
+                </header>
                 <sheet>
                     <group>
                         <group>
@@ -33,11 +39,46 @@
                         </group>
                     </group>
                     <group string="Network">
-                        <field name="ice_server_urls" readonly="verbindung_gesperrt" placeholder="empty = no STUN/TURN"/>
+                        <field name="ice_server_urls" readonly="verbindung_gesperrt" placeholder="empty = no STUN"/>
+                        <field name="turn_urls" readonly="verbindung_gesperrt" placeholder="empty = no TURN"/>
+                        <field name="turn_geheimnis" password="True" groups="base.group_system"
+                               placeholder="enter to replace"/>
+                        <field name="turn_geheimnis_gesetzt"/>
+                        <button name="action_turn_geheimnis_entfernen" type="object"
+                                string="Remove TURN secret" class="btn-link" colspan="2"
+                                groups="base.group_system" invisible="not turn_geheimnis_gesetzt"
+                                confirm="Remove the stored TURN shared secret? The browser then no longer gets TURN credentials."/>
+                    </group>
+                    <group string="Dialling">
+                        <field name="waehlformat"/>
+                        <field name="amtsholung" invisible="waehlformat != 'national'" placeholder="e.g. 0"/>
+                    </group>
+                    <group string="PBX behaviour">
+                        <field name="abweisen_code"/>
+                        <field name="reason_anderswo"/>
+                        <field name="uebergeben_rueckfrage"/>
+                        <field name="dtmf_modus"/>
+                        <field name="pruef_nummer" placeholder="e.g. echo test number"/>
                     </group>
                     <group string="Team">
                         <field name="heranholen_praefix" placeholder="e.g. ** (empty = pick-up off)"/>
                     </group>
+                    <notebook groups="wb_voip.group_wb_voip_manager">
+                        <page string="Checks" name="pruefungen">
+                            <field name="pruefung_ids" readonly="1">
+                                <list create="0" delete="0">
+                                    <field name="datum"/>
+                                    <field name="user_id"/>
+                                    <field name="registriert"/>
+                                    <field name="anruf"/>
+                                    <field name="ton"/>
+                                    <field name="dtmf"/>
+                                    <field name="meldung"/>
+                                    <field name="browser" optional="hide"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
                 </sheet>
             </form>
         </field>

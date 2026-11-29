@@ -76,6 +76,24 @@ test("waehlbar: + wird 00, sonst nur Ziffern, * und #", () => {
     expect(waehlbar(null)).toBe("");
 });
 
+test("waehlbar: Wählformat der Anlage", () => {
+    const national = { format: "national", landesvorwahl: "49", amtsholung: "0" };
+    expect(waehlbar("+49 30 23125 100")).toBe("00493023125100");
+    expect(waehlbar("+49 30 23125 100", { format: "00" })).toBe("00493023125100");
+    expect(waehlbar("+49 30 23125 100", { format: "e164" })).toBe("+493023125100");
+    expect(waehlbar("0170/123-45 67", { format: "e164" })).toBe("01701234567");
+    expect(waehlbar("+49 30 23125 100", national)).toBe("003023125100");
+    expect(waehlbar("+33 1 23 45", national)).toBe("0003312345");
+    expect(waehlbar("030 23125 100", { format: "national", amtsholung: "0" })).toBe("003023125100");
+    expect(waehlbar("**1001", { format: "e164" })).toBe("**1001");
+    expect(waehlbar("*21#", national)).toBe("*21#");
+    expect(waehlbar("101", { format: "national", amtsholung: "0" })).toBe("101");
+    expect(waehlbar("1002", national)).toBe("1002");
+    expect(waehlbar("0049 30 1", national)).toBe("00049301");
+    expect(waehlbar("", national)).toBe("");
+    expect(waehlbar("+49 30 23125 100", { format: "national", landesvorwahl: "49" })).toBe("03023125100");
+});
+
 test("Dienst ist in der Registry", () => {
     expect(registry.category("services").contains("wb_voip_telefon")).toBe(true);
 });
@@ -250,6 +268,34 @@ test("Ablehnen sendet 603", async () => {
     const beendet = welt.orm.letzter("wb_voip_beendet");
     expect(beendet.args[2]).toBe("603");
     welt.aufraeumen();
+});
+
+test("abweisen_code 486: Ablehnen sendet 486, Grund 486", async () => {
+    const welt = umgebung();
+    welt.orm.antworten["res.users.wb_voip_zugang_lesen"] = () => ({ ...ZUGANG_PROD, abweisen_code: "486" });
+    const dienst = await verbundenerDienst(welt);
+    const sitzung = welt.fabrik.agenten[0].eingehend("+49 30 1234");
+    await welt.uhr.vorspulen(0);
+    await dienst.ablehnen();
+    await welt.uhr.vorspulen(0);
+    expect(sitzung.hat("reject")).toEqual([["reject", { statusCode: 486 }]]);
+    expect(welt.orm.letzter("wb_voip_beendet").args[2]).toBe("486");
+    welt.aufraeumen();
+});
+
+test("rueckfrageErlaubt: Standard an, uebergeben_rueckfrage false schaltet aus", async () => {
+    const welt = umgebung();
+    let dienst = await verbundenerDienst(welt);
+    expect(dienst.rueckfrageErlaubt).toBe(true);
+    welt.aufraeumen();
+    const welt2 = umgebung();
+    welt2.orm.antworten["res.users.wb_voip_zugang_lesen"] = () => ({
+        ...ZUGANG_PROD,
+        uebergeben_rueckfrage: false,
+    });
+    dienst = await verbundenerDienst(welt2);
+    expect(dienst.rueckfrageErlaubt).toBe(false);
+    welt2.aufraeumen();
 });
 
 test("Ohne Lizenz keine Registrierung", async () => {
@@ -724,6 +770,164 @@ test("ICE: TURN-Einträge werden nicht an iceServers übergeben", () => {
     expect(
         sip.optionen.sessionDescriptionHandlerFactoryOptions.peerConnectionConfiguration.iceServers
     ).toEqual([]);
+});
+
+// --- TURN-Zugangsdaten erneuern (12 h gültig) -----------------------------------------
+
+// Benutzernamen tragen die (absolute) Serverzeit, der Client nutzt nur die Restgültigkeit
+const TURN_ALT = [{ urls: ["turns:turn.example.org:5349"], username: "1800043200:alt", credential: "a" }];
+const TURN_NEU = [{ urls: ["turns:turn.example.org:5349"], username: "1800079200:neu", credential: "n" }];
+// 12 h gültig, Erneuerung 2 h vor dem lokalen Ablauf
+const GUELTIG_S = 43200;
+const ERNEUERN_MS = (GUELTIG_S - 7200) * 1000;
+
+function turnWelt({ zugangGueltig = GUELTIG_S, neuGueltig = GUELTIG_S } = {}) {
+    const welt = umgebung();
+    welt.orm.antworten["res.users.wb_voip_zugang_lesen"] = () => ({
+        ...ZUGANG_PROD,
+        ice_servers: TURN_ALT,
+        ice_gueltig_s: zugangGueltig,
+    });
+    welt.orm.antworten["res.users.wb_voip_ice_servers_lesen"] = () => ({
+        ice_servers: TURN_NEU,
+        gueltig_s: neuGueltig,
+    });
+    return welt;
+}
+
+test("TURN: Zugangsdaten werden 2 h vor Ablauf erneuert", async () => {
+    const welt = turnWelt();
+    await verbundenerDienst(welt);
+    const agent = welt.fabrik.letzterAgent;
+    await welt.uhr.vorspulen(ERNEUERN_MS - 1);
+    expect(welt.orm.zaehle("wb_voip_ice_servers_lesen")).toBe(0);
+    await welt.uhr.vorspulen(1);
+    expect(welt.orm.zaehle("wb_voip_ice_servers_lesen")).toBe(1);
+    expect(agent.iceListen).toEqual([TURN_NEU]);
+    // nächster Termin wieder 10 h nach dem Abruf, keine erneute Registrierung
+    await welt.uhr.vorspulen(ERNEUERN_MS - 1);
+    expect(welt.orm.zaehle("wb_voip_ice_servers_lesen")).toBe(1);
+    await welt.uhr.vorspulen(1);
+    expect(welt.orm.zaehle("wb_voip_ice_servers_lesen")).toBe(2);
+    expect(welt.fabrik.anzahlRegister).toBe(1);
+    welt.aufraeumen();
+});
+
+test("TURN: abweichende Browser-Uhr – Erneuerung 2 h vor dem lokalen Ablauf", async () => {
+    for (const start of [5_000, 4_102_444_800_000]) {
+        // Browser-Uhr weit vor bzw. weit hinter der Serverzeit in den Benutzernamen (2027)
+        const welt = turnWelt();
+        welt.uhr.t = start;
+        await verbundenerDienst(welt);
+        await welt.uhr.vorspulen(ERNEUERN_MS - 1);
+        expect(welt.orm.zaehle("wb_voip_ice_servers_lesen")).toBe(0);
+        await welt.uhr.vorspulen(1);
+        expect(welt.orm.zaehle("wb_voip_ice_servers_lesen")).toBe(1);
+        welt.aufraeumen();
+    }
+});
+
+test("TURN: Fehler beim Erneuern behält die alte Liste und wiederholt nach 10 min", async () => {
+    const welt = turnWelt();
+    let fehler = true;
+    const gut = welt.orm.antworten["res.users.wb_voip_ice_servers_lesen"];
+    welt.orm.antworten["res.users.wb_voip_ice_servers_lesen"] = (...args) => {
+        if (fehler) {
+            throw new Error("Netz weg");
+        }
+        return gut(...args);
+    };
+    const dienst = await verbundenerDienst(welt);
+    const agent = welt.fabrik.letzterAgent;
+    await welt.uhr.vorspulen(ERNEUERN_MS);
+    expect(welt.orm.zaehle("wb_voip_ice_servers_lesen")).toBe(1);
+    expect(agent.iceListen).toEqual([]);
+    expect(dienst.state.status).toBe("verbunden");
+    fehler = false;
+    await welt.uhr.vorspulen(600_000 - 1);
+    expect(welt.orm.zaehle("wb_voip_ice_servers_lesen")).toBe(1);
+    await welt.uhr.vorspulen(1);
+    expect(welt.orm.zaehle("wb_voip_ice_servers_lesen")).toBe(2);
+    expect(agent.iceListen).toEqual([TURN_NEU]);
+    welt.aufraeumen();
+});
+
+test("TURN: kurze Restgültigkeit erneuert höchstens alle 10 min", async () => {
+    const welt = turnWelt({ zugangGueltig: 1800, neuGueltig: 1800 });
+    await verbundenerDienst(welt);
+    await welt.uhr.vorspulen(600_000 - 1);
+    expect(welt.orm.zaehle("wb_voip_ice_servers_lesen")).toBe(0);
+    await welt.uhr.vorspulen(1);
+    expect(welt.orm.zaehle("wb_voip_ice_servers_lesen")).toBe(1);
+    await welt.uhr.vorspulen(3_600_000);
+    expect(welt.orm.zaehle("wb_voip_ice_servers_lesen")).toBe(7);
+    welt.aufraeumen();
+});
+
+test("TURN: ohne TURN kein Timer und kein Abruf", async () => {
+    const welt = umgebung();
+    welt.orm.antworten["res.users.wb_voip_zugang_lesen"] = () => ({ ...ZUGANG_PROD, ice_gueltig_s: false });
+    welt.orm.antworten["res.users.wb_voip_ice_servers_lesen"] = () => ({ ice_servers: [], gueltig_s: false });
+    await verbundenerDienst(welt);
+    await welt.uhr.vorspulen(48 * 3600 * 1000);
+    expect(welt.orm.zaehle("wb_voip_ice_servers_lesen")).toBe(0);
+    welt.aufraeumen();
+});
+
+test("TURN: Sichtbarwerden mit weniger als 1 h Rest erneuert sofort", async () => {
+    const welt = turnWelt();
+    const fenster = new EventTarget();
+    const dienst = welt.dienst("tab-1", { fenster });
+    dienst.start();
+    await welt.uhr.vorspulen(0);
+    const agent = welt.fabrik.letzterAgent;
+    fenster.dispatchEvent(new Event("visibilitychange"));
+    await welt.uhr.vorspulen(0);
+    expect(welt.orm.zaehle("wb_voip_ice_servers_lesen")).toBe(0);
+    // Rechner im Standby: Zeit läuft, der Timer hat noch nicht ausgelöst
+    welt.uhr.t += (GUELTIG_S - 1800) * 1000;
+    fenster.dispatchEvent(new Event("visibilitychange"));
+    await welt.uhr.vorspulen(0);
+    expect(welt.orm.zaehle("wb_voip_ice_servers_lesen")).toBe(1);
+    expect(agent.iceListen).toEqual([TURN_NEU]);
+    welt.aufraeumen();
+});
+
+test("TURN: Sichtbarwerden hält die Wartezeit nach einem Fehler ein", async () => {
+    const welt = turnWelt();
+    let fehler = true;
+    const gut = welt.orm.antworten["res.users.wb_voip_ice_servers_lesen"];
+    welt.orm.antworten["res.users.wb_voip_ice_servers_lesen"] = (...args) => {
+        if (fehler) {
+            throw new Error("Netz weg");
+        }
+        return gut(...args);
+    };
+    const fenster = new EventTarget();
+    const dienst = welt.dienst("tab-1", { fenster });
+    dienst.start();
+    await welt.uhr.vorspulen(0);
+    await welt.uhr.vorspulen(ERNEUERN_MS);
+    expect(welt.orm.zaehle("wb_voip_ice_servers_lesen")).toBe(1);
+    // Standby: weniger als 1 h Rest, der neue Versuch ist geplant, aber noch nicht gelaufen.
+    // Der Abruf beginnt synchron im Ereignis, deshalb direkt danach zählen.
+    welt.uhr.t += 3700 * 1000;
+    fenster.dispatchEvent(new Event("visibilitychange"));
+    expect(welt.orm.zaehle("wb_voip_ice_servers_lesen")).toBe(1);
+    fehler = false;
+    // der geplante Versuch läuft (einmal)
+    await welt.uhr.vorspulen(0);
+    expect(welt.orm.zaehle("wb_voip_ice_servers_lesen")).toBe(2);
+    welt.aufraeumen();
+});
+
+test("TURN: nach dem Trennen kein Erneuern mehr", async () => {
+    const welt = turnWelt();
+    const dienst = await verbundenerDienst(welt);
+    dienst.stop();
+    await welt.uhr.vorspulen(48 * 3600 * 1000);
+    expect(welt.orm.zaehle("wb_voip_ice_servers_lesen")).toBe(0);
+    welt.aufraeumen();
 });
 
 test("bfcache: pagehide setzt aus, pageshow mit persisted verbindet neu", async () => {

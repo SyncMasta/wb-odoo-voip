@@ -281,7 +281,9 @@ msgid "Audio for the conference is not available – please click again."
 msgstr "Ton für die Konferenz nicht verfügbar – bitte erneut klicken."
 
 #. module: wb_voip
+#. odoo-javascript
 #: model_terms:ir.ui.view,arch_db:wb_voip.wb_voip_aktion_assistent_view_form
+#: code:addons/wb_voip/static/src/pruefung/pruefung.xml:0
 msgid "Back"
 msgstr "Zurück"
 
@@ -1246,12 +1248,6 @@ msgid "ICE servers (STUN)"
 msgstr "ICE-Server (STUN)"
 
 #. module: wb_voip
-#. odoo-python
-#: code:addons/wb_voip/models/wb_voip_anlage.py:0
-msgid "ICE servers: at most %(anzahl)s lines, one URL each starting with stun:, e.g. stun:stun.example.org:3478. Only stun: is allowed; TURN is not supported yet."
-msgstr "ICE-Server: höchstens %(anzahl)s Zeilen, je eine URL mit stun:, z. B. stun:stun.example.org:3478. Nur stun: ist erlaubt, TURN wird noch nicht unterstützt."
-
-#. module: wb_voip
 #: model:ir.model.fields,field_description:wb_voip.field_ir_actions_server__id
 #: model:ir.model.fields,field_description:wb_voip.field_ir_http__id
 #: model:ir.model.fields,field_description:wb_voip.field_mail_activity__id
@@ -1902,11 +1898,6 @@ msgstr "Fenster öffnen"
 #: model:ir.model.fields,field_description:wb_voip.field_wb_voip_aktion_assistent__option_ids
 msgid "Option"
 msgstr "Option"
-
-#. module: wb_voip
-#: model:ir.model.fields,help:wb_voip.field_wb_voip_anlage__ice_server_urls
-msgid "Optional, one URL per line, e.g. stun:stun.example.org:3478. TURN servers are not supported yet. Empty = no STUN; that is enough if the PBX relays media itself."
-msgstr "Optional, eine URL je Zeile, z. B. stun:stun.example.org:3478. TURN-Server werden noch nicht unterstützt. Leer = kein STUN; das reicht, wenn die Anlage Medien selbst vermittelt."
 
 #. module: wb_voip
 #. odoo-javascript
@@ -3385,11 +3376,6 @@ msgid "e.g. wss://anlage.example/ws"
 msgstr "z. B. wss://anlage.example/ws"
 
 #. module: wb_voip
-#: model_terms:ir.ui.view,arch_db:wb_voip.wb_voip_anlage_view_form
-msgid "empty = no STUN/TURN"
-msgstr "leer = kein STUN/TURN"
-
-#. module: wb_voip
 #: model_terms:ir.ui.view,arch_db:wb_voip.wb_voip_aktion_assistent_view_form
 #: model_terms:ir.ui.view,arch_db:wb_voip.wb_voip_aktion_view_form
 msgid "fa-user"
@@ -3444,3 +3430,479 @@ msgstr "↪ angenommen von %s (%s)"
 #: model:ir.model.fields.selection,name:wb_voip.selection__wb_voip_protokoll__ergebnis__falsche_nummer
 msgid "Wrong number"
 msgstr "Falsche Nummer"
+
+#. module: wb_voip
+#: model:ir.model.fields,field_description:wb_voip.field_wb_voip_anlage__waehlformat
+msgid "Dial format"
+msgstr "Wählformat"
+
+#. module: wb_voip
+#: model:ir.model.fields,help:wb_voip.field_wb_voip_anlage__waehlformat
+msgid ""
+"How the softphone dials international numbers. '+ as 00': a leading + "
+"becomes 00 (default). 'E.164 with +': the + is kept. 'National with tr"
+"unk prefix': numbers of the PBX country are dialled nationally, other "
+"countries with 00, both after the trunk prefix. Numbers starting with "
+"0 get the trunk prefix; internal extensions (no leading 0) and codes w"
+"ith * or # are dialled unchanged. 'National' replaces the country code by 0: "
+"for countries that keep the leading 0 in international format (e.g. Italy "
+"+39) or use another national prefix (e.g. NANP +1) choose '+ as 00' or "
+"'E.164 with +'."
+msgstr ""
+"Wie das Softphone Nummern wählt. „+ as 00“: ein führendes + wird zu 00"
+" (Standard). „E.164 with +“: das + bleibt. „National with trunk prefix"
+"“: Nummern aus dem Land der Anlage werden national gewählt, andere Län"
+"der mit 00, beides nach der Amtsholung. Nummern mit führender 0 bekomm"
+"en die Amtsholung; interne Nebenstellen (ohne führende 0) und Codes mi"
+"t * oder # werden unverändert gewählt. „National“ ersetzt die Landesvorwahl durch 0: "
+"Für Länder, die die führende 0 auch international behalten (z. B. Italien +39) "
+"oder eine andere nationale Vorwahl nutzen (z. B. NANP +1), „+ as 00“ oder "
+"„E.164 with +“ wählen."
+
+#. module: wb_voip
+#: model:ir.model.fields,field_description:wb_voip.field_wb_voip_anlage__amtsholung
+msgid "Trunk prefix"
+msgstr "Amtsholung"
+
+#. module: wb_voip
+#: model:ir.model.fields,help:wb_voip.field_wb_voip_anlage__amtsholung
+msgid ""
+"Digit(s) the PBX expects before an outside number, e.g. 0. At most 4 d"
+"igits. Used only with the dial format 'National with trunk prefix'. Em"
+"pty = none."
+msgstr ""
+"Ziffer(n), die die Anlage vor einer Nummer nach außen erwartet, z. B. "
+"0. Höchstens 4 Ziffern. Wirkt nur beim Wählformat „National with trunk"
+" prefix“. Leer = keine."
+
+#. module: wb_voip
+#: model:ir.model.fields.selection,name:wb_voip.selection__wb_voip_anlage__waehlformat__00
+msgid "+ as 00"
+msgstr "+ als 00"
+
+#. module: wb_voip
+#: model:ir.model.fields.selection,name:wb_voip.selection__wb_voip_anlage__waehlformat__e164
+msgid "E.164 with +"
+msgstr "E.164 mit +"
+
+#. module: wb_voip
+#: model:ir.model.fields.selection,name:wb_voip.selection__wb_voip_anlage__waehlformat__national
+msgid "National with trunk prefix"
+msgstr "National mit Amtsholung"
+
+#. module: wb_voip
+#. odoo-python
+#: code:addons/wb_voip/models/wb_voip_anlage.py:0
+msgid "Trunk prefix: at most 4 digits, 0-9 only."
+msgstr "Amtsholung: höchstens 4 Ziffern, nur 0-9."
+
+#. module: wb_voip
+#: model_terms:ir.ui.view,arch_db:wb_voip.wb_voip_anlage_view_form
+msgid "Dialling"
+msgstr "Wählen"
+
+#. module: wb_voip
+#: model_terms:ir.ui.view,arch_db:wb_voip.wb_voip_anlage_view_form
+msgid "e.g. 0"
+msgstr "z. B. 0"
+
+#. module: wb_voip
+#: model:ir.model.fields,field_description:wb_voip.field_wb_voip_anlage__abweisen_code
+msgid "Reject code"
+msgstr "Abweisen-Code"
+
+#. module: wb_voip
+#: model:ir.model.fields,help:wb_voip.field_wb_voip_anlage__abweisen_code
+msgid ""
+"SIP status the softphone sends when the user rejects an incoming call."
+" 603 Decline is the default; some PBXs only forward 486 Busy Here to t"
+"he caller or to voicemail."
+msgstr ""
+"SIP-Status, den das Softphone sendet, wenn der Benutzer einen eingehen"
+"den Anruf abweist. Standard ist 603 Decline; manche Anlagen leiten nur"
+" 486 Busy Here an den Anrufer oder die Mailbox weiter."
+
+#. module: wb_voip
+#: model:ir.model.fields.selection,name:wb_voip.selection__wb_voip_anlage__abweisen_code__603
+msgid "603 Decline"
+msgstr "603 Abgelehnt (Decline)"
+
+#. module: wb_voip
+#: model:ir.model.fields.selection,name:wb_voip.selection__wb_voip_anlage__abweisen_code__486
+msgid "486 Busy Here"
+msgstr "486 Besetzt (Busy Here)"
+
+#. module: wb_voip
+#: model:ir.model.fields,field_description:wb_voip.field_wb_voip_anlage__reason_anderswo
+msgid "Answered-elsewhere detection"
+msgstr "Erkennung „anderswo angenommen“"
+
+#. module: wb_voip
+#: model:ir.model.fields,help:wb_voip.field_wb_voip_anlage__reason_anderswo
+msgid ""
+"Recognise a CANCEL with the header Reason: SIP;cause=200;text=\"Call c"
+"ompleted elsewhere\" as 'answered on another device'. Switch off if th"
+"e PBX sends this header wrongly: the call then counts as missed."
+msgstr ""
+"Ein CANCEL mit dem Header Reason: SIP;cause=200;text=\"Call completed "
+"elsewhere\" gilt als „auf anderem Gerät angenommen“. Ausschalten, wenn"
+" die Anlage den Header falsch sendet: Der Anruf zählt dann als verpass"
+"t."
+
+#. module: wb_voip
+#: model:ir.model.fields,field_description:wb_voip.field_wb_voip_anlage__uebergeben_rueckfrage
+msgid "Attended transfer (REFER with Replaces)"
+msgstr "Übergabe mit Rückfrage (REFER mit Replaces)"
+
+#. module: wb_voip
+#: model:ir.model.fields,help:wb_voip.field_wb_voip_anlage__uebergeben_rueckfrage
+msgid ""
+"Controls the consult-transfer buttons: 'With consult call' and 'Connec"
+"t'. Switch off if the PBX does not support REFER with Replaces. The bl"
+"ind transfer and the conference mixed in the browser stay."
+msgstr ""
+"Steuert die Knöpfe der Übergabe mit Rückfrage: „Mit Rückfrage“ und „Ve"
+"rbinden“. Ausschalten, wenn die Anlage REFER mit Replaces nicht unters"
+"tützt. Direktes Weiterleiten und die im Browser gemischte Konferenz bl"
+"eiben."
+
+#. module: wb_voip
+#: model:ir.model.fields,field_description:wb_voip.field_wb_voip_anlage__dtmf_modus
+msgid "DTMF method"
+msgstr "DTMF-Verfahren"
+
+#. module: wb_voip
+#: model:ir.model.fields,help:wb_voip.field_wb_voip_anlage__dtmf_modus
+msgid ""
+"How keypad tones are sent. 'RTP (RFC 4733) first' falls back to SIP IN"
+"FO, 'SIP INFO first' falls back to RTP."
+msgstr ""
+"Wie Tastentöne gesendet werden. „RTP (RFC 4733) zuerst“ weicht auf SIP"
+" INFO aus, „SIP INFO zuerst“ auf RTP."
+
+#. module: wb_voip
+#: model:ir.model.fields.selection,name:wb_voip.selection__wb_voip_anlage__dtmf_modus__rfc4733
+msgid "RTP (RFC 4733) first"
+msgstr "RTP (RFC 4733) zuerst"
+
+#. module: wb_voip
+#: model:ir.model.fields.selection,name:wb_voip.selection__wb_voip_anlage__dtmf_modus__info
+msgid "SIP INFO first"
+msgstr "SIP INFO zuerst"
+
+#. module: wb_voip
+#: model_terms:ir.ui.view,arch_db:wb_voip.wb_voip_anlage_view_form
+msgid "PBX behaviour"
+msgstr "Verhalten der Anlage"
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/dienste/telefon_dienst.js:0
+msgid "Attended transfer is switched off for this PBX."
+msgstr "Die Übergabe mit Rückfrage ist für diese Anlage ausgeschaltet."
+
+#. module: wb_voip
+#. odoo-python
+#: code:addons/wb_voip/models/wb_voip_anlage.py:0
+msgid "ICE servers: at most %(anzahl)s lines, one URL each starting with stun:, e.g. stun:stun.example.org:3478. Only stun: is allowed; TURN: see own field."
+msgstr "ICE-Server: höchstens %(anzahl)s Zeilen, je eine URL mit stun:, z. B. stun:stun.example.org:3478. Nur stun: ist erlaubt, TURN siehe eigenes Feld."
+
+#. module: wb_voip
+#. odoo-python
+#: code:addons/wb_voip/models/wb_voip_anlage.py:0
+msgid "TURN servers: at most %(anzahl)s lines, one URL each starting with turn: or turns:, e.g. turn:turn.example.org:3478?transport=udp. turns: works only over TCP (no transport=udp)."
+msgstr "TURN-Server: höchstens %(anzahl)s Zeilen, je eine URL mit turn: oder turns:, z. B. turn:turn.example.org:3478?transport=udp. turns: geht nur über TCP (kein transport=udp)."
+
+#. module: wb_voip
+#: model:ir.model.fields,help:wb_voip.field_wb_voip_anlage__ice_server_urls
+msgid "Optional, one URL per line, e.g. stun:stun.example.org:3478. TURN: see own field. Empty = no STUN; that is enough if the PBX relays media itself."
+msgstr "Optional, eine URL je Zeile, z. B. stun:stun.example.org:3478. TURN siehe eigenes Feld. Leer = kein STUN; das reicht, wenn die Anlage Medien selbst vermittelt."
+
+#. module: wb_voip
+#: model:ir.model.fields,field_description:wb_voip.field_wb_voip_anlage__turn_urls
+msgid "TURN servers"
+msgstr "TURN-Server"
+
+#. module: wb_voip
+#: model:ir.model.fields,help:wb_voip.field_wb_voip_anlage__turn_urls
+msgid "Optional, one URL per line (at most 5), e.g. turn:turn.example.org:3478?transport=udp or turns:turn.example.org:5349. Needs the shared secret below (coturn: use-auth-secret, static-auth-secret). Empty = no TURN."
+msgstr "Optional, eine URL je Zeile (höchstens 5), z. B. turn:turn.example.org:3478?transport=udp oder turns:turn.example.org:5349. Braucht das gemeinsame Geheimnis darunter (coturn: use-auth-secret, static-auth-secret). Leer = kein TURN."
+
+#. module: wb_voip
+#: model:ir.model.fields,field_description:wb_voip.field_wb_voip_anlage__turn_geheimnis
+msgid "TURN shared secret"
+msgstr "TURN-Geheimnis"
+
+#. module: wb_voip
+#: model:ir.model.fields,help:wb_voip.field_wb_voip_anlage__turn_geheimnis
+msgid "Shared secret of the TURN server (coturn: static-auth-secret). Stored encrypted, never shown again. The browser only receives credentials valid for 12 hours."
+msgstr "Gemeinsames Geheimnis des TURN-Servers (coturn: static-auth-secret). Wird verschlüsselt gespeichert und nie wieder angezeigt. Der Browser erhält nur Zugangsdaten mit 12 Stunden Gültigkeit."
+
+#. module: wb_voip
+#: model:ir.model.fields,field_description:wb_voip.field_wb_voip_anlage__turn_geheimnis_enc
+msgid "TURN shared secret (encrypted)"
+msgstr "TURN-Geheimnis (verschlüsselt)"
+
+#. module: wb_voip
+#: model:ir.model.fields,field_description:wb_voip.field_wb_voip_anlage__turn_geheimnis_gesetzt
+msgid "TURN secret saved"
+msgstr "TURN-Geheimnis gespeichert"
+
+#. module: wb_voip
+#: model_terms:ir.ui.view,arch_db:wb_voip.wb_voip_anlage_view_form
+msgid "empty = no STUN"
+msgstr "leer = kein STUN"
+
+#. module: wb_voip
+#: model_terms:ir.ui.view,arch_db:wb_voip.wb_voip_anlage_view_form
+msgid "empty = no TURN"
+msgstr "leer = kein TURN"
+
+#. module: wb_voip
+#: model_terms:ir.ui.view,arch_db:wb_voip.wb_voip_anlage_view_form
+msgid "enter to replace"
+msgstr "zum Ersetzen eingeben"
+
+#. module: wb_voip
+#: model:ir.model.fields,field_description:wb_voip.field_wb_voip_anlage_pruefung__ton
+msgid "Audio received"
+msgstr "Ton empfangen"
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/pruefung/pruefung.js:0
+msgid "Audio received within 5 s"
+msgstr "Ton binnen 5 s empfangen"
+
+#. module: wb_voip
+#: model:ir.model.fields,field_description:wb_voip.field_wb_voip_anlage_pruefung__browser
+msgid "Browser"
+msgstr "Browser"
+
+#. module: wb_voip
+#: model:ir.model.fields,field_description:wb_voip.field_wb_voip_anlage_pruefung__anruf
+msgid "Call answered"
+msgstr "Anruf angenommen"
+
+#. module: wb_voip
+#. odoo-javascript
+#. odoo-python
+#: code:addons/wb_voip/models/wb_voip_anlage.py:0
+#: code:addons/wb_voip/static/src/pruefung/pruefung.xml:0
+#: model_terms:ir.ui.view,arch_db:wb_voip.wb_voip_anlage_view_form
+msgid "Check PBX"
+msgstr "Anlage prüfen"
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/pruefung/pruefung.xml:0
+msgid "Check again"
+msgstr "Erneut prüfen"
+
+#. module: wb_voip
+#: model:ir.model.fields,field_description:wb_voip.field_wb_voip_anlage__pruefen_moeglich
+msgid "Check possible"
+msgstr "Prüfung möglich"
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/pruefung/pruefung.xml:0
+msgid "Check running …"
+msgstr "Prüfung läuft …"
+
+#. module: wb_voip
+#: model:ir.model.fields,field_description:wb_voip.field_wb_voip_anlage_pruefung__user_id
+msgid "Checked by"
+msgstr "Geprüft von"
+
+#. module: wb_voip
+#: model:ir.model.fields,field_description:wb_voip.field_wb_voip_anlage__pruefung_ids
+#: model_terms:ir.ui.view,arch_db:wb_voip.wb_voip_anlage_view_form
+msgid "Checks"
+msgstr "Prüfungen"
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/pruefung/pruefung.js:0
+msgid "DTMF 1 sent"
+msgstr "DTMF 1 gesendet"
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/pruefung/pruefung.js:0
+msgid "DTMF failed: %s"
+msgstr "DTMF fehlgeschlagen: %s"
+
+#. module: wb_voip
+#: model:ir.model.fields,field_description:wb_voip.field_wb_voip_anlage_pruefung__dtmf
+msgid "DTMF sent"
+msgstr "DTMF gesendet"
+
+#. module: wb_voip
+#: model:ir.model.fields,field_description:wb_voip.field_wb_voip_anlage_pruefung__meldung
+msgid "Message"
+msgstr "Meldung"
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/pruefung/pruefung.js:0
+msgid "No audio received within 5 s."
+msgstr "Binnen 5 s kein Ton empfangen."
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/pruefung/pruefung.js:0
+msgid "Not registered on the PBX"
+msgstr "Nicht an der Anlage registriert"
+
+#. module: wb_voip
+#: model:ir.model.fields,help:wb_voip.field_wb_voip_anlage__pruef_nummer
+msgid "Number the self-test 'Check PBX' calls. Recommended: an announcement or playback number of the PBX, it sends audio without anyone speaking; an echo test works if you speak during the check. The audio step is a heuristic (level threshold). Incoming calls during the check (about 15 s) are rejected and appear as missed calls. At most 16 characters from 0-9, * and #, not starting with 0 or +; the check only rejects external formats. Choosing an internal test number (e.g. an echo or announcement extension) is the administrator's responsibility: the test call is not logged, so never use emergency or short numbers or * / # codes that forward outside. Empty = no test call."
+msgstr "Nummer, die der Selbsttest „Anlage prüfen“ anruft. Empfohlen: eine Ansage- oder Wiedergabe-Nummer der Anlage, sie sendet Ton, ohne dass jemand spricht; ein Echo-Test funktioniert, wenn Sie während der Prüfung sprechen. Der Ton-Schritt ist eine Schätzung (Pegelschwelle). Eingehende Anrufe während der Prüfung (etwa 15 s) werden abgewiesen und erscheinen als verpasst. Höchstens 16 Zeichen aus 0-9, * und #, nicht mit 0 oder + am Anfang; die Prüfung weist nur externe Formate ab. Eine interne Prüfnummer (z. B. Echo- oder Ansage-Nebenstelle) zu wählen, liegt in der Verantwortung der Verwaltung: Der Prüfanruf wird nicht protokolliert, deshalb nie Notruf- oder Kurzwahlnummern und keine *-/#-Codes verwenden, die nach außen weiterleiten. Leer = kein Prüfanruf."
+
+#. module: wb_voip
+#: model:ir.model,name:wb_voip.model_wb_voip_anlage_pruefung
+msgid "PBX check"
+msgstr "Anlagenprüfung"
+
+#. module: wb_voip
+#. odoo-python
+#: code:addons/wb_voip/models/wb_voip_anlage_pruefung.py:0
+msgid "PBX checks are stored only by the check itself."
+msgstr "Anlagenprüfungen speichert nur die Prüfung selbst."
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/pruefung/pruefung.js:0
+msgid "Please enter a test number at the PBX."
+msgstr "Bitte Prüfnummer an der Anlage eintragen."
+
+#. module: wb_voip
+#: model:ir.model.fields,field_description:wb_voip.field_wb_voip_anlage_pruefung__registriert
+msgid "Registered"
+msgstr "Registriert"
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/pruefung/pruefung.js:0
+msgid "Registered on the PBX"
+msgstr "An der Anlage registriert"
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/pruefung/pruefung.xml:0
+msgid "Result saved at the PBX."
+msgstr "Ergebnis an der Anlage gespeichert."
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/pruefung/pruefung.js:0
+msgid "Test call answered within 10 s"
+msgstr "Prüfanruf binnen 10 s angenommen"
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/pruefung/pruefung.js:0
+msgid "Test call ended without answer (%s)."
+msgstr "Prüfanruf ohne Annahme beendet (%s)."
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/pruefung/pruefung.js:0
+msgid "Test call ended without answer."
+msgstr "Prüfanruf ohne Annahme beendet."
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/pruefung/pruefung.js:0
+msgid "Test call not answered within 10 s."
+msgstr "Prüfanruf nicht binnen 10 s angenommen."
+
+#. module: wb_voip
+#: model:ir.model.fields,field_description:wb_voip.field_wb_voip_anlage__pruef_nummer
+msgid "Test number"
+msgstr "Prüfnummer"
+
+#. module: wb_voip
+#. odoo-python
+#: code:addons/wb_voip/models/wb_voip_anlage.py:0
+msgid ""
+"Test number: at most 16 characters, digits, * and #, not starting with 0 or "
+"+. Use an internal test number (e.g. echo or announcement) only."
+msgstr "Prüfnummer: höchstens 16 Zeichen, Ziffern, * und #, nicht mit 0 oder + am Anfang. Nur eine interne Prüfnummer (z. B. Echo oder Ansage) verwenden."
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/pruefung/pruefung.xml:0
+msgid ""
+"The check registers, calls the test number of the PBX, measures the received"
+" audio and sends DTMF 1. With an echo test number, please say something once"
+" the call is answered."
+msgstr "Die Prüfung registriert, ruft die Prüfnummer der Anlage an, misst den empfangenen Ton und sendet DTMF 1. Bei einer Echo-Test-Nummer sagen Sie bitte etwas, sobald der Anruf angenommen ist."
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/dienste/telefon_dienst.js:0
+#: code:addons/wb_voip/static/src/pruefung/pruefung.js:0
+msgid "The phone runs in another Odoo tab. Start the check there."
+msgstr "Das Telefon läuft in einem anderen Odoo-Tab. Starten Sie die Prüfung dort."
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/pruefung/pruefung.js:0
+msgid "The test call ended early."
+msgstr "Der Prüfanruf endete vorzeitig."
+
+#. module: wb_voip
+#: model:ir.model.fields,help:wb_voip.field_wb_voip_anlage__pruefen_moeglich
+msgid ""
+"True if the current user is a WB VoIP administrator with an extension at "
+"this PBX."
+msgstr "Wahr, wenn der aktuelle Benutzer WB-VoIP-Administrator mit einer Nebenstelle an dieser Anlage ist."
+
+#. module: wb_voip
+#. odoo-javascript
+#. odoo-python
+#: code:addons/wb_voip/models/wb_voip_anlage.py:0
+#: code:addons/wb_voip/static/src/pruefung/pruefung.js:0
+msgid "You need an extension at this PBX to check it."
+msgstr "Zum Prüfen brauchen Sie eine Nebenstelle an dieser Anlage."
+
+#. module: wb_voip
+#: model_terms:ir.ui.view,arch_db:wb_voip.wb_voip_anlage_view_form
+msgid "e.g. echo test number"
+msgstr "z. B. Echo-Test-Nummer"
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/pruefung/pruefung.js:0
+msgid "DTMF 1 not confirmed within 3 s."
+msgstr "DTMF 1 nicht binnen 3 s bestätigt."
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/pruefung/pruefung.xml:0
+msgid "Please start the check from the PBX form."
+msgstr "Bitte die Prüfung aus dem Formular der Anlage starten."
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/pruefung/pruefung.xml:0
+msgid "Incoming calls during the check (about 15 s) are rejected and appear as missed calls."
+msgstr "Eingehende Anrufe während der Prüfung (etwa 15 s) werden abgewiesen und erscheinen als verpasst."
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/pruefung/pruefung.xml:0
+msgid "Start check"
+msgstr "Prüfung starten"
+
+#. module: wb_voip
+#: model_terms:ir.ui.view,arch_db:wb_voip.wb_voip_anlage_view_form
+msgid "Remove TURN secret"
+msgstr "TURN-Geheimnis entfernen"
+
+#. module: wb_voip
+#: model_terms:ir.ui.view,arch_db:wb_voip.wb_voip_anlage_view_form
+msgid "Remove the stored TURN shared secret? The browser then no longer gets TURN credentials."
+msgstr "Gespeichertes TURN-Geheimnis entfernen? Der Browser erhält dann keine TURN-Zugangsdaten mehr."

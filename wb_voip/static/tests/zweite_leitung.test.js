@@ -454,6 +454,45 @@ test("Anrufansicht: Team-Übersicht ausgeschaltet – kein Team-Knopf, freie Num
     welt.dienst.stop();
 });
 
+test("Anrufansicht: ohne rueckfrageErlaubt kein Rückfrage-Knopf, Weiterleiten bleibt", async () => {
+    const welt = await ansicht();
+    welt.dienst.rueckfrageErlaubt = false;
+    await imGespraech(welt);
+    await animationFrame();
+    await click(".o_wb_voip_weiterleiten_umschalten");
+    await animationFrame();
+    expect(".o_wb_voip_rueckfrage").toHaveCount(0);
+    expect(".o_wb_voip_weiterleiten").toHaveCount(1);
+    welt.dienst.stop();
+});
+
+test("Anrufansicht: ohne rueckfrageErlaubt keine Rückfrage in Team-Auswahl, kein Verbinden", async () => {
+    const welt = await ansicht();
+    welt.dienst.state.rueckfrageErlaubt = false;
+    await imGespraech(welt);
+    await animationFrame();
+    await click(".o_wb_voip_team_umschalten");
+    await animationFrame();
+    expect(".o_wb_voip_anrufansicht .o_wb_voip_team_uebergeben").toHaveCount(1);
+    expect(".o_wb_voip_anrufansicht .o_wb_voip_team_rueckfrage").toHaveCount(0);
+    expect(".o_wb_voip_anrufansicht .o_wb_voip_team_konferenz").toHaveCount(1);
+    welt.dienst.stop();
+});
+
+test("Leiste „Gehalten“ ohne rueckfrageErlaubt: kein Verbinden, Konferenz bleibt; verbinden() sperrt", async () => {
+    const welt = await ansicht();
+    const { erste } = await mitRueckfrage(welt);
+    welt.dienst.state.rueckfrageErlaubt = false;
+    await animationFrame();
+    expect(".o_wb_voip_gehalten").toHaveCount(1);
+    expect(".o_wb_voip_verbinden").toHaveCount(0);
+    expect(".o_wb_voip_konferenz_starten").toHaveCount(1);
+    expect(await welt.dienst.verbinden()).toBe(false);
+    expect(welt.dienst.state.fehler).toMatch(/switched off/);
+    expect(erste.hat("refer")).toEqual([]);
+    welt.dienst.stop();
+});
+
 test("Anrufansicht: Leiste „Gehalten“ mit Zurück und Verbinden", async () => {
     const welt = await ansicht();
     const { erste, zweite } = await mitRueckfrage(welt);

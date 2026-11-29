@@ -8,16 +8,23 @@ Notizen und findet später nicht mehr, wer wann mit wem gesprochen hat. WB VoIP 
 Klick aus jedem Telefonfeld, eingehende Anrufe mit Namen des Kontakts, und nach jedem Gespräch ein Protokolleintrag
 am richtigen Datensatz.
 
-> **Stand:** Phase 6b (`wb_voip` 19.0.4.5.0, `wb_voip_crm` 19.0.1.0.0, `wb_voip_ansitel` 19.0.1.1.0), Ansitel-Anbindung
-> fertig mit Weiterleitung auf interne Nebenstellen und Rufgruppen, Live-Test gegen eine echte Anlage steht aus;
-> Team-Übersicht jetzt standardmäßig an: **Das Update auf 19.0.4.5.0 schaltet sie für alle vorhandenen Firmen ein**
-> (vorher Standard aus; vor dem Produktiveinsatz prüfen, siehe Team). Phase 5 (CRM-Anbindung) und Phase 4b
-> abgeschlossen. Team-Übersicht, zweite Leitung, Übergeben mit
-> Rückfrage, Konferenz im Browser, verpasste Anrufe mit Rückruf-Liste, Softphone, Anrufprotokoll, Anrufer-Fenster
-> mit Layout-Designer, eigene Anruf-Buttons mit Assistent, Rufnummer zuordnen und Lizenzanbindung sind fertig und mit
-> automatischen Tests abgesichert. Gegen eine echte Telefonanlage getestet ist die Signalisierung aus Phase 1 und 2
-> (Anmelden, Anrufe, Annehmen, Auflegen); Übergeben, Heranholen und Konferenz noch nicht. Bis dahin gilt das Modul
-> als Vorabversion.
+> **Stand:** `wb_voip` 19.0.6.0.0, `wb_voip_crm` 19.0.2.1.0, `wb_voip_ansitel` 19.0.2.0.4. Neu: Einstellungen je
+> Anlage (Wählformat und Amtsholung, Abweisen-Code, Erkennung „anderswo angenommen“, Übergabe mit Rückfrage, DTMF-Verfahren),
+> TURN mit zeitlich begrenzten Zugangsdaten und der Selbsttest „Anlage prüfen“. Alle Funktionen sind mit automatischen
+> Tests abgesichert. **Gegen eine echte Anlage geprüft** (Asterisk 22.10.1 in einer Asterisk-22-Testinstallation,
+> Chromium, 28.11.2026): Anmelden, Anruf mit Ton in beide Richtungen, DTMF, blindes Übergeben, Übergeben mit
+> Rückfrage, Protokoll, Rufgruppe mit „anderswo angenommen“ und der Selbsttest; Ergebnis und Einstellungen in
+> [docs/kompatibilitaet.md](docs/kompatibilitaet.md). **Noch nicht gegen eine echte Anlage geprüft:** TURN, Heranholen,
+> Konferenz, zweite Leitung, andere Anlagen und Browser; die Ansitel-Anbindung nur mit simulierter Anlage. Die
+> Team-Übersicht ist standardmäßig an (seit 19.0.4.5.0 auch für vorhandene Firmen; vor dem Produktiveinsatz prüfen,
+> siehe Team).
+
+> **Update 19.0.6.0.0:** Anrufe, die in einer Rufgruppe ein Kollege angenommen hat, erscheinen jetzt als „anderswo
+> angenommen“ statt als „verpasst“ (Schalter „Erkennung ‚anderswo angenommen‘“ je Anlage). Mit dem Zusatzmodul
+> `wb_voip_ansitel` bleibt die Anrufliste der Anlage maßgeblich: Hat laut Anrufliste niemand angenommen, wird ein solcher
+> Anruf beim Abgleich wieder „verpasst“ (mit Protokoll und Rückruf-Aktivität). Ab `wb_voip_ansitel` 19.0.2.0.4 gilt
+> das auch für Warteschlangen: Hat ein Kollege angenommen, steht der Anruf bei den anderen als „anderswo angenommen“
+> mit Gerät.
 
 ---
 
@@ -53,6 +60,16 @@ am richtigen Datensatz.
 - Konferenz im Browser mit höchstens drei Teilnehmern; braucht eine stabile Verbindung und ausreichend Bandbreite
   am Gastgeber, Stumm gilt in beide Richtungen
 - Je Kundengespräch ein Protokoll-Popup, bei mehreren nacheinander
+
+**Anpassung an die Telefonanlage**
+- Je Anlage einstellbar: Wählformat (`+` als `00`, E.164 mit `+` oder national mit Amtsholung; interne Nebenstellen
+  bleiben ohne Amtsholung), Abweisen-Code 603 oder 486, Erkennung „anderswo angenommen“ über den Reason-Header
+  (RFC 3326), Übergabe mit Rückfrage an/aus, DTMF über RTP (RFC 4733) oder SIP INFO mit Rückfall. Die Werte gelten,
+  sobald das Telefon neu verbindet. Geprüfte Anlagen: [docs/kompatibilitaet.md](docs/kompatibilitaet.md)
+- TURN-Server (z. B. coturn mit `use-auth-secret`): Odoo gibt je Benutzer Zugangsdaten mit 12 Stunden Gültigkeit aus,
+  das Geheimnis verlässt den Server nie, der TURN-Server sieht nur eine pseudonyme Kennung
+- Selbsttest „Anlage prüfen“: Registrierung, Prüfanruf, Ton und DTMF in etwa 15 Sekunden; das Ergebnis wird an der
+  Anlage gespeichert
 
 **Anrufprotokoll**
 - Nach jedem Anruf genau ein Protokolleintrag (erreicht, nicht erreicht, Mailbox, besetzt, falsche Nummer) mit Dauer und Notiz
@@ -132,7 +149,8 @@ am richtigen Datensatz.
 **Sicherheit und Datenschutz**
 - SIP-Passwort nur verschlüsselt gespeichert (Fernet); Benutzer und Administratoren können es setzen, nie lesen
 - Jeder Benutzer sieht nur seine eigenen Anrufe und Protokolle; Administratoren sehen alle
-- Keine Daten an Dritte: standardmäßig kein fremder STUN-Server, optional eigene STUN-Server je Anlage
+- Keine Daten an Dritte: standardmäßig kein fremder STUN- oder TURN-Server, optional eigene STUN- und TURN-Server je
+  Anlage (TURN-Geheimnis nur verschlüsselt, nie im Browser)
 - Einstellbare Löschfrist für Anrufdaten (Standard 12 Monate); Protokolle bleiben erhalten
 - Alle Serverfunktionen prüfen Gruppe, Eigentümer und Eingaben; geprüft gegen OWASP ASVS und die
   Odoo-Sicherheitsrichtlinien
@@ -167,7 +185,8 @@ am richtigen Datensatz.
 ## Einrichtung
 
 1. **Telefonanlage** (Einstellungen › Technisch › WB VoIP › Telefonanlagen): WebSocket-URL (`wss://…`), SIP-Domain,
-   Land. Modus „test“ simuliert Anrufe ohne Anlage, „prod“ meldet sich an der Anlage an.
+   Land. Modus „test“ simuliert Anrufe ohne Anlage, „prod“ meldet sich an der Anlage an. Optional TURN, Wählformat,
+   Verhalten der Anlage und Prüfnummer; danach mit „Anlage prüfen“ testen (Einrichtungsanleitung, Abschnitt 5).
 2. **Nebenstellen** (Benutzerformular, Reiter „Telefonie“): Anlage und SIP-Benutzer je Benutzer; jede Nebenstelle
    gehört genau einem Benutzer. Das SIP-Passwort setzt der Benutzer unter „Meine Präferenzen“ oder der Administrator.
 3. **Rechte**: „WB VoIP: Benutzer“ für alle, die telefonieren; „WB VoIP: Administrator“ für die Pflege von Anlagen
@@ -191,6 +210,7 @@ Details stehen in [`wb_voip/README.rst`](wb_voip/README.rst) und [`wb_voip_crm/R
 - [Einrichtungsanleitung](docs/einrichtung.md) (Deutsch): Installation, Lizenz, Server-Schlüssel, Anlage, Benutzer, Rechte,
   Datenschutz, Ansitel, Fehlersuche
 - [Setup guide](docs/setup.md) (English): same content
+- [Kompatibilität](docs/kompatibilitaet.md): geprüfte Telefonanlagen mit Version, Selbsttest, Einstellungen und Hinweisen
 
 ## Module
 
@@ -202,7 +222,8 @@ Details stehen in [`wb_voip/README.rst`](wb_voip/README.rst) und [`wb_voip_crm/R
 
 ## Geplant
 
-- Live-Test von Übergeben, Heranholen und Konferenz gegen verschiedene Telefonanlagen
+- Live-Test gegen weitere Telefonanlagen sowie von Heranholen, Konferenz und TURN (Übergeben ist gegen Asterisk 22
+  geprüft)
 - Live-Test der Ansitel-Anbindung gegen eine echte Anlage (Phase 6 ist umgesetzt, bisher nur mit simulierter Anlage getestet);
   Team-Status von der Anlage; Adapter für weitere Telefonanlagen
 

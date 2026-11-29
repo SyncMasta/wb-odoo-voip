@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="wb_voip.AnlagePruefen">
+        <div class="o_wb_voip_pruefung o_action h-100 overflow-auto p-4">
+            <h2>Check PBX</h2>
+            <p class="text-muted">
+                The check registers, calls the test number of the PBX, measures the received audio and sends DTMF 1. With an echo test number, please say something once the call is answered.
+            </p>
+            <div t-if="!anlageId" class="alert alert-warning">Please start the check from the PBX form.</div>
+            <p t-else="" class="text-muted">
+                Incoming calls during the check (about 15 s) are rejected and appear as missed calls.
+            </p>
+            <div t-if="state.laeuft" class="alert alert-info">
+                <i class="fa fa-spinner fa-spin me-2"/>Check running …
+            </div>
+            <t t-set="antwort" t-value="state.antwort"/>
+            <div t-if="antwort and antwort.abbruch" class="alert alert-warning" t-esc="antwort.abbruch"/>
+            <t t-if="antwort and antwort.ergebnis">
+                <ul class="list-unstyled fs-5">
+                    <li t-foreach="schritte" t-as="schritt" t-key="schritt.name">
+                        <i t-att-class="antwort.ergebnis[schritt.name] ? 'fa fa-check text-success me-2' : 'fa fa-times text-danger me-2'"/>
+                        <t t-esc="schritt.text"/>
+                    </li>
+                </ul>
+                <p t-if="antwort.meldung" class="text-muted" t-esc="antwort.meldung"/>
+                <div t-if="antwort.gespeichert" class="alert alert-success">Result saved at the PBX.</div>
+                <div t-if="antwort.fehler" class="alert alert-danger" t-esc="antwort.fehler"/>
+            </t>
+            <div class="mt-3">
+                <button t-if="anlageId" class="btn btn-primary me-2 o_wb_voip_pruefung_start" t-att-disabled="state.laeuft" t-on-click="() => this.pruefen()">
+                    <t t-if="state.antwort">Check again</t>
+                    <t t-else="">Start check</t>
+                </button>
+                <button class="btn btn-secondary o_wb_voip_pruefung_zurueck" t-on-click="() => this.zurueck()">Back</button>
+            </div>
+        </div>
+    </t>
+</templates>
