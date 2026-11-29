@@ -4680,3 +4680,45 @@ msgstr ""
 #: code:addons/wb_voip/static/src/favoriten/favoriten_fenster.js:0
 msgid "Contact card: %s"
 msgstr ""
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/dienste/telefon_dienst.js:0
+msgid "The phone is not running in any Odoo tab."
+msgstr ""
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/dienste/telefon_dienst.js:0
+msgid "The phone tab did not answer."
+msgstr ""
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/dienste/telefon_befehle.js:0
+msgid "There is no incoming call."
+msgstr ""
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/dienste/telefon_befehle.js:0
+msgid "There is no call."
+msgstr ""
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/dienste/telefon_befehle.js:0
+msgid "There is no active call."
+msgstr ""
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/dienste/telefon_befehle.js:0
+msgid "There is no favourite at position %s."
+msgstr ""
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/dienste/telefon_befehle.js:0
+msgid "This favourite cannot be called."
+msgstr ""

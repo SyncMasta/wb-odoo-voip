@@ -1,4 +1,4 @@
-import { Component, onMounted, onWillUnmount, useEffect, useState } from "@odoo/owl";
+import { Component, onMounted, onWillUnmount, useEffect, useRef, useState } from "@odoo/owl";
 import { browser } from "@web/core/browser/browser";
 import { _t } from "@web/core/l10n/translation";
 import { useBus, useService } from "@web/core/utils/hooks";
@@ -40,6 +40,31 @@ export class Anrufansicht extends Component {
             aktionen: [],
         });
         this._aktionenNr = 0;
+        // Befehl „Übergabe“ (Tastenkürzel, Headset): Eingabe öffnen und den Cursor hineinsetzen
+        this.zielFeld = useRef("zielFeld");
+        this._zielFokus = false;
+        useEffect(
+            (anfrage, gesperrt) => {
+                if (anfrage && !gesperrt) {
+                    this.softphoneUi.uebergabeAnfrage = false;
+                    this._zielFokus = true;
+                    this.lokal.weiterleiten = true;
+                    this.lokal.tastatur = false;
+                    this.lokal.team = false;
+                    this.lokal.favoriten = false;
+                }
+            },
+            () => [this.softphoneUi.uebergabeAnfrage, this.bedienungGesperrt]
+        );
+        useEffect(
+            (feld) => {
+                if (feld && this._zielFokus) {
+                    this._zielFokus = false;
+                    feld.focus();
+                }
+            },
+            () => [this.zielFeld.el]
+        );
         // Buttons einmal je Anruf laden (kein Polling) und nach der Annahme noch einmal,
         // weil manche nur „während des Gesprächs“ gelten
         useEffect(

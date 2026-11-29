@@ -153,6 +153,14 @@ export class FavoritenDienst {
         }
     }
 
+    /**
+     * Frische Daten für einen Befehl ohne offenes Fenster (Tastenkürzel): ohne Fenster oder Reiter
+     * hält niemand die Liste aktuell, deshalb wird dann neu geladen; sonst nur, wenn sie fehlt.
+     */
+    bereitMachen() {
+        return this._nutzer > 0 && this.state.geladen ? undefined : this.laden();
+    }
+
     /** Nur im sichtbaren Tab neu laden. */
     aktualisieren() {
         return seite.sichtbar() ? this.laden() : undefined;

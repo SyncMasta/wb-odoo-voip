@@ -41,6 +41,11 @@ const ABGEWIESEN_FENSTER_MS = 60_000;
 /** So viele Call-IDs abgewiesener Anrufe merkt sich der Dienst (je Call-ID nur eine Meldung). */
 const ABGEWIESEN_MERKEN = 100;
 const HALTER_FRAGE_MS = 1000;
+/** So lange wartet ein Neben-Tab auf die Antwort des Telefon-Tabs zu einem weitergereichten Befehl. */
+const BEFEHL_ANTWORT_MS = 5000;
+/** Höchstens so viele Befehlskennungen merkt sich der Telefon-Tab gegen doppelte Ausführung. */
+const BEFEHL_MERKEN = 50;
+const MAX_HINWEIS = 200;
 const DTMF = /^[0-9*#]$/;
 
 /**
@@ -208,6 +213,11 @@ export class TelefonDienst {
         this._abgewiesenIds = new Set(); // Call-IDs schon gemeldeter 480-Anrufe
         this._abgewiesenZeiten = []; // Meldezeiten im laufenden Minutenfenster
         this._popupWarten = []; // Protokoll-Popups, bis keine Leitung mehr läuft
+        // Befehle (Tastenkürzel, Headset) aus Neben-Tabs: Ausführer setzt der Befehls-Dienst
+        this.befehlsAusfuehrer = null;
+        this._befehlZaehler = 0;
+        this._befehlWartend = new Map(); // Kennung → {fertig, timer} im absendenden Tab
+        this._befehlErledigt = []; // Kennungen schon ausgeführter Befehle (Telefon-Tab)
         this._teamTimer = null; // Takt des Team-Lebenszeichens (nur im Telefon-Tab)
         this._teamGemeldet = false; // dem Server zuletzt „angemeldet“ gemeldet
         // Ablauf der TURN-Zugangsdaten nach der Uhr dieses Browsers (ms), null = ohne TURN.
@@ -705,7 +715,110 @@ export class TelefonDienst {
             case "waehlen":
                 this._weitergereichtWaehlen(nachricht);
                 break;
+            case "befehl":
+                this._weitergereichtBefehl(nachricht);
+                break;
+            case "befehl_antwort":
+                this._befehlAntwort(nachricht);
+                break;
         }
+    }
+
+    /** Befehl aus einem Neben-Tab: nur der Telefon-Tab führt ihn aus, jede Kennung genau einmal. */
+    async _weitergereichtBefehl(nachricht) {
+        if (!this._istHalter || nachricht.ziel !== this.tabId) {
+            return;
+        }
+        const { id, von, befehl, daten } = nachricht;
+        if (
+            typeof id !== "string" ||
+            typeof von !== "string" ||
+            typeof befehl !== "string" ||
+            !Number.isFinite(nachricht.zeit) ||
+            (daten !== undefined && (daten === null || typeof daten !== "object" || Array.isArray(daten)))
+        ) {
+            return;
+        }
+        const alter = this.uhr.jetzt() - nachricht.zeit;
+        if (alter > WEITERLEITUNG_MAX_ALTER_MS || alter < -WEITERLEITUNG_MAX_ALTER_MS) {
+            return;
+        }
+        if (this._befehlErledigt.includes(id)) {
+            return;
+        }
+        this._befehlErledigt.push(id);
+        if (this._befehlErledigt.length > BEFEHL_MERKEN) {
+            this._befehlErledigt.shift();
+        }
+        let ergebnis = { ok: false };
+        try {
+            if (this.befehlsAusfuehrer) {
+                ergebnis = (await this.befehlsAusfuehrer(befehl, daten || {})) || { ok: false };
+            }
+        } catch (fehler) {
+            ergebnis = { ok: false, hinweis: fehlertext(fehler) };
+        }
+        const antwort = { ok: ergebnis.ok === true };
+        if (typeof ergebnis.hinweis === "string" && ergebnis.hinweis) {
+            antwort.hinweis = ergebnis.hinweis.slice(0, MAX_HINWEIS);
+        }
+        this._senden({ art: "befehl_antwort", ziel: von, id, ergebnis: antwort });
+    }
+
+    _befehlAntwort(nachricht) {
+        if (nachricht.ziel !== this.tabId || typeof nachricht.id !== "string") {
+            return;
+        }
+        const wartend = this._befehlWartend.get(nachricht.id);
+        if (!wartend) {
+            return;
+        }
+        const roh = nachricht.ergebnis;
+        const ergebnis = { ok: roh?.ok === true };
+        if (typeof roh?.hinweis === "string" && roh.hinweis) {
+            ergebnis.hinweis = roh.hinweis.slice(0, MAX_HINWEIS);
+        }
+        wartend.fertig(ergebnis);
+    }
+
+    /**
+     * Reicht einen Befehl an den Telefon-Tab weiter und wartet auf dessen Antwort. Ohne Telefon-Tab
+     * kommt ein Hinweis zurück; der Befehl wird nie wiederholt (höchstens eine Ausführung).
+     *
+     * @returns {Promise<{ok: boolean, hinweis?: string}>}
+     */
+    async befehlWeiterreichen(befehl, daten = {}) {
+        if (this._gestoppt) {
+            return { ok: false, hinweis: _t("The phone is not running in any Odoo tab.") };
+        }
+        const ziel = await this._halterErfragen();
+        if (!ziel) {
+            return { ok: false, hinweis: _t("The phone is not running in any Odoo tab.") };
+        }
+        const id = `${this.tabId}:${++this._befehlZaehler}`;
+        const antwort = new Promise((fertig) => {
+            const timer = this.uhr.setTimeout(() => {
+                this._befehlWartend.delete(id);
+                fertig({ ok: false, hinweis: _t("The phone tab did not answer.") });
+            }, BEFEHL_ANTWORT_MS);
+            this._befehlWartend.set(id, {
+                fertig: (ergebnis) => {
+                    this.uhr.clearTimeout(timer);
+                    this._befehlWartend.delete(id);
+                    fertig(ergebnis);
+                },
+            });
+        });
+        this._senden({
+            art: "befehl",
+            ziel,
+            von: this.tabId,
+            id,
+            befehl: String(befehl),
+            daten: daten || {},
+            zeit: this.uhr.jetzt(),
+        });
+        return antwort;
     }
 
     _weitergereichtWaehlen(nachricht) {

@@ -118,7 +118,7 @@
                 </div>
                 <Tastenfeld t-if="lokal.tastatur and !bedienungGesperrt" onTaste.bind="dtmf"/>
                 <div t-if="lokal.weiterleiten and !bedienungGesperrt" class="input-group mb-3">
-                    <input type="tel" class="o_wb_voip_weiterleiten_ziel form-control" maxlength="64"
+                    <input type="tel" class="o_wb_voip_weiterleiten_ziel form-control" maxlength="64" t-ref="zielFeld"
                            placeholder="Forward to" aria-label="Forward to"
                            t-model="lokal.ziel" t-on-keydown="onZielKeydown"/>
                     <button type="button" class="o_wb_voip_weiterleiten btn btn-primary"

@@ -57,6 +57,8 @@ export const softphoneDienst = {
             anruferOffen: false,
             rect: null,
             schmal: false,
+            // Befehl „Übergabe“: die Anrufansicht öffnet die Übergabe-Eingabe und setzt es zurück
+            uebergabeAnfrage: false,
         });
         return {
             state,
@@ -71,6 +73,11 @@ export const softphoneDienst = {
             },
             umschalten() {
                 state.offen = !state.offen;
+            },
+            /** Öffnet das Softphone und darin die Übergabe-Eingabe des laufenden Gesprächs. */
+            uebergabeOeffnen() {
+                state.offen = true;
+                state.uebergabeAnfrage = true;
             },
         };
     },

@@ -294,6 +294,28 @@ test("Anrufansicht: Stumm, Halten, Tastatur, Weiterleiten", async () => {
     dienst.stop();
 });
 
+test("Befehl Übergabe: öffnet die Eingabe mit Cursor, nur einmal", async () => {
+    const { dienst, uhr, fabrik } = await echterDienst();
+    await softphoneMit(dienst);
+    await dienst.waehlen("0170 1234567");
+    fabrik.letzterAgent.invites[0].gegenstelleNimmtAn();
+    await uhr.vorspulen(0);
+    await animationFrame();
+    expect(".o_wb_voip_weiterleiten_ziel").toHaveCount(0);
+    getService("wb_voip_softphone").uebergabeOeffnen();
+    // Anfrage lesen, Eingabe zeigen: zwei Renderschritte
+    await animationFrame();
+    await animationFrame();
+    expect(".o_wb_voip_weiterleiten_ziel").toHaveCount(1);
+    expect(".o_wb_voip_weiterleiten_ziel").toBeFocused();
+    expect(getService("wb_voip_softphone").state.uebergabeAnfrage).toBe(false);
+    // der Knopf schließt die Eingabe wie bisher, ohne dass sie sich von selbst wieder öffnet
+    await click(".o_wb_voip_weiterleiten_umschalten");
+    await animationFrame();
+    expect(".o_wb_voip_weiterleiten_ziel").toHaveCount(0);
+    dienst.stop();
+});
+
 test("Fenster öffnet sich bei einem Anruf von selbst", async () => {
     patchWithCleanup(session, { wb_voip_aktiv: true });
     const { dienst, uhr, fabrik } = await echterDienst();
