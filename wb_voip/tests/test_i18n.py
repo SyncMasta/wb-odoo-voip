@@ -10,7 +10,8 @@ MODUL = 'wb_voip'
 PLATZHALTER = re.compile(r'%\([a-z_]+\)[sd]|%[sd]|\{[a-z_0-9]+\}')
 # Begriffe, die auf Deutsch gleich lauten, und technische Werte (Domain, Feldname, Symbol)
 GLEICH_IN_DE = {
-    '%(art)s: %(fehler)s', 'Block', 'Browser', 'Button', 'Buttons', 'E-Mail', 'ID', 'Info', 'Layout', 'Name', 'Normal',
+    '%(art)s: %(fehler)s', 'Block', 'Browser', 'Button', 'Buttons', 'E-Mail', 'Filter', 'Global', 'ID', 'Info',
+    'Layout', 'Name', 'Normal',
     'Option', 'SIP', 'Softphone', 'Status', 'Team', 'Test', 'Text', 'URL', 'WB VoIP', 'WB VoIP: Administrator',
     "[('is_company', '=', True)]", 'fa-user', 'partner_id', 'vorlage',
 }

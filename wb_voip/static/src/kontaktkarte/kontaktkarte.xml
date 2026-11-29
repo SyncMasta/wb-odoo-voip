@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="wb_voip.KontaktKarte">
+        <Dialog size="groesse" title="titel" footer="false">
+            <div class="o_wb_voip_kk">
+                <div t-if="lokal.fehler" class="o_wb_voip_kk_fehler alert alert-warning mb-0" role="alert"
+                     t-esc="lokal.fehler"/>
+                <LayoutBloecke t-elif="lokal.daten" layout="lokal.daten.layout"
+                               kontakt="kontakt" protokolle="lokal.daten.protokolle || []"
+                               aufgaben="lokal.daten.aufgaben || []" aktionen="aktionen" ort="ort"
+                               mitName="true" einspaltig="true"
+                               onAktion.bind="aktionAusfuehren" onKontaktOeffnen.bind="kontaktOeffnen"
+                               onAufgabeOeffnen.bind="aufgabeOeffnen"/>
+            </div>
+        </Dialog>
+    </t>
+</templates>

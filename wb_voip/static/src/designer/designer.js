@@ -8,7 +8,7 @@ import { useService } from "@web/core/utils/hooks";
 import { useSortable } from "@web/core/utils/sortable_owl";
 import { useSetupAction } from "@web/search/action_hook";
 
-import { ORT_FENSTER, ORT_POPUP, fehlertext } from "../aktionen/aktions_leiste";
+import { ORT_FENSTER, ORT_KARTE, ORT_POPUP, fehlertext } from "../aktionen/aktions_leiste";
 import { BREITEN, LayoutBloecke, artLabel } from "../layout/bloecke";
 
 /** Grenzen wie auf dem Server (``wb_voip_layout.py``). */
@@ -759,8 +759,9 @@ export class LayoutDesigner extends Component {
         return _t("Remove: %s", name);
     }
 
+    /** Popup und Kontaktkarte: eine Spalte, mit Name im Kontaktkopf. */
     get istPopup() {
-        return this.entwurf.ort === ORT_POPUP;
+        return [ORT_POPUP, ORT_KARTE].includes(this.entwurf.ort);
     }
 
     /** Buttons der Vorschau tun nichts. */

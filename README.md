@@ -8,7 +8,9 @@ Notizen und findet später nicht mehr, wer wann mit wem gesprochen hat. WB VoIP 
 Klick aus jedem Telefonfeld, eingehende Anrufe mit Namen des Kontakts, und nach jedem Gespräch ein Protokolleintrag
 am richtigen Datensatz.
 
-> **Stand:** `wb_voip` 19.0.6.0.0, `wb_voip_crm` 19.0.2.1.0, `wb_voip_ansitel` 19.0.2.0.4. Neu: Einstellungen je
+> **Stand:** `wb_voip` 19.0.7.0.0, `wb_voip_crm` 19.0.2.1.1, `wb_voip_ansitel` 19.0.2.0.4, `wb_voip_hr` und
+> `wb_voip_project` 19.0.1.0.0. Neu in 19.0.7.0.0: Favoriten mit Favoriten-Fenster, Kontaktkarte, frei verschiebbares
+> und in der Größe änderbares Softphone-Fenster (siehe unten). Zuvor neu (19.0.6.0.0): Einstellungen je
 > Anlage (Wählformat und Amtsholung, Abweisen-Code, Erkennung „anderswo angenommen“, Übergabe mit Rückfrage, DTMF-Verfahren),
 > TURN mit zeitlich begrenzten Zugangsdaten und der Selbsttest „Anlage prüfen“. Alle Funktionen sind mit automatischen
 > Tests abgesichert. **Gegen eine echte Anlage geprüft** (Asterisk 22.10.1 in einer Asterisk-22-Testinstallation,
@@ -32,12 +34,44 @@ am richtigen Datensatz.
 
 **Softphone in der Odoo-Kopfzeile**
 - Telefonsymbol mit Statuspunkt: verbunden, aus, in anderem Tab, getrennt, ohne Lizenz, nicht eingerichtet
-- Reiter „Wählen“, „Anrufe“, „Verpasst“, „Team“, „Kontakte“ und „Aufgaben“; weitere Reiter können Zusatzmodule einhängen
+- Reiter „Wählen“, „Anrufe“, „Verpasst“, „Team“, „Kontakte“ und „Aufgaben“; weitere Reiter können Zusatzmodule einhängen; Stern im Kopf öffnet die Favoriten
 - Im Gespräch: Stumm, Halten, Tastatur (DTMF), Weiterleiten, Rückfrage, Konferenz, Notiz, Auflegen
 - Eingehend: Annehmen oder Ablehnen, auf Wunsch mit Desktop-Benachrichtigung
 - Telefonsymbol neben jedem Odoo-Telefonfeld; der Anruf wird mit dem Datensatz verknüpft
 - Mehrere Odoo-Tabs: Nur ein Tab meldet sich an der Anlage an (eine Registrierung je Nebenstelle), die anderen
   reichen Wählen an ihn weiter. Schließt der Tab, übernimmt der nächste.
+
+**Fenster verschieben und Größe ändern**
+- Das Softphone-Fenster lässt sich am Kopf ziehen: Es rastet in den vier Ecken ein (48 px Abstand) oder steht frei an
+  jeder Stelle; Breite und Höhe sind über die Griffe an den Rändern oder per Pfeiltasten änderbar
+- Menü „Fensterposition“ im Kopf: vier Ecken zur Auswahl und „Position zurücksetzen“; die Einstellung gilt je Benutzer und
+  wird am Benutzer gespeichert (folgt auf jeden Rechner)
+- Unter 576 px Breite (Telefon) bleibt es beim bisherigen Vollbild-Blatt
+
+**Favoriten und Favoriten-Fenster**
+- Favoriten sind Kontakte, Kollegen oder Rufnummern. Eigene Favoriten und Gruppen pflegt jeder Benutzer unter „Mein
+  Profil“ › Telefonie › „Meine Favoriten“ (höchstens 100 eigene Favoriten, 20 eigene Gruppen); andere sehen sie nie
+- Globale Favoriten und Gruppen pflegen VoIP-Administratoren (Einstellungen › Technisch › WB VoIP › Favoriten bzw.
+  Favoriten-Gruppen); je globaler Gruppe lässt sich festlegen, für welche Benutzergruppen sie sichtbar ist
+- Dynamische globale Gruppen füllen sich beim Laden mit den Rechten des Lesenden: VoIP-Kollegen, Kontakte mit
+  Schlagwörtern, Filter (nur Administratoren), mit `wb_voip_hr` Abteilungen, mit `wb_voip_project` die Kunden von
+  Projekten und Aufgaben; „Übernehmen“ macht aus einem dynamischen Eintrag einen eigenen Favoriten
+- Favoriten-Fenster (Stern im Kopf des Softphones): angedockt rechts, links, oben oder unten am Softphone oder
+  schwebend; einklappbare Gruppen, Suche über alle Gruppen, Größe frei ziehbar. In der Standardecke öffnet es links; bei
+  offenem Anrufer-Fenster rückt das Softphone zur Seite, das Fenster folgt und liegt über dem Anrufer-Fenster, und im
+  Gespräch bietet der Stern in der Anrufansicht die Favoriten bei jeder Breite an. Unter 576 px ist es ein Reiter im Softphone
+- Klick auf einen Favoriten: ohne Gespräch wählen (klingelt ein Kollege: heranholen, wenn die Anlage es erlaubt), im
+  Gespräch übergeben, blind oder mit Rückfrage (je Benutzer einstellbar, Standard blind)
+- Statuspunkt bei Kollegen nur bei eingeschalteter Team-Übersicht der Firma (siehe Team und Datenschutz); von Kollegen
+  erscheinen nur Name und Nebenstelle
+
+**Kontaktkarte**
+- Karten-Symbol in den Listen Anrufe, Verpasst, Kontakte und bei Kontakten in den Favoriten öffnet ein Fenster mit dem
+  Kontakt: Kontaktkopf, Kontaktfelder, letzte Protokolle, offene Aufgaben; ohne laufendes Gespräch, also ohne Notiz
+- Aufbau im Layout-Designer (Fenster „Kontaktkarte“), je Benutzergruppe; mit `wb_voip_crm` zusätzlich der Block
+  „Vorgänge“ (offene Vorgänge des Kontakts)
+- Zeigt nur, was der Benutzer am Kontakt lesen darf, sonst „Kein Zugriff“; Kollegen haben keine Kontaktkarte; keine
+  pflegbaren Serverbuttons (Buttons gehören zu einem Anruf)
 
 **Team, zweite Leitung, Übergeben, Konferenz**
 - Reiter „Team“: Kollegen mit Status frei, telefoniert (optional mit Dauer), klingelt oder abgemeldet. Angezeigt
@@ -105,7 +139,7 @@ am richtigen Datensatz.
 - Unbekannte Nummer: „Zuordnen“ und „Neuer Kontakt“
 
 **Layout-Designer**
-- Aufbau von Anrufer-Fenster und Protokoll-Popup aus Blöcken (Kontaktkopf, Kontaktfelder, letzte Protokolle,
+- Aufbau von Anrufer-Fenster, Protokoll-Popup und Kontaktkarte aus Blöcken (Kontaktkopf, Kontaktfelder, letzte Protokolle,
   offene Aufgaben, Notiz, Buttons, Text), grafisch mit Vorschau; Breite, ein oder zwei Spalten
 - Layouts je Benutzergruppe mit Reihenfolge; Standard-Layout je Fenster mit „Auf Standard zurücksetzen“
 - Felder erscheinen nur, wenn der Benutzer sie auch sonst lesen darf; Zugangsdaten sind ausgeschlossen
@@ -216,9 +250,11 @@ Details stehen in [`wb_voip/README.rst`](wb_voip/README.rst) und [`wb_voip_crm/R
 
 | Modul | Inhalt |
 |---|---|
-| `wb_voip` | Softphone, Anrufprotokoll, Anrufer-Fenster, Layout-Designer, Anruf-Buttons, Lizenzanbindung |
+| `wb_voip` | Softphone, Anrufprotokoll, Anrufer-Fenster, Kontaktkarte, Favoriten, Layout-Designer, Anruf-Buttons, Lizenzanbindung |
 | `wb_voip_ansitel` | Anbindung einer Ansitel-Anlage: Schnelltasten, Geräte, Abgleich mit der Anrufliste |
-| `wb_voip_crm` | CRM-Anbindung: Anrufe und Protokolle am Vorgang, Rückruf-Aufgabe, Button „Vorgang anlegen“, Block „Vorgänge“ |
+| `wb_voip_crm` | CRM-Anbindung: Anrufe und Protokolle am Vorgang, Rückruf-Aufgabe, Button „Vorgang anlegen“, Block „Vorgänge“ (Anrufer-Fenster und Kontaktkarte) |
+| `wb_voip_hr` | Dynamische Favoriten-Gruppen nach Abteilung (installiert sich mit Mitarbeiter selbst) |
+| `wb_voip_project` | Dynamische Favoriten-Gruppen mit den Kunden von Projekten und Aufgaben (installiert sich mit Projekt selbst) |
 
 ## Geplant
 

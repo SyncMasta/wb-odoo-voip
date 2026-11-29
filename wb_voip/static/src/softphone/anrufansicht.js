@@ -6,6 +6,7 @@ import { useBus, useService } from "@web/core/utils/hooks";
 import { AktionsLeiste, ORT_SOFTPHONE, useAktionAusfuehren } from "../aktionen/aktions_leiste";
 
 import { MAX_NOTIZ } from "../dienste/telefon_dienst";
+import { FavoritenInhalt } from "../favoriten/favoriten_fenster";
 import { TeamListe } from "../team/team_liste";
 import { formatDauer } from "./waehlen_hilfe";
 import { Tastenfeld } from "./waehltastatur";
@@ -16,13 +17,16 @@ import { Tastenfeld } from "./waehltastatur";
  */
 export class Anrufansicht extends Component {
     static template = "wb_voip.Anrufansicht";
-    static components = { Tastenfeld, AktionsLeiste, TeamListe };
+    static components = { Tastenfeld, AktionsLeiste, TeamListe, FavoritenInhalt };
     static props = {};
 
     setup() {
         this.telefon = useService("wb_voip_telefon");
         this.notification = useService("notification");
         this.orm = useService("orm");
+        this.favoriten = useService("wb_voip_favoriten");
+        this.favoritenEinst = useState(this.favoriten.einst);
+        this.softphoneUi = useState(useService("wb_voip_softphone").state);
         this._aktionAusfuehren = useAktionAusfuehren();
         this.ort = ORT_SOFTPHONE;
         this.state = useState(this.telefon.state);
@@ -30,6 +34,7 @@ export class Anrufansicht extends Component {
             tastatur: false,
             weiterleiten: false,
             team: false,
+            favoriten: false,
             ziel: "",
             jetzt: this.telefon.uhr.jetzt(),
             aktionen: [],
@@ -209,18 +214,37 @@ export class Anrufansicht extends Component {
         this.lokal.tastatur = !this.lokal.tastatur;
         this.lokal.weiterleiten = false;
         this.lokal.team = false;
+        this.lokal.favoriten = false;
     }
 
     weiterleitenUmschalten() {
         this.lokal.weiterleiten = !this.lokal.weiterleiten;
         this.lokal.tastatur = false;
         this.lokal.team = false;
+        this.lokal.favoriten = false;
     }
 
     teamUmschalten() {
         this.lokal.team = !this.lokal.team;
         this.lokal.tastatur = false;
         this.lokal.weiterleiten = false;
+        this.lokal.favoriten = false;
+    }
+
+    /**
+     * Favoriten im Gespräch (Übergabe per Klick): bei jeder Breite der Hauptweg, sobald der
+     * Benutzer die Favoriten eingeschaltet hat. Das Favoriten-Fenster kann vom Anrufer-Fenster
+     * verdeckt oder weit weg sein, der Stern im Gespräch ist immer erreichbar.
+     */
+    get favoritenSichtbar() {
+        return Boolean(this.favoritenEinst.offen);
+    }
+
+    favoritenUmschalten() {
+        this.lokal.favoriten = !this.lokal.favoriten;
+        this.lokal.tastatur = false;
+        this.lokal.weiterleiten = false;
+        this.lokal.team = false;
     }
 
     teamFertig() {

@@ -334,6 +334,20 @@ msgstr "Beide"
 
 #. module: wb_voip
 #. odoo-javascript
+#: model:ir.model.fields.selection,name:wb_voip.selection__res_users__wb_voip_fenster_ecke__unten_links
+#: code:addons/wb_voip/static/src/softphone/softphone.js:0
+msgid "Bottom left"
+msgstr "Unten links"
+
+#. module: wb_voip
+#. odoo-javascript
+#: model:ir.model.fields.selection,name:wb_voip.selection__res_users__wb_voip_fenster_ecke__unten_rechts
+#: code:addons/wb_voip/static/src/softphone/softphone.js:0
+msgid "Bottom right"
+msgstr "Unten rechts"
+
+#. module: wb_voip
+#. odoo-javascript
 #: code:addons/wb_voip/static/src/softphone/anrufliste.js:0
 #: model:ir.model.fields.selection,name:wb_voip.selection__wb_voip_anruf__zustand__besetzt
 #: model:ir.model.fields.selection,name:wb_voip.selection__wb_voip_protokoll__ergebnis__besetzt
@@ -1173,6 +1187,7 @@ msgstr "Weiterleiten nicht möglich."
 
 #. module: wb_voip
 #. odoo-javascript
+#: model:ir.model.fields.selection,name:wb_voip.selection__res_users__wb_voip_fenster_ecke__frei
 #: code:addons/wb_voip/static/src/team/team_liste.js:0
 msgid "Free"
 msgstr "Frei"
@@ -2231,11 +2246,35 @@ msgstr "Ersetzen"
 
 #. module: wb_voip
 #. odoo-javascript
+#: code:addons/wb_voip/static/src/softphone/softphone.xml:0
+msgid "Reset position"
+msgstr "Position zurücksetzen"
+
+#. module: wb_voip
+#. odoo-javascript
 #: code:addons/wb_voip/static/src/designer/designer.js:0
 #: code:addons/wb_voip/static/src/designer/designer.xml:0
 #: model_terms:ir.ui.view,arch_db:wb_voip.wb_voip_layout_view_form
 msgid "Reset to default"
 msgstr "Auf Standard zurücksetzen"
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/softphone/softphone.xml:0
+msgid "Resize window (arrow keys)"
+msgstr "Größe ändern (Pfeiltasten)"
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/softphone/softphone.xml:0
+msgid "Resize window, left edge"
+msgstr "Größe ändern, linker Rand"
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/softphone/softphone.xml:0
+msgid "Resize window, right edge"
+msgstr "Größe ändern, rechter Rand"
 
 #. module: wb_voip
 #: model:ir.model.fields,field_description:wb_voip.field_wb_voip_protokoll__activity_user_id
@@ -2479,6 +2518,36 @@ msgstr "Abgemeldet"
 #: code:addons/wb_voip/static/src/softphone/softphone.xml:0
 msgid "Softphone"
 msgstr "Softphone"
+
+#. module: wb_voip
+#: code:addons/wb_voip/models/res_users.py:0
+msgid "Softphone window values must be between 0 and %s."
+msgstr "Werte des Softphone-Fensters müssen zwischen 0 und %s liegen."
+
+#. module: wb_voip
+#: model:ir.model.fields,field_description:wb_voip.field_res_users__wb_voip_fenster_hoehe
+msgid "Softphone window: height"
+msgstr "Softphone-Fenster: Höhe"
+
+#. module: wb_voip
+#: model:ir.model.fields,field_description:wb_voip.field_res_users__wb_voip_fenster_ecke
+msgid "Softphone window: position"
+msgstr "Softphone-Fenster: Position"
+
+#. module: wb_voip
+#: model:ir.model.fields,field_description:wb_voip.field_res_users__wb_voip_fenster_breite
+msgid "Softphone window: width"
+msgstr "Softphone-Fenster: Breite"
+
+#. module: wb_voip
+#: model:ir.model.fields,field_description:wb_voip.field_res_users__wb_voip_fenster_x
+msgid "Softphone window: X"
+msgstr "Softphone-Fenster: X"
+
+#. module: wb_voip
+#: model:ir.model.fields,field_description:wb_voip.field_res_users__wb_voip_fenster_y
+msgid "Softphone window: Y"
+msgstr "Softphone-Fenster: Y"
 
 #. module: wb_voip
 #: model:ir.model.fields,field_description:wb_voip.field_wb_voip_anruf__beginn
@@ -2997,6 +3066,20 @@ msgstr "Zu viele Felder."
 
 #. module: wb_voip
 #. odoo-javascript
+#: model:ir.model.fields.selection,name:wb_voip.selection__res_users__wb_voip_fenster_ecke__oben_links
+#: code:addons/wb_voip/static/src/softphone/softphone.js:0
+msgid "Top left"
+msgstr "Oben links"
+
+#. module: wb_voip
+#. odoo-javascript
+#: model:ir.model.fields.selection,name:wb_voip.selection__res_users__wb_voip_fenster_ecke__oben_rechts
+#: code:addons/wb_voip/static/src/softphone/softphone.js:0
+msgid "Top right"
+msgstr "Oben rechts"
+
+#. module: wb_voip
+#. odoo-javascript
 #: code:addons/wb_voip/static/src/team/team_liste.xml:0
 msgid "Transfer"
 msgstr "Übergeben"
@@ -3293,6 +3376,12 @@ msgstr "Fensteraktion"
 #: model:ir.ui.menu,name:wb_voip.wb_voip_menu_layout
 msgid "Window layouts"
 msgstr "Fenster-Layouts"
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/softphone/softphone.xml:0
+msgid "Window position"
+msgstr "Fensterposition"
 
 #. module: wb_voip
 #. odoo-javascript
@@ -3906,3 +3995,600 @@ msgstr "TURN-Geheimnis entfernen"
 #: model_terms:ir.ui.view,arch_db:wb_voip.wb_voip_anlage_view_form
 msgid "Remove the stored TURN shared secret? The browser then no longer gets TURN credentials."
 msgstr "Gespeichertes TURN-Geheimnis entfernen? Der Browser erhält dann keine TURN-Zugangsdaten mehr."
+
+#. module: wb_voip
+#. odoo-python
+#: code:addons/wb_voip/models/wb_voip_favorit.py:0
+msgid "A dynamic group needs a source."
+msgstr "Eine dynamische Gruppe braucht eine Quelle."
+
+#. module: wb_voip
+#. odoo-python
+#: code:addons/wb_voip/models/wb_voip_favorit.py:0
+msgid "A favourite is either personal or global."
+msgstr "Ein Favorit ist entweder persönlich oder global."
+
+#. module: wb_voip
+#. odoo-python
+#: code:addons/wb_voip/models/wb_voip_favorit.py:0
+msgid "A group is either personal or global."
+msgstr "Eine Gruppe ist entweder persönlich oder global."
+
+#. module: wb_voip
+#. odoo-python
+#: code:addons/wb_voip/models/wb_voip_favorit.py:0
+msgid "A personal entry cannot become global or vice versa."
+msgstr "Ein persönlicher Eintrag kann nicht global werden und umgekehrt."
+
+#. module: wb_voip
+#: model:ir.model.fields,field_description:wb_voip.field_wb_voip_favorit_gruppe__hoechstens
+msgid "At most"
+msgstr "Höchstens"
+
+#. module: wb_voip
+#. odoo-python
+#: code:addons/wb_voip/models/wb_voip_favorit.py:0
+msgid "At most %s personal favourite groups per user."
+msgstr "Höchstens %s eigene Favoriten-Gruppen je Benutzer."
+
+#. module: wb_voip
+#. odoo-python
+#: code:addons/wb_voip/models/wb_voip_favorit.py:0
+msgid "At most %s personal favourites per user."
+msgstr "Höchstens %s eigene Favoriten je Benutzer."
+
+#. module: wb_voip
+#: model:ir.model.fields,field_description:wb_voip.field_wb_voip_favorit__farbe model:ir.model.fields,field_description:wb_voip.field_wb_voip_favorit_gruppe__farbe
+msgid "Colour"
+msgstr "Farbe"
+
+#. module: wb_voip
+#: model:ir.model.fields,field_description:wb_voip.field_wb_voip_favorit_gruppe__kategorie_ids
+msgid "Contact tags"
+msgstr "Kontakt-Schlagwörter"
+
+#. module: wb_voip
+#: model:ir.model.fields.selection,name:wb_voip.selection__wb_voip_favorit_gruppe__quelle__kontakt_tags
+msgid "Contacts with tags"
+msgstr "Kontakte mit Schlagwörtern"
+
+#. module: wb_voip
+#: model:ir.model.fields.selection,name:wb_voip.selection__res_users__wb_voip_favorit_uebergabe__blind
+msgid "Direct"
+msgstr "Direkt"
+
+#. module: wb_voip
+#: model:ir.model.fields.selection,name:wb_voip.selection__wb_voip_favorit_gruppe__art__dynamisch
+msgid "Dynamic"
+msgstr "Dynamisch"
+
+#. module: wb_voip
+#: model:ir.model.fields,help:wb_voip.field_wb_voip_favorit_gruppe__group_ids
+msgid "Empty: all VoIP users."
+msgstr "Leer: alle VoIP-Benutzer."
+
+#. module: wb_voip
+#: model:ir.model.fields,help:wb_voip.field_wb_voip_favorit__name
+msgid "Empty: name of the contact or colleague."
+msgstr "Leer: Name des Kontakts oder Kollegen."
+
+#. module: wb_voip
+#: model:ir.actions.act_window,name:wb_voip.wb_voip_favorit_gruppe_global_action model:ir.ui.menu,name:wb_voip.wb_voip_menu_favorit_gruppe
+msgid "Favourite groups"
+msgstr "Favoriten-Gruppen"
+
+#. module: wb_voip
+#: model:ir.actions.act_window,name:wb_voip.wb_voip_favorit_global_action model:ir.ui.menu,name:wb_voip.wb_voip_menu_favorit model_terms:ir.ui.view,arch_db:wb_voip.wb_voip_res_users_view_form_simple
+msgid "Favourites"
+msgstr "Favoriten"
+
+#. module: wb_voip
+#. odoo-python
+#: code:addons/wb_voip/models/wb_voip_favorit.py:0
+msgid "Favourites can only be put into manual groups."
+msgstr "Favoriten können nur in manuelle Gruppen."
+
+#. module: wb_voip
+#: model:ir.model.fields,field_description:wb_voip.field_res_users__wb_voip_favorit_uebergabe
+msgid "Favourites: transfer"
+msgstr "Favoriten: Übergabe"
+
+#. module: wb_voip
+#: model:ir.model.fields,field_description:wb_voip.field_wb_voip_favorit_gruppe__filter_domain model:ir.model.fields.selection,name:wb_voip.selection__wb_voip_favorit_gruppe__quelle__filter
+msgid "Filter"
+msgstr "Filter"
+
+#. module: wb_voip
+#: model:ir.model.fields,field_description:wb_voip.field_wb_voip_favorit_gruppe__filter_modell
+msgid "Filter on"
+msgstr "Filter auf"
+
+#. module: wb_voip
+#. odoo-python
+#: code:addons/wb_voip/models/res_users.py:0
+msgid "General"
+msgstr "Allgemein"
+
+#. module: wb_voip
+#: model:ir.model.fields,field_description:wb_voip.field_wb_voip_favorit__global_ model:ir.model.fields,field_description:wb_voip.field_wb_voip_favorit_gruppe__global_
+msgid "Global"
+msgstr "Global"
+
+#. module: wb_voip
+#: model:ir.model.fields.selection,name:wb_voip.selection__wb_voip_favorit_gruppe__art__manuell
+msgid "Manual"
+msgstr "Manuell"
+
+#. module: wb_voip
+#: model_terms:ir.ui.view,arch_db:wb_voip.wb_voip_favorit_gruppe_view_form
+msgid "Members"
+msgstr "Mitglieder"
+
+#. module: wb_voip
+#: model_terms:ir.ui.view,arch_db:wb_voip.wb_voip_favorit_gruppe_view_form
+msgid ""
+"Members are determined when the softphone loads them, always with the rights\n"
+"                        of the user who reads them."
+msgstr ""
+"Die Mitglieder werden ermittelt, wenn das Softphone sie lädt, immer mit den Rechten\n"
+"                        des Benutzers, der sie liest."
+
+#. module: wb_voip
+#: model:ir.actions.act_window,name:wb_voip.wb_voip_favorit_gruppe_eigene_action model_terms:ir.ui.view,arch_db:wb_voip.wb_voip_res_users_view_form_simple
+msgid "My favourite groups"
+msgstr "Meine Favoriten-Gruppen"
+
+#. module: wb_voip
+#: model:ir.actions.act_window,name:wb_voip.wb_voip_favorit_eigene_action model_terms:ir.ui.view,arch_db:wb_voip.wb_voip_res_users_view_form_simple
+msgid "My favourites"
+msgstr "Meine Favoriten"
+
+#. module: wb_voip
+#: model_terms:ir.ui.view,arch_db:wb_voip.wb_voip_favorit_view_form model_terms:ir.ui.view,arch_db:wb_voip.wb_voip_favorit_view_list
+msgid "Name of the target"
+msgstr "Name des Ziels"
+
+#. module: wb_voip
+#. odoo-python
+#: code:addons/wb_voip/models/wb_voip_favorit.py:0
+msgid "No number entered."
+msgstr "Keine Nummer eingetragen."
+
+#. module: wb_voip
+#. odoo-python
+#: code:addons/wb_voip/models/wb_voip_favorit.py:0
+msgid "Not available"
+msgstr "Nicht verfügbar"
+
+#. module: wb_voip
+#. odoo-python
+#: code:addons/wb_voip/models/wb_voip_favorit.py:0
+msgid "Only VoIP administrators may create global favourites and groups."
+msgstr "Nur VoIP-Administratoren dürfen globale Favoriten und Gruppen anlegen."
+
+#. module: wb_voip
+#. odoo-python
+#: code:addons/wb_voip/models/wb_voip_favorit.py:0
+msgid "Only VoIP administrators may define filters."
+msgstr "Nur VoIP-Administratoren dürfen Filter festlegen."
+
+#. module: wb_voip
+#: model:ir.model.fields,field_description:wb_voip.field_wb_voip_favorit__user_id model:ir.model.fields,field_description:wb_voip.field_wb_voip_favorit_gruppe__user_id
+msgid "Owner"
+msgstr "Besitzer"
+
+#. module: wb_voip
+#. odoo-python
+#: code:addons/wb_voip/models/wb_voip_favorit.py:0
+msgid "Personal favourites go into own or global groups, global favourites only into global groups."
+msgstr "Eigene Favoriten gehören in eigene oder globale Gruppen, globale Favoriten nur in globale Gruppen."
+
+#. module: wb_voip
+#. odoo-python
+#: code:addons/wb_voip/models/wb_voip_favorit.py:0
+msgid "Personal groups cannot be dynamic."
+msgstr "Eigene Gruppen können nicht dynamisch sein."
+
+#. module: wb_voip
+#. odoo-python
+#: code:addons/wb_voip/models/wb_voip_favorit.py:0
+msgid "Please choose a colleague."
+msgstr "Bitte einen Kollegen wählen."
+
+#. module: wb_voip
+#. odoo-python
+#: code:addons/wb_voip/models/wb_voip_favorit.py:0
+msgid "Please choose the model of the filter."
+msgstr "Bitte das Modell des Filters wählen."
+
+#. module: wb_voip
+#. odoo-python
+#: code:addons/wb_voip/models/wb_voip_favorit.py:0
+msgid "Please enter a valid phone number."
+msgstr "Bitte eine gültige Rufnummer eingeben."
+
+#. module: wb_voip
+#: model:ir.model.fields,field_description:wb_voip.field_wb_voip_favorit_gruppe__quelle
+msgid "Source"
+msgstr "Quelle"
+
+#. module: wb_voip
+#. odoo-python
+#: code:addons/wb_voip/models/wb_voip_favorit.py:0
+msgid "The colleague no longer exists."
+msgstr "Den Kollegen gibt es nicht mehr."
+
+#. module: wb_voip
+#. odoo-python
+#: code:addons/wb_voip/models/wb_voip_favorit.py:0
+msgid "The colour must be between 0 and %s."
+msgstr "Die Farbe muss zwischen 0 und %s liegen."
+
+#. module: wb_voip
+#. odoo-python
+#: code:addons/wb_voip/models/wb_voip_favorit.py:0
+msgid "The contact has no phone number."
+msgstr "Der Kontakt hat keine Rufnummer."
+
+#. module: wb_voip
+#. odoo-python
+#: code:addons/wb_voip/models/wb_voip_favorit.py:0
+msgid "The contact is archived."
+msgstr "Der Kontakt ist archiviert."
+
+#. module: wb_voip
+#. odoo-python
+#: code:addons/wb_voip/models/wb_voip_favorit.py:0
+msgid "The contact no longer exists."
+msgstr "Den Kontakt gibt es nicht mehr."
+
+#. module: wb_voip
+#. odoo-python
+#: code:addons/wb_voip/models/wb_voip_favorit.py:0
+msgid "The filter is not a valid domain: %s"
+msgstr "Der Filter ist keine gültige Domain: %s"
+
+#. module: wb_voip
+#. odoo-python
+#: code:addons/wb_voip/models/wb_voip_favorit.py:0
+msgid "The filter must be a domain of at most %s characters."
+msgstr "Der Filter muss eine Domain mit höchstens %s Zeichen sein."
+
+#. module: wb_voip
+#. odoo-python
+#: code:addons/wb_voip/models/wb_voip_favorit.py:0
+msgid "The maximum number of members must be between 1 and %s."
+msgstr "Die Höchstzahl der Mitglieder muss zwischen 1 und %s liegen."
+
+#. module: wb_voip
+#. odoo-python
+#: code:addons/wb_voip/models/wb_voip_favorit.py:0
+msgid "The name may have at most %s characters."
+msgstr "Der Name darf höchstens %s Zeichen haben."
+
+#. module: wb_voip
+#. odoo-python
+#: code:addons/wb_voip/models/wb_voip_favorit.py:0
+msgid "The owner cannot be changed."
+msgstr "Der Besitzer kann nicht geändert werden."
+
+#. module: wb_voip
+#. odoo-python
+#: code:addons/wb_voip/models/wb_voip_favorit.py:0
+msgid "This group could not be loaded."
+msgstr "Diese Gruppe konnte nicht geladen werden."
+
+#. module: wb_voip
+#: model:ir.model.fields.selection,name:wb_voip.selection__wb_voip_favorit_gruppe__filter_modell__res_users
+msgid "Users"
+msgstr "Benutzer"
+
+#. module: wb_voip
+#: model:ir.model.fields,field_description:wb_voip.field_wb_voip_favorit_gruppe__group_ids
+msgid "Visible for"
+msgstr "Sichtbar für"
+
+#. module: wb_voip
+#: model:ir.model.fields.selection,name:wb_voip.selection__wb_voip_favorit_gruppe__quelle__kollegen
+msgid "VoIP colleagues"
+msgstr "VoIP-Kollegen"
+
+#. module: wb_voip
+#: model:ir.model,name:wb_voip.model_wb_voip_favorit
+msgid "WB VoIP favourite"
+msgstr "WB-VoIP-Favorit"
+
+#. module: wb_voip
+#: model:ir.model,name:wb_voip.model_wb_voip_favorit_gruppe
+msgid "WB VoIP favourite group"
+msgstr "WB-VoIP-Favoriten-Gruppe"
+
+#. module: wb_voip
+#: model:ir.model.fields.selection,name:wb_voip.selection__res_users__wb_voip_favorit_uebergabe__rueckfrage
+msgid "With consultation"
+msgstr "Mit Rückfrage"
+
+#. module: wb_voip
+#: model:ir.model.fields,help:wb_voip.field_wb_voip_favorit__gruppe_ids
+msgid "Without a group the favourite appears under “General”."
+msgstr "Ohne Gruppe erscheint der Favorit unter „Allgemein“."
+
+#. module: wb_voip
+#. odoo-python
+#: code:addons/wb_voip/models/wb_voip_favorit.py:0
+msgid "You have no access to this contact."
+msgstr "Sie haben keinen Zugriff auf diesen Kontakt."
+
+#. module: wb_voip
+#. odoo-python
+#: code:addons/wb_voip/models/wb_voip_favorit.py:0
+msgid "Not available as colleague."
+msgstr "Als Kollege nicht verfügbar."
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/favoriten/favoriten_fenster.js:0
+msgid "Dock right"
+msgstr "Rechts andocken"
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/favoriten/favoriten_fenster.js:0
+msgid "Dock left"
+msgstr "Links andocken"
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/favoriten/favoriten_fenster.js:0
+msgid "Dock top"
+msgstr "Oben andocken"
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/favoriten/favoriten_fenster.js:0
+msgid "Dock bottom"
+msgstr "Unten andocken"
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/favoriten/favoriten_fenster.js:0
+msgid "Floating"
+msgstr "Schwebend"
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/favoriten/favoriten_fenster.js:0
+msgid "Resize window, top edge"
+msgstr "Fenstergröße ändern, obere Kante"
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/favoriten/favoriten_fenster.js:0
+msgid "Resize window, bottom edge"
+msgstr "Fenstergröße ändern, untere Kante"
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/favoriten/favoriten_fenster.js:0
+msgid "Edit favourite: %s"
+msgstr "Favorit bearbeiten: %s"
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/favoriten/favoriten_fenster.js:0
+msgid "Add to my favourites: %s"
+msgstr "Zu meinen Favoriten hinzufügen: %s"
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/favoriten/favoriten_dienst.js:0
+msgid "Favourites could not be loaded."
+msgstr "Die Favoriten konnten nicht geladen werden."
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/favoriten/favoriten_dienst.js:0
+msgid "Not possible while connecting or in a conference."
+msgstr "Beim Verbinden oder in einer Konferenz nicht möglich."
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/favoriten/favoriten_dienst.js:0
+msgid "Not possible during this call."
+msgstr "Während dieses Anrufs nicht möglich."
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/favoriten/favoriten_dienst.js:0
+msgid "%s is already one of your favourites."
+msgstr "%s ist bereits einer Ihrer Favoriten."
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/favoriten/favoriten_dienst.js:0
+msgid "This entry"
+msgstr "Dieser Eintrag"
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/favoriten/favoriten_dienst.js:0
+msgid "The favourite could not be saved."
+msgstr "Der Favorit konnte nicht gespeichert werden."
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/favoriten/favoriten_dienst.js:0
+msgid "Added to your favourites."
+msgstr "Zu Ihren Favoriten hinzugefügt."
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/favoriten/favoriten_fenster.xml:0
+msgid "Search favourites"
+msgstr "Favoriten suchen"
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/favoriten/favoriten_fenster.xml:0
+msgid "No favourite found."
+msgstr "Kein Favorit gefunden."
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/favoriten/favoriten_fenster.xml:0
+msgid "No favourites yet. Add them with the star in the contact, team and call lists."
+msgstr "Noch keine Favoriten. Fügen Sie sie mit dem Stern in den Listen für Kontakte, Team und Anrufe hinzu."
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/favoriten/favoriten_fenster.xml:0
+msgid "Global group"
+msgstr "Globale Gruppe"
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/favoriten/favoriten_fenster.xml:0
+msgid "Transfer with consultation"
+msgstr "Mit Rückfrage übergeben"
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/favoriten/favoriten_fenster.xml:0
+msgid "Close favourites"
+msgstr "Favoriten schließen"
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/kontaktkarte/kontaktkarte.js:0
+#: code:addons/wb_voip/static/src/softphone/kontaktliste.xml:0
+msgid "Add to favourites"
+msgstr "Zu Favoriten hinzufügen"
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/softphone/anrufansicht.xml:0
+msgid "Favourites: transfer or consult call"
+msgstr "Favoriten: übergeben oder Rückfrage"
+
+#. module: wb_voip
+#. odoo-python
+#: code:addons/wb_voip/models/res_users.py:0
+msgid "Favourites window: open"
+msgstr "Favoriten-Fenster: offen"
+
+#. module: wb_voip
+#. odoo-python
+#: code:addons/wb_voip/models/res_users.py:0
+msgid "Favourites window: docking"
+msgstr "Favoriten-Fenster: Andocken"
+
+#. module: wb_voip
+#. odoo-python
+#: code:addons/wb_voip/models/res_users.py:0
+msgid "Favourites window: X"
+msgstr "Favoriten-Fenster: X"
+
+#. module: wb_voip
+#. odoo-python
+#: code:addons/wb_voip/models/res_users.py:0
+msgid "Favourites window: Y"
+msgstr "Favoriten-Fenster: Y"
+
+#. module: wb_voip
+#. odoo-python
+#: code:addons/wb_voip/models/res_users.py:0
+msgid "Favourites window: width"
+msgstr "Favoriten-Fenster: Breite"
+
+#. module: wb_voip
+#. odoo-python
+#: code:addons/wb_voip/models/res_users.py:0
+msgid "Favourites window: height"
+msgstr "Favoriten-Fenster: Höhe"
+
+#. module: wb_voip
+#. odoo-python
+#: code:addons/wb_voip/models/res_users.py:0
+msgid "Right"
+msgstr "Rechts"
+
+#. module: wb_voip
+#. odoo-python
+#: code:addons/wb_voip/models/res_users.py:0
+msgid "Left"
+msgstr "Links"
+
+#. module: wb_voip
+#. odoo-python
+#: code:addons/wb_voip/models/res_users.py:0
+msgid "Top"
+msgstr "Oben"
+
+#. module: wb_voip
+#. odoo-python
+#: code:addons/wb_voip/models/res_users.py:0
+msgid "Bottom"
+msgstr "Unten"
+
+#. module: wb_voip
+#. odoo-python
+#: code:addons/wb_voip/models/res_users.py:0
+msgid "Favourites window values must be between 0 and %s."
+msgstr "Die Werte des Favoriten-Fensters müssen zwischen 0 und %s liegen."
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/kontaktkarte/kontaktkarte.js:0
+#: code:addons/wb_voip/static/src/softphone/anrufliste.xml:0
+#: code:addons/wb_voip/static/src/softphone/kontaktliste.xml:0
+#: code:addons/wb_voip/static/src/verpasst/verpasst_liste.xml:0
+#: model:ir.model.fields.selection,name:wb_voip.selection__wb_voip_layout__ort__kontaktkarte
+msgid "Contact card"
+msgstr "Kontaktkarte"
+
+#. module: wb_voip
+#: model:wb.voip.layout,name:wb_voip.wb_voip_layout_kontaktkarte_standard
+msgid "Default contact card"
+msgstr "Standard-Kontaktkarte"
+
+#. module: wb_voip
+#. odoo-python
+#: code:addons/wb_voip/models/res_partner.py:0
+msgid "Invalid contact."
+msgstr "Ungültiger Kontakt."
+
+#. module: wb_voip
+#. odoo-python
+#: code:addons/wb_voip/models/res_partner.py:0
+msgid "No access to this contact."
+msgstr "Kein Zugriff auf diesen Kontakt."
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/kontaktkarte/kontaktkarte.js:0
+msgid "No access"
+msgstr "Kein Zugriff"
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/kontaktkarte/kontaktkarte.js:0
+msgid "The contact card could not be loaded."
+msgstr "Die Kontaktkarte konnte nicht geladen werden."
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/kontaktkarte/kontaktkarte.js:0
+msgid "Call %s"
+msgstr "%s anrufen"
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/kontaktkarte/kontaktkarte.js:0
+msgid "Call %(nummer)s (%(label)s)"
+msgstr "%(nummer)s anrufen (%(label)s)"
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/favoriten/favoriten_fenster.js:0
+msgid "Contact card: %s"
+msgstr "Kontaktkarte: %s"

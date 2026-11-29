@@ -17,6 +17,8 @@ export class Kontaktliste extends Component {
 
     setup() {
         this.orm = useService("orm");
+        this.favoriten = useService("wb_voip_favoriten");
+        this.kontaktkarte = useService("wb_voip_kontaktkarte");
         this.maxSuchtext = MAX_SUCHTEXT;
         this.lokal = useState({ suchtext: "", kontakte: [], fehler: false });
         this._letzte = null;
@@ -49,6 +51,14 @@ export class Kontaktliste extends Component {
             ev.preventDefault();
             this.suchen();
         }
+    }
+
+    alsFavorit(kontakt) {
+        return this.favoriten.anlegen({ art: "kontakt", partner_id: kontakt.id }, kontakt.name);
+    }
+
+    karte(partnerId) {
+        return this.kontaktkarte.oeffnen(partnerId);
     }
 
     waehlen(kontakt) {

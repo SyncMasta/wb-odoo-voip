@@ -1,0 +1,166 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Favoriten -->
+    <record id="wb_voip_favorit_view_list" model="ir.ui.view">
+        <field name="name">wb.voip.favorit.list</field>
+        <field name="model">wb.voip.favorit</field>
+        <field name="arch" type="xml">
+            <list editable="bottom">
+                <field name="sequence" widget="handle"/>
+                <field name="name" placeholder="Name of the target"/>
+                <field name="art"/>
+                <field name="partner_id" invisible="art != 'kontakt'" required="art == 'kontakt'"/>
+                <field name="kollege_user_id" invisible="art != 'kollege'" required="art == 'kollege'"/>
+                <field name="nummer" invisible="art != 'nummer'" required="art == 'nummer'"/>
+                <field name="gruppe_ids" widget="many2many_tags" options="{'no_create': True}"/>
+                <field name="farbe" widget="color_picker"/>
+                <field name="user_id" column_invisible="True"/>
+                <field name="global_" column_invisible="True"/>
+                <field name="active" column_invisible="True"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="wb_voip_favorit_view_form" model="ir.ui.view">
+        <field name="name">wb.voip.favorit.form</field>
+        <field name="model">wb.voip.favorit</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger"
+                            invisible="active"/>
+                    <group>
+                        <group>
+                            <field name="name" placeholder="Name of the target"/>
+                            <field name="art"/>
+                            <field name="partner_id" invisible="art != 'kontakt'" required="art == 'kontakt'"/>
+                            <field name="kollege_user_id" invisible="art != 'kollege'"
+                                   required="art == 'kollege'"/>
+                            <field name="nummer" invisible="art != 'nummer'" required="art == 'nummer'"
+                                   placeholder="+49 30 23125 101"/>
+                        </group>
+                        <group>
+                            <field name="gruppe_ids" widget="many2many_tags" options="{'no_create': True}"/>
+                            <field name="farbe" widget="color_picker"/>
+                            <field name="sequence"/>
+                            <field name="user_id" invisible="1"/>
+                            <field name="global_" invisible="1"/>
+                            <field name="active" invisible="1"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="wb_voip_favorit_view_search" model="ir.ui.view">
+        <field name="name">wb.voip.favorit.search</field>
+        <field name="model">wb.voip.favorit</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="partner_id"/>
+                <field name="kollege_user_id"/>
+                <field name="nummer"/>
+                <field name="gruppe_ids"/>
+                <filter name="archiviert" string="Archived" domain="[('active', '=', False)]"/>
+            </search>
+        </field>
+    </record>
+
+    <!-- Favoriten-Gruppen -->
+    <record id="wb_voip_favorit_gruppe_view_list" model="ir.ui.view">
+        <field name="name">wb.voip.favorit.gruppe.list</field>
+        <field name="model">wb.voip.favorit.gruppe</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="art" optional="show"/>
+                <field name="quelle" optional="show"/>
+                <field name="group_ids" widget="many2many_tags" optional="show"/>
+                <field name="farbe" widget="color_picker"/>
+                <field name="global_" column_invisible="True"/>
+                <field name="active" column_invisible="True"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="wb_voip_favorit_gruppe_view_form" model="ir.ui.view">
+        <field name="name">wb.voip.favorit.gruppe.form</field>
+        <field name="model">wb.voip.favorit.gruppe</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger"
+                            invisible="active"/>
+                    <group>
+                        <group>
+                            <field name="name"/>
+                            <field name="farbe" widget="color_picker"/>
+                            <field name="sequence"/>
+                            <field name="user_id" invisible="1"/>
+                            <field name="global_" invisible="1"/>
+                            <field name="active" invisible="1"/>
+                        </group>
+                        <group invisible="not global_">
+                            <field name="group_ids" widget="many2many_tags"/>
+                            <field name="art"/>
+                        </group>
+                    </group>
+                    <group string="Members" name="dynamisch" invisible="art != 'dynamisch'">
+                        <group name="quelle">
+                            <field name="quelle" required="art == 'dynamisch'"/>
+                            <field name="kategorie_ids" widget="many2many_tags"
+                                   invisible="quelle != 'kontakt_tags'"/>
+                            <field name="filter_modell" invisible="quelle != 'filter'"
+                                   required="quelle == 'filter'" groups="wb_voip.group_wb_voip_manager"/>
+                            <field name="hoechstens"/>
+                        </group>
+                        <group name="filter" invisible="quelle != 'filter' or not filter_modell"
+                               groups="wb_voip.group_wb_voip_manager">
+                            <field name="filter_domain" widget="domain"
+                                   options="{'model': 'filter_modell', 'in_dialog': True}"/>
+                        </group>
+                    </group>
+                    <div class="text-muted" invisible="art != 'dynamisch'">
+                        Members are determined when the softphone loads them, always with the rights
+                        of the user who reads them.
+                    </div>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!-- Aktionen: global (Einstellungen › Technisch, nur Administratoren) und eigene
+         (aus den Präferenzen) -->
+    <record id="wb_voip_favorit_global_action" model="ir.actions.act_window">
+        <field name="name">Favourites</field>
+        <field name="res_model">wb.voip.favorit</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('global_', '=', True)]</field>
+        <field name="context">{'default_global_': True}</field>
+    </record>
+
+    <record id="wb_voip_favorit_gruppe_global_action" model="ir.actions.act_window">
+        <field name="name">Favourite groups</field>
+        <field name="res_model">wb.voip.favorit.gruppe</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('global_', '=', True)]</field>
+        <field name="context">{'default_global_': True}</field>
+    </record>
+
+    <record id="wb_voip_favorit_eigene_action" model="ir.actions.act_window">
+        <field name="name">My favourites</field>
+        <field name="res_model">wb.voip.favorit</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('user_id', '=', uid)]</field>
+    </record>
+
+    <record id="wb_voip_favorit_gruppe_eigene_action" model="ir.actions.act_window">
+        <field name="name">My favourite groups</field>
+        <field name="res_model">wb.voip.favorit.gruppe</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('user_id', '=', uid)]</field>
+    </record>
+</odoo>

@@ -19,6 +19,15 @@
                             Saved – enter again to change
                         </div>
                     </group>
+                    <group string="Favourites" name="wb_voip_favoriten">
+                        <field name="wb_voip_favorit_uebergabe" readonly="0" widget="radio"/>
+                        <div colspan="2">
+                            <button name="%(wb_voip.wb_voip_favorit_eigene_action)d" type="action"
+                                    string="My favourites" class="btn-secondary" icon="fa-star"/>
+                            <button name="%(wb_voip.wb_voip_favorit_gruppe_eigene_action)d" type="action"
+                                    string="My favourite groups" class="btn-secondary ms-2" icon="fa-folder-o"/>
+                        </div>
+                    </group>
                 </page>
             </xpath>
         </field>

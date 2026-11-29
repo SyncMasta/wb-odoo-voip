@@ -1,0 +1,47 @@
+# Translation of Odoo Server.
+# This file contains the translation of the following modules:
+# 	* wb_voip_hr
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo Server 19.0-20261112\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-11-29 11:50+0000\n"
+"PO-Revision-Date: 2026-11-29 11:50+0000\n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"Language: de\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: \n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#. module: wb_voip_hr
+#: model:ir.model.fields.selection,name:wb_voip_hr.selection__wb_voip_favorit_gruppe__quelle__abteilung
+msgid "Department"
+msgstr "Abteilung"
+
+#. module: wb_voip_hr
+#: model:ir.model.fields,field_description:wb_voip_hr.field_wb_voip_favorit_gruppe__department_ids
+msgid "Departments"
+msgstr "Abteilungen"
+
+#. module: wb_voip_hr
+#: model:ir.model.fields,field_description:wb_voip_hr.field_wb_voip_favorit_gruppe__display_name
+msgid "Display Name"
+msgstr "Anzeigename"
+
+#. module: wb_voip_hr
+#: model:ir.model.fields,field_description:wb_voip_hr.field_wb_voip_favorit_gruppe__id
+msgid "ID"
+msgstr "ID"
+
+#. module: wb_voip_hr
+#: model:ir.model.fields,field_description:wb_voip_hr.field_wb_voip_favorit_gruppe__quelle
+msgid "Source"
+msgstr "Quelle"
+
+#. module: wb_voip_hr
+#: model:ir.model,name:wb_voip_hr.model_wb_voip_favorit_gruppe
+msgid "WB VoIP favourite group"
+msgstr "WB-VoIP-Favoriten-Gruppe"

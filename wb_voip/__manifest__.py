@@ -1,6 +1,6 @@
 {
     'name': 'WB VoIP',
-    'version': '19.0.6.0.0',
+    'version': '19.0.7.0.0',
     'category': 'Productivity/VoIP',
     'summary': 'Softphone, call log and PBX integration for Odoo',
     'description': """
@@ -18,10 +18,12 @@ Browser softphone, call log and integration with SIP PBXs.
     'data': [
         'security/wb_voip_security.xml',
         'security/ir.model.access.csv',
+        'security/wb_voip_favorit_rules.xml',
         'views/wb_voip_anlage_views.xml',
         'wizards/wb_voip_aktion_assistent_views.xml',
         'views/wb_voip_aktion_views.xml',
         'views/wb_voip_layout_views.xml',
+        'views/wb_voip_favorit_views.xml',
         'views/res_users_views.xml',
         'views/wb_voip_anruf_views.xml',
         'views/wb_voip_protokoll_views.xml',

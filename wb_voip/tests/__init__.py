@@ -26,6 +26,7 @@ from . import test_verpasst_nachbesserung
 from . import test_team
 from . import test_hooks
 from . import test_anlage_verbindung
+from . import test_fenster
 from . import test_i18n
 from . import test_de
 from . import test_migration_quellsprache
@@ -33,3 +34,6 @@ from . import test_sprache_gespeichert
 from . import test_sprache_firma
 from . import test_benutzergrenze
 from . import test_anlage_pruefung
+from . import test_favorit
+from . import test_favorit_gruppe
+from . import test_kontaktkarte

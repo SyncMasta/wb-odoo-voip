@@ -75,10 +75,13 @@ Formularkopf eines Layouts öffnet dieses Layout im Designer. Das Menü erschein
 nur mit Zugang zu den Einstellungen (Recht „Administration: Einstellungen“). Kontaktfelder eines Blocks wählt
 man im Designer; im Formular ist die Feldspalte nur mit diesem Recht sichtbar.
 
-* **Fenster**: Anrufer-Fenster oder Protokoll-Popup.
+* **Fenster**: Anrufer-Fenster, Protokoll-Popup oder Kontaktkarte.
 * **Blöcke je Fenster**: Anrufer-Fenster: Kontaktkopf, Kontaktfelder, Letzte Protokolle, Offene Aufgaben,
   Notiz, Buttons und Text. Protokoll-Popup: Kontaktkopf, Kontaktfelder, Letzte Protokolle und Text (dort
-  gibt es keine Buttons, keine Notiz und keine Aufgaben). Blöcke lassen sich ordnen, mit Titel versehen und
+  gibt es keine Buttons, keine Notiz und keine Aufgaben). Kontaktkarte (Karten-Symbol in den Listen Anrufe,
+  Verpasst, Kontakte und bei Kontakten in den Favoriten): Kontaktkopf, Kontaktfelder, Letzte Protokolle,
+  Offene Aufgaben, Buttons und Text (keine Notiz, es läuft kein Gespräch); sie zeigt nur, was der Benutzer am
+  Kontakt lesen darf, sonst „Kein Zugriff“. Kollegen haben keine Kontaktkarte. Blöcke lassen sich ordnen, mit Titel versehen und
   bei den Breiten ab „Breit“ auf zwei Spalten verteilen. Bei Protokollen und Aufgaben stellt man die Anzahl
   ein (1 bis 20).
 * **Breite**: Normal, Breit oder Sehr breit. Im Anrufer-Fenster 720, 960 oder 1200 Pixel (höchstens
@@ -321,6 +324,44 @@ an), erscheint der Hinweis, im Gespräch „Konferenz“ zu drücken.
 Grenzen: Übergeben, Heranholen und Konferenz sind mit automatischen Tests abgesichert, aber noch nicht gegen
 jede Telefonanlage live geprüft. Eine Anlage muss REFER mit Replaces und Ruf-Heranholen per Wahlpräfix
 unterstützen.
+
+Favoriten
+---------
+
+Favoriten sind Kontakte, Kollegen oder Rufnummern, die das Softphone zum schnellen Anrufen und Übergeben anbietet.
+
+* **Eigene Favoriten und Gruppen** pflegt jeder Benutzer unter „Mein Profil“ › Telefonie › „Meine Favoriten“ bzw.
+  „Meine Favoriten-Gruppen“ (Reihenfolge per Ziehen). Höchstens 100 eigene Favoriten und 20 eigene Gruppen je
+  Benutzer; eigene Gruppen sind immer manuell. Andere Benutzer sehen sie nie, auch Administratoren nicht.
+* **Globale Favoriten und Gruppen** pflegen VoIP-Administratoren unter Einstellungen › Technisch › WB VoIP ›
+  Favoriten bzw. Favoriten-Gruppen. Globale Favoriten sieht jeder VoIP-Benutzer, es sei denn, sie stehen in einer globalen
+  Gruppe; dann gilt deren Sichtbarkeit. Eine globale Gruppe sehen nur die Mitglieder der unter „Sichtbar für“
+  gewählten Gruppen (leer: alle). Eigene Favoriten dürfen in eigene und
+  sichtbare globale Gruppen, globale Favoriten nur in globale. Ohne Gruppe steht ein Favorit unter „Allgemein“.
+* **Dynamische Gruppen** (nur global): Die Mitglieder entstehen beim Laden, immer mit den Rechten des lesenden
+  Benutzers, höchstens 1 bis 200 (Standard 50), nach Name sortiert. Quellen: VoIP-Kollegen (wie die
+  Team-Übersicht), Kontakte mit Schlagwörtern, Filter (Domain auf Kontakten oder Benutzern, nur
+  Administratoren; nur Literale, kein ``uid``). Mit ``wb_voip_hr`` zusätzlich Abteilungen, mit
+  ``wb_voip_project`` die Kunden von Projekten und ihren Aufgaben. Einträge dynamischer Gruppen sind nicht
+  bearbeitbar.
+* Ist ein Ziel weg (Kontakt gelöscht oder archiviert, Kollege deaktiviert oder ohne Nebenstelle, kein Leserecht),
+  bleibt der Favorit stehen und ist mit Hinweis als ungültig markiert. Von Kollegen erscheinen nur Name und
+  Nebenstelle.
+* „Übergabe“ (Mein Profil › Telefonie): Ob ein Klick auf einen Favoriten im Gespräch direkt oder mit Rückfrage
+  übergibt; Standard direkt. Auch im Favoriten-Fenster (Menü) umschaltbar, die Rückfrage nur, wenn die Anlage sie
+  erlaubt.
+* **Favoriten-Fenster:** Der Stern im Kopf des Softphones öffnet es (Standard geschlossen). Es dockt rechts, links,
+  oben oder unten am Softphone an und bewegt sich mit, oder schwebt frei: Ziehen am Kopf löst es, Loslassen höchstens
+  32 px neben dem Softphone dockt es an; ein Menü im Kopf (auch per Tastatur) wählt die Seite. Die Größe ist frei
+  ziehbar (angedockt nur die freie Richtung). Reicht der Platz auf einer Seite nicht, steht es ohne Speichern auf der
+  gegenüberliegenden (in der Standardecke öffnet es daher links und kann bei einem Anruf das Anrufer-Fenster überdecken). Unter 576 px Breite sind die Favoriten ein Reiter im Softphone. Gruppen sind einklappbar
+  (Zustand im Browser), die Suche filtert über alle Gruppen. Der Stern in den Listen Kontakte, Anrufe und Team legt
+  einen Favoriten an; ein Eintrag einer dynamischen Gruppe lässt sich „übernehmen“.
+* **Klick auf einen Favoriten:** ohne Gespräch wählen (klingelt ein Kollege und ist Heranholen möglich: heranholen),
+  im Gespräch übergeben (mit Rückfrage, wenn gewählt und von der Anlage erlaubt, sonst direkt); beim Verbinden und in
+  der Konferenz nur ein Hinweis. Status-Punkte bei Kollegen gibt es nur mit eingeschalteter Team-Übersicht der
+  Firma (Dauer nur mit „Dauer anzeigen“); ohne sie bleibt der Zustand neutral, und es gibt kein Heranholen (Anrufen
+  und Übergeben gehen weiter).
 
 SIP-Passwort und Schlüssel
 --------------------------

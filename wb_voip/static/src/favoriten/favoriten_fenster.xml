@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="wb_voip.FavoritenInhalt">
+        <div class="o_wb_voip_favoriten">
+            <input type="search" class="o_wb_voip_fav_suche form-control form-control-sm mb-2"
+                   placeholder="Search favourites" aria-label="Search favourites"
+                   maxlength="100" t-model="lokal.suche"/>
+            <div t-if="state.fehler" class="alert alert-warning small" role="alert" t-esc="state.fehler"/>
+            <div t-elif="state.geladen and !gruppen.length" class="o_wb_voip_fav_leer text-muted small p-2">
+                <t t-if="sucht">No favourite found.</t>
+                <t t-else="">No favourites yet. Add them with the star in the contact, team and call lists.</t>
+            </div>
+            <section t-foreach="gruppen" t-as="gruppe" t-key="schluessel(gruppe)"
+                     class="o_wb_voip_fav_gruppe mb-2" t-att-aria-label="gruppe.name">
+                <h3 class="h6 m-0">
+                    <button type="button"
+                            class="o_wb_voip_fav_gruppe_kopf btn btn-sm btn-link text-start w-100 d-flex align-items-center gap-1 text-decoration-none p-1"
+                            t-att-aria-expanded="gruppeZu(gruppe) ? 'false' : 'true'"
+                            t-on-click="() => this.gruppeUmschalten(gruppe)">
+                        <i class="fa" t-att-class="gruppeZu(gruppe) ? 'fa-caret-right' : 'fa-caret-down'" aria-hidden="true"/>
+                        <span class="fw-bold text-truncate flex-grow-1" t-esc="gruppe.name"/>
+                        <i t-if="gruppe.global_" class="fa fa-globe text-muted" title="Global group" aria-hidden="true"/>
+                        <span class="badge rounded-pill text-bg-secondary" t-esc="gruppe.eintraege.length"/>
+                    </button>
+                </h3>
+                <div t-if="!gruppeZu(gruppe)" class="o_wb_voip_fav_raster">
+                    <div t-foreach="gruppe.eintraege" t-as="eintrag" t-key="eintrag_index"
+                         class="o_wb_voip_fav_eintrag d-flex align-items-stretch">
+                        <button type="button"
+                                class="o_wb_voip_fav_knopf btn btn-sm flex-grow-1 text-start d-flex align-items-center gap-2"
+                                t-att-class="farbKlasse(eintrag) + (ausgegraut(eintrag) ? ' o_wb_voip_fav_grau' : '')"
+                                t-att-aria-disabled="ausgegraut(eintrag) ? 'true' : 'false'"
+                                t-att-title="beschriftung(eintrag)" t-att-aria-label="beschriftung(eintrag)"
+                                t-on-click="() => this.klicken(eintrag)">
+                            <i t-if="status(eintrag)" class="o_wb_voip_fav_punkt fa fa-circle"
+                               t-att-class="punkt(eintrag)" aria-hidden="true"/>
+                            <span class="flex-grow-1 text-truncate">
+                                <span class="o_wb_voip_fav_name d-block text-truncate fw-bold" t-esc="eintrag.name"/>
+                                <span t-if="unterzeile(eintrag)" class="o_wb_voip_fav_unterzeile d-block small text-truncate"
+                                      t-esc="unterzeile(eintrag)"/>
+                            </span>
+                        </button>
+                        <button t-if="hatKarte(eintrag)" type="button"
+                                class="o_wb_voip_kontaktkarte btn btn-sm btn-link px-1"
+                                t-att-title="karteText(eintrag)" t-att-aria-label="karteText(eintrag)"
+                                t-on-click="() => this.karte(eintrag)">
+                            <i class="fa fa-id-card-o" aria-hidden="true"/>
+                        </button>
+                        <button t-if="bearbeitbar(gruppe, eintrag)" type="button"
+                                class="o_wb_voip_fav_bearbeiten btn btn-sm btn-link px-1"
+                                t-att-title="bearbeitenText(eintrag)" t-att-aria-label="bearbeitenText(eintrag)"
+                                t-on-click="() => this.bearbeiten(eintrag)">
+                            <i class="fa fa-pencil" aria-hidden="true"/>
+                        </button>
+                        <button t-if="gruppe.dynamisch and !eintrag.id" type="button"
+                                class="o_wb_voip_fav_uebernehmen btn btn-sm btn-link px-1"
+                                t-att-title="uebernehmenText(eintrag)" t-att-aria-label="uebernehmenText(eintrag)"
+                                t-on-click="() => this.uebernehmen(eintrag)">
+                            <i class="fa fa-plus-circle" aria-hidden="true"/>
+                        </button>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </t>
+
+    <t t-name="wb_voip.FavoritenFenster">
+        <section t-if="sichtbar" t-ref="fenster"
+                 class="o_wb_voip_favoriten_fenster card shadow position-fixed d-flex flex-column"
+                 aria-label="Favourites"
+                 t-att-class="seite === 'frei' ? 'o_wb_voip_fav_frei' : ''"
+                 t-att-style="stil"
+                 t-on-pointerdown="onZeigerAb">
+            <header class="o_wb_voip_fav_kopf card-header d-flex align-items-center gap-2 py-1 px-2">
+                <i class="fa fa-star" aria-hidden="true"/>
+                <span class="fw-bold flex-grow-1">Favourites</span>
+                <div class="o_wb_voip_fav_position_wrap position-relative"
+                     t-on-keydown="onMenueTaste" t-on-focusout="onMenueFokusAus">
+                    <button type="button" t-ref="menueKnopf"
+                            class="o_wb_voip_fav_position btn btn-sm"
+                            title="Window position" aria-label="Window position"
+                            aria-haspopup="menu"
+                            t-att-aria-expanded="menue.offen ? 'true' : 'false'"
+                            t-on-click="menueUmschalten">
+                        <i class="fa fa-arrows" aria-hidden="true"/>
+                    </button>
+                    <ul t-if="menue.offen" t-ref="menue" role="menu"
+                        class="o_wb_voip_fav_menue list-unstyled position-absolute end-0 mt-1 p-1 m-0 bg-body border rounded shadow">
+                        <li role="none" t-foreach="seitenMenue" t-as="s" t-key="s[0]">
+                            <button type="button" role="menuitemradio" class="btn btn-sm btn-light w-100 text-start text-nowrap"
+                                    t-att-class="{active: s[0] === einst.andock}"
+                                    t-att-aria-checked="s[0] === einst.andock ? 'true' : 'false'"
+                                    t-on-click="() => this.seiteWaehlen(s[0])"
+                                    t-esc="s[1]"/>
+                        </li>
+                        <li t-if="rueckfrageAnbieten" role="none">
+                            <button type="button" role="menuitemcheckbox" class="btn btn-sm btn-light w-100 text-start text-nowrap"
+                                    t-att-aria-checked="rueckfrageGewaehlt ? 'true' : 'false'"
+                                    t-on-click="uebergabeUmschalten">
+                                <i class="fa me-1" t-att-class="rueckfrageGewaehlt ? 'fa-check-square-o' : 'fa-square-o'" aria-hidden="true"/>Transfer with consultation
+                            </button>
+                        </li>
+                    </ul>
+                </div>
+                <button type="button" class="o_wb_voip_fav_schliessen btn btn-sm"
+                        title="Close favourites" aria-label="Close favourites"
+                        t-on-click="schliessen">
+                    <i class="fa fa-times" aria-hidden="true"/>
+                </button>
+            </header>
+            <div class="o_wb_voip_fav_inhalt card-body p-2 overflow-auto flex-grow-1">
+                <FavoritenInhalt/>
+            </div>
+            <div t-foreach="anfasser" t-as="art" t-key="art" role="separator" tabindex="0"
+                 t-att-aria-orientation="art === 'oben' or art === 'unten' ? 'horizontal' : 'vertical'"
+                 t-att-class="'o_wb_voip_fav_anfasser o_wb_voip_fav_anfasser_' + art"
+                 title="Resize window (arrow keys)" t-att-aria-label="anfasserBeschriftung(art)"
+                 t-on-pointerdown="(ev) => this.onAnfasserAb(ev, art)"
+                 t-on-keydown="(ev) => this.onAnfasserTaste(ev, art)"/>
+        </section>
+    </t>
+</templates>

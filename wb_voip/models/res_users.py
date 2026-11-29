@@ -11,6 +11,7 @@ from odoo.addons.wb_license_client.models.wb_license_client import license_requi
 from ..tools import geheimnis
 from ..tools.rechte import GRUPPE_MANAGER, ist_voip_benutzer, nur_voip_benutzer
 from . import PRODUKT_CODE
+from .wb_voip_favorit import _sichtbar_fuer
 
 _logger = logging.getLogger(__name__)
 
@@ -25,6 +26,19 @@ _NUR_MANAGER = ('wb_voip_sip_benutzer', 'wb_voip_anlage_id')
 # Felder, die die Zahl der VoIP-Benutzer erhöhen können: Gruppen, Nebenstelle, Reaktivieren,
 # intern/Portal
 _GRENZE_FELDER = ('group_ids', 'wb_voip_sip_benutzer', 'active', 'share')
+
+# Einstellungen des Softphone-Fensters: nur der Benutzer selbst, nie fremde
+_FENSTER_FELDER = (
+    'wb_voip_fenster_ecke', 'wb_voip_fenster_x', 'wb_voip_fenster_y',
+    'wb_voip_fenster_breite', 'wb_voip_fenster_hoehe')
+_FENSTER_ZAHLEN = _FENSTER_FELDER[1:]
+FENSTER_MAXIMUM = 10000
+
+# Favoriten-Fenster: eigene Einstellungen des Benutzers (offen, Andockseite, Lage, Größe)
+_FAVORITEN_FELDER = (
+    'wb_voip_favoriten_offen', 'wb_voip_favoriten_andock', 'wb_voip_favoriten_x',
+    'wb_voip_favoriten_y', 'wb_voip_favoriten_breite', 'wb_voip_favoriten_hoehe')
+_FAVORITEN_ZAHLEN = _FAVORITEN_FELDER[2:]
 
 
 class ResUsers(models.Model):
@@ -50,6 +64,41 @@ class ResUsers(models.Model):
     wb_voip_registriert = fields.Boolean(
         string='VoIP: registered on the PBX', copy=False, groups='base.group_system')
 
+    # Softphone-Fenster: Lage und Größe, nur die eigenen Werte les- und schreibbar.
+    # 0 bei Breite und Höhe heißt Standard (380 px, Höhe nach Inhalt).
+    wb_voip_fenster_ecke = fields.Selection([
+        ('unten_rechts', 'Bottom right'),
+        ('unten_links', 'Bottom left'),
+        ('oben_rechts', 'Top right'),
+        ('oben_links', 'Top left'),
+        ('frei', 'Free'),
+    ], string='Softphone window: position', default='unten_rechts', required=True, copy=False)
+    wb_voip_fenster_x = fields.Integer(string='Softphone window: X', default=0, copy=False)
+    wb_voip_fenster_y = fields.Integer(string='Softphone window: Y', default=0, copy=False)
+    wb_voip_fenster_breite = fields.Integer(string='Softphone window: width', default=0, copy=False)
+    wb_voip_fenster_hoehe = fields.Integer(string='Softphone window: height', default=0, copy=False)
+
+    # Favoriten-Fenster: standardmäßig zu und rechts am Softphone angedockt. 0 bei Breite und Höhe
+    # heißt Standard (240 px breit); x und y gelten nur bei „frei“.
+    wb_voip_favoriten_offen = fields.Boolean(string='Favourites window: open', default=False, copy=False)
+    wb_voip_favoriten_andock = fields.Selection([
+        ('rechts', 'Right'),
+        ('links', 'Left'),
+        ('oben', 'Top'),
+        ('unten', 'Bottom'),
+        ('frei', 'Floating'),
+    ], string='Favourites window: docking', default='rechts', required=True, copy=False)
+    wb_voip_favoriten_x = fields.Integer(string='Favourites window: X', default=0, copy=False)
+    wb_voip_favoriten_y = fields.Integer(string='Favourites window: Y', default=0, copy=False)
+    wb_voip_favoriten_breite = fields.Integer(string='Favourites window: width', default=0, copy=False)
+    wb_voip_favoriten_hoehe = fields.Integer(string='Favourites window: height', default=0, copy=False)
+
+    # Favoriten: Übergabe direkt oder mit Rückfrage, eigene Einstellung jedes Benutzers
+    wb_voip_favorit_uebergabe = fields.Selection([
+        ('blind', 'Direct'),
+        ('rueckfrage', 'With consultation'),
+    ], string='Favourites: transfer', default='blind', required=True, copy=False)
+
     _wb_voip_nebenstelle_eindeutig = models.UniqueIndex(
         '(wb_voip_anlage_id, wb_voip_sip_benutzer) '
         'WHERE wb_voip_anlage_id IS NOT NULL AND wb_voip_sip_benutzer IS NOT NULL',
@@ -58,11 +107,52 @@ class ResUsers(models.Model):
     @property
     def SELF_READABLE_FIELDS(self):
         return super().SELF_READABLE_FIELDS + [
-            'wb_voip_anlage_id', 'wb_voip_sip_benutzer', 'wb_voip_sip_passwort_gesetzt']
+            'wb_voip_anlage_id', 'wb_voip_sip_benutzer', 'wb_voip_sip_passwort_gesetzt',
+            *_FENSTER_FELDER, *_FAVORITEN_FELDER, 'wb_voip_favorit_uebergabe']
 
     @property
     def SELF_WRITEABLE_FIELDS(self):
-        return super().SELF_WRITEABLE_FIELDS + ['wb_voip_sip_passwort']
+        return super().SELF_WRITEABLE_FIELDS + [
+            'wb_voip_sip_passwort', *_FENSTER_FELDER, *_FAVORITEN_FELDER, 'wb_voip_favorit_uebergabe']
+
+    @api.constrains(*_FENSTER_ZAHLEN)
+    def _check_wb_voip_fenster(self):
+        for benutzer in self:
+            if any(not 0 <= benutzer[feld] <= FENSTER_MAXIMUM for feld in _FENSTER_ZAHLEN):
+                raise ValidationError(self.env._(
+                    "Softphone window values must be between 0 and %s.", FENSTER_MAXIMUM))
+
+    @api.constrains(*_FAVORITEN_ZAHLEN)
+    def _check_wb_voip_favoriten_fenster(self):
+        for benutzer in self:
+            if any(not 0 <= benutzer[feld] <= FENSTER_MAXIMUM for feld in _FAVORITEN_ZAHLEN):
+                raise ValidationError(self.env._(
+                    "Favourites window values must be between 0 and %s.", FENSTER_MAXIMUM))
+
+    def _wb_voip_favoriten_info(self):
+        """Return the favourites window settings of the user as sent to the browser."""
+        self.ensure_one()
+        benutzer = self.sudo()
+        return {
+            'offen': benutzer.wb_voip_favoriten_offen,
+            'andock': benutzer.wb_voip_favoriten_andock or 'rechts',
+            'x': benutzer.wb_voip_favoriten_x,
+            'y': benutzer.wb_voip_favoriten_y,
+            'breite': benutzer.wb_voip_favoriten_breite,
+            'hoehe': benutzer.wb_voip_favoriten_hoehe,
+        }
+
+    def _wb_voip_fenster_info(self):
+        """Return the softphone window settings of the user as sent to the browser."""
+        self.ensure_one()
+        benutzer = self.sudo()
+        return {
+            'ecke': benutzer.wb_voip_fenster_ecke or 'unten_rechts',
+            'x': benutzer.wb_voip_fenster_x,
+            'y': benutzer.wb_voip_fenster_y,
+            'breite': benutzer.wb_voip_fenster_breite,
+            'hoehe': benutzer.wb_voip_fenster_hoehe,
+        }
 
     def _compute_wb_voip_sip_passwort(self):
         for benutzer in self:
@@ -474,3 +564,49 @@ class ResUsers(models.Model):
                 'seit': status[m.id][1] if dauer else False,
             } for m in mitglieder],
         }
+
+    # --- Favoriten ---
+
+    @api.model
+    @nur_voip_benutzer
+    def wb_voip_favoriten(self):
+        """Return the favourites of the caller for the softphone, grouped.
+
+        ``{'gruppen': [{id, name, farbe, global_, dynamisch, eintraege: [Eintrag]}]}`` in the
+        order own groups, global groups visible to the caller, then “General” (favourites without
+        a visible group; only if not empty). ``Eintrag`` = ``{id|False, name, art, farbe, ziel,
+        partner_id, kollege_user_id, nebenstelle, gueltig, hinweis}``; entries of dynamic groups
+        have ``id`` False. Everything is read with the caller's rights; colleagues show only
+        name and extension. Invalid targets give ``gueltig`` False with a ``hinweis``.
+        """
+        benutzer = self.env.user
+        Gruppe = self.env['wb.voip.favorit.gruppe']
+        Favorit = self.env['wb.voip.favorit']
+        # Manager lesen alle globalen Gruppen; angezeigt werden nur die für sie bestimmten
+        gruppen = _sichtbar_fuer(Gruppe.search([]), benutzer)
+        gruppen = gruppen.filtered('user_id') + gruppen.filtered('global_')
+        # Globale Favoriten nur ohne Gruppe oder mit einer sichtbaren Gruppe (wie die Leseregel;
+        # Manager lesen alle globalen, sehen im Softphone aber nur die für sie bestimmten)
+        favoriten = Favorit.search([]).filtered(
+            lambda f: not f.global_ or not f.sudo().gruppe_ids
+            or _sichtbar_fuer(f.sudo().gruppe_ids, benutzer))
+        eintraege = dict(zip(favoriten.ids, favoriten._wb_voip_eintraege()))
+        manuell = gruppen.filtered(lambda g: g.art == 'manuell')
+        zuordnung = {}
+        for favorit in favoriten.sudo():
+            for gruppe in favorit.gruppe_ids & manuell:
+                zuordnung.setdefault(gruppe.id, []).append(eintraege[favorit.id])
+        allgemein = [eintraege[f.id] for f in favoriten.sudo() if not f.gruppe_ids & manuell]
+        ergebnis = []
+        for gruppe in gruppen:
+            dynamisch = gruppe.art == 'dynamisch'
+            ergebnis.append({
+                'id': gruppe.id, 'name': gruppe.name, 'farbe': gruppe.farbe, 'global_': gruppe.global_,
+                'dynamisch': dynamisch,
+                'eintraege': gruppe._wb_voip_dynamisch_eintraege() if dynamisch else zuordnung.get(gruppe.id, []),
+            })
+        if allgemein:
+            ergebnis.append({
+                'id': False, 'name': self.env._("General"), 'farbe': 0, 'global_': False, 'dynamisch': False,
+                'eintraege': allgemein})
+        return {'gruppen': ergebnis}

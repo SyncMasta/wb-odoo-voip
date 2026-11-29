@@ -123,6 +123,45 @@ class ResPartner(models.Model):
         return ergebnis
 
     @api.model
+    @nur_voip_benutzer
+    def wb_voip_kontaktkarte(self, partner_id):
+        """Return the contact card of ``partner_id`` for the caller (client data).
+
+        ``{layout, kontakt, protokolle, aufgaben, nummern}``: the caller's layout of the place
+        ``kontaktkarte`` with formatted field values, the contact header, the caller's own call
+        logs and open activities on the contact, and the phone numbers shown in a field block
+        (``{name, label, nummer}``, to place a call). Everything is read as the caller, never as
+        superuser. Without the right to read the contact (or if it does not exist) there is only
+        an ``AccessError`` and no data; both cases look the same.
+        """
+        if type(partner_id) is not int or partner_id <= 0:
+            raise UserError(self.env._("Invalid contact."))
+        partner = self.browse(partner_id).exists()
+        if not partner or not partner.has_access('read'):
+            raise AccessError(self.env._("No access to this contact."))
+        layout = self.env.user._wb_voip_layout('kontaktkarte')
+        Anruf = self.env['wb.voip.anruf']
+        # nur Nummern, die ein Feldblock des Layouts zeigt
+        sichtbar = layout.sudo()._wb_voip_gueltige_bloecke().filtered(
+            lambda b: b.art == 'felder').feld_ids.mapped('name')
+        nummern = []
+        for name in self._wb_voip_nummernfelder():
+            field = partner._fields.get(name)
+            if (name in sichtbar and field is not None and partner._has_field_access(field, 'read')
+                    and partner[name]):
+                nummern.append({'name': name, 'label': field._description_string(self.env),
+                                'nummer': partner[name]})
+        return {
+            'layout': layout._wb_voip_fuer_client(partner),
+            'kontakt': Anruf._wb_voip_kontakt_daten(partner),
+            'protokolle': Anruf._wb_voip_kontakt_protokolle(
+                partner, layout._wb_voip_anzahl('protokolle')),
+            'aufgaben': Anruf.new({})._wb_voip_kontakt_aufgaben(
+                partner, layout._wb_voip_anzahl('aufgaben')),
+            'nummern': nummern,
+        }
+
+    @api.model
     def _wb_voip_standard_land(self):
         """Return the country code used for numbers without country: main company, else DE."""
         hauptfirma = self.env.ref('base.main_company', raise_if_not_found=False)

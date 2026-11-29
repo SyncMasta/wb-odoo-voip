@@ -23,4 +23,10 @@
     <menuitem id="wb_voip_menu_layout_designer" name="Layout designer" parent="wb_voip_menu_root"
               action="wb_voip_layout_designer_action" sequence="55"
               groups="wb_voip.group_wb_voip_manager"/>
+    <menuitem id="wb_voip_menu_favorit" name="Favourites" parent="wb_voip_menu_root"
+              action="wb_voip_favorit_global_action" sequence="60"
+              groups="wb_voip.group_wb_voip_manager"/>
+    <menuitem id="wb_voip_menu_favorit_gruppe" name="Favourite groups" parent="wb_voip_menu_root"
+              action="wb_voip_favorit_gruppe_global_action" sequence="65"
+              groups="wb_voip.group_wb_voip_manager"/>
 </odoo>

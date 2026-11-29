@@ -34,6 +34,7 @@ export class TeamListe extends Component {
         this.orm = useService("orm");
         this.telefon = useService("wb_voip_telefon");
         this.team = useService("wb_voip_team");
+        this.favoriten = useService("wb_voip_favoriten");
         // Rückfrage und Konferenz kommen mit späteren Aufgaben in den Telefon-Dienst
         this.kannRueckfrage = typeof this.telefon.rueckfrage === "function";
         this.kannKonferenz = typeof this.telefon.konferenz === "function";
@@ -201,6 +202,10 @@ export class TeamListe extends Component {
 
     uebergebbar(kollege) {
         return this.imGespraech && this.erreichbar(kollege);
+    }
+
+    alsFavorit(kollege) {
+        return this.favoriten.anlegen({ art: "kollege", kollege_user_id: kollege.user_id }, kollege.name);
     }
 
     anrufen(kollege) {
