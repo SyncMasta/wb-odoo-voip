@@ -1,0 +1,23 @@
+{
+    'name': 'WB VoIP Call Scripts',
+    'version': '19.0.1.0.0',
+    'category': 'Productivity/VoIP',
+    'summary': 'Guided call scripts for the WB VoIP softphone',
+    'description': """
+WB VoIP Call Scripts
+====================
+Editable call scripts (steps, answer options, branching) that guide a conversation in the
+WB VoIP softphone and write the result back to the opportunity.
+""",
+    'author': 'WISSEN BERATUNG (Tobias Wissen)',
+    'website': 'https://www.wissen-beratung.de',
+    'license': 'OPL-1',
+    'depends': ['wb_voip_crm'],
+    'data': [
+        'security/wb_voip_skript_security.xml',
+        'security/ir.model.access.csv',
+    ],
+    'installable': True,
+    'application': False,
+    'auto_install': False,
+}
