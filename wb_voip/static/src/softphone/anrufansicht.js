@@ -45,8 +45,12 @@ export class Anrufansicht extends Component {
         this._zielFokus = false;
         useEffect(
             (anfrage, gesperrt) => {
-                if (anfrage && !gesperrt) {
-                    this.softphoneUi.uebergabeAnfrage = false;
+                if (!anfrage) {
+                    return;
+                }
+                // Anfrage immer verbrauchen: sie gilt nur für diesen Augenblick, nie für einen späteren Anruf
+                this.softphoneUi.uebergabeAnfrage = false;
+                if (!gesperrt) {
                     this._zielFokus = true;
                     this.lokal.weiterleiten = true;
                     this.lokal.tastatur = false;

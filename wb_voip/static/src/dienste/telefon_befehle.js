@@ -41,7 +41,7 @@ export class TelefonBefehle {
         this._zustand = { klingelt: false, imGespraech: false, stumm: false, gehalten: false };
         // Änderungen am Telefon-Zustand lesen; nach jeder Meldung wird neu gelesen und beobachtet
         this._beobachtet = reactive(telefon.state, () => this._zustandPruefen());
-        this._zustandBerechnen();
+        this._zustand = this._zustandBerechnen();
         // Befehle aus Neben-Tabs führt der Telefon-Tab hier aus
         telefon.befehlsAusfuehrer = (befehl, daten) => this._lokal(befehl, daten);
     }
@@ -74,6 +74,10 @@ export class TelefonBefehle {
             neu.gehalten !== alt.gehalten
         ) {
             this._zustand = neu;
+            // Ohne Gespräch bleibt keine unerledigte Übergabe-Anfrage für den nächsten Anruf stehen
+            if (!neu.imGespraech && this.softphone.state) {
+                this.softphone.state.uebergabeAnfrage = false;
+            }
             this.bus.trigger("zustand", { ...neu });
         }
     }
@@ -122,6 +126,9 @@ export class TelefonBefehle {
                 return { ok: true };
             }
             case "auflegen": {
+                // Wie am Tischtelefon: Mit laufendem Gespräch und wartendem zweiten Anruf wird das
+                // laufende Gespräch beendet; ohne laufendes Gespräch wird der klingelnde Anruf
+                // abgelehnt (beides entscheidet ``telefon.auflegen`` über die aktive Leitung).
                 if (!anruf) {
                     return absage(_t("There is no call."));
                 }

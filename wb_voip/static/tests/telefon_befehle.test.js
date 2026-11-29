@@ -461,3 +461,45 @@ test("Neben-Tab führt Befehle aus dem Kanal nie selbst aus", async () => {
     expect(zwei.softphone.aufrufe).toEqual([]);
     welt.aufraeumen();
 });
+
+test("Dienst startet mitten im Gespräch: Zustand stimmt von Anfang an", async () => {
+    const welt = umgebung();
+    const eins = await telefonTab(welt);
+    await imGespraech(welt, eins);
+    await eins.befehle.ausfuehren("stumm");
+    const spaet = new TelefonBefehle({
+        telefon: eins.telefon,
+        softphone: softphoneAttrappe(),
+        favoriten: favoritenAttrappe(),
+    });
+    expect(spaet.zustand).toEqual({ klingelt: false, imGespraech: true, stumm: true, gehalten: false });
+    welt.aufraeumen();
+});
+
+test("auflegen: laufendes Gespräch endet, der wartende Anruf klingelt weiter", async () => {
+    const welt = umgebung();
+    const tab = await telefonTab(welt);
+    const erste = await imGespraech(welt, tab);
+    const zweite = welt.fabrik.agenten[0].eingehend("+49 30 23125 201");
+    await welt.uhr.vorspulen(0);
+    expect(tab.telefon.state.klopfend).not.toBe(null);
+    expect(await tab.befehle.ausfuehren("auflegen")).toEqual({ ok: true });
+    await welt.uhr.vorspulen(0);
+    expect(erste.hat("bye").length).toBe(1);
+    expect(zweite.hat("reject").length).toBe(0);
+    expect(zweite.hat("bye").length).toBe(0);
+    welt.aufraeumen();
+});
+
+test("Übergabe-Anfrage verfällt, wenn das Gespräch endet", async () => {
+    const welt = umgebung();
+    const tab = await telefonTab(welt);
+    tab.softphone.state = { uebergabeAnfrage: false };
+    await imGespraech(welt, tab);
+    await tab.befehle.ausfuehren("uebergabe");
+    tab.softphone.state.uebergabeAnfrage = true; // wie von uebergabeOeffnen gesetzt
+    await tab.befehle.ausfuehren("auflegen");
+    await welt.uhr.vorspulen(0);
+    expect(tab.softphone.state.uebergabeAnfrage).toBe(false);
+    welt.aufraeumen();
+});
