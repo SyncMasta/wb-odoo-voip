@@ -224,6 +224,33 @@ Auf der Seite „Prüfung starten“ drücken; die Prüfung dauert etwa 15 Sekun
   Layout-Designer); mit `wb_voip_crm` gibt es zusätzlich den Block „Vorgänge“. Wer den Kontakt nicht lesen darf, sieht
   „Kein Zugriff“. Pflegbare Serverbuttons gibt es auf der Kontaktkarte nicht, sie gehören zu einem Anruf.
 
+### Tastenkürzel, Übergabe bei Annahme und Headset
+
+- **Tastenkürzel:** Meine Präferenzen › Telefonie › „Tastenkürzel“. Standard: Annehmen `Alt+Umschalt+Y`, Auflegen
+  `Alt+Umschalt+E`, Halten `Alt+Umschalt+H`, Stumm `Alt+Umschalt+S`, Übergabe `Alt+Umschalt+R`, Softphone öffnen
+  `Alt+Umschalt+P`, Favoriten 1 bis 9 `Strg+Umschalt+1` bis `9`. „Zuordnen“ nimmt die nächste Tastenkombination auf
+  (Escape bricht ab), „Zurücksetzen“ stellt eine Zeile oder alle auf den Standard. Abgelehnt werden reservierte
+  Kürzel (Browser und Odoo), Doppelbelegungen und `Strg+Alt` (AltGr). In Eingabefeldern wirken nur Annehmen und
+  Auflegen. Das Kürzel gilt in jedem Odoo-Tab; ein Neben-Tab leitet es an den Telefon-Tab weiter.
+  Grenzen: Windows kann `Alt+Umschalt` oder `Strg+Umschalt` zum Umschalten der Tastaturbelegung verwenden (dann in den
+  Systemeinstellungen abschalten oder ein anderes Kürzel wählen); am Mac trifft `Alt+Umschalt+Y` bei deutscher
+  Tastatur unter Umständen Z; Tastenkürzel von Odoo Enterprise oder Fremdmodulen kennt WB VoIP nicht.
+- **Übergabe:** Dieselbe Seite wählt die Art, die ein Klick auf einen Favoriten im Gespräch auslöst: „direkt“, „mit
+  Rückfrage“ oder „bei Annahme“. Bei „bei Annahme“ gilt die Wartezeit (5 bis 120 s, Standard 20 s): Der Anrufer bleibt
+  in der Warteschleife beim Übergebenden, bis der Dritte annimmt; nimmt er nicht an (Zeit, besetzt, abgelehnt), ist der
+  Anrufer wieder beim Übergebenden. Eine Mailbox des Dritten zählt als angenommen. Mit „Erst selbst sprechen“ spricht der
+  Übergebende vorher mit dem Dritten, „Übergabe abbrechen“ holt den Anrufer zurück. Voraussetzung ist „Übergabe mit
+  Rückfrage“ an der Anlage (Abschnitt 5). **Hinweis zu „direkt“:** Was geschieht, wenn niemand annimmt, bestimmt der
+  Wählplan der Telefonanlage, nicht WB VoIP (bei einer Asterisk-Testanlage wurde der Anrufer nach dem Zeitablauf getrennt,
+  ohne Rückruf zum Übergebenden). Wer den Anrufer zurückbekommen will, nimmt „bei Annahme“.
+- **Headset (Modul `wb_voip_headset`, optional):** Modul installieren, Odoo neu laden. Unter Meine Präferenzen ›
+  Telefonie › Headset auf „Headset verbinden“ klicken und im Browser-Dialog das Headset wählen (nur nach einem Klick
+  fragt der Browser). Voraussetzungen: Chrome oder Edge (WebHID; Firefox und Safari bieten es nicht), Odoo über HTTPS,
+  ein Headset der HID-Klasse „Telephony“; Bluetooth-Headsets nur mit ihrem USB-Dongle. Der Selbsttest unter dem Knopf
+  zeigt jeden erkannten Tastendruck. Danach verbindet sich das Telefon selbst; die Freigabe merkt sich nur der Browser
+  (Knopf „Trennen“ widerruft sie), Gerätedaten gehen nie an Odoo. Es wirkt nur im Telefon-Tab; ein zweiter Tab meldet
+  das. Ohne passende Tasten oder LEDs funktioniert das Telefon wie bisher.
+
 ## 7. Rechte
 
 Geprüft gegen Zugriffsrechte (`ir.model.access.csv`), Datensatzregeln und die Prüfungen im Code. „VoIP-Administrator“

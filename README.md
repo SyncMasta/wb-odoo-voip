@@ -8,8 +8,10 @@ Notizen und findet später nicht mehr, wer wann mit wem gesprochen hat. WB VoIP 
 Klick aus jedem Telefonfeld, eingehende Anrufe mit Namen des Kontakts, und nach jedem Gespräch ein Protokolleintrag
 am richtigen Datensatz.
 
-> **Stand:** `wb_voip` 19.0.7.0.0, `wb_voip_crm` 19.0.2.1.1, `wb_voip_ansitel` 19.0.2.0.4, `wb_voip_hr` und
-> `wb_voip_project` 19.0.1.0.0. Neu in 19.0.7.0.0: Favoriten mit Favoriten-Fenster, Kontaktkarte, frei verschiebbares
+> **Stand:** `wb_voip` 19.0.8.0.0, `wb_voip_crm` 19.0.2.1.1, `wb_voip_ansitel` 19.0.2.0.4, `wb_voip_hr`, `wb_voip_project`
+> und `wb_voip_headset` 19.0.1.0.0. Neu in 19.0.8.0.0: Tastenkürzel je Benutzer, Übergabe bei Annahme und das
+> kostenlose Zusatzmodul `wb_voip_headset` für Headset-Tasten (siehe unten; Headset-Tasten und Kürzel sind noch nicht
+> mit echten Geräten abgenommen). Zuvor neu in 19.0.7.0.0: Favoriten mit Favoriten-Fenster, Kontaktkarte, frei verschiebbares
 > und in der Größe änderbares Softphone-Fenster (siehe unten). Zuvor neu (19.0.6.0.0): Einstellungen je
 > Anlage (Wählformat und Amtsholung, Abweisen-Code, Erkennung „anderswo angenommen“, Übergabe mit Rückfrage, DTMF-Verfahren),
 > TURN mit zeitlich begrenzten Zugangsdaten und der Selbsttest „Anlage prüfen“. Alle Funktionen sind mit automatischen
@@ -73,6 +75,30 @@ am richtigen Datensatz.
 - Zeigt nur, was der Benutzer am Kontakt lesen darf, sonst „Kein Zugriff“; Kollegen haben keine Kontaktkarte; keine
   pflegbaren Serverbuttons (Buttons gehören zu einem Anruf)
 
+**Tastenkürzel (je Benutzer)**
+- Annehmen, Auflegen/Ablehnen, Halten, Stumm, Übergabe, Softphone öffnen und Favorit 1 bis 9 per Tastatur, auch aus
+  jeder Odoo-Seite; Belegung je Benutzer unter „Mein Profil“ › Telefonie › Tastenkürzel (aufnehmen, zurücksetzen)
+- Standard: Annehmen `Alt+Umschalt+Y`, Auflegen `Alt+Umschalt+E`, Halten `Alt+Umschalt+H`, Stumm `Alt+Umschalt+S`,
+  Übergabe `Alt+Umschalt+R`, Softphone `Alt+Umschalt+P`, Favoriten `Strg+Umschalt+1` bis `9`
+- In Eingabefeldern wirken nur Annehmen und Auflegen (alle anderen Kürzel bleiben beim Tippen unberührt); in einem
+  Neben-Tab leitet der Tab die Befehle an den Telefon-Tab weiter
+- Nicht belegbar sind reservierte Kürzel (Browser, Odoo) und Doppelte; `Strg+Alt` (AltGr) ist ausgeschlossen
+- Grenzen: Unter Windows kann `Alt+Umschalt` oder `Strg+Umschalt` die Tastaturbelegung umschalten (Einstellung des
+  Systems); am Mac kann `Alt+Umschalt+Y` bei deutscher Tastatur auf Z treffen; Tastenkürzel von Odoo Enterprise oder
+  Fremdmodulen werden nicht geprüft, dann ein anderes Kürzel wählen
+
+**Headset-Tasten (Zusatzmodul `wb_voip_headset`, kostenlos)**
+- Hörer-Taste nimmt an und legt auf, Stumm-Taste schaltet Stumm, Flash-Taste hält; die LEDs am Headset zeigen
+  Klingeln, Gespräch und Stumm
+- Über WebHID, nur in Chrome und Edge (nicht Firefox, nicht Safari), Odoo über HTTPS; Bluetooth-Headsets brauchen ihren
+  USB-Dongle; Geräte der HID-Klasse „Telephony“ (allgemeines Profil, dazu ein Profil für Yealink; die
+  Hersteller-Kennung des Yealink-Profils ist noch nicht an einem Gerät bestätigt)
+- Einmal unter „Mein Profil“ › Telefonie › Headset verbinden (Browser-Dialog), danach verbindet sich das Telefon selbst;
+  die Auswahl merkt sich nur der Browser, an Odoo gehen keine Gerätedaten. Der Selbsttest zeigt jeden erkannten
+  Tastendruck
+- Nur im Tab, der das Telefon hält; geteilte HID-Geräte werden zusammengefasst, Stumm als Taster oder Schalter erkannt.
+  Bekannte Grenzen in [`wb_voip_headset/README.rst`](wb_voip_headset/README.rst)
+
 **Team, zweite Leitung, Übergeben, Konferenz**
 - Reiter „Team“: Kollegen mit Status frei, telefoniert (optional mit Dauer), klingelt oder abgemeldet. Angezeigt
   werden aktive interne Benutzer mit VoIP-Recht, SIP-Benutzer, derselben Firma und derselben Anlage, nicht man selbst
@@ -89,8 +115,14 @@ am richtigen Datensatz.
   leeres Präfix blendet den Knopf aus
 - Zweite Leitung: wartender Anruf mit Annehmen/Ablehnen und kurzem Anklopfton; gehaltene Leitungen senden kein
   Mikrofon; ein dritter Anruf wird mit 480 abgewiesen und zählt als verpasst (bisher 486)
-- Übergeben direkt (blind) oder mit Rückfrage (attended, REFER mit Replaces); bestätigt die Anlage nicht binnen
+- Übergeben direkt (blind), mit Rückfrage (attended, REFER mit Replaces) oder „bei Annahme“ (siehe unten); bestätigt die Anlage nicht binnen
   15 s, bleibt der Kunde gehalten und ein Hinweis erscheint (Verbinden erneut oder Zurück)
+- Übergabe „bei Annahme“ (je Benutzer unter „Mein Profil“ › Telefonie, Wartezeit 5 bis 120 s, Standard 20 s): Der
+  Anrufer wird erst verbunden, wenn der Dritte angenommen hat; nimmt er nicht an (Zeit, besetzt, abgelehnt), bleibt der
+  Anrufer beim Übergebenden. Eine Mailbox zählt als angenommen; ein dritter eingehender Anruf während des Wartens wird
+  besetzt abgewiesen. „Direkt“ lässt der Anlage die Wahl: Was geschieht, wenn niemand annimmt, hängt vom Wählplan der
+  Anlage ab (im Test mit einer Asterisk-Anlage wurde der Anrufer nach dem Zeitablauf getrennt, ohne Rückruf). Wer den
+  Anrufer zurückhaben will, nimmt „bei Annahme“
 - Konferenz im Browser mit höchstens drei Teilnehmern; braucht eine stabile Verbindung und ausreichend Bandbreite
   am Gastgeber, Stumm gilt in beide Richtungen
 - Je Kundengespräch ein Protokoll-Popup, bei mehreren nacheinander
@@ -197,7 +229,7 @@ am richtigen Datensatz.
 | Odoo-Module | `mail`, `phone_validation`, `bus`, `web` (Standard) und `wb_license_client` (Lizenz-Client von WISSEN BERATUNG); für die CRM-Anbindung zusätzlich `crm` |
 | Python | `cryptography` (im offiziellen Odoo-Image enthalten); `phonenumbers` (Pflicht: Rufnummernprüfung und Gebührensperre, ohne das Paket werden alle Zielnummern abgelehnt) |
 | Telefonanlage | SIP über WebSocket mit TLS (`wss://`, RFC 7118), eine Nebenstelle je Benutzer |
-| Browser | aktueller Chrome, Edge oder Firefox; Odoo über HTTPS |
+| Browser | aktueller Chrome, Edge oder Firefox; Odoo über HTTPS (Headset-Tasten nur Chrome und Edge) |
 | Oberfläche | Englisch und Deutsch (Quellsprache Englisch, Deutsch über `i18n/de.po`) |
 | Lizenz | gültiger Lizenzschlüssel für den Produktcode `VOIP`; das Paket begrenzt die Zahl der VoIP-Benutzer (aktive interne Benutzer mit Gruppe und SIP-Benutzer), nur neue Benutzer werden blockiert. Braucht `wb_license_client` ab 19.0.2.7.0 (`_wb_license_max_users`) |
 
@@ -242,7 +274,7 @@ Details stehen in [`wb_voip/README.rst`](wb_voip/README.rst) und [`wb_voip_crm/R
 ## Dokumentation
 
 - [Einrichtungsanleitung](docs/einrichtung.md) (Deutsch): Installation, Lizenz, Server-Schlüssel, Anlage, Benutzer, Rechte,
-  Datenschutz, Ansitel, Fehlersuche
+  Datenschutz, Tastenkürzel, Headset, Ansitel, Fehlersuche
 - [Setup guide](docs/setup.md) (English): same content
 - [Kompatibilität](docs/kompatibilitaet.md): geprüfte Telefonanlagen mit Version, Selbsttest, Einstellungen und Hinweisen
 
@@ -255,9 +287,11 @@ Details stehen in [`wb_voip/README.rst`](wb_voip/README.rst) und [`wb_voip_crm/R
 | `wb_voip_crm` | CRM-Anbindung: Anrufe und Protokolle am Vorgang, Rückruf-Aufgabe, Button „Vorgang anlegen“, Block „Vorgänge“ (Anrufer-Fenster und Kontaktkarte) |
 | `wb_voip_hr` | Dynamische Favoriten-Gruppen nach Abteilung (installiert sich mit Mitarbeiter selbst) |
 | `wb_voip_project` | Dynamische Favoriten-Gruppen mit den Kunden von Projekten und Aufgaben (installiert sich mit Projekt selbst) |
+| `wb_voip_headset` | Headset-Tasten und LEDs über WebHID (Chrome, Edge); kostenlos, hängt nur an `wb_voip`, installiert sich nicht selbst |
 
 ## Geplant
 
+- Handtest der Headset-Tasten mit echten Geräten (bisher nur mit simulierten Geräten getestet)
 - Live-Test gegen weitere Telefonanlagen sowie von Heranholen, Konferenz und TURN (Übergeben ist gegen Asterisk 22
   geprüft)
 - Live-Test der Ansitel-Anbindung gegen eine echte Anlage (Phase 6 ist umgesetzt, bisher nur mit simulierter Anlage getestet);
