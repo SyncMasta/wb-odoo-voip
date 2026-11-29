@@ -725,4 +725,18 @@ test("Das angedockte Favoriten-Fenster folgt dem Softphone, wenn das Anrufer-Fen
     expect(softphone().left).toBeLessThan(vorher);
     expect(ui.rect.left).toBe(softphone().left);
     expect(Math.abs(favoriten().left - softphone().right)).toBeLessThan(1);
+    // Breitenwechsel des Panels: ein anderer Flag-Wert misst das Rechteck neu
+    queryOne(".o_wb_voip_fenster").style.right = "976px";
+    ui.anruferOffen = "breit";
+    await animationFrame();
+    await animationFrame();
+    expect(ui.rect.left).toBe(softphone().left);
+    expect(Math.abs(favoriten().left - softphone().right)).toBeLessThan(1);
+    // Anrufer-Fenster sichtbar (in jeder Ecke): das Favoriten-Fenster liegt darüber
+    const ohne = Number(getComputedStyle(queryOne(".o_wb_voip_favoriten_fenster")).zIndex);
+    document.body.classList.add("o_wb_voip_af_sichtbar");
+    await animationFrame();
+    const mit = Number(getComputedStyle(queryOne(".o_wb_voip_favoriten_fenster")).zIndex);
+    document.body.classList.remove("o_wb_voip_af_sichtbar");
+    expect(mit).toBe(ohne + 2);
 });

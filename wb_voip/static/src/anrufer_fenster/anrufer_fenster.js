@@ -94,10 +94,13 @@ export class AnruferFenster extends Component {
                 // nach links; steht es links (Panel rechts) oder rechts außerhalb der Standardecke
                 // (Panel links), rückt nichts
                 const rueckt = this.softphoneUi.anruferSeite === "rechts" && this.softphoneUi.seite !== "links";
-                this.softphoneUi.anruferOffen = rueckt;
-                const klassen = rueckt
-                    ? ["o_wb_voip_af_offen", `o_wb_voip_af_offen_${this.breite}`]
-                    : [];
+                // die Breite steckt im Wert, damit das Softphone-Rechteck auch bei Breitenwechsel
+                // neu gemessen wird; ``o_wb_voip_af_sichtbar`` gilt in jeder Ecke (Stapelreihenfolge)
+                this.softphoneUi.anruferOffen = rueckt ? this.breite : false;
+                const klassen = ["o_wb_voip_af_sichtbar"];
+                if (rueckt) {
+                    klassen.push("o_wb_voip_af_offen", `o_wb_voip_af_offen_${this.breite}`);
+                }
                 document.body.classList.add(...klassen);
                 // Fokus im „Mehr“-Menü (liegt außerhalb des Panels) zählt als Fokus im Panel
                 const beiFokus = (ev) => {

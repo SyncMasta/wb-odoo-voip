@@ -5,6 +5,7 @@ import { Component, EventBus, reactive, useState, xml } from "@odoo/owl";
 import { defineMailModels } from "@mail/../tests/mail_test_helpers";
 import {
     defineModels,
+    getService,
     makeMockEnv,
     mockService,
     mountWithCleanup,
@@ -234,6 +235,8 @@ test("Breite des Fensters je Layout: 720/960/1200 px", async () => {
         }
         expect(".o_wb_voip_anrufer_fenster").toHaveClass(`o_wb_voip_af_breite_${name}`);
         expect(document.body).toHaveClass(`o_wb_voip_af_offen_${name}`);
+        // die Breite steckt im Flag, damit das Softphone-Rechteck bei Breitenwechsel neu gemessen wird
+        expect(getService("wb_voip_softphone").state.anruferOffen).toBe(name);
         // 100vw ist das echte Browserfenster des Testlaufs (1366 px), nicht die Hoot-Breite
         expect(Math.round(queryRect(".o_wb_voip_anrufer_fenster").width)).toBe(px);
     }
@@ -242,6 +245,22 @@ test("Breite des Fensters je Layout: 720/960/1200 px", async () => {
     await fensterOeffnen(telefon, ++anrufId);
     expect(".o_wb_voip_anrufer_fenster").toHaveClass("o_wb_voip_af_breite_normal");
     expect(document.body).not.toHaveClass("o_wb_voip_af_offen_breit");
+});
+
+test("Linke Ecke: Panel offen setzt nur die Sichtbar-Klasse, das Softphone rückt nicht", async () => {
+    await fensterMit(() => layout([block("kontaktkopf")], "normal"));
+    const ui = getService("wb_voip_softphone").state;
+    expect(document.body).toHaveClass("o_wb_voip_af_sichtbar");
+    expect(document.body).toHaveClass("o_wb_voip_af_offen");
+    expect(ui.anruferOffen).toBe("normal");
+    // Softphone wechselt in eine linke Ecke: nichts rückt, die Stapelklasse bleibt
+    ui.seite = "links";
+    await animationFrame();
+    await animationFrame();
+    expect(document.body).toHaveClass("o_wb_voip_af_sichtbar");
+    expect(document.body).not.toHaveClass("o_wb_voip_af_offen");
+    expect(document.body).not.toHaveClass("o_wb_voip_af_offen_normal");
+    expect(ui.anruferOffen).toBe(false);
 });
 
 // --- Protokoll-Popup ------------------------------------------------------------------------
