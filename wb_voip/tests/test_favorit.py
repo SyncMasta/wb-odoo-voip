@@ -1,3 +1,5 @@
+from unittest.mock import patch
+
 from odoo.exceptions import AccessError, UserError, ValidationError
 from odoo.tests import tagged
 
@@ -17,7 +19,7 @@ class FavoritCase(WbVoipCase):
         super().setUpClass()
         cls.user_b.write({'wb_voip_anlage_id': cls.anlage.id, 'wb_voip_sip_benutzer': '101'})
         cls.kontakt = cls.env['res.partner'].create({
-            'name': 'Favorit Kontakt', 'phone': '+49 30 1234567'})
+            'name': 'Favorit Kontakt', 'phone': '+49 30 23125 101'})
         cls.Favorit = cls.env['wb.voip.favorit']
         cls.Gruppe = cls.env['wb.voip.favorit.gruppe']
 
@@ -34,7 +36,7 @@ class TestFavorit(FavoritCase):
 
     def test_eigene_unsichtbar_fuer_andere(self):
         eigener = self.Favorit.with_user(self.user_a).create({
-            'art': 'nummer', 'nummer': '+49 30 1111111', 'name': 'Privat A'})
+            'art': 'nummer', 'nummer': '+49 30 23125 107', 'name': 'Privat A'})
         self.assertEqual(eigener.user_id, self.user_a)
         self.assertFalse(self.Favorit.with_user(self.user_b).search([('id', '=', eigener.id)]))
         self.assertFalse(self.Favorit.with_user(self.user_manager).search([('id', '=', eigener.id)]))
@@ -48,20 +50,20 @@ class TestFavorit(FavoritCase):
 
     def test_globaler_favorit_nur_manager(self):
         globaler = self.Favorit.with_user(self.user_manager).create({
-            'art': 'nummer', 'nummer': '+49 30 2222222', 'name': 'Zentrale', 'global_': True})
+            'art': 'nummer', 'nummer': '+49 30 23125 108', 'name': 'Zentrale', 'global_': True})
         self.assertFalse(globaler.user_id)
         self.assertEqual(self.Favorit.with_user(self.user_a).search([('id', '=', globaler.id)]), globaler)
         with self.assertRaises(AccessError):
             globaler.with_user(self.user_a).write({'name': 'Anders'})
         with self.assertRaises(AccessError):
             self.Favorit.with_user(self.user_a).create({
-                'art': 'nummer', 'nummer': '+49 30 3333333', 'global_': True})
+                'art': 'nummer', 'nummer': '+49 30 23125 109', 'global_': True})
         with self.assertRaises(AccessError):
             self.Favorit.with_user(self.user_a).create({
-                'art': 'nummer', 'nummer': '+49 30 3333333', 'global_': True, 'user_id': False})
+                'art': 'nummer', 'nummer': '+49 30 23125 109', 'global_': True, 'user_id': False})
 
     def test_besitzer_nicht_aenderbar(self):
-        eigener = self.Favorit.with_user(self.user_a).create({'art': 'nummer', 'nummer': '+49 30 1111111'})
+        eigener = self.Favorit.with_user(self.user_a).create({'art': 'nummer', 'nummer': '+49 30 23125 107'})
         with self.assertRaises(UserError):
             eigener.with_user(self.user_a).write({'user_id': self.user_b.id})
         with self.assertRaises(UserError):
@@ -83,13 +85,13 @@ class TestFavorit(FavoritCase):
         Favorit = self.Favorit.with_user(self.user_a)
         for farbe in (-1, 12):
             with self.subTest(farbe=farbe), self.assertRaises(ValidationError):
-                Favorit.create({'art': 'nummer', 'nummer': '+49 30 1111111', 'farbe': farbe})
-        Favorit.create({'art': 'nummer', 'nummer': '+49 30 1111111', 'farbe': 11})
+                Favorit.create({'art': 'nummer', 'nummer': '+49 30 23125 107', 'farbe': farbe})
+        Favorit.create({'art': 'nummer', 'nummer': '+49 30 23125 107', 'farbe': 11})
 
     def test_unlesbarer_kontakt_abgelehnt(self):
         fremdfirma = self.env['res.company'].create({'name': 'Favorit Fremdfirma'})
         geheim = self.env['res.partner'].create({
-            'name': 'Geheim', 'phone': '+49 30 9999999', 'company_id': fremdfirma.id})
+            'name': 'Geheim', 'phone': '+49 30 23125 110', 'company_id': fremdfirma.id})
         with self.assertRaises(AccessError):
             self.Favorit.with_user(self.user_a).create({'art': 'kontakt', 'partner_id': geheim.id})
 
@@ -98,29 +100,29 @@ class TestFavorit(FavoritCase):
         # Fremde Gruppe: schon das Verknüpfen scheitert am Leserecht
         with self.assertRaises(AccessError):
             self.Favorit.with_user(self.user_a).create({
-                'art': 'nummer', 'nummer': '+49 30 1111111', 'gruppe_ids': [(6, 0, gruppe_b.ids)]})
+                'art': 'nummer', 'nummer': '+49 30 23125 107', 'gruppe_ids': [(6, 0, gruppe_b.ids)]})
         # Globaler Favorit nur in globale Gruppen
         gruppe_m = self.Gruppe.with_user(self.user_manager).create({'name': 'Eigene des Managers'})
         with self.assertRaises(ValidationError):
             self.Favorit.with_user(self.user_manager).create({
-                'art': 'nummer', 'nummer': '+49 30 1111111', 'global_': True,
+                'art': 'nummer', 'nummer': '+49 30 23125 107', 'global_': True,
                 'gruppe_ids': [(6, 0, gruppe_m.ids)]})
         # Nicht in dynamische Gruppen
         dynamisch = self.Gruppe.with_user(self.user_manager).create({
             'name': 'Alle Kollegen', 'global_': True, 'art': 'dynamisch', 'quelle': 'kollegen'})
         with self.assertRaises(ValidationError):
             self.Favorit.with_user(self.user_a).create({
-                'art': 'nummer', 'nummer': '+49 30 1111111', 'gruppe_ids': [(6, 0, dynamisch.ids)]})
+                'art': 'nummer', 'nummer': '+49 30 23125 107', 'gruppe_ids': [(6, 0, dynamisch.ids)]})
         # Als Superuser verknüpft (ohne Leseprüfung) greift die Prüfung am Favoriten
         with self.assertRaises(ValidationError):
             self.Favorit.create({
-                'art': 'nummer', 'nummer': '+49 30 1111111', 'user_id': self.user_a.id,
+                'art': 'nummer', 'nummer': '+49 30 23125 107', 'user_id': self.user_a.id,
                 'gruppe_ids': [(6, 0, gruppe_b.ids)]})
         # Erlaubt: eigene und sichtbare globale Gruppe
         gruppe_a = self.Gruppe.with_user(self.user_a).create({'name': 'Von A'})
         global_ = self.Gruppe.with_user(self.user_manager).create({'name': 'Für alle', 'global_': True})
         self.Favorit.with_user(self.user_a).create({
-            'art': 'nummer', 'nummer': '+49 30 1111111',
+            'art': 'nummer', 'nummer': '+49 30 23125 107',
             'gruppe_ids': [(6, 0, (gruppe_a | global_).ids)]})
         # Eine manuelle Gruppe mit Favoriten wird nicht nachträglich dynamisch
         with self.assertRaises(ValidationError):
@@ -131,16 +133,16 @@ class TestFavorit(FavoritCase):
             'group_ids': [(6, 0, self.env.ref('wb_voip.group_wb_voip_manager').ids)]})
         with self.assertRaises(AccessError):
             self.Favorit.with_user(self.user_a).create({
-                'art': 'nummer', 'nummer': '+49 30 1111111', 'gruppe_ids': [(6, 0, verborgen.ids)]})
+                'art': 'nummer', 'nummer': '+49 30 23125 107', 'gruppe_ids': [(6, 0, verborgen.ids)]})
 
     def test_grenzen(self):
         Favorit = self.Favorit.with_user(self.user_a)
-        Favorit.create([{'art': 'nummer', 'nummer': '+49 30 1000%03d' % i} for i in range(100)])
+        Favorit.create([{'art': 'nummer', 'nummer': '+49 30 23125 %03d' % i} for i in range(100)])
         with self.assertRaises(ValidationError):
-            Favorit.create({'art': 'nummer', 'nummer': '+49 30 1999999'})
+            Favorit.create({'art': 'nummer', 'nummer': '+49 30 23125 111'})
         # Globale Favoriten zählen nicht mit
         self.Favorit.with_user(self.user_manager).create({
-            'art': 'nummer', 'nummer': '+49 30 1999999', 'global_': True})
+            'art': 'nummer', 'nummer': '+49 30 23125 111', 'global_': True})
 
     def test_ohne_favoriten_leer(self):
         self.assertEqual(self._favoriten(self.user_a), {'gruppen': []})
@@ -161,7 +163,7 @@ class TestFavorit(FavoritCase):
                         'gruppe_ids': [(6, 0, eigene.ids)], 'farbe': 2})
         Favorit.create({'art': 'kollege', 'kollege_user_id': self.user_b.id,
                         'gruppe_ids': [(6, 0, globale.ids)]})
-        Favorit.create({'art': 'nummer', 'nummer': '+49 30 5555555', 'name': 'Ohne Gruppe'})
+        Favorit.create({'art': 'nummer', 'nummer': '+49 30 23125 112', 'name': 'Ohne Gruppe'})
         ergebnis = self._favoriten(a)
         self.assertEqual([g['name'] for g in ergebnis['gruppen']], ['Meine', 'Zentral', 'General'])
         for gruppe in ergebnis['gruppen']:
@@ -174,7 +176,7 @@ class TestFavorit(FavoritCase):
         self.assertEqual(
             {k: kontakt[k] for k in ('name', 'art', 'farbe', 'ziel', 'partner_id', 'kollege_user_id',
                                      'nebenstelle', 'gueltig', 'hinweis')},
-            {'name': 'Favorit Kontakt', 'art': 'kontakt', 'farbe': 2, 'ziel': '+49 30 1234567',
+            {'name': 'Favorit Kontakt', 'art': 'kontakt', 'farbe': 2, 'ziel': '+49 30 23125 101',
              'partner_id': self.kontakt.id, 'kollege_user_id': False, 'nebenstelle': False,
              'gueltig': True, 'hinweis': False})
         self.assertTrue(kontakt['id'])
@@ -187,7 +189,7 @@ class TestFavorit(FavoritCase):
         allgemein = self._gruppe(ergebnis, 'General')
         self.assertEqual((allgemein['id'], allgemein['global_'], allgemein['dynamisch']), (False, False, False))
         self.assertEqual([(e['name'], e['ziel']) for e in allgemein['eintraege']],
-                         [('Ohne Gruppe', '+49 30 5555555')])
+                         [('Ohne Gruppe', '+49 30 23125 112')])
         # B sieht weder die Gruppe noch die Favoriten von A, wohl aber die (leere) globale Gruppe
         self.assertEqual([(g['name'], g['eintraege']) for g in self._favoriten(self.user_b)['gruppen']],
                          [('Zentral', [])])
@@ -195,7 +197,7 @@ class TestFavorit(FavoritCase):
     def test_globaler_favorit_in_allgemein_traegt_global_kennzeichen(self):
         """Entries expose ``global_`` so the browser can hide the edit button of global favourites."""
         self.Favorit.with_user(self.user_manager).create({
-            'art': 'nummer', 'nummer': '+49 30 2222222', 'name': 'Zentrale', 'global_': True})
+            'art': 'nummer', 'nummer': '+49 30 23125 108', 'name': 'Zentrale', 'global_': True})
         allgemein = self._gruppe(self._favoriten(self.user_a), 'General')
         self.assertFalse(allgemein['global_'])
         self.assertEqual([(e['name'], e['global_']) for e in allgemein['eintraege']], [('Zentrale', True)])
@@ -206,7 +208,7 @@ class TestFavorit(FavoritCase):
             'name': 'Nur Manager', 'global_': True,
             'group_ids': [(6, 0, self.env.ref('wb_voip.group_wb_voip_manager').ids)]})
         favorit = self.Favorit.with_user(self.user_manager).create({
-            'art': 'nummer', 'nummer': '+49 30 2222222', 'name': 'Zentrale', 'global_': True,
+            'art': 'nummer', 'nummer': '+49 30 23125 108', 'name': 'Zentrale', 'global_': True,
             'gruppe_ids': [(6, 0, verborgen.ids)]})
         self.assertFalse(self.Favorit.with_user(self.user_a).search([('id', '=', favorit.id)]))
         with self.assertRaises(AccessError):
@@ -231,7 +233,7 @@ class TestFavorit(FavoritCase):
 
     def test_globaler_favorit_ohne_gruppe_unter_allgemein(self):
         self.Favorit.with_user(self.user_manager).create({
-            'art': 'nummer', 'nummer': '+49 30 2222222', 'name': 'Zentrale', 'global_': True})
+            'art': 'nummer', 'nummer': '+49 30 23125 108', 'name': 'Zentrale', 'global_': True})
         for leser in (self.user_a, self.user_b, self.user_manager):
             with self.subTest(leser=leser.login):
                 self.assertEqual(
@@ -240,8 +242,8 @@ class TestFavorit(FavoritCase):
 
     def test_ungueltige_ziele_ohne_fehler(self):
         a = self.user_a
-        archiviert = self.env['res.partner'].create({'name': 'Archiviert', 'phone': '+49 30 7777777'})
-        geloescht = self.env['res.partner'].create({'name': 'Gelöscht', 'phone': '+49 30 8888888'})
+        archiviert = self.env['res.partner'].create({'name': 'Archiviert', 'phone': '+49 30 23125 113'})
+        geloescht = self.env['res.partner'].create({'name': 'Gelöscht', 'phone': '+49 30 23125 114'})
         ohne_nummer = self.env['res.partner'].create({'name': 'Ohne Nummer'})
         Users = self.env['res.users'].with_context(no_reset_password=True)
         gruppen = [self.env.ref('base.group_user').id, self.env.ref('wb_voip.group_wb_voip_user').id]
@@ -290,7 +292,7 @@ class TestFavorit(FavoritCase):
         fremdfirma = self.env['res.company'].create({'name': 'Favorit Fremdfirma'})
         self.user_manager.write({'company_ids': [(4, fremdfirma.id)]})
         geheim = self.env['res.partner'].create({
-            'name': 'Geheimkunde', 'phone': '+49 30 9999999', 'company_id': fremdfirma.id})
+            'name': 'Geheimkunde', 'phone': '+49 30 23125 110', 'company_id': fremdfirma.id})
         self.Favorit.with_user(self.user_manager).with_context(
             allowed_company_ids=[self.env.company.id, fremdfirma.id]).create({
                 'art': 'kontakt', 'partner_id': geheim.id, 'global_': True})
@@ -298,6 +300,16 @@ class TestFavorit(FavoritCase):
         self.assertEqual((eintrag['name'], eintrag['ziel'], eintrag['partner_id'], eintrag['gueltig']),
                          ('Contact', False, False, False))
         self.assertTrue(eintrag['hinweis'])
+
+    def test_nummernfeld_mit_gruppensperre_bricht_die_liste_nicht(self):
+        """A group-restricted number field is skipped instead of failing the whole favourites list."""
+        self.Favorit.with_user(self.user_a).create({'art': 'kontakt', 'partner_id': self.kontakt.id})
+        felder = type(self.env['res.partner'])._fields
+        with patch.object(felder['phone'], 'groups', 'wb_voip.group_wb_voip_manager'):
+            ergebnis = self._favoriten(self.user_a)
+        eintrag = self._gruppe(ergebnis, 'General')['eintraege'][0]
+        self.assertEqual((eintrag['partner_id'], eintrag['ziel'], eintrag['gueltig']),
+                         (self.kontakt.id, False, False))
 
     def test_anzeigename(self):
         favorit = self.Favorit.with_user(self.user_a).create({'art': 'kontakt', 'partner_id': self.kontakt.id})

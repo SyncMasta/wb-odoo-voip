@@ -37,7 +37,7 @@
                             <field name="kollege_user_id" invisible="art != 'kollege'"
                                    required="art == 'kollege'"/>
                             <field name="nummer" invisible="art != 'nummer'" required="art == 'nummer'"
-                                   placeholder="+49 30 1234567"/>
+                                   placeholder="+49 30 23125 101"/>
                         </group>
                         <group>
                             <field name="gruppe_ids" widget="many2many_tags" options="{'no_create': True}"/>

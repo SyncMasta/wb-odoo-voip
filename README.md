@@ -57,8 +57,9 @@ am richtigen Datensatz.
   Schlagwörtern, Filter (nur Administratoren), mit `wb_voip_hr` Abteilungen, mit `wb_voip_project` die Kunden von
   Projekten und Aufgaben; „Übernehmen“ macht aus einem dynamischen Eintrag einen eigenen Favoriten
 - Favoriten-Fenster (Stern im Kopf des Softphones): angedockt rechts, links, oben oder unten am Softphone oder
-  schwebend; einklappbare Gruppen, Suche über alle Gruppen, Größe frei ziehbar. In der Standardecke öffnet es links und
-  kann bei einem Anruf das Anrufer-Fenster überdecken. Unter 576 px ist es ein Reiter im Softphone
+  schwebend; einklappbare Gruppen, Suche über alle Gruppen, Größe frei ziehbar. In der Standardecke öffnet es links; bei
+  offenem Anrufer-Fenster rückt das Softphone zur Seite, das Fenster folgt und liegt über dem Anrufer-Fenster, und im
+  Gespräch bietet der Stern in der Anrufansicht die Favoriten bei jeder Breite an. Unter 576 px ist es ein Reiter im Softphone
 - Klick auf einen Favoriten: ohne Gespräch wählen (klingelt ein Kollege: heranholen, wenn die Anlage es erlaubt), im
   Gespräch übergeben, blind oder mit Rückfrage (je Benutzer einstellbar, Standard blind)
 - Statuspunkt bei Kollegen nur bei eingeschalteter Team-Übersicht der Firma (siehe Team und Datenschutz); von Kollegen

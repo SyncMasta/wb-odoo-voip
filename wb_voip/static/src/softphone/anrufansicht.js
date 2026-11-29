@@ -232,11 +232,12 @@ export class Anrufansicht extends Component {
     }
 
     /**
-     * Favoriten im Gespräch (Übergabe per Klick): nur unter 576 px, wo es kein eigenes Fenster
-     * gibt, und nur, wenn der Benutzer die Favoriten eingeschaltet hat.
+     * Favoriten im Gespräch (Übergabe per Klick): bei jeder Breite der Hauptweg, sobald der
+     * Benutzer die Favoriten eingeschaltet hat. Das Favoriten-Fenster kann vom Anrufer-Fenster
+     * verdeckt oder weit weg sein, der Stern im Gespräch ist immer erreichbar.
      */
     get favoritenSichtbar() {
-        return Boolean(this.softphoneUi.schmal && this.favoritenEinst.offen);
+        return Boolean(this.favoritenEinst.offen);
     }
 
     favoritenUmschalten() {

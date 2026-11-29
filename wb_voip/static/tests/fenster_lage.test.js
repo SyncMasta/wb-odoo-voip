@@ -50,10 +50,10 @@ test("Breite unter 320 wird 320, über vw/2 wird vw/2", () => {
     expect(lageBerechnen({ ...STANDARD_LAGE, breite: 500 }, VP).width).toBe(500);
 });
 
-test("Höhe: 0 ist automatisch, gesetzt mindestens 420 und höchstens vh - kopf", () => {
+test("Höhe: 0 ist automatisch, gesetzt mindestens 420 und höchstens vh - kopf - 2·Rand", () => {
     expect(lageBerechnen(STANDARD_LAGE, VP).height).toBe(null);
     expect(lageBerechnen({ ...STANDARD_LAGE, hoehe: 100 }, VP).height).toBe(420);
-    expect(lageBerechnen({ ...STANDARD_LAGE, hoehe: 5000 }, VP).height).toBe(720 - 46);
+    expect(lageBerechnen({ ...STANDARD_LAGE, hoehe: 5000 }, VP).height).toBe(720 - 46 - 32);
     expect(lageBerechnen({ ...STANDARD_LAGE, hoehe: 500 }, VP).height).toBe(500);
 });
 
@@ -130,4 +130,21 @@ test("andockEinrasten: nahe einer Softphone-Seite dockt an, sonst frei", () => {
     expect(andockEinrasten({ left: 790 + 23, top: 320, width: 240, height: 300 }, SP)).toBe("frei");
     expect(andockEinrasten({ left: 790, top: 10, width: 240, height: 100 }, SP)).toBe("frei");
     expect(andockEinrasten({ left: 0, top: 0, width: 10, height: 10 }, null)).toBe("frei");
+});
+
+test("niedriges Fenster: Höhe höchstens vh - kopf - 2·Rand, Mindesthöhe weicht", () => {
+    const niedrig = { vw: 1280, vh: 500, kopf: 46 };
+    // Platz: 500 - 46 - 32 = 422 (> 420), 400 hoch: Platz 322 < 420
+    const knapp = { vw: 1280, vh: 400, kopf: 46 };
+    const feste = lageBerechnen({ ...STANDARD_LAGE, ecke: "oben_links", hoehe: 900 }, niedrig);
+    expect(feste.height).toBe(422);
+    const winzig = lageBerechnen({ ...STANDARD_LAGE, ecke: "oben_links", hoehe: 900 }, knapp);
+    expect(winzig.height).toBe(322);
+    expect(winzig.top + winzig.height + 16).toBeLessThan(401);
+    // automatische Höhe ohne Messung: Mindesthöhe, aber nie über den Platz
+    const auto = lageBerechnen({ ...STANDARD_LAGE, ecke: "unten_links" }, knapp);
+    expect(auto.top).toBe(400 - 16 - 322);
+    // gemessene Höhe über dem Platz wird gekappt
+    const gemessen = lageBerechnen({ ...STANDARD_LAGE, ecke: "unten_links" }, niedrig, 900);
+    expect(gemessen.top).toBe(500 - 16 - 422);
 });

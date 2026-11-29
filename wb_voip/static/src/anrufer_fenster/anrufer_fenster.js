@@ -91,8 +91,11 @@ export class AnruferFenster extends Component {
                     this.panel.el?.focus();
                 }
                 // Softphone in der Standardecke (unten rechts): es rückt um die Breite des Panels
-                // nach links; sonst steht das Panel auf der anderen Seite und nichts rückt
-                const klassen = this.softphoneUi.anruferSeite === "rechts"
+                // nach links; steht es links (Panel rechts) oder rechts außerhalb der Standardecke
+                // (Panel links), rückt nichts
+                const rueckt = this.softphoneUi.anruferSeite === "rechts" && this.softphoneUi.seite !== "links";
+                this.softphoneUi.anruferOffen = rueckt;
+                const klassen = rueckt
                     ? ["o_wb_voip_af_offen", `o_wb_voip_af_offen_${this.breite}`]
                     : [];
                 document.body.classList.add(...klassen);
@@ -110,9 +113,10 @@ export class AnruferFenster extends Component {
                 return () => {
                     document.removeEventListener("focusin", beiFokus);
                     document.body.classList.remove(...klassen);
+                    this.softphoneUi.anruferOffen = false;
                 };
             },
-            () => [this.fenster.offen, this.breite, this.softphoneUi.anruferSeite]
+            () => [this.fenster.offen, this.breite, this.softphoneUi.anruferSeite, this.softphoneUi.seite]
         );
 
         onWillUnmount(() => {

@@ -31,11 +31,11 @@ class TestKontaktkarte(WbVoipCase):
         cls.Layout._wb_voip_standard_bloecke_sicherstellen()
         cls.firma = cls.env['res.partner'].create({'name': 'Firma K', 'is_company': True})
         cls.kontakt = cls.env['res.partner'].create({
-            'name': 'Karla Karte', 'parent_id': cls.firma.id, 'phone': '+49 30 1234567',
+            'name': 'Karla Karte', 'parent_id': cls.firma.id, 'phone': '+49 30 23125 101',
             'email': 'karla@example.com', 'ref': 'K-1'})
         cls.fremdfirma = cls.env['res.company'].create({'name': 'Fremdfirma K'})
         cls.fremder_kontakt = cls.env['res.partner'].create({
-            'name': 'Geheim K', 'company_id': cls.fremdfirma.id, 'phone': '+49 30 7654321'})
+            'name': 'Geheim K', 'company_id': cls.fremdfirma.id, 'phone': '+49 30 23125 121'})
 
     def setUp(self):
         super().setUp()
@@ -126,10 +126,10 @@ class TestKontaktkarte(WbVoipCase):
         self.assertEqual([p['dauer_sek'] for p in daten['protokolle']], [12])
         self.assertEqual([a['titel'] for a in daten['aufgaben']], ['Karte prüfen'])
         werte = {f['name']: f['wert'] for b in daten['layout']['bloecke'] for f in b['felder']}
-        self.assertEqual(werte, {'phone': '+49 30 1234567', 'email': 'karla@example.com',
+        self.assertEqual(werte, {'phone': '+49 30 23125 101', 'email': 'karla@example.com',
                                  'parent_id': 'Firma K'})
         self.assertEqual(daten['nummern'], [{'name': 'phone', 'label': 'Phone',
-                                             'nummer': '+49 30 1234567'}])
+                                             'nummer': '+49 30 23125 101'}])
         self.assertTrue(all(isinstance(w, str) for w in werte.values()))
 
     def test_karte_ohne_lesen(self):

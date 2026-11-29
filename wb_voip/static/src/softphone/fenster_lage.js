@@ -40,12 +40,15 @@ export function istStandard(lage) {
  * Ortung bei automatischer Höhe. Breite 0 ist die Standardbreite 380 px.
  */
 export function lageBerechnen({ ecke, x, y, breite, hoehe }, { vw, vh, kopf = 0 }, istHoehe = 0) {
-    const hoechstHoehe = Math.max(HOEHE_MIN, vh - kopf);
+    // höchstens der Platz unter der Leiste mit Abstand oben und unten; auf niedrigen Fenstern
+    // hat dieser Vorrang vor der Mindesthöhe
+    const hoechstHoehe = vh - kopf - 2 * RAND;
+    const mindestHoehe = Math.min(HOEHE_MIN, hoechstHoehe);
     const width = breite > 0
         ? klammern(breite, BREITE_MIN, Math.floor(vw / 2))
         : Math.min(BREITE_STANDARD, Math.max(BREITE_MIN, vw - 2 * RAND));
-    const height = hoehe > 0 ? klammern(hoehe, HOEHE_MIN, hoechstHoehe) : null;
-    const hohe = height ?? (istHoehe > 0 ? Math.min(istHoehe, vh - kopf) : HOEHE_MIN);
+    const height = hoehe > 0 ? klammern(hoehe, mindestHoehe, hoechstHoehe) : null;
+    const hohe = height ?? (istHoehe > 0 ? Math.min(istHoehe, hoechstHoehe) : mindestHoehe);
     const links = RAND;
     const rechts = vw - RAND - width;
     const oben = kopf + RAND;

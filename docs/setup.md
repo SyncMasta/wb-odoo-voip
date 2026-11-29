@@ -192,14 +192,17 @@ page; the check takes about 15 seconds and shows four items:
   groups" (contact, colleague or phone number; at most 100 favourites and 20 groups). The "Transfer" setting (blind or
   with consultation) that a click on a favourite triggers during a call is there as well.
 - **Global favourites and groups** (Settings › Technical › WB VoIP › Favourites or Favourite groups, VoIP administrators
-  only): all VoIP users see global favourites. A global group is visible only to the user groups chosen under "Visible
-  for" (empty: everyone).
+  only): global favourites are visible to every VoIP user unless they sit in a global group; such a favourite follows the
+  group. A global group is visible only to the user groups chosen under "Visible for" (empty: everyone), and a favourite
+  that sits only in groups hidden from a user is hidden from that user too.
 - **Dynamic global groups** are filled when loaded, always with the reader's rights and at most the configured number
   (1 to 200, default 50): VoIP colleagues, contacts with chosen tags, a filter on contacts or users (administrators only,
   literals only). `wb_voip_hr` adds departments, `wb_voip_project` the customers of projects and tasks; both install
   themselves once Employees or Project and `wb_voip` are present. "Take over" turns an entry into an own favourite.
 - **Favourites window:** The star in the softphone header opens it, docked (right, left, top, bottom) or floating. In the
-  default corner it opens on the left and may cover the caller window during a call; then move the window or the corner.
+  default corner it opens on the left of the softphone. While the caller window is open the softphone moves aside, the
+  docked favourites window follows it and stays above the caller window. During a call the star in the call view
+  offers the favourites at every width, so a transfer by favourite never depends on the window.
   Below 576 px it is a tab in the softphone.
 - **Privacy for colleagues:** A status dot (free, on a call, ringing) appears only if the company's team overview is
   switched on, so the requirements in section 8 apply to favourites too. Without it a colleague favourite shows only name

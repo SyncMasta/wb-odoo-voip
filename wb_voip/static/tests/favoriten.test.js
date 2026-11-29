@@ -1,7 +1,7 @@
 import { describe, expect, test } from "@odoo/hoot";
 import { click, edit, press, queryAll, queryOne } from "@odoo/hoot-dom";
 import { advanceTime, animationFrame } from "@odoo/hoot-mock";
-import { EventBus, reactive } from "@odoo/owl";
+import { Component, EventBus, reactive, xml } from "@odoo/owl";
 import { defineMailModels } from "@mail/../tests/mail_test_helpers";
 import {
     getService,
@@ -15,7 +15,7 @@ import { session } from "@web/session";
 
 import { FavoritenFenster } from "@wb_voip/favoriten/favoriten_fenster";
 import { Kontaktliste } from "@wb_voip/softphone/kontaktliste";
-import { Softphone } from "@wb_voip/softphone/softphone";
+import { Softphone, SoftphoneFenster } from "@wb_voip/softphone/softphone";
 
 describe.current.tags("desktop");
 
@@ -31,7 +31,7 @@ function eintrag(werte) {
         name: "Erika Muster",
         art: "kontakt",
         farbe: 0,
-        ziel: "+49 30 1234567",
+        ziel: "+49 30 23125 101",
         partner_id: 11,
         kollege_user_id: false,
         nebenstelle: false,
@@ -68,7 +68,7 @@ const TOT = eintrag({
     gueltig: false,
     hinweis: "The contact no longer exists.",
 });
-const DYN = eintrag({ id: false, name: "Dora Dynamisch", partner_id: 13, ziel: "+49 30 999" });
+const DYN = eintrag({ id: false, name: "Dora Dynamisch", partner_id: 13, ziel: "+49 30 23125 102" });
 
 const GRUPPEN = [
     { id: 5, name: "Kunden", farbe: 0, global_: false, dynamisch: false, eintraege: [ERIKA, TOT] },
@@ -114,7 +114,7 @@ function telefon({ status = "verbunden", anruf = null, extra = {}, state = {} } 
     };
 }
 
-const IM_GESPRAECH = { id: 1, richtung: "ausgehend", nummer: "+49 30 1", zustand: "laeuft" };
+const IM_GESPRAECH = { id: 1, richtung: "ausgehend", nummer: "+49 30 23125 103", zustand: "laeuft" };
 
 /**
  * Favoriten-Fenster mit Attrappen: Favoriten und Team per RPC, Bus-Abos, Speichern und Anlegen
@@ -492,7 +492,7 @@ test("Klick ohne Gespräch wählt und merkt sich den Kontakt", async () => {
     const { tel } = await oeffnen();
     await click(".o_wb_voip_fav_eintrag:contains(Erika) .o_wb_voip_fav_knopf");
     await animationFrame();
-    expect(tel.aufrufe).toEqual([["waehlen", "+49 30 1234567", { resModel: "res.partner", resId: 11 }]]);
+    expect(tel.aufrufe).toEqual([["waehlen", "+49 30 23125 101", { resModel: "res.partner", resId: 11 }]]);
 });
 
 test("Klick bei klingelndem Kollegen holt heran (mit Präfix und Freigabe)", async () => {
@@ -524,7 +524,7 @@ test("Im Gespräch mit Übergabeart Rückfrage fragt zurück, wenn die Anlage es
     await oeffnen({ tel, uebergabe: "rueckfrage" });
     await click(".o_wb_voip_fav_eintrag:contains(Erika) .o_wb_voip_fav_knopf");
     await animationFrame();
-    expect(tel.aufrufe).toEqual([["rueckfrage", "+49 30 1234567"]]);
+    expect(tel.aufrufe).toEqual([["rueckfrage", "+49 30 23125 101"]]);
 });
 
 test("Rückfrage von der Anlage nicht erlaubt: blind übergeben", async () => {
@@ -532,7 +532,7 @@ test("Rückfrage von der Anlage nicht erlaubt: blind übergeben", async () => {
     await oeffnen({ tel, uebergabe: "rueckfrage" });
     await click(".o_wb_voip_fav_eintrag:contains(Erika) .o_wb_voip_fav_knopf");
     await animationFrame();
-    expect(tel.aufrufe).toEqual([["weiterleiten", "+49 30 1234567"]]);
+    expect(tel.aufrufe).toEqual([["weiterleiten", "+49 30 23125 101"]]);
 });
 
 async function hinweisPruefen(state) {
@@ -580,7 +580,7 @@ test("„Als Favorit“ in der Kontaktliste legt einen Favoriten an, ein zweites
     patchWithCleanup(session, { wb_voip_aktiv: true });
     mockService("wb_voip_telefon", () => telefon());
     onRpc("res.partner", "wb_voip_kontakte_suchen", () => [
-        { id: 11, name: "Erika Muster", firma: "", nummer: "+49 30 1234567" },
+        { id: 11, name: "Erika Muster", firma: "", nummer: "+49 30 23125 101" },
     ]);
     onRpc("res.users", "wb_voip_favoriten", () => ({ gruppen: GRUPPEN }));
     onRpc("wb.voip.favorit", "create", ({ args }) => {
@@ -600,7 +600,7 @@ test("„Als Favorit“ legt einen neuen Kontakt an", async () => {
     patchWithCleanup(session, { wb_voip_aktiv: true });
     mockService("wb_voip_telefon", () => telefon());
     onRpc("res.partner", "wb_voip_kontakte_suchen", () => [
-        { id: 21, name: "Neu Kontakt", firma: "", nummer: "+49 30 555" },
+        { id: 21, name: "Neu Kontakt", firma: "", nummer: "+49 30 23125 104" },
     ]);
     onRpc("res.users", "wb_voip_favoriten", () => ({ gruppen: GRUPPEN }));
     onRpc("wb.voip.favorit", "create", ({ args }) => {
@@ -660,4 +660,69 @@ test("Der Knopf „Favoriten“ im Kopf schaltet das Fenster und speichert", asy
     expect(getService("wb_voip_favoriten").einst.offen).toBe(true);
     expect(gespeichert).toHaveLength(1);
     expect(gespeichert[0][1].wb_voip_favoriten_offen).toBe(true);
+});
+
+// --- Im Gespräch und Anrufer-Fenster -------------------------------------------------------
+
+test("Im Gespräch gibt es den Favoriten-Stern auch auf breiten Bildschirmen", async () => {
+    patchWithCleanup(session, {
+        wb_voip_aktiv: true,
+        wb_voip_favoriten: { ...STANDARD },
+        wb_voip_favorit_uebergabe: "blind",
+    });
+    patchWithCleanup(browser, { innerWidth: 1280, innerHeight: 720 });
+    const tel = telefon({ anruf: IM_GESPRAECH });
+    mockService("wb_voip_telefon", () => tel);
+    onRpc("res.users", "wb_voip_favoriten", () => ({ gruppen: GRUPPEN }));
+    onRpc("res.users", "wb_voip_team", () => ({ aktiv: true, heranholen_praefix: false, kollegen: [] }));
+    onRpc("wb.voip.anruf", "wb_voip_verpasst_zaehler", () => 0);
+    onRpc("wb.voip.anruf", "wb_voip_aktionen", () => []);
+    await mountWithCleanup(Softphone, { noMainContainer: true });
+    await animationFrame();
+    expect(".o_wb_voip_favoriten_im_gespraech").toHaveCount(1);
+    await click(".o_wb_voip_favoriten_im_gespraech");
+    await advanceTime(100);
+    await animationFrame();
+    await click(".o_wb_voip_fav_auswahl .o_wb_voip_fav_eintrag:contains(Erika) .o_wb_voip_fav_knopf");
+    await animationFrame();
+    expect(tel.aufrufe).toEqual([["weiterleiten", "+49 30 23125 101"]]);
+});
+
+class FensterHuelle extends Component {
+    static template = xml`<SoftphoneFenster/><FavoritenFenster/>`;
+    static components = { SoftphoneFenster, FavoritenFenster };
+    static props = ["*"];
+}
+
+test("Das angedockte Favoriten-Fenster folgt dem Softphone, wenn das Anrufer-Fenster es verschiebt", async () => {
+    patchWithCleanup(session, {
+        wb_voip_aktiv: true,
+        wb_voip_favoriten: { ...STANDARD },
+        wb_voip_favorit_uebergabe: "blind",
+    });
+    patchWithCleanup(browser, { innerWidth: 1280, innerHeight: 720 });
+    mockService("bus_service", { subscribe() {} });
+    mockService("wb_voip_telefon", () => telefon());
+    onRpc("res.users", "wb_voip_favoriten", () => ({ gruppen: GRUPPEN }));
+    onRpc("res.users", "wb_voip_team", () => ({ aktiv: true, heranholen_praefix: false, kollegen: [] }));
+    onRpc("wb.voip.anruf", "wb_voip_verpasst_zaehler", () => 0);
+    await mountWithCleanup(FensterHuelle, { noMainContainer: true });
+    const ui = getService("wb_voip_softphone").state;
+    ui.offen = true;
+    await animationFrame();
+    await advanceTime(100);
+    await animationFrame();
+    const softphone = () => queryOne(".o_wb_voip_fenster").getBoundingClientRect();
+    const favoriten = () => queryOne(".o_wb_voip_favoriten_fenster").getBoundingClientRect();
+    // Standardecke: kein Platz rechts, das Fenster steht links vom Softphone
+    expect(favoriten().right).toBe(softphone().left);
+    const vorher = softphone().left;
+    // Das Anrufer-Fenster schiebt das Softphone nach links (nur CSS, kein Größenwechsel)
+    queryOne(".o_wb_voip_fenster").style.right = "736px";
+    ui.anruferOffen = true;
+    await animationFrame();
+    await animationFrame();
+    expect(softphone().left).toBeLessThan(vorher);
+    expect(ui.rect.left).toBe(softphone().left);
+    expect(Math.abs(favoriten().left - softphone().right)).toBeLessThan(1);
 });

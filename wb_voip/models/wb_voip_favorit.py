@@ -357,7 +357,9 @@ class WbVoipFavorit(models.Model):
     @api.model
     def _wb_voip_waehlnummer(self, partner):
         felder = self.env['res.partner']._wb_voip_nummernfelder()
-        return next((partner[feld] for feld in felder if partner[feld]), False)
+        # a group-restricted number field must not break the whole list: skip what is not readable
+        return next((partner[feld] for feld in felder
+                     if partner._has_field_access(partner._fields[feld], 'read') and partner[feld]), False)
 
     @api.model
     def _wb_voip_kontakt_eintraege(self, partner, farbe):

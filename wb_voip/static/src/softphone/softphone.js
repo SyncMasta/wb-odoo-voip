@@ -53,6 +53,8 @@ export const softphoneDienst = {
             reiter: "waehlen",
             seite: "rechts",
             anruferSeite: "rechts",
+            // Anrufer-Fenster offen und das Softphone rückt dafür zur Seite (Rechteck neu messen)
+            anruferOffen: false,
             rect: null,
             schmal: false,
         });
@@ -240,6 +242,12 @@ export class SoftphoneFenster extends Component {
         });
         // Lage des Fensters für das Favoriten-Fenster; nach jedem Rendern und bei jeder Größenänderung
         useEffect(() => this._rechteckMelden());
+        // Das Verschieben durch das Anrufer-Fenster löst keinen ResizeObserver aus: neu messen
+        // (über ``this.ui`` gelesen, damit die Änderung ein neues Rendern auslöst)
+        useEffect(
+            () => this._rechteckMelden(),
+            () => [this.ui.anruferOffen]
+        );
         useEffect(
             (sichtbar, schmal) => {
                 const el = this.fensterRef.el;

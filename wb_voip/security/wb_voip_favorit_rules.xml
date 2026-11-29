@@ -31,7 +31,7 @@
         <field name="groups" eval="[(4, ref('group_wb_voip_manager'))]"/>
     </record>
 
-    <!-- Favoriten: eigene lesen, globale nur ohne (aktive) Gruppe oder wenn mindestens eine ihrer
+    <!-- Favoriten: eigene lesen, globale nur ohne Gruppe (archivierte Gruppen zählen mit, die Regel sieht sie) oder wenn mindestens eine ihrer
          Gruppen für den Benutzer sichtbar ist; nur eigene ändern. Administratoren pflegen zusätzlich
          alle globalen. -->
     <record id="wb_voip_favorit_regel_lesen" model="ir.rule">

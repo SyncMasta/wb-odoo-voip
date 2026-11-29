@@ -79,9 +79,9 @@ class TestFavoritGruppe(FavoritCase):
     def test_dynamisch_tags_rechte(self):
         tag = self.env['res.partner.category'].create({'name': 'Favoriten Hausbank'})
         sichtbar = self.env['res.partner'].create({
-            'name': 'Bank Sichtbar', 'phone': '+49 30 4444444', 'category_id': [(6, 0, tag.ids)]})
+            'name': 'Bank Sichtbar', 'phone': '+49 30 23125 115', 'category_id': [(6, 0, tag.ids)]})
         self.env['res.partner'].create({
-            'name': 'Bank Geheim', 'phone': '+49 30 4444445', 'category_id': [(6, 0, tag.ids)],
+            'name': 'Bank Geheim', 'phone': '+49 30 23125 116', 'category_id': [(6, 0, tag.ids)],
             'company_id': self.firma2.id})
         self.env['res.partner'].create({'name': 'Bank Ohne Nummer', 'category_id': [(6, 0, tag.ids)]})
         self.manager.create({
@@ -90,7 +90,7 @@ class TestFavoritGruppe(FavoritCase):
         eintraege = self._gruppe(self._favoriten(self.user_a), 'Banken')['eintraege']
         self.assertEqual([(e['id'], e['art'], e['name'], e['ziel'], e['partner_id'], e['farbe'], e['gueltig'])
                           for e in eintraege],
-                         [(False, 'kontakt', 'Bank Sichtbar', '+49 30 4444444', sichtbar.id, 4, True)])
+                         [(False, 'kontakt', 'Bank Sichtbar', '+49 30 23125 115', sichtbar.id, 4, True)])
 
     def test_dynamisch_filter_nur_manager(self):
         eigene = self.Gruppe.with_user(self.user_a).create({'name': 'Eigene'})
@@ -107,9 +107,9 @@ class TestFavoritGruppe(FavoritCase):
                     'name': 'Filter', 'global_': True, 'art': 'dynamisch', 'quelle': 'filter',
                     'filter_modell': 'res.partner', 'filter_domain': domain})
         # Gültig: wird mit den Rechten des Lesenden ausgeführt
-        self.env['res.partner'].create({'name': 'Filtertreffer Eins', 'phone': '+49 30 6000001'})
+        self.env['res.partner'].create({'name': 'Filtertreffer Eins', 'phone': '+49 30 23125 117'})
         self.env['res.partner'].create({
-            'name': 'Filtertreffer Geheim', 'phone': '+49 30 6000002', 'company_id': self.firma2.id})
+            'name': 'Filtertreffer Geheim', 'phone': '+49 30 23125 118', 'company_id': self.firma2.id})
         self.manager.create({
             'name': 'Filter', 'global_': True, 'art': 'dynamisch', 'quelle': 'filter',
             'filter_modell': 'res.partner', 'filter_domain': "[('name', 'ilike', 'Filtertreffer')]"})
@@ -141,7 +141,7 @@ class TestFavoritGruppe(FavoritCase):
     def test_dynamisch_hoechstens(self):
         tag = self.env['res.partner.category'].create({'name': 'Favoriten Viele'})
         self.env['res.partner'].create([
-            {'name': f'Viele {buchstabe}', 'phone': f'+49 30 70000{i:02d}', 'category_id': [(6, 0, tag.ids)]}
+            {'name': f'Viele {buchstabe}', 'phone': f'+49 30 23125 8{i:02d}', 'category_id': [(6, 0, tag.ids)]}
             for i, buchstabe in enumerate('EDCBA')])
         self.manager.create({
             'name': 'Viele', 'global_': True, 'art': 'dynamisch', 'quelle': 'kontakt_tags',
@@ -180,9 +180,9 @@ class TestFavoritGruppe(FavoritCase):
         gruppe = self.Gruppe.with_user(self.user_a).create({'name': 'Sortiert'})
         Favorit = self.Favorit.with_user(self.user_a)
         Favorit.create([
-            {'art': 'nummer', 'nummer': '+49 30 1000001', 'name': 'Zweiter', 'sequence': 2,
+            {'art': 'nummer', 'nummer': '+49 30 23125 119', 'name': 'Zweiter', 'sequence': 2,
              'gruppe_ids': [(6, 0, gruppe.ids)]},
-            {'art': 'nummer', 'nummer': '+49 30 1000002', 'name': 'Erster', 'sequence': 1,
+            {'art': 'nummer', 'nummer': '+49 30 23125 120', 'name': 'Erster', 'sequence': 1,
              'gruppe_ids': [(6, 0, gruppe.ids)]},
         ])
         self.assertEqual([e['name'] for e in self._gruppe(self._favoriten(self.user_a), 'Sortiert')['eintraege']],

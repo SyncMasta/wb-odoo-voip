@@ -18,6 +18,11 @@ $wb-voip-fav-farben: (
 .o_wb_voip_favoriten_fenster {
     z-index: $zindex-fixed;
     overflow: hidden;
+    // Anrufer-Fenster offen (z-index + 1): das angedockte Favoriten-Fenster bleibt darüber
+    // bedienbar (Übergabe per Favorit), auch wenn es mit dem Panel überlappt
+    body.o_wb_voip_af_offen & {
+        z-index: $zindex-fixed + 2;
+    }
 
     .o_wb_voip_fav_kopf {
         background-color: $wb-voip-navy;

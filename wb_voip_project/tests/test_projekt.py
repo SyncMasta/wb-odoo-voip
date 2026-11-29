@@ -12,9 +12,9 @@ class TestProjekt(FavoritCase):
         super().setUpClass()
         cls.user_a.write({'group_ids': [(4, cls.env.ref('project.group_project_user').id)]})
         Partner = cls.env['res.partner']
-        cls.kunde_projekt = Partner.create({'name': 'Projektkunde', 'phone': '+49 30 3000001'})
-        cls.kunde_aufgabe = Partner.create({'name': 'Aufgabenkunde', 'phone': '+49 30 3000002'})
-        cls.kunde_geheim = Partner.create({'name': 'Geheimkunde', 'phone': '+49 30 3000003'})
+        cls.kunde_projekt = Partner.create({'name': 'Projektkunde', 'phone': '+49 30 23125 122'})
+        cls.kunde_aufgabe = Partner.create({'name': 'Aufgabenkunde', 'phone': '+49 30 23125 123'})
+        cls.kunde_geheim = Partner.create({'name': 'Geheimkunde', 'phone': '+49 30 23125 124'})
         cls.projekt = cls.env['project.project'].create({
             'name': 'Favoriten Projekt', 'partner_id': cls.kunde_projekt.id,
             'privacy_visibility': 'employees'})
@@ -31,7 +31,7 @@ class TestProjekt(FavoritCase):
             'name': 'Test: geheime Aufgabe', 'model_id': cls.env.ref('project.model_project_task').id,
             'domain_force': f"[('id', '!=', {cls.geheime_aufgabe.id})]"})
         # Projekt nur für Follower: weder sein Kunde noch die Kunden seiner Aufgaben zählen
-        cls.kunde_verborgen = Partner.create({'name': 'Verborgener Kunde', 'phone': '+49 30 3000004'})
+        cls.kunde_verborgen = Partner.create({'name': 'Verborgener Kunde', 'phone': '+49 30 23125 125'})
         cls.verborgen = cls.env['project.project'].create({
             'name': 'Favoriten Verborgen', 'partner_id': cls.kunde_verborgen.id,
             'privacy_visibility': 'followers'})
@@ -47,8 +47,8 @@ class TestProjekt(FavoritCase):
         self.assertIn('projekt', selection)
         eintraege = self._gruppe(self._favoriten(self.user_a), 'Projektkunden')['eintraege']
         self.assertEqual([(e['id'], e['art'], e['name'], e['partner_id'], e['ziel']) for e in eintraege], [
-            (False, 'kontakt', 'Aufgabenkunde', self.kunde_aufgabe.id, '+49 30 3000002'),
-            (False, 'kontakt', 'Projektkunde', self.kunde_projekt.id, '+49 30 3000001'),
+            (False, 'kontakt', 'Aufgabenkunde', self.kunde_aufgabe.id, '+49 30 23125 123'),
+            (False, 'kontakt', 'Projektkunde', self.kunde_projekt.id, '+49 30 23125 122'),
         ])
 
     def test_ohne_projektrecht_leer(self):

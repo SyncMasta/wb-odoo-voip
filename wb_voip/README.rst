@@ -334,8 +334,9 @@ Favoriten sind Kontakte, Kollegen oder Rufnummern, die das Softphone zum schnell
   „Meine Favoriten-Gruppen“ (Reihenfolge per Ziehen). Höchstens 100 eigene Favoriten und 20 eigene Gruppen je
   Benutzer; eigene Gruppen sind immer manuell. Andere Benutzer sehen sie nie, auch Administratoren nicht.
 * **Globale Favoriten und Gruppen** pflegen VoIP-Administratoren unter Einstellungen › Technisch › WB VoIP ›
-  Favoriten bzw. Favoriten-Gruppen. Globale Favoriten sehen alle VoIP-Benutzer; eine globale Gruppe nur die
-  Mitglieder der unter „Sichtbar für“ gewählten Gruppen (leer: alle). Eigene Favoriten dürfen in eigene und
+  Favoriten bzw. Favoriten-Gruppen. Globale Favoriten sieht jeder VoIP-Benutzer, es sei denn, sie stehen in einer globalen
+  Gruppe; dann gilt deren Sichtbarkeit. Eine globale Gruppe sehen nur die Mitglieder der unter „Sichtbar für“
+  gewählten Gruppen (leer: alle). Eigene Favoriten dürfen in eigene und
   sichtbare globale Gruppen, globale Favoriten nur in globale. Ohne Gruppe steht ein Favorit unter „Allgemein“.
 * **Dynamische Gruppen** (nur global): Die Mitglieder entstehen beim Laden, immer mit den Rechten des lesenden
   Benutzers, höchstens 1 bis 200 (Standard 50), nach Name sortiert. Quellen: VoIP-Kollegen (wie die
