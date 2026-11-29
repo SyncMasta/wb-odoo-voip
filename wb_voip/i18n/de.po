@@ -334,6 +334,20 @@ msgstr "Beide"
 
 #. module: wb_voip
 #. odoo-javascript
+#: model:ir.model.fields.selection,name:wb_voip.selection__res_users__wb_voip_fenster_ecke__unten_links
+#: code:addons/wb_voip/static/src/softphone/softphone.js:0
+msgid "Bottom left"
+msgstr "Unten links"
+
+#. module: wb_voip
+#. odoo-javascript
+#: model:ir.model.fields.selection,name:wb_voip.selection__res_users__wb_voip_fenster_ecke__unten_rechts
+#: code:addons/wb_voip/static/src/softphone/softphone.js:0
+msgid "Bottom right"
+msgstr "Unten rechts"
+
+#. module: wb_voip
+#. odoo-javascript
 #: code:addons/wb_voip/static/src/softphone/anrufliste.js:0
 #: model:ir.model.fields.selection,name:wb_voip.selection__wb_voip_anruf__zustand__besetzt
 #: model:ir.model.fields.selection,name:wb_voip.selection__wb_voip_protokoll__ergebnis__besetzt
@@ -1173,6 +1187,7 @@ msgstr "Weiterleiten nicht möglich."
 
 #. module: wb_voip
 #. odoo-javascript
+#: model:ir.model.fields.selection,name:wb_voip.selection__res_users__wb_voip_fenster_ecke__frei
 #: code:addons/wb_voip/static/src/team/team_liste.js:0
 msgid "Free"
 msgstr "Frei"
@@ -2231,11 +2246,35 @@ msgstr "Ersetzen"
 
 #. module: wb_voip
 #. odoo-javascript
+#: code:addons/wb_voip/static/src/softphone/softphone.xml:0
+msgid "Reset position"
+msgstr "Position zurücksetzen"
+
+#. module: wb_voip
+#. odoo-javascript
 #: code:addons/wb_voip/static/src/designer/designer.js:0
 #: code:addons/wb_voip/static/src/designer/designer.xml:0
 #: model_terms:ir.ui.view,arch_db:wb_voip.wb_voip_layout_view_form
 msgid "Reset to default"
 msgstr "Auf Standard zurücksetzen"
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/softphone/softphone.xml:0
+msgid "Resize window (arrow keys)"
+msgstr "Größe ändern (Pfeiltasten)"
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/softphone/softphone.xml:0
+msgid "Resize window, left edge"
+msgstr "Größe ändern, linker Rand"
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/softphone/softphone.xml:0
+msgid "Resize window, right edge"
+msgstr "Größe ändern, rechter Rand"
 
 #. module: wb_voip
 #: model:ir.model.fields,field_description:wb_voip.field_wb_voip_protokoll__activity_user_id
@@ -2479,6 +2518,36 @@ msgstr "Abgemeldet"
 #: code:addons/wb_voip/static/src/softphone/softphone.xml:0
 msgid "Softphone"
 msgstr "Softphone"
+
+#. module: wb_voip
+#: code:addons/wb_voip/models/res_users.py:0
+msgid "Softphone window values must be between 0 and %s."
+msgstr "Werte des Softphone-Fensters müssen zwischen 0 und %s liegen."
+
+#. module: wb_voip
+#: model:ir.model.fields,field_description:wb_voip.field_res_users__wb_voip_fenster_hoehe
+msgid "Softphone window: height"
+msgstr "Softphone-Fenster: Höhe"
+
+#. module: wb_voip
+#: model:ir.model.fields,field_description:wb_voip.field_res_users__wb_voip_fenster_ecke
+msgid "Softphone window: position"
+msgstr "Softphone-Fenster: Position"
+
+#. module: wb_voip
+#: model:ir.model.fields,field_description:wb_voip.field_res_users__wb_voip_fenster_breite
+msgid "Softphone window: width"
+msgstr "Softphone-Fenster: Breite"
+
+#. module: wb_voip
+#: model:ir.model.fields,field_description:wb_voip.field_res_users__wb_voip_fenster_x
+msgid "Softphone window: X"
+msgstr "Softphone-Fenster: X"
+
+#. module: wb_voip
+#: model:ir.model.fields,field_description:wb_voip.field_res_users__wb_voip_fenster_y
+msgid "Softphone window: Y"
+msgstr "Softphone-Fenster: Y"
 
 #. module: wb_voip
 #: model:ir.model.fields,field_description:wb_voip.field_wb_voip_anruf__beginn
@@ -2997,6 +3066,20 @@ msgstr "Zu viele Felder."
 
 #. module: wb_voip
 #. odoo-javascript
+#: model:ir.model.fields.selection,name:wb_voip.selection__res_users__wb_voip_fenster_ecke__oben_links
+#: code:addons/wb_voip/static/src/softphone/softphone.js:0
+msgid "Top left"
+msgstr "Oben links"
+
+#. module: wb_voip
+#. odoo-javascript
+#: model:ir.model.fields.selection,name:wb_voip.selection__res_users__wb_voip_fenster_ecke__oben_rechts
+#: code:addons/wb_voip/static/src/softphone/softphone.js:0
+msgid "Top right"
+msgstr "Oben rechts"
+
+#. module: wb_voip
+#. odoo-javascript
 #: code:addons/wb_voip/static/src/team/team_liste.xml:0
 msgid "Transfer"
 msgstr "Übergeben"
@@ -3293,6 +3376,12 @@ msgstr "Fensteraktion"
 #: model:ir.ui.menu,name:wb_voip.wb_voip_menu_layout
 msgid "Window layouts"
 msgstr "Fenster-Layouts"
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/softphone/softphone.xml:0
+msgid "Window position"
+msgstr "Fensterposition"
 
 #. module: wb_voip
 #. odoo-javascript

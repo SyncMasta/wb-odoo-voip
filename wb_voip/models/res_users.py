@@ -26,6 +26,13 @@ _NUR_MANAGER = ('wb_voip_sip_benutzer', 'wb_voip_anlage_id')
 # intern/Portal
 _GRENZE_FELDER = ('group_ids', 'wb_voip_sip_benutzer', 'active', 'share')
 
+# Einstellungen des Softphone-Fensters: nur der Benutzer selbst, nie fremde
+_FENSTER_FELDER = (
+    'wb_voip_fenster_ecke', 'wb_voip_fenster_x', 'wb_voip_fenster_y',
+    'wb_voip_fenster_breite', 'wb_voip_fenster_hoehe')
+_FENSTER_ZAHLEN = _FENSTER_FELDER[1:]
+FENSTER_MAXIMUM = 10000
+
 
 class ResUsers(models.Model):
     _inherit = 'res.users'
@@ -50,6 +57,20 @@ class ResUsers(models.Model):
     wb_voip_registriert = fields.Boolean(
         string='VoIP: registered on the PBX', copy=False, groups='base.group_system')
 
+    # Softphone-Fenster: Lage und Größe, nur die eigenen Werte les- und schreibbar.
+    # 0 bei Breite und Höhe heißt Standard (380 px, Höhe nach Inhalt).
+    wb_voip_fenster_ecke = fields.Selection([
+        ('unten_rechts', 'Bottom right'),
+        ('unten_links', 'Bottom left'),
+        ('oben_rechts', 'Top right'),
+        ('oben_links', 'Top left'),
+        ('frei', 'Free'),
+    ], string='Softphone window: position', default='unten_rechts', required=True, copy=False)
+    wb_voip_fenster_x = fields.Integer(string='Softphone window: X', default=0, copy=False)
+    wb_voip_fenster_y = fields.Integer(string='Softphone window: Y', default=0, copy=False)
+    wb_voip_fenster_breite = fields.Integer(string='Softphone window: width', default=0, copy=False)
+    wb_voip_fenster_hoehe = fields.Integer(string='Softphone window: height', default=0, copy=False)
+
     _wb_voip_nebenstelle_eindeutig = models.UniqueIndex(
         '(wb_voip_anlage_id, wb_voip_sip_benutzer) '
         'WHERE wb_voip_anlage_id IS NOT NULL AND wb_voip_sip_benutzer IS NOT NULL',
@@ -58,11 +79,31 @@ class ResUsers(models.Model):
     @property
     def SELF_READABLE_FIELDS(self):
         return super().SELF_READABLE_FIELDS + [
-            'wb_voip_anlage_id', 'wb_voip_sip_benutzer', 'wb_voip_sip_passwort_gesetzt']
+            'wb_voip_anlage_id', 'wb_voip_sip_benutzer', 'wb_voip_sip_passwort_gesetzt',
+            *_FENSTER_FELDER]
 
     @property
     def SELF_WRITEABLE_FIELDS(self):
-        return super().SELF_WRITEABLE_FIELDS + ['wb_voip_sip_passwort']
+        return super().SELF_WRITEABLE_FIELDS + ['wb_voip_sip_passwort', *_FENSTER_FELDER]
+
+    @api.constrains(*_FENSTER_ZAHLEN)
+    def _check_wb_voip_fenster(self):
+        for benutzer in self:
+            if any(not 0 <= benutzer[feld] <= FENSTER_MAXIMUM for feld in _FENSTER_ZAHLEN):
+                raise ValidationError(self.env._(
+                    "Softphone window values must be between 0 and %s.", FENSTER_MAXIMUM))
+
+    def _wb_voip_fenster_info(self):
+        """Return the softphone window settings of the user as sent to the browser."""
+        self.ensure_one()
+        benutzer = self.sudo()
+        return {
+            'ecke': benutzer.wb_voip_fenster_ecke or 'unten_rechts',
+            'x': benutzer.wb_voip_fenster_x,
+            'y': benutzer.wb_voip_fenster_y,
+            'breite': benutzer.wb_voip_fenster_breite,
+            'hoehe': benutzer.wb_voip_fenster_hoehe,
+        }
 
     def _compute_wb_voip_sip_passwort(self):
         for benutzer in self:

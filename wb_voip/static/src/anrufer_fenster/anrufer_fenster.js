@@ -43,6 +43,9 @@ export class AnruferFenster extends Component {
         this.ort = ORT_FENSTER;
         this.busService = useService("bus_service");
         this.state = useState(this.telefon.state);
+        // Seite des Softphones (der Dienst fehlt in Einzeltests der Blöcke)
+        const softphone = this.env.services.wb_voip_softphone;
+        this.softphoneUi = softphone ? useState(softphone.state) : { anruferSeite: "rechts" };
         this.fenster = useState({
             offen: false,
             anrufId: false,
@@ -87,10 +90,12 @@ export class AnruferFenster extends Component {
                 if (!tipptGerade(document.activeElement)) {
                     this.panel.el?.focus();
                 }
-                document.body.classList.add("o_wb_voip_af_offen");
-                // das Softphone rückt um die Breite des Panels nach links
-                const breiteKlasse = `o_wb_voip_af_offen_${this.breite}`;
-                document.body.classList.add(breiteKlasse);
+                // Softphone in der Standardecke (unten rechts): es rückt um die Breite des Panels
+                // nach links; sonst steht das Panel auf der anderen Seite und nichts rückt
+                const klassen = this.softphoneUi.anruferSeite === "rechts"
+                    ? ["o_wb_voip_af_offen", `o_wb_voip_af_offen_${this.breite}`]
+                    : [];
+                document.body.classList.add(...klassen);
                 // Fokus im „Mehr“-Menü (liegt außerhalb des Panels) zählt als Fokus im Panel
                 const beiFokus = (ev) => {
                     if (this._innen(ev.target)) {
@@ -104,10 +109,10 @@ export class AnruferFenster extends Component {
                 document.addEventListener("focusin", beiFokus);
                 return () => {
                     document.removeEventListener("focusin", beiFokus);
-                    document.body.classList.remove("o_wb_voip_af_offen", breiteKlasse);
+                    document.body.classList.remove(...klassen);
                 };
             },
-            () => [this.fenster.offen, this.breite]
+            () => [this.fenster.offen, this.breite, this.softphoneUi.anruferSeite]
         );
 
         onWillUnmount(() => {
@@ -290,6 +295,11 @@ export class AnruferFenster extends Component {
 
     get breiteKlasse() {
         return `o_wb_voip_af_breite_${BREITEN.includes(this.breite) ? this.breite : "normal"}`;
+    }
+
+    /** Panel links, wenn das Softphone außerhalb der Standardecke rechts steht (sonst rechts). */
+    get seiteKlasse() {
+        return this.softphoneUi.anruferSeite === "links" ? "o_wb_voip_af_links" : "";
     }
 
     /** Buttons für das Fenster (der Server wählt aus, z. B. „Neuer Kontakt“ nur ohne Kontakt). */

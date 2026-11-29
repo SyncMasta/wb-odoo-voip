@@ -26,6 +26,7 @@ from . import test_verpasst_nachbesserung
 from . import test_team
 from . import test_hooks
 from . import test_anlage_verbindung
+from . import test_fenster
 from . import test_i18n
 from . import test_de
 from . import test_migration_quellsprache

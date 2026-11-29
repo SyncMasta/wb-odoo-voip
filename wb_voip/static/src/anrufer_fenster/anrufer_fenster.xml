@@ -3,7 +3,7 @@
     <t t-name="wb_voip.AnruferFenster">
         <section t-if="fenster.offen" t-ref="panel"
                  class="o_wb_voip_anrufer_fenster position-fixed d-flex flex-column bg-view shadow-lg"
-                 t-att-class="breiteKlasse"
+                 t-att-class="breiteKlasse + ' ' + seiteKlasse"
                  role="dialog" aria-label="Caller window" tabindex="-1" t-on-keydown="onKeydown"
                  t-on-mouseenter="onZeigerEin" t-on-mouseleave="onZeigerAus"
                  t-on-focusin="onFokusEin" t-on-focusout="onFokusAus">

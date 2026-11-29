@@ -60,14 +60,25 @@ $wb-voip-af-breiten: (
         outline-color: $wb-voip-af-cyan;
     }
 
+    // Steht das Softphone nicht in der Standardecke (unten rechts), öffnet das Panel auf der dem
+    // Softphone abgewandten Seite: steht es rechts, erscheint das Panel links.
+    &.o_wb_voip_af_links {
+        left: 0;
+        right: auto;
+        border-left: 0;
+        border-right: 1px solid $border-color;
+    }
+
     // unter 576 px: Vollbild
     @include media-breakpoint-down(sm) {
         &,
         &[class*="o_wb_voip_af_breite_"] {
             top: 0;
             left: 0;
+            right: 0;
             width: auto;
             border-left: 0;
+            border-right: 0;
         }
     }
 }

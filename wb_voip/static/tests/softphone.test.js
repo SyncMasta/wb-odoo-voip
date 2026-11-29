@@ -1,16 +1,18 @@
 import { describe, expect, test } from "@odoo/hoot";
 import { click, edit, press, queryAll, queryOne } from "@odoo/hoot-dom";
-import { animationFrame } from "@odoo/hoot-mock";
+import { advanceTime, animationFrame } from "@odoo/hoot-mock";
 import { Component, EventBus, reactive, xml } from "@odoo/owl";
 import { defineMailModels, startServer } from "@mail/../tests/mail_test_helpers";
 import {
     defineModels,
+    getService,
     mockService,
     mountView,
     mountWithCleanup,
     onRpc,
     patchWithCleanup,
 } from "@web/../tests/web_test_helpers";
+import { browser } from "@web/core/browser/browser";
 import { registry } from "@web/core/registry";
 import { user } from "@web/core/user";
 import { session } from "@web/session";
@@ -528,4 +530,187 @@ test("Benutzer ohne Nebenstelle: „nicht eingerichtet“ mit Hinweis für Admin
     expect(".o_wb_voip_status").toHaveText(/Telephony is not set up yet\./);
     expect(".o_wb_voip_hinweis_manager").toHaveText(/SIP user/);
     expect(".o_wb_voip_fehler").toHaveCount(0);
+});
+
+// --- Fenster verschieben, einrasten, Größe ändern -------------------------------------------
+
+const FENSTER_STANDARD = { ecke: "unten_rechts", x: 0, y: 0, breite: 0, hoehe: 0 };
+
+/** Fenster offen mit gegebenen Einstellungen; liefert die Liste der gespeicherten Werte. */
+async function fensterOeffnen({ fenster = FENSTER_STANDARD, breite = 1280, hoehe = 720 } = {}) {
+    const gespeichert = [];
+    onRpc("res.users", "write", ({ args }) => {
+        gespeichert.push(args);
+        return true;
+    });
+    patchWithCleanup(session, { wb_voip_aktiv: true, wb_voip_fenster: { ...fenster } });
+    patchWithCleanup(browser, { innerWidth: breite, innerHeight: hoehe });
+    mockService("wb_voip_telefon", () => attrappe("verbunden"));
+    await mountWithCleanup(SoftphoneFenster, { noMainContainer: true });
+    getService("wb_voip_softphone").oeffnen();
+    await animationFrame();
+    return gespeichert;
+}
+
+function zeiger(ziel, art, x, y) {
+    ziel.dispatchEvent(
+        new PointerEvent(art, {
+            bubbles: true,
+            cancelable: true,
+            clientX: x,
+            clientY: y,
+            button: 0,
+            pointerId: 1,
+        })
+    );
+}
+
+async function ziehen(selektor, vonX, vonY, nachX, nachY) {
+    zeiger(queryOne(selektor), "pointerdown", vonX, vonY);
+    zeiger(document, "pointermove", (vonX + nachX) / 2, (vonY + nachY) / 2);
+    zeiger(document, "pointermove", nachX, nachY);
+    zeiger(document, "pointerup", nachX, nachY);
+    await animationFrame();
+}
+
+test("Fenster ohne eigene Einstellungen: keine eigenen Maße, Anfasser und Menü da", async () => {
+    await fensterOeffnen();
+    expect(queryOne(".o_wb_voip_fenster").getAttribute("style") || "").toBe("");
+    expect(".o_wb_voip_anfasser").toHaveCount(2);
+    expect(".o_wb_voip_position").toHaveCount(1);
+    expect(getService("wb_voip_softphone").state.seite).toBe("rechts");
+});
+
+test("Ziehen am Kopf speichert nach 500 ms genau einmal", async () => {
+    const gespeichert = await fensterOeffnen();
+    const kopf = queryOne(".o_wb_voip_kopf").getBoundingClientRect();
+    const x = kopf.left + 60;
+    const y = kopf.top + 10;
+    await ziehen(".o_wb_voip_kopf", x, y, x - 300, y - 200);
+    expect(gespeichert).toHaveLength(0);
+    await advanceTime(400);
+    expect(gespeichert).toHaveLength(0);
+    await advanceTime(150);
+    expect(gespeichert).toHaveLength(1);
+    const werte = gespeichert[0][1];
+    expect(werte.wb_voip_fenster_ecke).toBe("frei");
+    expect(werte.wb_voip_fenster_x).toBeLessThan(1280 - 16 - 380);
+    await advanceTime(2000);
+    expect(gespeichert).toHaveLength(1);
+    expect(getService("wb_voip_softphone").state.seite).toBe("rechts");
+});
+
+test("Ziehen auf einem Knopf im Kopf verschiebt nichts", async () => {
+    const gespeichert = await fensterOeffnen();
+    const knopf = queryOne(".o_wb_voip_kopf .o_wb_voip_position").getBoundingClientRect();
+    await ziehen(".o_wb_voip_kopf .o_wb_voip_position", knopf.left + 2, knopf.top + 2, 100, 100);
+    await advanceTime(1000);
+    expect(gespeichert).toHaveLength(0);
+});
+
+test("Loslassen nahe einer Ecke rastet dort ein", async () => {
+    const gespeichert = await fensterOeffnen();
+    const kopf = queryOne(".o_wb_voip_kopf").getBoundingClientRect();
+    const fenster = queryOne(".o_wb_voip_fenster").getBoundingClientRect();
+    // Fensterecke oben links auf (16 + 20, 62 + 20) ziehen
+    const zielX = kopf.left + 60 - fenster.left + 36;
+    const zielY = kopf.top + 10 - fenster.top + 82;
+    await ziehen(".o_wb_voip_kopf", kopf.left + 60, kopf.top + 10, zielX, zielY);
+    await advanceTime(500);
+    expect(gespeichert).toHaveLength(1);
+    expect(gespeichert[0][1].wb_voip_fenster_ecke).toBe("oben_links");
+    expect(".o_wb_voip_fenster").toHaveClass("o_wb_voip_ecke_oben_links");
+    expect(getService("wb_voip_softphone").state.seite).toBe("links");
+});
+
+test("Menü Position › Oben links speichert die Ecke", async () => {
+    const gespeichert = await fensterOeffnen();
+    await click(".o_wb_voip_position");
+    await animationFrame();
+    expect(".o_wb_voip_position_menue [role^=menuitem]").toHaveCount(5);
+    await click(".o_wb_voip_position_menue [role^=menuitem]:contains(Top left)");
+    await animationFrame();
+    expect(".o_wb_voip_position_menue").toHaveCount(0);
+    await advanceTime(500);
+    expect(gespeichert).toHaveLength(1);
+    expect(gespeichert[0][1].wb_voip_fenster_ecke).toBe("oben_links");
+    expect(".o_wb_voip_fenster").toHaveClass("o_wb_voip_ecke_oben_links");
+});
+
+test("Menü Position › Zurücksetzen stellt den Standard wieder her", async () => {
+    const gespeichert = await fensterOeffnen({
+        fenster: { ecke: "oben_links", x: 0, y: 0, breite: 500, hoehe: 600 },
+    });
+    expect(".o_wb_voip_fenster").toHaveClass("o_wb_voip_ecke_oben_links");
+    await click(".o_wb_voip_position");
+    await animationFrame();
+    await click(".o_wb_voip_position_menue [role^=menuitem]:contains(Reset)");
+    await advanceTime(500);
+    expect(gespeichert).toHaveLength(1);
+    expect(gespeichert[0][1]).toEqual({
+        wb_voip_fenster_ecke: "unten_rechts",
+        wb_voip_fenster_x: 0,
+        wb_voip_fenster_y: 0,
+        wb_voip_fenster_breite: 0,
+        wb_voip_fenster_hoehe: 0,
+    });
+    expect(queryOne(".o_wb_voip_fenster").getAttribute("style") || "").toBe("");
+});
+
+test("Pfeiltasten am Anfasser ändern die Größe um 16 px", async () => {
+    const gespeichert = await fensterOeffnen();
+    await click(".o_wb_voip_anfasser_rechts");
+    await press("ArrowRight");
+    await animationFrame();
+    expect(queryOne(".o_wb_voip_fenster").getBoundingClientRect().width).toBe(396);
+    await press("ArrowRight");
+    await press("ArrowDown");
+    await advanceTime(500);
+    expect(gespeichert).toHaveLength(1);
+    expect(gespeichert[0][1].wb_voip_fenster_breite).toBe(412);
+    expect(gespeichert[0][1].wb_voip_fenster_hoehe).toBeGreaterThan(419);
+    // linker Anfasser: nach links wächst das Fenster
+    await click(".o_wb_voip_anfasser_links");
+    await press("ArrowLeft");
+    await animationFrame();
+    expect(queryOne(".o_wb_voip_fenster").getBoundingClientRect().width).toBe(428);
+});
+
+test("Gespeicherte Größe wird hineingeklammert und beim Verkleinern des Browsers neu", async () => {
+    const gespeichert = await fensterOeffnen({
+        fenster: { ecke: "frei", x: 5000, y: 5000, breite: 9000, hoehe: 0 },
+    });
+    const fenster = queryOne(".o_wb_voip_fenster").getBoundingClientRect();
+    expect(fenster.width).toBe(640);
+    expect(fenster.right).toBeLessThan(1281);
+    expect(gespeichert).toHaveLength(0);
+});
+
+test("Unter 576 px gibt es keinen Anfasser und kein Menü", async () => {
+    await fensterOeffnen({ breite: 500, hoehe: 800 });
+    expect(".o_wb_voip_softphone").toHaveCount(1);
+    expect(".o_wb_voip_anfasser").toHaveCount(0);
+    expect(".o_wb_voip_position").toHaveCount(0);
+    expect(queryOne(".o_wb_voip_fenster").getAttribute("style") || "").toBe("");
+});
+
+test("Anrufer-Fenster steht auf der dem Softphone abgewandten Seite", async () => {
+    // Standardecke: wie bisher rechts (das Softphone rückt daneben)
+    await fensterOeffnen();
+    const ui = getService("wb_voip_softphone").state;
+    expect(ui.anruferSeite).toBe("rechts");
+    await click(".o_wb_voip_position");
+    await animationFrame();
+    // Softphone oben rechts: Anrufer-Fenster links
+    await click(".o_wb_voip_position_menue [role^=menuitem]:contains(Top right)");
+    await animationFrame();
+    expect(ui.seite).toBe("rechts");
+    expect(ui.anruferSeite).toBe("links");
+    await click(".o_wb_voip_position");
+    await animationFrame();
+    // Softphone links: Anrufer-Fenster rechts
+    await click(".o_wb_voip_position_menue [role^=menuitem]:contains(Top left)");
+    await animationFrame();
+    expect(ui.seite).toBe("links");
+    expect(ui.anruferSeite).toBe("rechts");
 });

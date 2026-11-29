@@ -39,6 +39,32 @@
             <header class="o_wb_voip_kopf card-header d-flex align-items-center gap-2">
                 <i class="fa fa-phone" aria-hidden="true"/>
                 <span class="fw-bold flex-grow-1">Phone</span>
+                <div t-if="menueSichtbar" class="o_wb_voip_position_wrap position-relative"
+                     t-on-keydown="onMenueTaste" t-on-focusout="onMenueFokusAus">
+                    <button type="button" t-ref="menueKnopf"
+                            class="o_wb_voip_position btn btn-sm"
+                            title="Window position" aria-label="Window position"
+                            aria-haspopup="menu"
+                            t-att-aria-expanded="menue.offen ? 'true' : 'false'"
+                            t-on-click="menueUmschalten">
+                        <i class="fa fa-arrows" aria-hidden="true"/>
+                    </button>
+                    <ul t-if="menue.offen" role="menu"
+                        class="o_wb_voip_position_menue dropdown-menu show end-0 mt-1 p-1">
+                        <li role="none" t-foreach="eckenMenue" t-as="e" t-key="e[0]">
+                            <button type="button" role="menuitemradio"
+                                    class="dropdown-item"
+                                    t-att-class="{active: e[0] === props.ecke}"
+                                    t-att-aria-checked="e[0] === props.ecke ? 'true' : 'false'"
+                                    t-on-click="() => this.eckeWaehlen(e[0])"
+                                    t-esc="e[1]"/>
+                        </li>
+                        <li role="none">
+                            <button type="button" role="menuitem" class="dropdown-item"
+                                    t-on-click="zuruecksetzen">Reset position</button>
+                        </li>
+                    </ul>
+                </div>
                 <button type="button" class="o_wb_voip_schliessen btn btn-sm"
                         title="Close softphone" aria-label="Close softphone"
                         t-on-click="schliessen">
@@ -83,8 +109,24 @@
     </t>
 
     <t t-name="wb_voip.SoftphoneFenster">
-        <div t-if="sichtbar" class="o_wb_voip_fenster position-fixed">
-            <Softphone/>
+        <div t-if="sichtbar" t-ref="fenster"
+             class="o_wb_voip_fenster position-fixed"
+             t-att-class="eckenKlasse + (schmal ? '' : ' o_wb_voip_beweglich')"
+             t-att-style="stil || undefined"
+             t-on-pointerdown="onZeigerAb">
+            <Softphone fensterSteuerung="steuerung" ecke="einst.ecke" schmal="schmal"/>
+            <t t-if="!schmal">
+                <div role="separator" tabindex="0" aria-orientation="vertical"
+                     class="o_wb_voip_anfasser o_wb_voip_anfasser_links"
+                     title="Resize window (arrow keys)" aria-label="Resize window, left edge"
+                     t-on-pointerdown="(ev) => this.onAnfasserAb(ev, 'links')"
+                     t-on-keydown="(ev) => this.onAnfasserTaste(ev, 'links')"/>
+                <div role="separator" tabindex="0" aria-orientation="vertical"
+                     class="o_wb_voip_anfasser o_wb_voip_anfasser_rechts"
+                     title="Resize window (arrow keys)" aria-label="Resize window, right edge"
+                     t-on-pointerdown="(ev) => this.onAnfasserAb(ev, 'rechts')"
+                     t-on-keydown="(ev) => this.onAnfasserTaste(ev, 'rechts')"/>
+            </t>
         </div>
     </t>
 </templates>
