@@ -455,3 +455,27 @@ test("Bedienung nur mit der Tastatur: Knöpfe sind erreichbar und der Status ist
     );
     d.stop();
 });
+
+test("Wird der Editor während der Aufnahme geschlossen, gelten die Kürzel wieder", async () => {
+    const d = dienst();
+    mockService("wb_voip_tasten", () => d);
+    const editor = await mountWithCleanup(TastenEditor, { noMainContainer: true });
+    await click(queryOne(".o_wb_voip_tasten_belegen", { root: zeile("halten") }));
+    expect(d.state.aufnahme).toBe("halten");
+    editor.__owl__.app.destroy();
+    expect(d.state.aufnahme).toBe(null);
+    const ev = BUCHSTABE("E")();
+    await animationFrame();
+    expect(ev.defaultPrevented).toBe(true);
+    d.stop();
+});
+
+test("Ctrl+Alt (AltGr) und Bearbeiten-Tasten sind reserviert", () => {
+    expect(kuerzelReserviert("Ctrl+Alt+F")).toBe("altgr");
+    expect(kuerzelReserviert("Ctrl+Alt+Shift+K")).toBe("altgr");
+    for (const k of ["Ctrl+C", "Ctrl+V", "Ctrl+0", "Ctrl+9", "Ctrl+Shift+I", "Ctrl+Shift+P", "Meta+Q"]) {
+        expect(kuerzelReserviert(k)).toBe("browser");
+    }
+    expect(kuerzelReserviert("Ctrl+Shift+5")).toBe(null);
+    expect(kuerzelGueltig("Ctrl+R\n")).toBe(false);
+});

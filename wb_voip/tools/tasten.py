@@ -28,13 +28,23 @@ STANDARD = {
 }
 
 # Schreibweise: Ctrl, Alt, Shift, Meta in dieser Reihenfolge, dann die Taste
-_KUERZEL = re.compile(r'^(Ctrl\+)?(Alt\+)?(Shift\+)?(Meta\+)?([A-Z0-9]|F(?:[1-9]|1[0-2]))$')
+_KUERZEL = re.compile(r'(Ctrl\+)?(Alt\+)?(Shift\+)?(Meta\+)?([A-Z0-9]|F(?:[1-9]|1[0-2]))')
 
 # Tasten, die der Browser oder das Betriebssystem belegt
 RESERVIERT_BROWSER = frozenset({
     'F1', 'F3', 'F5', 'F6', 'F10', 'F11', 'F12', 'Alt+F4',
     'Ctrl+R', 'Ctrl+W', 'Ctrl+T', 'Ctrl+N', 'Ctrl+L', 'Ctrl+Q', 'Ctrl+F5',
     'Ctrl+Shift+R', 'Ctrl+Shift+N', 'Ctrl+Shift+T', 'Ctrl+Shift+W', 'Ctrl+Shift+Q',
+    # Bearbeiten, Suchen, Drucken, Lesezeichen, Verlauf, Downloads usw.
+    'Ctrl+C', 'Ctrl+V', 'Ctrl+X', 'Ctrl+A', 'Ctrl+Z', 'Ctrl+Y', 'Ctrl+S', 'Ctrl+P', 'Ctrl+F',
+    'Ctrl+D', 'Ctrl+H', 'Ctrl+J', 'Ctrl+U', 'Ctrl+O', 'Ctrl+B', 'Ctrl+E', 'Ctrl+G', 'Ctrl+I',
+    'Ctrl+M',
+    # Tab-Wechsel
+    'Ctrl+0', 'Ctrl+1', 'Ctrl+2', 'Ctrl+3', 'Ctrl+4', 'Ctrl+5', 'Ctrl+6', 'Ctrl+7', 'Ctrl+8', 'Ctrl+9',
+    # Entwicklerwerkzeuge
+    'Ctrl+Shift+I', 'Ctrl+Shift+J', 'Ctrl+Shift+C', 'Ctrl+Shift+P',
+    # macOS
+    'Meta+C', 'Meta+V', 'Meta+Q',
 })
 
 # Kürzel, die Odoo selbst belegt (Befehlspalette, Alt+Umschalt-Knöpfe der Standardansichten)
@@ -43,12 +53,12 @@ RESERVIERT_ODOO = frozenset({
     *(f'Alt+Shift+{t}' for t in 'ACDGIMNOQTUVX4'),
 })
 
-_ALT_EINZELN = re.compile(r'^Alt\+[A-Z0-9]$')
+_ALT_EINZELN = re.compile(r'Alt\+[A-Z0-9]')
 
 
 def kuerzel_gueltig(kuerzel):
     """Return True if ``kuerzel`` is written in the canonical notation and usable."""
-    treffer = isinstance(kuerzel, str) and _KUERZEL.match(kuerzel)
+    treffer = isinstance(kuerzel, str) and _KUERZEL.fullmatch(kuerzel)
     if not treffer:
         return False
     ctrl, alt, _shift, meta, taste = treffer.groups()
@@ -57,11 +67,14 @@ def kuerzel_gueltig(kuerzel):
 
 
 def kuerzel_reserviert(kuerzel):
-    """Return ``'browser'``, ``'odoo'`` or ``None`` for a valid shortcut."""
+    """Return ``'browser'``, ``'altgr'``, ``'odoo'`` or ``None`` for a valid shortcut."""
+    # Ctrl+Alt ist AltGr auf deutschen Tastaturen: Annehmen/Auflegen würden Zeichen wie „@“ verschlucken
+    if kuerzel.startswith('Ctrl+Alt+'):
+        return 'altgr'
     if kuerzel in RESERVIERT_BROWSER:
         return 'browser'
     # Alt+Buchstabe/Ziffer sind die Zugriffstasten der Odoo-Oberfläche
-    if kuerzel in RESERVIERT_ODOO or _ALT_EINZELN.match(kuerzel):
+    if kuerzel in RESERVIERT_ODOO or _ALT_EINZELN.fullmatch(kuerzel):
         return 'odoo'
     return None
 
@@ -69,3 +82,9 @@ def kuerzel_reserviert(kuerzel):
 def belegung(eigene):
     """Return the effective assignment: defaults overridden by the user's own entries."""
     return {**STANDARD, **(eigene or {})}
+
+
+def kurz(wert, grenze=40):
+    """Return ``wert`` as text, cut to ``grenze`` characters, for error messages."""
+    text = str(wert)
+    return text if len(text) <= grenze else text[:grenze] + '…'

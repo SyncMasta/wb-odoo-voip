@@ -1,4 +1,4 @@
-import { Component, useExternalListener, useState } from "@odoo/owl";
+import { Component, onWillUnmount, useExternalListener, useState } from "@odoo/owl";
 import { browser } from "@web/core/browser/browser";
 import { _t } from "@web/core/l10n/translation";
 import { registry } from "@web/core/registry";
@@ -28,6 +28,8 @@ export class TastenEditor extends Component {
         this.tasten = useService("wb_voip_tasten");
         this.dienst = useState(this.tasten.state);
         this.state = useState({ meldung: "", fehler: false, speichert: false });
+        // Wird der Editor während der Aufnahme geschlossen, dürfen die Kürzel nicht stumm bleiben
+        onWillUnmount(() => this.abbrechen(false));
         // Während der Aufnahme sehen wir jede Taste vor allen anderen Zuhörern
         useExternalListener(browser, "keydown", (ev) => this.onTaste(ev), { capture: true });
     }

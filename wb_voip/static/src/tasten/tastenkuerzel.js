@@ -36,6 +36,12 @@ const RESERVIERT_BROWSER = [
     "F1", "F3", "F5", "F6", "F10", "F11", "F12", "Alt+F4",
     "Ctrl+R", "Ctrl+W", "Ctrl+T", "Ctrl+N", "Ctrl+L", "Ctrl+Q", "Ctrl+F5",
     "Ctrl+Shift+R", "Ctrl+Shift+N", "Ctrl+Shift+T", "Ctrl+Shift+W", "Ctrl+Shift+Q",
+    "Ctrl+C", "Ctrl+V", "Ctrl+X", "Ctrl+A", "Ctrl+Z", "Ctrl+Y", "Ctrl+S", "Ctrl+P", "Ctrl+F",
+    "Ctrl+D", "Ctrl+H", "Ctrl+J", "Ctrl+U", "Ctrl+O", "Ctrl+B", "Ctrl+E", "Ctrl+G", "Ctrl+I",
+    "Ctrl+M",
+    "Ctrl+0", "Ctrl+1", "Ctrl+2", "Ctrl+3", "Ctrl+4", "Ctrl+5", "Ctrl+6", "Ctrl+7", "Ctrl+8", "Ctrl+9",
+    "Ctrl+Shift+I", "Ctrl+Shift+J", "Ctrl+Shift+C", "Ctrl+Shift+P",
+    "Meta+C", "Meta+V", "Meta+Q",
 ];
 
 // Kürzel, die Odoo selbst belegt (Befehlspalette, Alt+Umschalt-Knöpfe der Standardansichten);
@@ -119,8 +125,12 @@ export function kuerzelGueltig(kuerzel) {
     return Boolean(ctrl || alt || meta) || (taste.startsWith("F") && taste.length > 1);
 }
 
-/** ``"browser"``, ``"odoo"`` oder ``null`` für ein gültiges Kürzel. */
+/** ``"browser"``, ``"altgr"``, ``"odoo"`` oder ``null`` für ein gültiges Kürzel. */
 export function kuerzelReserviert(kuerzel) {
+    // Ctrl+Alt ist AltGr auf deutschen Tastaturen und würde getippte Zeichen verschlucken
+    if (kuerzel.startsWith("Ctrl+Alt+")) {
+        return "altgr";
+    }
     if (RESERVIERT_BROWSER.includes(kuerzel)) {
         return "browser";
     }

@@ -163,18 +163,18 @@ class ResUsers(models.Model):
                     "At most %s shortcuts can be set.", tasten.MAX_EINTRAEGE))
             for befehl, kuerzel in eigene.items():
                 if befehl not in tasten.ALLE_BEFEHLE:
-                    raise ValidationError(self.env._("Unknown command: %s.", befehl))
+                    raise ValidationError(self.env._("Unknown command: %s.", tasten.kurz(befehl)))
                 if not tasten.kuerzel_gueltig(kuerzel):
                     raise ValidationError(self.env._(
                         "%(kuerzel)s is not a valid shortcut for %(befehl)s. Write it like Alt+Shift+A "
                         "(Ctrl, Alt, Shift, Meta, then a letter, digit or F1 to F12; "
                         "letters and digits need Ctrl, Alt or Meta).",
-                        kuerzel=kuerzel, befehl=benutzer._wb_voip_befehl_name(befehl)))
+                        kuerzel=tasten.kurz(kuerzel), befehl=benutzer._wb_voip_befehl_name(befehl)))
                 if tasten.kuerzel_reserviert(kuerzel):
                     raise ValidationError(self.env._(
                         "%(kuerzel)s is reserved by the browser or by Odoo and cannot be used for "
                         "%(befehl)s.",
-                        kuerzel=kuerzel, befehl=benutzer._wb_voip_befehl_name(befehl)))
+                        kuerzel=tasten.kurz(kuerzel), befehl=benutzer._wb_voip_befehl_name(befehl)))
             vergeben = {}
             for befehl, kuerzel in tasten.belegung(eigene).items():
                 if kuerzel in vergeben:

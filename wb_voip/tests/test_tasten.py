@@ -29,12 +29,12 @@ class TestTasten(WbVoipCase):
                 self.assertIsNone(tasten.kuerzel_reserviert(kuerzel))
 
     def test_eigene_belegung_schreiben_und_lesen(self):
-        self._schreibe({'halten': 'Alt+Shift+K', 'favorit_1': 'Ctrl+Alt+F'})
+        self._schreibe({'halten': 'Alt+Shift+K', 'favorit_1': 'Ctrl+Shift+F'})
         gelesen = self.user_a.with_user(self.user_a).read(['wb_voip_tasten'])[0]['wb_voip_tasten']
-        self.assertEqual(gelesen, {'halten': 'Alt+Shift+K', 'favorit_1': 'Ctrl+Alt+F'})
+        self.assertEqual(gelesen, {'halten': 'Alt+Shift+K', 'favorit_1': 'Ctrl+Shift+F'})
         wirksam = self.user_a._wb_voip_tasten_info()
         self.assertEqual(wirksam['halten'], 'Alt+Shift+K')
-        self.assertEqual(wirksam['favorit_1'], 'Ctrl+Alt+F')
+        self.assertEqual(wirksam['favorit_1'], 'Ctrl+Shift+F')
         self.assertEqual(wirksam['auflegen'], tasten.STANDARD['auflegen'])
 
     def test_zuruecksetzen_ergibt_standard(self):
@@ -76,6 +76,36 @@ class TestTasten(WbVoipCase):
                 self._schreibe({'halten': kuerzel})
             self.assertIn(kuerzel, str(fehler.exception))
             self.assertIn('reserved', str(fehler.exception))
+
+    def test_zeilenumbruch_und_leerzeichen_am_ende(self):
+        for kuerzel in ('Ctrl+R\n', 'F5\n', 'Alt+Shift+K\n', 'Alt+Shift+K ', ' Alt+Shift+K', 'Alt+J\n'):
+            with self.subTest(kuerzel=repr(kuerzel)), self.assertRaises(ValidationError):
+                self._schreibe({'halten': kuerzel})
+            self.assertFalse(tasten.kuerzel_gueltig(kuerzel))
+
+    def test_ctrl_alt_abgelehnt(self):
+        for kuerzel in ('Ctrl+Alt+F', 'Ctrl+Alt+Shift+K', 'Ctrl+Alt+Q', 'Ctrl+Alt+1'):
+            with self.subTest(kuerzel=kuerzel), self.assertRaises(ValidationError):
+                self._schreibe({'annehmen': kuerzel})
+
+    def test_bearbeiten_tab_und_devtools_tasten_abgelehnt(self):
+        for kuerzel in ('Ctrl+C', 'Ctrl+V', 'Ctrl+X', 'Ctrl+A', 'Ctrl+Z', 'Ctrl+S', 'Ctrl+P', 'Ctrl+F',
+                        'Ctrl+0', 'Ctrl+5', 'Ctrl+9', 'Ctrl+Shift+I', 'Ctrl+Shift+J', 'Ctrl+Shift+C',
+                        'Ctrl+Shift+P', 'Meta+C', 'Meta+V', 'Meta+Q'):
+            with self.subTest(kuerzel=kuerzel), self.assertRaises(ValidationError):
+                self._schreibe({'halten': kuerzel})
+        # Strg+Umschalt+Ziffer bleibt erlaubt (Standard der Favoriten)
+        self._schreibe({'halten': 'Ctrl+Shift+5', 'favorit_5': 'Ctrl+Shift+6', 'favorit_6': 'Ctrl+Shift+7',
+                        'favorit_7': 'Ctrl+Shift+8', 'favorit_8': 'Ctrl+Shift+9', 'favorit_9': 'Ctrl+Shift+4',
+                        'favorit_4': 'Ctrl+Shift+3', 'favorit_3': 'Ctrl+Shift+2', 'favorit_2': 'Ctrl+Shift+1',
+                        'favorit_1': 'Ctrl+Shift+0'})
+
+    def test_meldung_kuerzt_eingaben(self):
+        lang = 'x' * 500
+        for werte in ({lang: 'Alt+Shift+K'}, {'halten': lang}):
+            with self.subTest(werte=list(werte)[0][:5]), self.assertRaises(ValidationError) as fehler:
+                self._schreibe(werte)
+            self.assertLess(len(str(fehler.exception)), 400)
 
     def test_odoo_kuerzel_abgelehnt(self):
         for kuerzel in ('Ctrl+K', 'Alt+Shift+A', 'Alt+Shift+M', 'Alt+Shift+T', 'Alt+Shift+4', 'Alt+J'):
