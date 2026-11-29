@@ -45,3 +45,10 @@ Grenzen
 * Nur Chrome und Edge (WebHID); Firefox und Safari zeigen einen Hinweis, Telefonieren bleibt unverändert.
 * Die Tasten wirken nur im Telefon-Tab; der Selbsttest läuft deshalb auch nur dort.
 * Ein Headset ohne Off-Hook-LED legt über die Hörer-Taste erst nach einem erkannten Abheben auf.
+* Chrome teilt ein Headset oft in mehrere HID-Objekte (z. B. Tasten und LEDs); sie werden über Hersteller-,
+  Produkt-ID und Namen zusammengefasst. Zwei Headsets desselben Modells lassen sich daran nicht unterscheiden:
+  Genutzt wird je Sammlungsart nur ein Objekt, das zweite Headset bleibt ungenutzt (bei geteilten Geräten
+  können Tasten und LEDs dann von verschiedenen Exemplaren stammen). Nur ein Headset je Modell anschließen.
+* Die Art der Stumm-Taste (Taster oder Schalter) wird beim Benutzen erkannt. Bis dahin bewirkt das Loslassen
+  nichts; hält man einen Taster beim allerersten Druck länger als 2 Sekunden, schaltet das Loslassen einmal
+  zurück.

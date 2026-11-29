@@ -8,6 +8,8 @@ import { ausgabeBauen, eingabeLesen, hatLed, istTelefonie, profilFuer } from "./
 export const ECHO_MS = 300;
 /** Folgt auf eine 1 der Mute-Taste innerhalb dieser Zeit eine 0, ist die Taste ein Taster. */
 export const MOMENT_MS = 600;
+/** Bleibt die 1 der Mute-Taste mindestens so lange stehen, ist die Taste ein Schalter. */
+export const HAELT_MS = 2000;
 /** Einträge im Selbsttest. */
 const SELBSTTEST_MAX = 20;
 /** Kanal zwischen den Tabs: nur ein Anstoß „Geräte neu suchen“, ohne Gerätedaten. */
@@ -17,6 +19,13 @@ const hex = (wert) => "0x" + (Number(wert) || 0).toString(16).toUpperCase().padS
 
 /** Ein Headset meldet sich je Top-Level-Sammlung als eigenes HIDDevice; gleiche Kennung = ein Gerät. */
 const schluessel = (device) => `${device.vendorId}:${device.productId}:${device.productName || ""}`;
+
+/** Art eines Objekts: Seite/Usage seiner Top-Level-Sammlungen (je Art höchstens ein Objekt je Gruppe). */
+const signatur = (device) =>
+    (device.collections || [])
+        .map((c) => `${c.usagePage}/${c.usage}`)
+        .sort()
+        .join(",");
 
 /**
  * Headset-Tasten über WebHID. Aktiv nur im Telefon-Tab (``telefon.state.halter``), weil nur dort
@@ -64,6 +73,7 @@ export class HeadsetDienst {
         this._sucht = null; // laufende Suche (Promise)
         this._nochmal = false; // während der Suche kam ein neuer Anlass
         this._nurAbgezogen = false; // Gruppe leer, weil abgezogen (Anzeige bleibt „getrennt“)
+        this._bevorzugt = null; // Kennung des zuletzt per Klick gewählten Headsets
         this._generation = 0;
         this._zaehler = 0;
         this._zuruecksetzen();
@@ -163,17 +173,38 @@ export class HeadsetDienst {
         return this._sucht;
     }
 
-    /** Objekte desselben Headsets; das offene Headset hat Vorrang vor anderen. */
+    /**
+     * Objekte desselben Headsets. Vorrang: zuletzt per Klick gewähltes Headset, dann das offene,
+     * dann das erste Telefonie-Gerät. Je Art (Signatur der Sammlungen) höchstens ein Objekt, offene
+     * zuerst: zwei Headsets desselben Modells verschmelzen so nicht.
+     */
     _gruppeWaehlen(geraete) {
+        const hatTelefonie = (kennung) =>
+            kennung && geraete.some((d) => schluessel(d) === kennung && istTelefonie(d));
         const offen = this._gruppe.size ? schluessel(this._gruppe.keys().next().value) : null;
         let kennung = null;
-        if (offen && geraete.some((d) => schluessel(d) === offen && istTelefonie(d))) {
+        if (hatTelefonie(this._bevorzugt)) {
+            kennung = this._bevorzugt;
+        } else if (hatTelefonie(offen)) {
             kennung = offen;
         } else {
             const telefonie = geraete.find(istTelefonie);
             kennung = telefonie ? schluessel(telefonie) : null;
         }
-        return kennung ? geraete.filter((d) => schluessel(d) === kennung) : [];
+        if (!kennung) {
+            return [];
+        }
+        const kandidaten = geraete.filter((d) => schluessel(d) === kennung);
+        kandidaten.sort((a, b) => Number(this._gruppe.has(b)) - Number(this._gruppe.has(a)));
+        const arten = new Set();
+        return kandidaten.filter((d) => {
+            const art = signatur(d);
+            if (arten.has(art)) {
+                return false;
+            }
+            arten.add(art);
+            return true;
+        });
     }
 
     async _suchenEinmal() {
@@ -351,6 +382,7 @@ export class HeadsetDienst {
                 this._alleSchliessen();
             }
             this._nurAbgezogen = false;
+            this._bevorzugt = schluessel(device);
             // getDevices liefert alle Objekte des Headsets, auch die ohne Telephony-Sammlung
             await this._suchen();
         } else {
@@ -386,6 +418,7 @@ export class HeadsetDienst {
             }
         }
         this._nurAbgezogen = false;
+        this._bevorzugt = null;
         this.state.geraet = null;
         this._protokoll(_t("Headset disconnected."));
         this._anstossen();
@@ -565,9 +598,10 @@ export class HeadsetDienst {
     }
 
     /**
-     * Mute-Taste. Taster (1, kurz danach 0): jede steigende Flanke schaltet um. Schalter (1 bleibt):
-     * der Wert ist der gewünschte Zustand, geschaltet wird nur bei Abweichung von Odoo. Die Art
-     * wird gelernt (oder steht im Profil); ein erkannter Taster bleibt Taster.
+     * Mute-Taste. Taster (1, kurz danach 0): jede steigende Flanke schaltet um. Schalter (1 bleibt
+     * mindestens ``HAELT_MS`` stehen): der Wert ist der gewünschte Zustand, geschaltet wird nur bei
+     * Abweichung von Odoo. Die Art wird gelernt (oder steht im Profil); ein erkannter Taster bleibt
+     * Taster. Solange die Art unklar ist, bewirkt eine fallende Flanke nichts.
      */
     _stumm(wert, z) {
         const vorher = Boolean(this._roh.stumm);
@@ -613,6 +647,11 @@ export class HeadsetDienst {
                 return;
             }
             if (this._stummArt !== "haelt") {
+                if (jetzt - this._stummHoch < HAELT_MS) {
+                    // Art noch unklar (Taster lange gedrückt oder Schalter kurz umgelegt): nichts tun
+                    return;
+                }
+                // Erst eine lange stehende 1 macht die Taste zum Schalter; dieses Loslassen wirkt schon
                 this._stummArt = "haelt";
                 this._protokoll(_t("Mute button holds its state."));
             }

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test } from "@odoo/hoot";
 import { translatedTerms, translationLoaded } from "@web/core/l10n/translation";
 
-import { HeadsetDienst, ECHO_MS, MOMENT_MS } from "@wb_voip_headset/headset_dienst";
+import { HeadsetDienst, ECHO_MS, HAELT_MS, MOMENT_MS } from "@wb_voip_headset/headset_dienst";
 import { EXT } from "./headset_fake";
 import { PROFILE, ausgabeBauen, eingabeLesen, profilFuer } from "@wb_voip_headset/hid_profile";
 
@@ -519,7 +519,7 @@ test("Mute als Schalter (Wert bleibt stehen): jeder Druck wirkt, erkannt im Selb
     await ruhe();
     expect(w.befehle.aufrufe).toEqual(["stumm"]);
     w.befehle.setzen({ stumm: true });
-    w.uhr.t += 1000;
+    w.uhr.t += HAELT_MS + 1000;
     // 2. Druck: Taste geht auf 0 → laut
     geraet.druecken(1, [0b001]);
     await ruhe();
@@ -588,4 +588,64 @@ test("Profil-Merkmal stummHaelt: Schalter ohne Lernen", async () => {
     } finally {
         PROFILE.pop();
     }
+});
+
+// --- Fix-Runde 2 ---------------------------------------------------------------------
+
+test("Anderes Headset gewählt: das gewählte wird geöffnet, nicht das alte noch erlaubte", async () => {
+    const alt = new FakeGeraet({ vendorId: 0x1111, productId: 0x0001, productName: "Alt" });
+    const neu = new FakeGeraet({ vendorId: 0x2222, productId: 0x0002, productName: "Neu" });
+    const hid = new FakeHid({ erlaubt: [alt, neu], angeboten: [neu] });
+    const w = welt({ geraet: alt, hid });
+    w.dienst.start();
+    await ruhe();
+    expect(alt.opened).toBe(true);
+    expect(await w.dienst.verbinden()).toBe(true);
+    await ruhe();
+    expect(neu.opened).toBe(true);
+    expect(alt.opened).toBe(false);
+    expect(w.dienst.state.geraet.name).toBe("Neu");
+    // auch eine spätere Suche (z. B. connect) bleibt beim gewählten
+    hid.einstecken(alt);
+    await ruhe();
+    expect(alt.opened).toBe(false);
+    expect(w.dienst.state.geraet.name).toBe("Neu");
+    w.dienst.stop();
+});
+
+test("Mute-Art unklar: Taster beim ersten Druck 1 s gehalten bleibt stumm", async () => {
+    const w = welt();
+    w.dienst.start();
+    await ruhe();
+    w.befehle.setzen({ imGespraech: true });
+    w.uhr.t += 1000;
+    w.geraet.druecken(1, [0b011]);
+    await ruhe();
+    w.befehle.setzen({ stumm: true });
+    w.uhr.t += 1000;
+    w.geraet.druecken(1, [0b001]);
+    await ruhe();
+    expect(w.befehle.aufrufe).toEqual(["stumm"]);
+    w.dienst.stop();
+});
+
+test("Zwei Headsets desselben Modells verschmelzen nicht: je Art nur ein Objekt", async () => {
+    const eins = new FakeGeraet();
+    const zwei = new FakeGeraet();
+    const hid = new FakeHid({ erlaubt: [eins, zwei] });
+    const w = welt({ geraet: eins, hid });
+    w.dienst.start();
+    await ruhe();
+    expect(eins.opened).toBe(true);
+    expect(zwei.opened).toBe(false);
+    expect(w.dienst.state.geraet.teile).toBe(1);
+    // nur das offene bekommt LEDs, Tasten des anderen wirken nicht
+    w.befehle.setzen({ klingelt: true });
+    await ruhe();
+    expect(zwei.gesendet).toEqual([]);
+    w.uhr.t += ECHO_MS + 1;
+    zwei.druecken(1, [0b001]);
+    await ruhe();
+    expect(w.befehle.aufrufe).toEqual([]);
+    w.dienst.stop();
 });
