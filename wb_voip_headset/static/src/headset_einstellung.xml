@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="wb_voip_headset.HeadsetEinstellung">
+        <div class="o_wb_voip_headset">
+            <div t-if="!state.unterstuetzt" class="o_wb_voip_headset_hinweis alert alert-info mb-0" role="status">
+                This browser cannot use headset buttons (WebHID). Use a current Chrome or Edge; calls work as before.
+            </div>
+            <t t-else="">
+                <div t-if="state.geraet" class="o_wb_voip_headset_geraet mb-2">
+                    <strong t-esc="state.geraet.name"/>
+                    <span class="text-muted small ms-2" t-esc="kennung"/>
+                    <div class="o_wb_voip_headset_status small" role="status" aria-live="polite">
+                        <t t-if="state.verbunden">Connected</t>
+                        <t t-elif="!state.aktiv and telefonWoanders">The phone runs in another Odoo tab; the headset is used there.</t>
+                        <t t-elif="!state.aktiv">The headset is used as soon as the phone is running.</t>
+                        <t t-else="">Headset disconnected.</t>
+                    </div>
+                </div>
+                <div class="mb-2">
+                    <button t-if="!state.geraet" type="button"
+                            class="btn btn-sm btn-secondary o_wb_voip_headset_verbinden"
+                            t-att-disabled="lokal.arbeitet"
+                            t-on-click="verbinden">
+                        <i class="fa fa-headphones me-1" aria-hidden="true"/>Connect headset
+                    </button>
+                    <button t-else="" type="button"
+                            class="btn btn-sm btn-secondary o_wb_voip_headset_trennen"
+                            t-att-disabled="lokal.arbeitet"
+                            t-on-click="trennen">Disconnect</button>
+                </div>
+                <div class="o_wb_voip_headset_selbsttest">
+                    <div class="d-flex align-items-center mb-1">
+                        <span class="fw-bold me-2">Self-test</span>
+                        <button t-if="state.ereignisse.length" type="button"
+                                class="btn btn-sm btn-link p-0 o_wb_voip_headset_leeren"
+                                t-on-click="leeren">Clear</button>
+                    </div>
+                    <div t-if="!state.aktiv" class="o_wb_voip_headset_selbsttest_hinweis text-muted small">
+                        The self-test shows button presses in the Odoo tab that runs the phone. Open My Profile there.
+                    </div>
+                    <t t-else="">
+                        <div t-if="!state.ereignisse.length" class="text-muted small">
+                            Press a button on the headset. Every recognised event appears here.
+                        </div>
+                        <ul class="list-unstyled small mb-0" aria-live="polite">
+                            <li t-foreach="state.ereignisse" t-as="ereignis" t-key="ereignis.id">
+                                <t t-esc="ereignis.text"/>
+                                <span t-if="ereignis.anzahl > 1" class="text-muted"> ×<t t-esc="ereignis.anzahl"/></span>
+                            </li>
+                        </ul>
+                    </t>
+                </div>
+            </t>
+        </div>
+    </t>
+
+</templates>
