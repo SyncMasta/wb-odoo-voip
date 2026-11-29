@@ -60,6 +60,12 @@ msgstr "Headset"
 #. module: wb_voip_headset
 #. odoo-javascript
 #: code:addons/wb_voip_headset/static/src/headset_dienst.js:0
+msgid "Headset connected (%s HID parts)."
+msgstr "Headset verbunden (%s HID-Teile)."
+
+#. module: wb_voip_headset
+#. odoo-javascript
+#: code:addons/wb_voip_headset/static/src/headset_dienst.js:0
 msgid "Headset connected."
 msgstr "Headset verbunden."
 
@@ -69,6 +75,18 @@ msgstr "Headset verbunden."
 #: code:addons/wb_voip_headset/static/src/headset_einstellung.xml:0
 msgid "Headset disconnected."
 msgstr "Headset getrennt."
+
+#. module: wb_voip_headset
+#. odoo-javascript
+#: code:addons/wb_voip_headset/static/src/headset_dienst.js:0
+msgid "Headset part connected."
+msgstr "Headset-Teil verbunden."
+
+#. module: wb_voip_headset
+#. odoo-javascript
+#: code:addons/wb_voip_headset/static/src/headset_dienst.js:0
+msgid "Headset part disconnected."
+msgstr "Headset-Teil getrennt."
 
 #. module: wb_voip_headset
 #. odoo-javascript
@@ -101,6 +119,18 @@ msgstr "Hörer: aufgelegt"
 #: code:addons/wb_voip_headset/static/src/headset_dienst.js:0
 msgid "Mute button"
 msgstr "Stumm-Taste"
+
+#. module: wb_voip_headset
+#. odoo-javascript
+#: code:addons/wb_voip_headset/static/src/headset_dienst.js:0
+msgid "Mute button holds its state."
+msgstr "Stumm-Taste ist ein Schalter (hält den Zustand)."
+
+#. module: wb_voip_headset
+#. odoo-javascript
+#: code:addons/wb_voip_headset/static/src/headset_dienst.js:0
+msgid "Mute button is momentary."
+msgstr "Stumm-Taste ist ein Taster."
 
 #. module: wb_voip_headset
 #. odoo-javascript

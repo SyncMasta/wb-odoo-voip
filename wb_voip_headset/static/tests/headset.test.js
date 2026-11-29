@@ -1,14 +1,16 @@
 import { afterEach, beforeEach, describe, expect, test } from "@odoo/hoot";
 import { translatedTerms, translationLoaded } from "@web/core/l10n/translation";
 
-import { HeadsetDienst, ECHO_MS } from "@wb_voip_headset/headset_dienst";
-import { ausgabeBauen, eingabeLesen, profilFuer } from "@wb_voip_headset/hid_profile";
+import { HeadsetDienst, ECHO_MS, MOMENT_MS } from "@wb_voip_headset/headset_dienst";
+import { EXT } from "./headset_fake";
+import { PROFILE, ausgabeBauen, eingabeLesen, profilFuer } from "@wb_voip_headset/hid_profile";
 
 import {
     FakeGeraet,
     FakeHid,
     FakeKanal,
     befehleAttrappe,
+    geteiltesHeadset,
     ruhe,
     telefonAttrappe,
     telefonieSammlungen,
@@ -323,6 +325,7 @@ test("Verbinden im Telefon-Tab: requestDevice mit Telefonie-Filter, öffnet das 
         vendorId: "0x1234",
         productId: "0x00AB",
         profil: "HID Telephony",
+        teile: 1,
     });
     w.dienst.stop();
 });
@@ -382,4 +385,207 @@ test("Selbsttest: erkannte Ereignisse und unbekannte Reports nur mit Länge", as
     // keine Rohdaten im Selbsttest
     expect(texte.join(" ")).not.toMatch(/222|0xde|dead/i);
     w.dienst.stop();
+});
+
+// --- Fix-Runde 1 ---------------------------------------------------------------------
+
+test("Profil: weniger Usages als Felder – die letzte gilt für die übrigen; Array-LEDs übersprungen", () => {
+    const geraet = new FakeGeraet({
+        collections: [
+            {
+                usagePage: 0x0b,
+                usage: 0x05,
+                children: [],
+                inputReports: [],
+                outputReports: [
+                    {
+                        reportId: 4,
+                        items: [
+                            // Bit 0: Mute; Bit 1 und 2: Ring (eine Usage, zwei Felder)
+                            { usages: [EXT(0x08, 0x09)], reportSize: 1, reportCount: 1, isAbsolute: true },
+                            { usages: [EXT(0x08, 0x18)], reportSize: 1, reportCount: 2, isAbsolute: true },
+                            // Array-LED (Byte 1): wird nie gesetzt, zählt aber zur Länge
+                            {
+                                usages: [EXT(0x08, 0x17)],
+                                reportSize: 8,
+                                reportCount: 1,
+                                isArray: true,
+                                logicalMinimum: 1,
+                            },
+                        ],
+                    },
+                ],
+                featureReports: [],
+            },
+        ],
+    });
+    const profil = profilFuer(geraet);
+    const bytes = (z) => ausgabeBauen(profil, z).map((r) => [r.reportId, Array.from(r.daten)]);
+    expect(bytes({ klingelt: true })).toEqual([[4, [0b110, 0]]]);
+    expect(bytes({ stumm: true, imGespraech: true })).toEqual([[4, [0b001, 0]]]);
+});
+
+test("Geteiltes Headset: Tasten und LEDs in zwei Objekten, beide offen, LEDs ans richtige Objekt", async () => {
+    const [tasten, leds] = geteiltesHeadset();
+    const w = welt({ geraet: tasten, hid: new FakeHid({ erlaubt: [tasten, leds], angeboten: [tasten] }) });
+    w.dienst.start();
+    await ruhe();
+    expect(tasten.opened).toBe(true);
+    expect(leds.opened).toBe(true);
+    expect(w.dienst.state.geraet.teile).toBe(2);
+    expect(tasten.gesendet).toEqual([]);
+    expect(leds.gesendet).toEqual([[2, [0]]]);
+    // Annahme in Odoo: Off-Hook-LED im LED-Objekt, Hook-Zustand gilt als abgehoben
+    w.befehle.setzen({ imGespraech: true });
+    await ruhe();
+    expect(leds.gesendet.at(-1)).toEqual([2, [0b001]]);
+    w.uhr.t += ECHO_MS + 1;
+    // Ein Druck auf die Hörer-Taste legt auf (Gerät meldet 1, dann 0, aber 1 ist schon bekannt)
+    tasten.druecken(1, [0b001]);
+    tasten.druecken(1, [0b000]);
+    await ruhe();
+    expect(w.befehle.aufrufe).toEqual(["auflegen"]);
+    w.dienst.stop();
+});
+
+test("Geteiltes Headset: LED-Teil abziehen und wieder einstecken, Verbindung bleibt", async () => {
+    const [tasten, leds] = geteiltesHeadset();
+    const w = welt({ geraet: tasten, hid: new FakeHid({ erlaubt: [tasten, leds] }) });
+    w.dienst.start();
+    await ruhe();
+    w.hid.abziehen(leds);
+    await ruhe();
+    expect(w.dienst.state.verbunden).toBe(true);
+    expect(w.meldungen).toEqual([]);
+    w.befehle.setzen({ klingelt: true });
+    await ruhe();
+    leds.gesendet = [];
+    w.hid.einstecken(leds);
+    await ruhe();
+    expect(leds.opened).toBe(true);
+    // gleich der aktuelle Zustand
+    expect(leds.gesendet).toEqual([[2, [0b100]]]);
+    // Tasten-Teil abziehen: erst wenn alles weg ist, gilt das Headset als getrennt
+    w.hid.abziehen(tasten);
+    w.hid.abziehen(leds);
+    await ruhe();
+    expect(w.dienst.state.verbunden).toBe(false);
+    expect(w.meldungen).toEqual([["Headset disconnected.", "info"]]);
+    w.dienst.stop();
+});
+
+test("connect je Sammlung gleichzeitig mit der Suche: jedes Objekt wird genau einmal geöffnet", async () => {
+    const [tasten, leds] = geteiltesHeadset();
+    const hid = new FakeHid({ erlaubt: [] });
+    const w = welt({ geraet: tasten, hid });
+    w.dienst.start();
+    hid.erlaubt.push(tasten, leds);
+    hid.einstecken(tasten);
+    hid.einstecken(leds);
+    await ruhe();
+    expect(tasten.oeffnungen).toBe(1);
+    expect(leds.oeffnungen).toBe(1);
+    expect(w.dienst.state.verbunden).toBe(true);
+    w.dienst.stop();
+});
+
+test("Nur ein veraltetes Echo, danach echtes Auflegen am Headset legt auf", async () => {
+    const w = welt();
+    w.dienst.start();
+    await ruhe();
+    w.befehle.setzen({ imGespraech: true });
+    await ruhe();
+    w.uhr.t += 50;
+    w.geraet.druecken(1, [0b000]);
+    await ruhe();
+    expect(w.befehle.aufrufe).toEqual([]);
+    // Das Gerät übernimmt die LED still (keine 1-Meldung); der Nutzer legt am Headset auf → 0
+    w.uhr.t += ECHO_MS + 1;
+    w.geraet.druecken(1, [0b000]);
+    await ruhe();
+    expect(w.befehle.aufrufe).toEqual(["auflegen"]);
+    w.dienst.stop();
+});
+
+test("Mute als Schalter (Wert bleibt stehen): jeder Druck wirkt, erkannt im Selbsttest", async () => {
+    const geraet = new FakeGeraet({ collections: telefonieSammlungen({ stummAbsolut: true }) });
+    const w = welt({ geraet });
+    w.dienst.start();
+    await ruhe();
+    w.befehle.setzen({ imGespraech: true });
+    w.uhr.t += 1000;
+    // 1. Druck: stumm (Taste steht auf 1)
+    geraet.druecken(1, [0b011]);
+    await ruhe();
+    expect(w.befehle.aufrufe).toEqual(["stumm"]);
+    w.befehle.setzen({ stumm: true });
+    w.uhr.t += 1000;
+    // 2. Druck: Taste geht auf 0 → laut
+    geraet.druecken(1, [0b001]);
+    await ruhe();
+    expect(w.befehle.aufrufe).toEqual(["stumm", "stumm"]);
+    expect(w.dienst.state.ereignisse.map((e) => e.text)).toInclude("Mute button holds its state.");
+    w.befehle.setzen({ stumm: false });
+    w.uhr.t += 1000;
+    // 3. Druck: wieder stumm
+    geraet.druecken(1, [0b011]);
+    await ruhe();
+    expect(w.befehle.aufrufe).toEqual(["stumm", "stumm", "stumm"]);
+    // Odoo schaltet selbst stumm, der Schalter steht schon auf 1: nichts
+    w.befehle.setzen({ stumm: true });
+    w.uhr.t += 1000;
+    geraet.druecken(1, [0b011]);
+    await ruhe();
+    expect(w.befehle.aufrufe.length).toBe(3);
+    w.dienst.stop();
+});
+
+test("Mute als Taster: kurzer Druck schaltet um, Loslassen nicht; erkannt im Selbsttest", async () => {
+    const w = welt();
+    w.dienst.start();
+    await ruhe();
+    w.befehle.setzen({ imGespraech: true });
+    w.uhr.t += 1000;
+    w.geraet.druecken(1, [0b011]);
+    w.uhr.t += MOMENT_MS - 100;
+    w.geraet.druecken(1, [0b001]);
+    await ruhe();
+    expect(w.befehle.aufrufe).toEqual(["stumm"]);
+    expect(w.dienst.state.ereignisse.map((e) => e.text)).toInclude("Mute button is momentary.");
+    // als Taster erkannt: auch ein langer Druck schaltet beim Loslassen nicht zurück
+    w.befehle.setzen({ stumm: true });
+    w.uhr.t += 1000;
+    w.geraet.druecken(1, [0b011]);
+    w.uhr.t += 2000;
+    w.geraet.druecken(1, [0b001]);
+    await ruhe();
+    expect(w.befehle.aufrufe).toEqual(["stumm", "stumm"]);
+    w.dienst.stop();
+});
+
+test("Profil-Merkmal stummHaelt: Schalter ohne Lernen", async () => {
+    PROFILE.push({ art: "test", name: "Test", vendorId: 0x4242, stummHaelt: true });
+    try {
+        const geraet = new FakeGeraet({
+            vendorId: 0x4242,
+            collections: telefonieSammlungen({ stummAbsolut: true }),
+        });
+        const w = welt({ geraet });
+        w.dienst.start();
+        await ruhe();
+        w.befehle.setzen({ imGespraech: true });
+        w.uhr.t += 1000;
+        geraet.druecken(1, [0b011]);
+        await ruhe();
+        w.befehle.setzen({ stumm: true });
+        w.uhr.t += 100;
+        // kurz danach 0: beim Schalter heißt das „laut“, nicht „Taster losgelassen“
+        geraet.druecken(1, [0b001]);
+        await ruhe();
+        // ohne Merkmal hielte die Erkennung das für einen Taster; mit Merkmal: laut
+        expect(w.befehle.aufrufe).toEqual(["stumm", "stumm"]);
+        w.dienst.stop();
+    } finally {
+        PROFILE.pop();
+    }
 });

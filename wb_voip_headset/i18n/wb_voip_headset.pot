@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 19.0-20261123\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-29 22:42+0000\n"
-"PO-Revision-Date: 2026-11-29 22:42+0000\n"
+"POT-Creation-Date: 2026-11-29 22:59+0000\n"
+"PO-Revision-Date: 2026-11-29 22:59+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "MIME-Version: 1.0\n"
@@ -59,6 +59,12 @@ msgstr ""
 #. module: wb_voip_headset
 #. odoo-javascript
 #: code:addons/wb_voip_headset/static/src/headset_dienst.js:0
+msgid "Headset connected (%s HID parts)."
+msgstr ""
+
+#. module: wb_voip_headset
+#. odoo-javascript
+#: code:addons/wb_voip_headset/static/src/headset_dienst.js:0
 msgid "Headset connected."
 msgstr ""
 
@@ -67,6 +73,18 @@ msgstr ""
 #: code:addons/wb_voip_headset/static/src/headset_dienst.js:0
 #: code:addons/wb_voip_headset/static/src/headset_einstellung.xml:0
 msgid "Headset disconnected."
+msgstr ""
+
+#. module: wb_voip_headset
+#. odoo-javascript
+#: code:addons/wb_voip_headset/static/src/headset_dienst.js:0
+msgid "Headset part connected."
+msgstr ""
+
+#. module: wb_voip_headset
+#. odoo-javascript
+#: code:addons/wb_voip_headset/static/src/headset_dienst.js:0
+msgid "Headset part disconnected."
 msgstr ""
 
 #. module: wb_voip_headset
@@ -99,6 +117,18 @@ msgstr ""
 #. odoo-javascript
 #: code:addons/wb_voip_headset/static/src/headset_dienst.js:0
 msgid "Mute button"
+msgstr ""
+
+#. module: wb_voip_headset
+#. odoo-javascript
+#: code:addons/wb_voip_headset/static/src/headset_dienst.js:0
+msgid "Mute button holds its state."
+msgstr ""
+
+#. module: wb_voip_headset
+#. odoo-javascript
+#: code:addons/wb_voip_headset/static/src/headset_dienst.js:0
+msgid "Mute button is momentary."
 msgstr ""
 
 #. module: wb_voip_headset

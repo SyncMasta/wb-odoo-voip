@@ -30,7 +30,10 @@ const AUSGABEN = new Map([
  * USB-Dongle) noch zu prüfen. Besonderheiten eines Herstellers (z. B. feste Bitlagen) kämen hier
  * hinzu; bisher folgen alle Profile den Deskriptoren.
  */
-const PROFILE = [{ art: "yealink", name: "Yealink", vendorId: 0x6993 }];
+export const PROFILE = [
+    // ``stummHaelt``: Mute-Taste ist ein Schalter (1 = stumm, bleibt stehen); null = zur Laufzeit erkennen
+    { art: "yealink", name: "Yealink", vendorId: 0x6993, stummHaelt: null },
+];
 const ALLGEMEIN = { art: "allgemein", name: "HID Telephony" };
 
 function* alleSammlungen(sammlungen) {
@@ -67,15 +70,22 @@ function usagesVon(item, grenze) {
  *
  * @param {object[]} items       Felder des Reports in Deskriptor-Reihenfolge
  * @param {Map} bekannt          Usage → Funktion
+ * @param {boolean} mitArray     Array-Felder aufnehmen (nur für Eingaben; LEDs als Array gibt es
+ *                               bei Telefonie-Headsets nicht, sie werden übersprungen)
  * @returns {{felder: object[], bits: number}}
  */
-function felderLesen(items, bekannt) {
+function felderLesen(items, bekannt, mitArray = true) {
     const felder = [];
     let bit = 0;
     for (const item of items || []) {
         const groesse = item.reportSize || 0;
         const anzahl = item.reportCount || 0;
         if (item.isArray) {
+            if (!mitArray) {
+                // Array-LEDs: nur die Bits zählen mit, gesetzt wird nichts
+                bit += groesse * anzahl;
+                continue;
+            }
             // Array: jedes Feld nennt den Index der gerade aktiven Usage
             const usages = usagesVon(item, 4096);
             if (usages.some((u) => bekannt.has(u))) {
@@ -91,8 +101,9 @@ function felderLesen(items, bekannt) {
             }
         } else {
             const usages = usagesVon(item, anzahl);
-            for (let i = 0; i < anzahl && i < usages.length; i++) {
-                const funktion = bekannt.get(usages[i]);
+            for (let i = 0; i < anzahl && usages.length; i++) {
+                // HID: Gibt es weniger Usages als Felder, gilt die letzte für die übrigen
+                const funktion = bekannt.get(usages[Math.min(i, usages.length - 1)]);
                 if (funktion) {
                     felder.push({
                         funktion,
@@ -126,13 +137,20 @@ export function profilFuer(device) {
             }
         }
         for (const rep of sammlung.outputReports || []) {
-            const { felder, bits } = felderLesen(rep.items, AUSGABEN);
+            const { felder, bits } = felderLesen(rep.items, AUSGABEN, false);
             if (felder.length) {
                 ausgaben[rep.reportId || 0] = { laenge: Math.ceil(bits / 8), felder };
             }
         }
     }
-    return { art: basis.art, name: basis.name, telefonie: istTelefonie(device), eingaben, ausgaben };
+    return {
+        art: basis.art,
+        name: basis.name,
+        stummHaelt: basis.stummHaelt ?? null,
+        telefonie: istTelefonie(device),
+        eingaben,
+        ausgaben,
+    };
 }
 
 /** Hat das Profil eine LED für ``feld`` (``klingelt``, ``imGespraech``, ``stumm``)? */
@@ -183,7 +201,7 @@ export function eingabeLesen(profil, report) {
                 }
             }
             for (const funktion of feld.funktionen) {
-                werte[funktion] = aktiv.has(funktion);
+                werte[funktion] = Boolean(werte[funktion]) || aktiv.has(funktion);
             }
             continue;
         }
@@ -192,7 +210,8 @@ export function eingabeLesen(profil, report) {
             return null;
         }
         const name = feld.funktion === "hook" && !feld.absolut ? "hookImpuls" : feld.funktion;
-        werte[name] = wert !== 0;
+        // mehrere Felder derselben Funktion: gesetzt, wenn eines gesetzt ist
+        werte[name] = Boolean(werte[name]) || wert !== 0;
     }
     return werte;
 }
@@ -209,7 +228,7 @@ export function ausgabeBauen(profil, zustand) {
     for (const [reportId, rep] of Object.entries(profil?.ausgaben || {})) {
         const daten = new Uint8Array(rep.laenge);
         for (const feld of rep.felder) {
-            if (zustand?.[feld.funktion]) {
+            if (feld.funktion && zustand?.[feld.funktion]) {
                 daten[feld.offset >> 3] |= 1 << (feld.offset & 7);
             }
         }

@@ -26,7 +26,13 @@ const FUELLUNG = (bits) => FELD([], { reportSize: bits, reportCount: 1, isConsta
  * Mit ``versatz`` steht vor den Tasten ein Herstellerbyte (Hook dann in Bit 8).
  * Ausgabe-Report 2: Off-Hook, Mute, Ring (je 1 Bit), 5 Bit Füllung.
  */
-export function telefonieSammlungen({ hookAbsolut = true, mitLed = true, versatz = false, alsArray = false } = {}) {
+export function telefonieSammlungen({
+    hookAbsolut = true,
+    mitLed = true,
+    versatz = false,
+    alsArray = false,
+    stummAbsolut = false,
+} = {}) {
     let tasten;
     if (alsArray) {
         // Tasten als Array-Feld: der Wert nennt die gedrückte Usage (1 = Hook, 2 = Mute, 3 = Flash)
@@ -42,7 +48,7 @@ export function telefonieSammlungen({ hookAbsolut = true, mitLed = true, versatz
     } else {
         tasten = [
             FELD([EXT(0x0b, 0x20)], { isAbsolute: hookAbsolut }),
-            FELD([EXT(0x0b, 0x2f)], { isAbsolute: false }),
+            FELD([EXT(0x0b, 0x2f)], { isAbsolute: stummAbsolut }),
             FELD([EXT(0x0b, 0x21)], { isAbsolute: false }),
             FUELLUNG(5),
         ];
@@ -66,6 +72,31 @@ export function telefonieSammlungen({ hookAbsolut = true, mitLed = true, versatz
             outputReports: ausgabe,
             featureReports: [],
         },
+    ];
+}
+
+/** Nur die LEDs als eigene Top-Level-Sammlung (LED-Seite), Ausgabe-Report 2 wie oben. */
+export function ledSammlungen() {
+    return [
+        {
+            usagePage: 0x08,
+            usage: 0x01,
+            type: 1,
+            children: [],
+            inputReports: [],
+            outputReports: [
+                { reportId: 2, items: [FELD([EXT(0x08, 0x17), EXT(0x08, 0x09), EXT(0x08, 0x18)]), FUELLUNG(5)] },
+            ],
+            featureReports: [],
+        },
+    ];
+}
+
+/** Ein Headset, das Chrome in zwei HIDDevice-Objekte teilt: Tasten (Telephony) und LEDs. */
+export function geteiltesHeadset(werte = {}) {
+    return [
+        new FakeGeraet({ collections: telefonieSammlungen({ mitLed: false }), ...werte }),
+        new FakeGeraet({ collections: ledSammlungen(), ...werte }),
     ];
 }
 
@@ -203,7 +234,7 @@ export function uhr() {
 
 /** Wartet, bis alle anstehenden Mikrotasks (Promise-Ketten der Attrappen) gelaufen sind. */
 export async function ruhe() {
-    for (let i = 0; i < 10; i++) {
+    for (let i = 0; i < 50; i++) {
         await Promise.resolve();
     }
 }

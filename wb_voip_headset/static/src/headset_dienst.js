@@ -6,6 +6,8 @@ import { ausgabeBauen, eingabeLesen, hatLed, istTelefonie, profilFuer } from "./
 
 /** Meldet das Gerät innerhalb dieser Zeit nach einer eigenen LED-Ausgabe, gilt es als Echo. */
 export const ECHO_MS = 300;
+/** Folgt auf eine 1 der Mute-Taste innerhalb dieser Zeit eine 0, ist die Taste ein Taster. */
+export const MOMENT_MS = 600;
 /** Einträge im Selbsttest. */
 const SELBSTTEST_MAX = 20;
 /** Kanal zwischen den Tabs: nur ein Anstoß „Geräte neu suchen“, ohne Gerätedaten. */
@@ -13,10 +15,18 @@ export const KANAL = "wb_voip_headset";
 
 const hex = (wert) => "0x" + (Number(wert) || 0).toString(16).toUpperCase().padStart(4, "0");
 
+/** Ein Headset meldet sich je Top-Level-Sammlung als eigenes HIDDevice; gleiche Kennung = ein Gerät. */
+const schluessel = (device) => `${device.vendorId}:${device.productId}:${device.productName || ""}`;
+
 /**
  * Headset-Tasten über WebHID. Aktiv nur im Telefon-Tab (``telefon.state.halter``), weil nur dort
  * der Zustand der Befehls-Schnittstelle berechnet wird: Tasten führen ``wb_voip_befehle`` aus,
  * der Zustand geht als LED-Ausgabe an das Gerät.
+ *
+ * Ein Headset kann aus mehreren HIDDevice-Objekten bestehen (Chrome teilt es je Top-Level-Sammlung
+ * auf, z. B. Tasten in einem, LEDs im anderen). Alle Objekte mit gleicher Kennung bilden eine Gruppe,
+ * jedes mit eigenem Profil; Eingaben werden mit dem Profil des meldenden Objekts gelesen, jeder
+ * Ausgabe-Report geht an das Objekt, zu dem er gehört.
  *
  * Der Hook ist ein Zustand, keine Taste: Abheben beim Klingeln nimmt an, Auflegen im Gespräch legt
  * auf; Meldungen mit unverändertem Hook-Zustand bewirken nichts. Ein Gerät wird nur per
@@ -45,22 +55,32 @@ export class HeadsetDienst {
             unterstuetzt: Boolean(this.hid),
             aktiv: false, // dieser Tab ist der Telefon-Tab
             verbunden: false,
-            // {name, vendorId, productId, profil} nur zur Anzeige in diesem Browser
+            // {name, vendorId, productId, profil, teile} nur zur Anzeige in diesem Browser
             geraet: null,
             ereignisse: [],
         });
-        this._device = null;
-        this._profil = null;
+        this._gruppe = new Map(); // offenes HIDDevice → Profil
+        this._oeffnet = new Set(); // Objekte, deren open() gerade läuft
+        this._sucht = null; // laufende Suche (Promise)
+        this._nochmal = false; // während der Suche kam ein neuer Anlass
+        this._nurAbgezogen = false; // Gruppe leer, weil abgezogen (Anzeige bleibt „getrennt“)
         this._generation = 0;
         this._zaehler = 0;
-        this._hookGeraet = null; // letzter bekannter Hook-Zustand des Geräts (null = unbekannt)
-        this._roh = {}; // letzte Werte der Impuls-Felder (Flanken)
-        this._ausgabe = null; // zuletzt gesendeter LED-Zustand
-        this._ausgabeZeit = { imGespraech: -Infinity, stumm: -Infinity };
+        this._zuruecksetzen();
         this._onEingabe = (ev) => this._eingabe(ev);
         this._onZustand = (ev) => this._ausgeben(ev.detail);
         this._onVerbunden = (ev) => this._eingesteckt(ev.device);
         this._onGetrennt = (ev) => this._abgezogen(ev.device);
+    }
+
+    /** Zustand der Tasten und LEDs für ein neu verbundenes Headset. */
+    _zuruecksetzen() {
+        this._hookGeraet = null; // letzter bekannter Hook-Zustand des Geräts (null = unbekannt)
+        this._roh = {}; // letzte Werte der Tasten-Felder (Flanken)
+        this._ausgabe = null; // zuletzt gesendeter LED-Zustand
+        this._ausgabeZeit = { imGespraech: -Infinity, stumm: -Infinity };
+        this._stummHoch = -Infinity; // Zeit der letzten 1 der Mute-Taste
+        this._stummArt = null; // "impuls" (Taster), "haelt" (Schalter) oder null (unbekannt)
     }
 
     start() {
@@ -100,6 +120,7 @@ export class HeadsetDienst {
         if (this._kanal) {
             this._kanal.onmessage = (ev) => {
                 if (ev?.data?.art === "geaendert" && this.state.aktiv) {
+                    this._nurAbgezogen = false;
                     this._suchen();
                 }
             };
@@ -119,11 +140,43 @@ export class HeadsetDienst {
         this._kanal?.close?.();
         this._kanal = null;
         // Das Gerät bleibt erlaubt; der nächste Telefon-Tab öffnet es selbst
-        this._schliessen();
+        this._alleSchliessen();
     }
 
-    /** Erlaubte Geräte ohne Browser-Dialog suchen; im Telefon-Tab das erste Telefonie-Gerät öffnen. */
-    async _suchen() {
+    /**
+     * Erlaubte Geräte ohne Browser-Dialog suchen; im Telefon-Tab alle Objekte des Headsets öffnen.
+     * Läuft nie doppelt: ein Anlass während der Suche führt danach zu einem weiteren Durchgang.
+     */
+    _suchen() {
+        if (this._sucht) {
+            this._nochmal = true;
+            return this._sucht;
+        }
+        this._sucht = (async () => {
+            do {
+                this._nochmal = false;
+                await this._suchenEinmal();
+            } while (this._nochmal);
+        })().finally(() => {
+            this._sucht = null;
+        });
+        return this._sucht;
+    }
+
+    /** Objekte desselben Headsets; das offene Headset hat Vorrang vor anderen. */
+    _gruppeWaehlen(geraete) {
+        const offen = this._gruppe.size ? schluessel(this._gruppe.keys().next().value) : null;
+        let kennung = null;
+        if (offen && geraete.some((d) => schluessel(d) === offen && istTelefonie(d))) {
+            kennung = offen;
+        } else {
+            const telefonie = geraete.find(istTelefonie);
+            kennung = telefonie ? schluessel(telefonie) : null;
+        }
+        return kennung ? geraete.filter((d) => schluessel(d) === kennung) : [];
+    }
+
+    async _suchenEinmal() {
         const generation = this._generation;
         let geraete = [];
         try {
@@ -134,19 +187,78 @@ export class HeadsetDienst {
         if (generation !== this._generation) {
             return;
         }
-        const passend = geraete.filter(istTelefonie);
-        if (this._device && !passend.includes(this._device)) {
-            // in einem anderen Tab getrennt
-            this._schliessen();
-            this.state.geraet = null;
+        const gruppe = this._gruppeWaehlen(geraete || []);
+        // nicht mehr erlaubt (z. B. in einem anderen Tab getrennt) oder anderes Headset
+        for (const device of [...this._gruppe.keys()]) {
+            if (!gruppe.includes(device)) {
+                this._teilSchliessen(device);
+            }
         }
         if (!this.state.aktiv) {
-            this.state.geraet = passend[0] ? this._anzeige(passend[0]) : null;
+            this.state.geraet = gruppe.length ? this._anzeige(gruppe) : null;
             return;
         }
-        if (passend[0] && !this._device) {
-            await this._oeffnen(passend[0]);
+        if (!gruppe.length) {
+            this.state.verbunden = false;
+            if (!this._nurAbgezogen) {
+                this.state.geraet = null;
+            }
+            return;
         }
+        const warLeer = this._gruppe.size === 0;
+        let neu = 0;
+        for (const device of gruppe) {
+            if (!this._gruppe.has(device) && (await this._teilOeffnen(device, generation))) {
+                neu++;
+            }
+        }
+        if (generation !== this._generation || !neu) {
+            return;
+        }
+        if (warLeer) {
+            this._zuruecksetzen();
+        }
+        this._nurAbgezogen = false;
+        this.state.verbunden = true;
+        this.state.geraet = this._anzeige([...this._gruppe.keys()]);
+        if (warLeer) {
+            this._protokoll(
+                this._gruppe.size > 1
+                    ? _t("Headset connected (%s HID parts).", this._gruppe.size)
+                    : _t("Headset connected.")
+            );
+        } else {
+            this._protokoll(_t("Headset part connected."));
+        }
+        // Auch ein später hinzugekommenes Objekt (z. B. LEDs) zeigt gleich den aktuellen Zustand
+        await this._ausgeben(this.befehle.zustand, true);
+    }
+
+    async _teilOeffnen(device, generation) {
+        if (this._oeffnet.has(device)) {
+            return false;
+        }
+        this._oeffnet.add(device);
+        try {
+            if (!device.opened) {
+                await device.open();
+            }
+        } catch {
+            this._protokoll(_t("The headset could not be opened."));
+            return false;
+        } finally {
+            this._oeffnet.delete(device);
+        }
+        if (generation !== this._generation || !this.state.aktiv) {
+            // inzwischen nicht mehr Telefon-Tab
+            Promise.resolve()
+                .then(() => device.close())
+                .catch(() => {});
+            return false;
+        }
+        this._gruppe.set(device, profilFuer(device));
+        device.addEventListener("inputreport", this._onEingabe);
+        return true;
     }
 
     /** Für die Einstellungsseite (auch im Neben-Tab): erlaubtes Gerät anzeigen, ohne es zu öffnen. */
@@ -157,70 +269,59 @@ export class HeadsetDienst {
         await this._suchen();
     }
 
-    _anzeige(device) {
+    /** Anzeige aus den Objekten eines Headsets: Profil des Telefonie-Objekts, Zahl der Teile. */
+    _anzeige(geraete) {
+        const device = geraete.find(istTelefonie) || geraete[0];
         return {
             name: device.productName || _t("Unnamed headset"),
             vendorId: hex(device.vendorId),
             productId: hex(device.productId),
             profil: profilFuer(device).name,
+            teile: geraete.length,
         };
     }
 
-    async _oeffnen(device) {
-        const generation = this._generation;
-        try {
-            if (!device.opened) {
-                await device.open();
-            }
-        } catch {
-            this._protokoll(_t("The headset could not be opened."));
-            return;
-        }
-        if (generation !== this._generation || !this.state.aktiv) {
-            // inzwischen nicht mehr Telefon-Tab
-            device.close?.().catch?.(() => {});
-            return;
-        }
-        this._device = device;
-        this._profil = profilFuer(device);
-        this._hookGeraet = null;
-        this._roh = {};
-        this._ausgabe = null;
-        device.addEventListener("inputreport", this._onEingabe);
-        this.state.verbunden = true;
-        this.state.geraet = this._anzeige(device);
-        this._protokoll(_t("Headset connected."));
-        await this._ausgeben(this.befehle.zustand, true);
-    }
-
-    _schliessen() {
-        const device = this._device;
-        this._device = null;
-        this._profil = null;
-        this.state.verbunden = false;
-        if (device) {
-            device.removeEventListener("inputreport", this._onEingabe);
+    _teilSchliessen(device, schliessen = true) {
+        this._gruppe.delete(device);
+        device.removeEventListener("inputreport", this._onEingabe);
+        if (schliessen) {
             Promise.resolve()
                 .then(() => device.close())
                 .catch(() => {});
         }
+        if (!this._gruppe.size) {
+            this.state.verbunden = false;
+        }
+    }
+
+    _alleSchliessen() {
+        for (const device of [...this._gruppe.keys()]) {
+            this._teilSchliessen(device);
+        }
+        this.state.verbunden = false;
     }
 
     _eingesteckt(device) {
-        if (this.state.aktiv && !this._device && istTelefonie(device)) {
-            this._oeffnen(device);
+        // Windows meldet ``connect`` je Sammlung; die Suche läuft nie doppelt
+        if (this.state.aktiv && device) {
+            this._suchen();
         }
     }
 
     _abgezogen(device) {
-        if (device && device === this._device) {
-            this._device.removeEventListener("inputreport", this._onEingabe);
-            this._device = null;
-            this._profil = null;
-            this.state.verbunden = false;
+        if (!device || !this._gruppe.has(device)) {
+            return;
+        }
+        this._teilSchliessen(device, false);
+        if (!this._gruppe.size) {
+            this._nurAbgezogen = true;
             this._protokoll(_t("Headset disconnected."));
             this.notification.add(_t("Headset disconnected."), { type: "info" });
+        } else {
+            this._protokoll(_t("Headset part disconnected."));
         }
+        // übrige erlaubte Objekte (wieder) öffnen
+        this._suchen();
     }
 
     /**
@@ -245,14 +346,15 @@ export class HeadsetDienst {
             return false;
         }
         if (this.state.aktiv) {
-            if (this._device && this._device !== device) {
-                this._schliessen();
+            if (this._gruppe.size && !this._gruppe.has(device)) {
+                // anderes Headset gewählt: das bisherige schließen
+                this._alleSchliessen();
             }
-            if (!this._device) {
-                await this._oeffnen(device);
-            }
+            this._nurAbgezogen = false;
+            // getDevices liefert alle Objekte des Headsets, auch die ohne Telephony-Sammlung
+            await this._suchen();
         } else {
-            this.state.geraet = this._anzeige(device);
+            this.state.geraet = this._anzeige([device]);
             this._anstossen();
         }
         return true;
@@ -263,18 +365,15 @@ export class HeadsetDienst {
         if (!this.hid) {
             return;
         }
-        const offen = this._device;
-        this._schliessen();
+        const offen = [...this._gruppe.keys()];
+        this._alleSchliessen();
         let geraete = [];
         try {
             geraete = await this.hid.getDevices();
         } catch {
             geraete = [];
         }
-        const vergessen = new Set(geraete.filter(istTelefonie));
-        if (offen) {
-            vergessen.add(offen);
-        }
+        const vergessen = new Set([...this._gruppeWaehlen(geraete), ...offen]);
         for (const device of vergessen) {
             try {
                 if (device.forget) {
@@ -286,6 +385,7 @@ export class HeadsetDienst {
                 // schon getrennt
             }
         }
+        this._nurAbgezogen = false;
         this.state.geraet = null;
         this._protokoll(_t("Headset disconnected."));
         this._anstossen();
@@ -313,10 +413,18 @@ export class HeadsetDienst {
 
     // --- Ausgabe ----------------------------------------------------------------------
 
+    /** Hat irgendein Objekt des Headsets eine LED für ``feld``? */
+    _hatLed(feld) {
+        for (const profil of this._gruppe.values()) {
+            if (hatLed(profil, feld)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     async _ausgeben(zustand, immer = false) {
-        const device = this._device;
-        const profil = this._profil;
-        if (!device || !profil || !zustand) {
+        if (!this._gruppe.size || !zustand) {
             return;
         }
         const neu = {
@@ -325,29 +433,38 @@ export class HeadsetDienst {
             stumm: Boolean(zustand.stumm),
         };
         const alt = this._ausgabe;
-        if (!immer && alt && alt.klingelt === neu.klingelt && alt.imGespraech === neu.imGespraech && alt.stumm === neu.stumm) {
+        if (
+            !immer &&
+            alt &&
+            alt.klingelt === neu.klingelt &&
+            alt.imGespraech === neu.imGespraech &&
+            alt.stumm === neu.stumm
+        ) {
             return;
         }
         const jetzt = this.jetzt();
         for (const feld of ["imGespraech", "stumm"]) {
-            if (hatLed(profil, feld) && (!alt || alt[feld] !== neu[feld])) {
+            if (this._hatLed(feld) && (!alt || alt[feld] !== neu[feld])) {
                 this._ausgabeZeit[feld] = jetzt;
             }
         }
         // Mit Off-Hook-LED übernimmt das Gerät den Hook-Zustand aus Odoo
-        if (hatLed(profil, "imGespraech")) {
+        if (this._hatLed("imGespraech")) {
             this._hookGeraet = neu.imGespraech;
         }
         this._ausgabe = neu;
-        for (const { reportId, daten } of ausgabeBauen(profil, neu)) {
-            try {
-                await device.sendReport(reportId, daten);
-            } catch {
-                // Gerät gerade abgezogen oder gesperrt: nächster Zustand versucht es erneut
-                if (this._device === device) {
-                    this._ausgabe = null;
+        // Jeder Ausgabe-Report geht an das Objekt, zu dem er gehört
+        for (const [device, profil] of [...this._gruppe.entries()]) {
+            for (const { reportId, daten } of ausgabeBauen(profil, neu)) {
+                try {
+                    await device.sendReport(reportId, daten);
+                } catch {
+                    // Objekt gerade abgezogen oder gesperrt: nächster Zustand versucht es erneut
+                    if (this._gruppe.has(device)) {
+                        this._ausgabe = null;
+                    }
+                    break;
                 }
-                return;
             }
         }
     }
@@ -369,11 +486,28 @@ export class HeadsetDienst {
         return wert && !vorher;
     }
 
+    /** Steht im Profil fest, dass die Mute-Taste ein Schalter ist? */
+    _profilStummHaelt() {
+        for (const profil of this._gruppe.values()) {
+            if (profil.stummHaelt) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Mute als Schalter: laut Profil, sonst nach der gelernten Art. */
+    _stummHaelt() {
+        return this._profilStummHaelt() || this._stummArt === "haelt";
+    }
+
     _eingabe(ev) {
-        if (!this.state.aktiv || (ev.device && ev.device !== this._device)) {
+        const device = ev.device || ev.target;
+        const profil = this._gruppe.get(device);
+        if (!this.state.aktiv || !profil) {
             return;
         }
-        const werte = eingabeLesen(this._profil, { reportId: ev.reportId, data: ev.data });
+        const werte = eingabeLesen(profil, { reportId: ev.reportId, data: ev.data });
         if (!werte) {
             this._protokoll(
                 _t("Report %(id)s not recognised (%(bytes)s bytes)", {
@@ -385,21 +519,7 @@ export class HeadsetDienst {
         }
         const z = this.befehle.zustand;
         if ("hook" in werte) {
-            const vorher = this._hookGeraet;
-            this._hookGeraet = werte.hook;
-            if (vorher !== werte.hook) {
-                const text = werte.hook ? _t("Hook: off-hook") : _t("Hook: on-hook");
-                if (this._echo("imGespraech", werte.hook)) {
-                    this._protokoll(_t("%s (echo ignored)", text));
-                } else if (werte.hook && z.klingelt) {
-                    this._befehl("annehmen", text);
-                } else if (!werte.hook && vorher === true && z.imGespraech) {
-                    // nur nach bekanntem Abheben: ein unbekannter Zustand legt nie auf
-                    this._befehl("auflegen", text);
-                } else {
-                    this._protokoll(text);
-                }
-            }
+            this._hook(werte.hook, z);
         }
         if ("hookImpuls" in werte && this._flanke("hookImpuls", werte.hookImpuls)) {
             const text = _t("Hook button");
@@ -413,16 +533,92 @@ export class HeadsetDienst {
                 this._protokoll(text);
             }
         }
-        if ("stumm" in werte && this._flanke("stumm", werte.stumm)) {
-            const text = _t("Mute button");
-            if (this._echo("stumm", true)) {
-                this._protokoll(_t("%s (echo ignored)", text));
-            } else {
-                this._befehl("stumm", text);
-            }
+        if ("stumm" in werte) {
+            this._stumm(werte.stumm, z);
         }
         if ("flash" in werte && this._flanke("flash", werte.flash)) {
             this._befehl("halten", _t("Flash button"));
+        }
+    }
+
+    _hook(wert, z) {
+        const vorher = this._hookGeraet;
+        if (vorher === wert) {
+            return;
+        }
+        const text = wert ? _t("Hook: off-hook") : _t("Hook: on-hook");
+        if (this._echo("imGespraech", wert)) {
+            // Der Gerätezustand bleibt der von Odoo gespiegelte, nicht der veraltete Wert
+            this._hookGeraet = this._ausgabe?.imGespraech ?? vorher;
+            this._protokoll(_t("%s (echo ignored)", text));
+            return;
+        }
+        this._hookGeraet = wert;
+        if (wert && z.klingelt) {
+            this._befehl("annehmen", text);
+        } else if (!wert && vorher === true && z.imGespraech) {
+            // nur nach bekanntem Abheben: ein unbekannter Zustand legt nie auf
+            this._befehl("auflegen", text);
+        } else {
+            this._protokoll(text);
+        }
+    }
+
+    /**
+     * Mute-Taste. Taster (1, kurz danach 0): jede steigende Flanke schaltet um. Schalter (1 bleibt):
+     * der Wert ist der gewünschte Zustand, geschaltet wird nur bei Abweichung von Odoo. Die Art
+     * wird gelernt (oder steht im Profil); ein erkannter Taster bleibt Taster.
+     */
+    _stumm(wert, z) {
+        const vorher = Boolean(this._roh.stumm);
+        this._roh.stumm = wert;
+        if (wert === vorher) {
+            return;
+        }
+        const text = _t("Mute button");
+        const jetzt = this.jetzt();
+        if (wert) {
+            this._stummHoch = jetzt;
+            if (this._stummHaelt()) {
+                if (z.stumm) {
+                    this._protokoll(text);
+                } else {
+                    this._befehl("stumm", text);
+                }
+                return;
+            }
+            if (this._echo("stumm", true)) {
+                this._protokoll(_t("%s (echo ignored)", text));
+                return;
+            }
+            this._befehl("stumm", text);
+            return;
+        }
+        // fallende Flanke
+        if (this._echo("stumm", false)) {
+            // gespiegelte LED, sagt nichts über die Art der Taste
+            this._protokoll(_t("%s (echo ignored)", text));
+            return;
+        }
+        if (!this._profilStummHaelt()) {
+            if (jetzt - this._stummHoch < MOMENT_MS) {
+                if (this._stummArt !== "impuls") {
+                    this._stummArt = "impuls";
+                    this._protokoll(_t("Mute button is momentary."));
+                }
+                return;
+            }
+            if (this._stummArt === "impuls") {
+                // lange gehaltener Taster: Loslassen bewirkt nichts
+                return;
+            }
+            if (this._stummArt !== "haelt") {
+                this._stummArt = "haelt";
+                this._protokoll(_t("Mute button holds its state."));
+            }
+        }
+        if (z.stumm) {
+            this._befehl("stumm", text);
         }
     }
 
