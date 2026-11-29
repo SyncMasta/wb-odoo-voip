@@ -193,6 +193,35 @@ Auf der Seite „Prüfung starten“ drücken; die Prüfung dauert etwa 15 Sekun
    einem anderen Tab, rot getrennt, ohne Lizenz oder nicht eingerichtet. Beim ersten eingehenden Anruf fragt der Browser
    nach der Erlaubnis für Benachrichtigungen und Mikrofon.
 
+### Favoriten, Fenster und Kontaktkarte
+
+- **Fenster:** Das Softphone-Fenster zieht der Benutzer am Kopf an eine Ecke (rastet im Abstand von 48 px ein) oder an
+  eine freie Stelle; Breite und Höhe ändert er an den Griffen oder mit den Pfeiltasten. Das Menü „Fensterposition“ im Kopf bietet
+  die vier Ecken und „Position zurücksetzen“. Gespeichert wird je Benutzer, nichts davon braucht Einrichtung. Unter
+  576 px Breite bleibt das Vollbild-Blatt.
+- **Eigene Favoriten:** Jeder Benutzer pflegt sie unter Meine Präferenzen › Telefonie › „Meine Favoriten“ und „Meine
+  Favoriten-Gruppen“ (Kontakt, Kollege oder Rufnummer; höchstens 100 Favoriten und 20 Gruppen). Dort steht auch die
+  „Übergabe“ (blind oder mit Rückfrage), die ein Klick auf einen Favoriten im Gespräch auslöst.
+- **Globale Favoriten und Gruppen** (Einstellungen › Technisch › WB VoIP › Favoriten bzw. Favoriten-Gruppen, nur VoIP-
+  Administratoren): Globale Favoriten sehen alle VoIP-Benutzer. Eine globale Gruppe sehen nur die unter „Sichtbar für“
+  gewählten Benutzergruppen (leer: alle).
+- **Dynamische globale Gruppen** füllen sich beim Laden, immer mit den Rechten des Lesenden und höchstens mit der
+  eingestellten Zahl (1 bis 200, Standard 50): VoIP-Kollegen, Kontakte mit gewählten Schlagwörtern, ein Filter auf Kontakten
+  oder Benutzern (nur Administratoren, nur Literale). Mit `wb_voip_hr` kommen Abteilungen dazu, mit `wb_voip_project` die
+  Kunden von Projekten und Aufgaben; beide Module installieren sich selbst, sobald Mitarbeiter bzw. Projekt und `wb_voip`
+  vorhanden sind. Eintrag „übernehmen“ macht daraus einen eigenen Favoriten.
+- **Favoriten-Fenster:** Der Stern im Kopf des Softphones öffnet es, angedockt (rechts, links, oben, unten) oder schwebend.
+  In der Standardecke öffnet es links und kann bei einem Anruf das Anrufer-Fenster überdecken; dann Fenster oder Ecke
+  verschieben. Unter 576 px ist es ein Reiter im Softphone.
+- **Datenschutz bei Kollegen:** Ein Statuspunkt (frei, telefoniert, klingelt) erscheint nur bei eingeschalteter
+  Team-Übersicht der Firma, deren Vorgaben (Abschnitt 8) deshalb auch für Favoriten gelten. Ohne sie zeigt ein Kollegen-
+  Favorit nur Name und Nebenstelle und lässt sich weiter anrufen und für Übergaben nutzen, aber nicht heranholen.
+- **Kontaktkarte:** Das Karten-Symbol in den Listen Anrufe, Verpasst, Kontakte und bei Kontakten in den Favoriten öffnet
+  den Kontakt mit Kontaktkopf, Kontaktfeldern, letzten Protokollen und offenen Aufgaben (ohne Notiz, es läuft kein
+  Gespräch). Der Aufbau ist das Fenster „Kontaktkarte“ im Layout-Designer (Einstellungen › Technisch › WB VoIP ›
+  Layout-Designer); mit `wb_voip_crm` gibt es zusätzlich den Block „Vorgänge“. Wer den Kontakt nicht lesen darf, sieht
+  „Kein Zugriff“. Pflegbare Serverbuttons gibt es auf der Kontaktkarte nicht, sie gehören zu einem Anruf.
+
 ## 7. Rechte
 
 Geprüft gegen Zugriffsrechte (`ir.model.access.csv`), Datensatzregeln und die Prüfungen im Code. „VoIP-Administrator“

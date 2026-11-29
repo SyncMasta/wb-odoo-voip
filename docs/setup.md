@@ -183,6 +183,33 @@ page; the check takes about 15 seconds and shows four items:
    red disconnected, without license or not set up. On the first incoming call the browser asks for notification and
    microphone permission.
 
+### Favourites, window and contact card
+
+- **Window:** The user drags the softphone window by its header to a corner (it snaps at 48 px distance) or to any free
+  position, and resizes it with the handles or the arrow keys. The "Window position" menu in the header offers the four corners
+  and "Reset position". It is stored per user and needs no setup. Below 576 px width the full-screen sheet stays.
+- **Own favourites:** Every user maintains them under My Preferences › Telephony › "My favourites" and "My favourite
+  groups" (contact, colleague or phone number; at most 100 favourites and 20 groups). The "Transfer" setting (blind or
+  with consultation) that a click on a favourite triggers during a call is there as well.
+- **Global favourites and groups** (Settings › Technical › WB VoIP › Favourites or Favourite groups, VoIP administrators
+  only): all VoIP users see global favourites. A global group is visible only to the user groups chosen under "Visible
+  for" (empty: everyone).
+- **Dynamic global groups** are filled when loaded, always with the reader's rights and at most the configured number
+  (1 to 200, default 50): VoIP colleagues, contacts with chosen tags, a filter on contacts or users (administrators only,
+  literals only). `wb_voip_hr` adds departments, `wb_voip_project` the customers of projects and tasks; both install
+  themselves once Employees or Project and `wb_voip` are present. "Take over" turns an entry into an own favourite.
+- **Favourites window:** The star in the softphone header opens it, docked (right, left, top, bottom) or floating. In the
+  default corner it opens on the left and may cover the caller window during a call; then move the window or the corner.
+  Below 576 px it is a tab in the softphone.
+- **Privacy for colleagues:** A status dot (free, on a call, ringing) appears only if the company's team overview is
+  switched on, so the requirements in section 8 apply to favourites too. Without it a colleague favourite shows only name
+  and extension; it can still be called and used for transfer, but not picked up.
+- **Contact card:** The card icon in the lists Calls, Missed and Contacts, and on contacts in the favourites, opens the
+  contact with contact header, contact fields, last logs and open tasks (no note, since no call is running). Its layout
+  is the "Contact card" window in the layout designer (Settings › Technical › WB VoIP › Layout designer); with
+  `wb_voip_crm` there is also the "Opportunities" block. Whoever may not read the contact sees "No access". The contact
+  card has no maintainable server buttons: they belong to a call.
+
 ## 7. Rights
 
 Checked against the access rights (`ir.model.access.csv`), record rules and the checks in code. "VoIP administrator" is
