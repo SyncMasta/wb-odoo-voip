@@ -1,5 +1,6 @@
 import { reactive } from "@odoo/owl";
 import { _t } from "@web/core/l10n/translation";
+import { browser } from "@web/core/browser/browser";
 import { registry } from "@web/core/registry";
 
 import { ausgabeBauen, eingabeLesen, hatLed, istTelefonie, profilFuer } from "./hid_profile";
@@ -14,6 +15,8 @@ export const HAELT_MS = 2000;
 const SELBSTTEST_MAX = 20;
 /** Kanal zwischen den Tabs: nur ein Anstoß „Geräte neu suchen“, ohne Gerätedaten. */
 export const KANAL = "wb_voip_headset";
+/** Kennung des gewählten Headsets im Browser-Speicher (bleibt im Browser, über Tabs und Neuladen). */
+export const SPEICHER_BEVORZUGT = "wb_voip_headset.bevorzugt";
 
 const hex = (wert) => "0x" + (Number(wert) || 0).toString(16).toUpperCase().padStart(4, "0");
 
@@ -51,8 +54,18 @@ export class HeadsetDienst {
      * @param {object} deps.notification      Benachrichtigungen
      * @param {function} [deps.kanalFabrik]   erzeugt einen BroadcastChannel zu den anderen Tabs
      * @param {function} [deps.jetzt]         Uhr in ms
+     * @param {Storage} [deps.speicher]       localStorage für das gewählte Headset
      */
-    constructor({ hid, befehle, telefon, notification, kanalFabrik = null, jetzt = () => Date.now() }) {
+    constructor({
+        hid,
+        befehle,
+        telefon,
+        notification,
+        kanalFabrik = null,
+        jetzt = () => Date.now(),
+        speicher = null,
+    }) {
+        this.speicher = speicher;
         this.hid = hid || null;
         this.befehle = befehle;
         this.telefon = telefon;
@@ -183,8 +196,10 @@ export class HeadsetDienst {
             kennung && geraete.some((d) => schluessel(d) === kennung && istTelefonie(d));
         const offen = this._gruppe.size ? schluessel(this._gruppe.keys().next().value) : null;
         let kennung = null;
-        if (hatTelefonie(this._bevorzugt)) {
-            kennung = this._bevorzugt;
+        // per Klick gewählt: in diesem Tab gemerkt, sonst aus dem Browser-Speicher (anderer Tab, Neuladen)
+        const bevorzugt = this._bevorzugt || this._gemerktLesen();
+        if (hatTelefonie(bevorzugt)) {
+            kennung = bevorzugt;
         } else if (hatTelefonie(offen)) {
             kennung = offen;
         } else {
@@ -382,11 +397,12 @@ export class HeadsetDienst {
                 this._alleSchliessen();
             }
             this._nurAbgezogen = false;
-            this._bevorzugt = schluessel(device);
+            this._merken(schluessel(device));
             // getDevices liefert alle Objekte des Headsets, auch die ohne Telephony-Sammlung
             await this._suchen();
         } else {
             this.state.geraet = this._anzeige([device]);
+            this._merken(schluessel(device));
             this._anstossen();
         }
         return true;
@@ -405,7 +421,13 @@ export class HeadsetDienst {
         } catch {
             geraete = [];
         }
-        const vergessen = new Set([...this._gruppeWaehlen(geraete), ...offen]);
+        // alle Objekte mit der Kennung des Headsets, auch Duplikate desselben Modells
+        const kennungen = new Set(offen.map(schluessel));
+        const gewaehlt = this._gruppeWaehlen(geraete)[0];
+        if (gewaehlt) {
+            kennungen.add(schluessel(gewaehlt));
+        }
+        const vergessen = new Set([...geraete.filter((d) => kennungen.has(schluessel(d))), ...offen]);
         for (const device of vergessen) {
             try {
                 if (device.forget) {
@@ -418,10 +440,32 @@ export class HeadsetDienst {
             }
         }
         this._nurAbgezogen = false;
-        this._bevorzugt = null;
+        this._merken(null);
         this.state.geraet = null;
         this._protokoll(_t("Headset disconnected."));
         this._anstossen();
+    }
+
+    /** Merkt die Kennung des gewählten Headsets in diesem Tab und im Browser-Speicher (``null`` = löschen). */
+    _merken(kennung) {
+        this._bevorzugt = kennung;
+        try {
+            if (kennung) {
+                this.speicher?.setItem(SPEICHER_BEVORZUGT, kennung);
+            } else {
+                this.speicher?.removeItem(SPEICHER_BEVORZUGT);
+            }
+        } catch {
+            // Speicher gesperrt (privates Fenster): Vorrang gilt dann nur in diesem Tab
+        }
+    }
+
+    _gemerktLesen() {
+        try {
+            return this.speicher?.getItem(SPEICHER_BEVORZUGT) || null;
+        } catch {
+            return null;
+        }
     }
 
     _kanalOeffnen() {
@@ -707,6 +751,7 @@ export const headsetDienst = {
             telefon: wb_voip_telefon,
             notification,
             kanalFabrik,
+            speicher: browser.localStorage,
         });
         dienst.start();
         return dienst;

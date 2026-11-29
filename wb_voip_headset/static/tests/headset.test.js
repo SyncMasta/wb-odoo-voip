@@ -9,6 +9,7 @@ import {
     FakeGeraet,
     FakeHid,
     FakeKanal,
+    FakeSpeicher,
     befehleAttrappe,
     geteiltesHeadset,
     ruhe,
@@ -94,7 +95,7 @@ test("Ausgabe: LEDs für Klingeln, Gespräch und Stumm", () => {
 
 // --- Dienst ------------------------------------------------------------------------
 
-function welt({ halter = true, geraet = new FakeGeraet(), erlaubt = true, antwort, hid } = {}) {
+function welt({ halter = true, geraet = new FakeGeraet(), erlaubt = true, antwort, hid, speicher = null } = {}) {
     const telefon = telefonAttrappe(halter);
     const befehle = befehleAttrappe(antwort);
     const meldungen = [];
@@ -108,6 +109,7 @@ function welt({ halter = true, geraet = new FakeGeraet(), erlaubt = true, antwor
         notification: { add: (text, opt) => meldungen.push([text, opt?.type]) },
         kanalFabrik: () => kanal,
         jetzt: u.jetzt,
+        speicher,
     });
     return { telefon, befehle, meldungen, kanal, uhr: u, hid: h, geraet, dienst };
 }
@@ -647,5 +649,83 @@ test("Zwei Headsets desselben Modells verschmelzen nicht: je Art nur ein Objekt"
     zwei.druecken(1, [0b001]);
     await ruhe();
     expect(w.befehle.aufrufe).toEqual([]);
+    w.dienst.stop();
+});
+
+// --- Fix-Runde 3 ---------------------------------------------------------------------
+
+test("Im Neben-Tab gewählt: Telefon-Tab wechselt, nach Neuladen bleibt die Wahl; Trennen löscht sie", async () => {
+    const alt = new FakeGeraet({ vendorId: 0x1111, productId: 0x0001, productName: "Alt" });
+    const neu = new FakeGeraet({ vendorId: 0x2222, productId: 0x0002, productName: "Neu" });
+    const speicher = new FakeSpeicher();
+    const hid = new FakeHid({ erlaubt: [alt, neu], angeboten: [neu] });
+    const telefonTab = welt({ geraet: alt, hid, speicher });
+    telefonTab.dienst.start();
+    await ruhe();
+    expect(alt.opened).toBe(true);
+    const nebenTab = welt({ halter: false, geraet: neu, hid, speicher });
+    nebenTab.dienst.start();
+    expect(await nebenTab.dienst.verbinden()).toBe(true);
+    // Anstoß ohne Gerätedaten, Kennung nur im Browser-Speicher
+    expect(nebenTab.kanal.gesendet).toEqual([{ art: "geaendert" }]);
+    telefonTab.kanal.empfangen({ art: "geaendert" });
+    await ruhe();
+    expect(neu.opened).toBe(true);
+    expect(alt.opened).toBe(false);
+    expect(telefonTab.dienst.state.geraet.name).toBe("Neu");
+    telefonTab.dienst.stop();
+    nebenTab.dienst.stop();
+    await ruhe();
+    // Neuladen: neuer Dienst, gleiche Erlaubnisse, gleicher Speicher → wieder das gewählte
+    const neuGeladen = welt({ geraet: alt, hid, speicher });
+    neuGeladen.dienst.start();
+    await ruhe();
+    expect(neu.opened).toBe(true);
+    expect(alt.opened).toBe(false);
+    await neuGeladen.dienst.trennen();
+    expect(speicher.getItem("wb_voip_headset.bevorzugt")).toBe(null);
+    neuGeladen.dienst.stop();
+});
+
+test("Gemerkte Kennung ohne passendes Gerät: erstes Telefonie-Gerät, Speicherfehler brechen nichts", async () => {
+    const speicher = new FakeSpeicher();
+    speicher.setItem("wb_voip_headset.bevorzugt", "1:2:weg");
+    const w = welt({ speicher });
+    w.dienst.start();
+    await ruhe();
+    expect(w.geraet.opened).toBe(true);
+    w.dienst.stop();
+    const kaputt = {
+        getItem() {
+            throw new Error("gesperrt");
+        },
+        setItem() {
+            throw new Error("gesperrt");
+        },
+        removeItem() {
+            throw new Error("gesperrt");
+        },
+    };
+    const w2 = welt({ speicher: kaputt, erlaubt: false });
+    w2.dienst.start();
+    await ruhe();
+    expect(await w2.dienst.verbinden()).toBe(true);
+    await ruhe();
+    expect(w2.geraet.opened).toBe(true);
+    await w2.dienst.trennen();
+    w2.dienst.stop();
+});
+
+test("Trennen vergisst auch ein zweites Headset desselben Modells", async () => {
+    const eins = new FakeGeraet();
+    const zwei = new FakeGeraet();
+    const hid = new FakeHid({ erlaubt: [eins, zwei] });
+    const w = welt({ geraet: eins, hid });
+    w.dienst.start();
+    await ruhe();
+    await w.dienst.trennen();
+    expect(eins.vergessen).toBe(true);
+    expect(zwei.vergessen).toBe(true);
+    expect(await hid.getDevices()).toEqual([]);
     w.dienst.stop();
 });

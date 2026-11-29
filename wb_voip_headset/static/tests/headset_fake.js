@@ -238,3 +238,19 @@ export async function ruhe() {
         await Promise.resolve();
     }
 }
+
+/** localStorage-Attrappe (gemeinsam für mehrere Tabs). */
+export class FakeSpeicher {
+    constructor() {
+        this.daten = new Map();
+    }
+    getItem(k) {
+        return this.daten.has(k) ? this.daten.get(k) : null;
+    }
+    setItem(k, v) {
+        this.daten.set(k, String(v));
+    }
+    removeItem(k) {
+        this.daten.delete(k);
+    }
+}

@@ -37,7 +37,10 @@ Datenschutz
 -----------
 
 Gerätename, Hersteller- und Produkt-ID werden nur im Browser angezeigt; nichts davon geht an den Server oder
-in Logs. Es werden keine Einstellungen gespeichert.
+in Logs. Damit alle Tabs und ein Neuladen dasselbe Headset nehmen, merkt sich der Browser die Kennung des
+gewählten Headsets (Hersteller-ID, Produkt-ID, Produktname) im lokalen Speicher
+(``wb_voip_headset.bevorzugt``); sie verlässt den Browser nie, „Trennen“ löscht sie. Zwischen den Tabs geht
+nur ein Anstoß ohne Gerätedaten. Am Benutzer in Odoo wird nichts gespeichert.
 
 Grenzen
 -------
@@ -49,6 +52,8 @@ Grenzen
   Produkt-ID und Namen zusammengefasst. Zwei Headsets desselben Modells lassen sich daran nicht unterscheiden:
   Genutzt wird je Sammlungsart nur ein Objekt, das zweite Headset bleibt ungenutzt (bei geteilten Geräten
   können Tasten und LEDs dann von verschiedenen Exemplaren stammen). Nur ein Headset je Modell anschließen.
+  Objekte ohne Angaben zu ihren Sammlungen (``collections``) haben dieselbe leere Signatur und gelten als ein
+  Objekt.
 * Die Art der Stumm-Taste (Taster oder Schalter) wird beim Benutzen erkannt. Bis dahin bewirkt das Loslassen
   nichts; hält man einen Taster beim allerersten Druck länger als 2 Sekunden, schaltet das Loslassen einmal
   zurück.
