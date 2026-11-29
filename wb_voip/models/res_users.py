@@ -8,7 +8,7 @@ from odoo.tools import SQL
 
 from odoo.addons.wb_license_client.models.wb_license_client import license_required
 
-from ..tools import geheimnis
+from ..tools import geheimnis, tasten
 from ..tools.rechte import GRUPPE_MANAGER, ist_voip_benutzer, nur_voip_benutzer
 from . import PRODUKT_CODE
 from .wb_voip_favorit import _sichtbar_fuer
@@ -108,6 +108,9 @@ class ResUsers(models.Model):
     wb_voip_uebergabe_wartezeit = fields.Integer(
         string='Transfer on answer: wait (seconds)', default=UEBERGABE_WARTEZEIT_STANDARD, copy=False)
 
+    # Tastenkürzel: nur die eigenen Abweichungen vom Standard {befehl: kuerzel}; leer = Standard
+    wb_voip_tasten = fields.Json(string='Softphone shortcuts', copy=False)
+
     _wb_voip_nebenstelle_eindeutig = models.UniqueIndex(
         '(wb_voip_anlage_id, wb_voip_sip_benutzer) '
         'WHERE wb_voip_anlage_id IS NOT NULL AND wb_voip_sip_benutzer IS NOT NULL',
@@ -118,13 +121,13 @@ class ResUsers(models.Model):
         return super().SELF_READABLE_FIELDS + [
             'wb_voip_anlage_id', 'wb_voip_sip_benutzer', 'wb_voip_sip_passwort_gesetzt',
             *_FENSTER_FELDER, *_FAVORITEN_FELDER, 'wb_voip_favorit_uebergabe',
-            'wb_voip_uebergabe_wartezeit']
+            'wb_voip_uebergabe_wartezeit', 'wb_voip_tasten']
 
     @property
     def SELF_WRITEABLE_FIELDS(self):
         return super().SELF_WRITEABLE_FIELDS + [
             'wb_voip_sip_passwort', *_FENSTER_FELDER, *_FAVORITEN_FELDER, 'wb_voip_favorit_uebergabe',
-            'wb_voip_uebergabe_wartezeit']
+            'wb_voip_uebergabe_wartezeit', 'wb_voip_tasten']
 
     @api.constrains('wb_voip_uebergabe_wartezeit')
     def _check_wb_voip_uebergabe_wartezeit(self):
@@ -133,6 +136,69 @@ class ResUsers(models.Model):
                 raise ValidationError(self.env._(
                     "The wait for a transfer on answer must be between %(min)s and %(max)s seconds.",
                     min=UEBERGABE_WARTEZEIT_MIN, max=UEBERGABE_WARTEZEIT_MAX))
+
+    def _wb_voip_befehl_name(self, befehl):
+        """Return the label of a shortcut command for messages."""
+        if befehl.startswith('favorit_'):
+            return self.env._("Favourite %s", befehl.split('_', 1)[1])
+        return {
+            'annehmen': self.env._("Answer"),
+            'auflegen': self.env._("Hang up"),
+            'halten': self.env._("Hold"),
+            'stumm': self.env._("Mute"),
+            'uebergabe': self.env._("Transfer"),
+            'softphone': self.env._("Show or hide the softphone"),
+        }[befehl]
+
+    @api.constrains('wb_voip_tasten')
+    def _check_wb_voip_tasten(self):
+        for benutzer in self:
+            eigene = benutzer.wb_voip_tasten
+            if not eigene:
+                continue
+            if not isinstance(eigene, dict):
+                raise ValidationError(self.env._("The shortcuts must be a list of commands with keys."))
+            if len(eigene) > tasten.MAX_EINTRAEGE:
+                raise ValidationError(self.env._(
+                    "At most %s shortcuts can be set.", tasten.MAX_EINTRAEGE))
+            for befehl, kuerzel in eigene.items():
+                if befehl not in tasten.ALLE_BEFEHLE:
+                    raise ValidationError(self.env._("Unknown command: %s.", befehl))
+                if not tasten.kuerzel_gueltig(kuerzel):
+                    raise ValidationError(self.env._(
+                        "%(kuerzel)s is not a valid shortcut for %(befehl)s. Write it like Alt+Shift+A "
+                        "(Ctrl, Alt, Shift, Meta, then a letter, digit or F1 to F12; "
+                        "letters and digits need Ctrl, Alt or Meta).",
+                        kuerzel=kuerzel, befehl=benutzer._wb_voip_befehl_name(befehl)))
+                if tasten.kuerzel_reserviert(kuerzel):
+                    raise ValidationError(self.env._(
+                        "%(kuerzel)s is reserved by the browser or by Odoo and cannot be used for "
+                        "%(befehl)s.",
+                        kuerzel=kuerzel, befehl=benutzer._wb_voip_befehl_name(befehl)))
+            vergeben = {}
+            for befehl, kuerzel in tasten.belegung(eigene).items():
+                if kuerzel in vergeben:
+                    raise ValidationError(self.env._(
+                        "%(kuerzel)s is used for %(erst)s and for %(zweit)s.",
+                        kuerzel=kuerzel, erst=benutzer._wb_voip_befehl_name(vergeben[kuerzel]),
+                        zweit=benutzer._wb_voip_befehl_name(befehl)))
+                vergeben[kuerzel] = befehl
+
+    def _wb_voip_tasten_info(self):
+        """Return the effective shortcuts of the user as sent to the browser."""
+        self.ensure_one()
+        eigene = self.sudo().wb_voip_tasten
+        if not isinstance(eigene, dict):
+            eigene = {}
+        # Nur Gültiges liefern, auch wenn die Datenbank von Hand geändert wurde
+        eigene = {
+            befehl: kuerzel for befehl, kuerzel in eigene.items()
+            if befehl in tasten.ALLE_BEFEHLE and tasten.kuerzel_gueltig(kuerzel)
+            and not tasten.kuerzel_reserviert(kuerzel)}
+        ergebnis = tasten.belegung(eigene)
+        if len(set(ergebnis.values())) != len(ergebnis):
+            return dict(tasten.STANDARD)
+        return ergebnis
 
     @api.constrains(*_FENSTER_ZAHLEN)
     def _check_wb_voip_fenster(self):

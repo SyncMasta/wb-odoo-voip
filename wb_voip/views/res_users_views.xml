@@ -30,6 +30,12 @@
                                     string="My favourite groups" class="btn-secondary ms-2" icon="fa-folder-o"/>
                         </div>
                     </group>
+                    <group string="Keyboard shortcuts" name="wb_voip_tasten">
+                        <div colspan="2" class="text-muted">
+                            Shortcuts work in every Odoo tab while the phone is set up. In text fields only Answer and Hang up react. Letters and digits need Ctrl, Alt or Meta.
+                        </div>
+                        <field name="wb_voip_tasten" widget="wb_voip_tasten" readonly="0" nolabel="1" colspan="2"/>
+                    </group>
                 </page>
             </xpath>
         </field>

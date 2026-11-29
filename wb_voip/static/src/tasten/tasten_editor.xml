@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="wb_voip.TastenFeld">
+        <TastenEditor/>
+    </t>
+
+    <t t-name="wb_voip.TastenEditor">
+        <div class="o_wb_voip_tasten">
+            <div class="o_wb_voip_tasten_status small mb-2"
+                 role="status" aria-live="polite" aria-atomic="true"
+                 t-att-class="state.fehler ? 'text-danger' : 'text-muted'"><t t-esc="state.meldung"/></div>
+            <table class="table table-sm align-middle">
+                <thead>
+                    <tr>
+                        <th scope="col">Command</th>
+                        <th scope="col">Shortcut</th>
+                        <th scope="col"><span class="visually-hidden">Actions</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr t-foreach="zeilen" t-as="zeile" t-key="zeile.befehl"
+                        t-att-data-befehl="zeile.befehl">
+                        <th scope="row" class="fw-normal" t-esc="zeile.name"/>
+                        <td>
+                            <kbd class="o_wb_voip_tasten_kuerzel" t-esc="zeile.kuerzel"/>
+                            <span t-if="zeile.eigen" class="text-muted small ms-1">(custom)</span>
+                        </td>
+                        <td class="text-end text-nowrap">
+                            <button type="button" class="btn btn-sm btn-secondary o_wb_voip_tasten_belegen"
+                                    t-att-aria-pressed="zeile.aufnahme ? 'true' : 'false'"
+                                    t-att-aria-label="zeile.beschriftung"
+                                    t-on-click="() => this.aufnehmen(zeile.befehl)"
+                                    t-on-blur="() => this.onBlur(zeile.befehl)">
+                                <t t-if="zeile.aufnahme">Press a key…</t>
+                                <t t-else="">Assign</t>
+                            </button>
+                            <button type="button" class="btn btn-sm btn-link o_wb_voip_tasten_zuruecksetzen"
+                                    t-if="zeile.eigen"
+                                    t-att-aria-label="zeile.zuruecksetzen"
+                                    t-on-click="() => this.zuruecksetzen(zeile.befehl)">Reset</button>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+            <button type="button" class="btn btn-sm btn-secondary o_wb_voip_tasten_alle_zuruecksetzen"
+                    t-if="hatEigene"
+                    t-on-click="alleZuruecksetzen">Reset all</button>
+        </div>
+    </t>
+
+</templates>
