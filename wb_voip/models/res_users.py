@@ -544,7 +544,11 @@ class ResUsers(models.Model):
         # Manager lesen alle globalen Gruppen; angezeigt werden nur die für sie bestimmten
         gruppen = _sichtbar_fuer(Gruppe.search([]), benutzer)
         gruppen = gruppen.filtered('user_id') + gruppen.filtered('global_')
-        favoriten = Favorit.search([])
+        # Globale Favoriten nur ohne Gruppe oder mit einer sichtbaren Gruppe (wie die Leseregel;
+        # Manager lesen alle globalen, sehen im Softphone aber nur die für sie bestimmten)
+        favoriten = Favorit.search([]).filtered(
+            lambda f: not f.global_ or not f.sudo().gruppe_ids
+            or _sichtbar_fuer(f.sudo().gruppe_ids, benutzer))
         eintraege = dict(zip(favoriten.ids, favoriten._wb_voip_eintraege()))
         manuell = gruppen.filtered(lambda g: g.art == 'manuell')
         zuordnung = {}

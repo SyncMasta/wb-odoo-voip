@@ -4215,32 +4215,8 @@ msgstr "Quelle"
 #. module: wb_voip
 #. odoo-python
 #: code:addons/wb_voip/models/wb_voip_favorit.py:0
-msgid "The colleague has no extension."
-msgstr "Der Kollege hat keine Nebenstelle."
-
-#. module: wb_voip
-#. odoo-python
-#: code:addons/wb_voip/models/wb_voip_favorit.py:0
-msgid "The colleague is deactivated."
-msgstr "Der Kollege ist deaktiviert."
-
-#. module: wb_voip
-#. odoo-python
-#: code:addons/wb_voip/models/wb_voip_favorit.py:0
-msgid "The colleague is not in your company."
-msgstr "Der Kollege gehört nicht zu Ihrer Firma."
-
-#. module: wb_voip
-#. odoo-python
-#: code:addons/wb_voip/models/wb_voip_favorit.py:0
 msgid "The colleague no longer exists."
 msgstr "Den Kollegen gibt es nicht mehr."
-
-#. module: wb_voip
-#. odoo-python
-#: code:addons/wb_voip/models/wb_voip_favorit.py:0
-msgid "The colleague uses another PBX."
-msgstr "Der Kollege nutzt eine andere Telefonanlage."
 
 #. module: wb_voip
 #. odoo-python
@@ -4342,3 +4318,9 @@ msgstr "Ohne Gruppe erscheint der Favorit unter „Allgemein“."
 #: code:addons/wb_voip/models/wb_voip_favorit.py:0
 msgid "You have no access to this contact."
 msgstr "Sie haben keinen Zugriff auf diesen Kontakt."
+
+#. module: wb_voip
+#. odoo-python
+#: code:addons/wb_voip/models/wb_voip_favorit.py:0
+msgid "Not available as colleague."
+msgstr "Als Kollege nicht verfügbar."

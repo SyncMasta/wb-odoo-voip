@@ -415,8 +415,6 @@ class WbVoipFavorit(models.Model):
         partner_ids = self.mapped('partner_id').ids
         lesbar = self.env['res.partner'].with_context(active_test=False).search([('id', 'in', partner_ids)])
         kollegen = self._wb_voip_kollegen(self.sudo().mapped('kollege_user_id'))
-        # Ungültige Kollegen in einem Rutsch lesen (Hinweis je Favorit ohne weitere Abfragen)
-        self.sudo().mapped('kollege_user_id').read(['active', 'wb_voip_anlage_id', 'wb_voip_sip_benutzer', 'name'])
         ergebnis = []
         for favorit in self:
             basis = {'id': favorit.id, 'art': favorit.art, 'farbe': favorit.farbe}
@@ -459,12 +457,6 @@ class WbVoipFavorit(models.Model):
             return self._wb_voip_eintrag(
                 **basis, name=name, kollege_user_id=kollege.id, ziel=kollege.wb_voip_sip_benutzer,
                 nebenstelle=kollege.wb_voip_sip_benutzer, gueltig=True)
-        if not kollege.active:
-            hinweis = self.env._("The colleague is deactivated.")
-        elif not kollege.wb_voip_sip_benutzer or not kollege.has_group(GRUPPE_BENUTZER):
-            hinweis = self.env._("The colleague has no extension.")
-        elif kollege.wb_voip_anlage_id != self.env.user.sudo().wb_voip_anlage_id:
-            hinweis = self.env._("The colleague uses another PBX.")
-        else:
-            hinweis = self.env._("The colleague is not in your company.")
+        # Grund nicht nennen (deaktiviert, ohne Nebenstelle, andere Anlage oder Firma): Datenschutz
+        hinweis = self.env._("Not available as colleague.")
         return self._wb_voip_eintrag(**basis, name=name, kollege_user_id=kollege.id, hinweis=hinweis)

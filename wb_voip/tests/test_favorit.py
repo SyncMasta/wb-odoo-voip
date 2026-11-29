@@ -190,20 +190,43 @@ class TestFavorit(FavoritCase):
         self.assertEqual([(g['name'], g['eintraege']) for g in self._favoriten(self.user_b)['gruppen']],
                          [('Zentral', [])])
 
-    def test_globaler_favorit_in_verborgener_gruppe_unter_allgemein(self):
+    def test_globaler_favorit_in_verborgener_gruppe_unsichtbar(self):
+        """A global favourite whose only group is hidden from the reader is invisible to him."""
         verborgen = self.Gruppe.with_user(self.user_manager).create({
             'name': 'Nur Manager', 'global_': True,
             'group_ids': [(6, 0, self.env.ref('wb_voip.group_wb_voip_manager').ids)]})
-        self.Favorit.with_user(self.user_manager).create({
+        favorit = self.Favorit.with_user(self.user_manager).create({
             'art': 'nummer', 'nummer': '+49 30 2222222', 'name': 'Zentrale', 'global_': True,
             'gruppe_ids': [(6, 0, verborgen.ids)]})
-        self.assertEqual(
-            [(g['name'], [e['name'] for e in g['eintraege']]) for g in self._favoriten(self.user_a)['gruppen']],
-            [('General', ['Zentrale'])])
+        self.assertFalse(self.Favorit.with_user(self.user_a).search([('id', '=', favorit.id)]))
+        with self.assertRaises(AccessError):
+            favorit.with_user(self.user_a).read(['nummer'])
+        self.assertEqual(self._favoriten(self.user_a), {'gruppen': []})
         self.assertEqual(
             [(g['name'], [e['name'] for e in g['eintraege']])
              for g in self._favoriten(self.user_manager)['gruppen']],
             [('Nur Manager', ['Zentrale'])])
+        # Auch nicht über eine zusätzliche sichtbare Gruppe einer anderen Rolle
+        sondergruppe = self.env['res.groups'].create({'name': 'Favoriten Sonder'})
+        andere = self.Gruppe.with_user(self.user_manager).create({
+            'name': 'Sonder', 'global_': True, 'group_ids': [(6, 0, sondergruppe.ids)]})
+        favorit.with_user(self.user_manager).write({'gruppe_ids': [(4, andere.id)]})
+        self.assertFalse(self.Favorit.with_user(self.user_a).search([('id', '=', favorit.id)]))
+        # Ist eine der Gruppen sichtbar, sieht A den Favoriten dort
+        self.user_a.write({'group_ids': [(4, sondergruppe.id)]})
+        self.assertEqual(self.Favorit.with_user(self.user_a).search([('id', '=', favorit.id)]), favorit)
+        self.assertEqual(
+            [(g['name'], [e['name'] for e in g['eintraege']]) for g in self._favoriten(self.user_a)['gruppen']],
+            [('Sonder', ['Zentrale'])])
+
+    def test_globaler_favorit_ohne_gruppe_unter_allgemein(self):
+        self.Favorit.with_user(self.user_manager).create({
+            'art': 'nummer', 'nummer': '+49 30 2222222', 'name': 'Zentrale', 'global_': True})
+        for leser in (self.user_a, self.user_b, self.user_manager):
+            with self.subTest(leser=leser.login):
+                self.assertEqual(
+                    [(g['name'], [e['name'] for e in g['eintraege']]) for g in self._favoriten(leser)['gruppen']],
+                    [('General', ['Zentrale'])])
 
     def test_ungueltige_ziele_ohne_fehler(self):
         a = self.user_a
@@ -249,6 +272,8 @@ class TestFavorit(FavoritCase):
         self.assertEqual([e['name'] for e in eintraege], [
             'Archiviert', 'Contact', 'Ohne Nummer', 'Deaktiviert', 'Ohne Nebenstelle', 'Andere Anlage',
             'Colleague'])
+        # Kollegen: ein neutraler Hinweis, kein Grund (deaktiviert, ohne Nebenstelle, andere Anlage)
+        self.assertEqual({e['hinweis'] for e in eintraege[3:6]}, {'Not available as colleague.'})
 
     def test_kontakt_ohne_leserecht_im_rpc(self):
         """A global contact favourite the reader cannot read reveals neither name nor number."""
