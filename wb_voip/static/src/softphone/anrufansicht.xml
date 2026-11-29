@@ -37,7 +37,7 @@
             <div t-if="uebergabeWartet" class="o_wb_voip_uebergabe_wartet alert alert-info py-2 mb-3">
                 <div class="mb-2">
                     <i class="fa fa-hourglass-half me-1" aria-hidden="true"/>
-                    <span class="o_wb_voip_uebergabe_text" aria-hidden="true"><t t-esc="uebergabeAnsage"/> <span class="o_wb_voip_uebergabe_rest font-monospace" t-esc="uebergabeRest + ' s'"/></span>
+                    <span class="o_wb_voip_uebergabe_text" aria-hidden="true"><t t-esc="uebergabeText"/> <span class="o_wb_voip_uebergabe_rest font-monospace" t-esc="uebergabeRest + ' s'"/></span>
                 </div>
                 <div class="d-flex gap-2">
                     <button type="button" class="o_wb_voip_uebergabe_selbst btn btn-sm btn-outline-primary flex-grow-1"
@@ -50,8 +50,6 @@
                             t-on-click="uebergabeAbbrechen">Cancel transfer</button>
                 </div>
             </div>
-            <div class="o_wb_voip_uebergabe_ansage visually-hidden" role="status" aria-live="polite" aria-atomic="true"
-                 t-esc="uebergabeAnsage"/>
             <div t-if="klopfend" class="o_wb_voip_klopfend alert alert-warning py-2 mb-3" role="alert">
                 <div class="text-truncate mb-2">
                     <i class="fa fa-phone me-1" aria-hidden="true"/>Second call: <t t-esc="nameVon(klopfend)"/>

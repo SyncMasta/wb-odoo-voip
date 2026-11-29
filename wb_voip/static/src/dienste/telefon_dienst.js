@@ -1486,6 +1486,9 @@ export class TelefonDienst {
             return this.ablehnen();
         }
         let grund = "bye";
+        if (this._uebergabe?.kontext === kontext) {
+            this._uebergabe.eigenAbbruch = true; // eigener Abbruch (nicht: Gegenstelle lehnt mit 487 ab)
+        }
         try {
             if (kontext.angenommen) {
                 await kontext.sitzung.bye();
@@ -1707,16 +1710,35 @@ export class TelefonDienst {
         warte.status = "abbruch"; // ``_uebergabeLeitungEnde`` ignoriert das Ende der Rückfrage jetzt
         const kontext = warte.kontext;
         if (!kontext.beendet) {
-            // angenommene Rückfrage (Verbinden gescheitert): BYE, sonst CANCEL
-            const angenommen = kontext.angenommen;
+            await this._uebergabeRueckfrageBeenden(kontext);
+        }
+        this._uebergabeAbschliessen(warte, { ok: false, hinweis });
+    }
+
+    /**
+     * Beendet die Rückfrage-Leitung: BYE, wenn sie angenommen ist, sonst CANCEL. Nimmt Person 2 ab,
+     * während das CANCEL unterwegs ist (200 OK kreuzt sich damit), wird danach noch ein BYE geschickt,
+     * damit die Gegenstelle nicht verbunden bleibt.
+     */
+    async _uebergabeRueckfrageBeenden(kontext) {
+        if (kontext.beendet) {
+            return;
+        }
+        let angenommen = kontext.angenommen;
+        try {
+            await (angenommen ? kontext.sitzung.bye() : kontext.sitzung.cancel());
+        } catch {
+            // Sitzung war schon beendet
+        }
+        if (!angenommen && kontext.angenommen && !kontext.beendet) {
+            angenommen = true;
             try {
-                await (angenommen ? kontext.sitzung.bye() : kontext.sitzung.cancel());
+                await kontext.sitzung.bye();
             } catch {
                 // Sitzung war schon beendet
             }
-            await this._beenden(kontext, angenommen ? "bye" : "487");
         }
-        this._uebergabeAbschliessen(warte, { ok: false, hinweis });
+        await this._beenden(kontext, angenommen ? "bye" : "487");
     }
 
     /** Person 2 hat abgenommen: verbinden; scheitert es, kommt das gehaltene Gespräch zurück. */
@@ -1755,10 +1777,9 @@ export class TelefonDienst {
         if (warte.kontext === kontext) {
             // besetzt, abgelehnt, Fehler, aufgelegt: das gehaltene Gespräch kommt über ``_beenden`` zurück
             warte.status = "abbruch";
-            const eigener = String(grund) === "487";
             this._uebergabeAbschliessen(warte, {
                 ok: false,
-                hinweis: eigener
+                hinweis: warte.eigenAbbruch
                     ? _t("Transfer cancelled, the call is back with you.")
                     : _t("%s did not answer, the call is back with you.", warte.nummer),
             });
@@ -1766,17 +1787,7 @@ export class TelefonDienst {
             // der Anrufer hat aufgelegt: niemand mehr zu übergeben, die Rückfrage wird beendet
             warte.status = "abbruch";
             // erst nach dem Ende des Anrufers, sonst käme der schon beendete Anrufer zurück
-            queueMicrotask(async () => {
-                if (warte.kontext.beendet) {
-                    return;
-                }
-                try {
-                    await warte.kontext.sitzung.cancel();
-                } catch {
-                    // Sitzung war schon beendet
-                }
-                await this._beenden(warte.kontext, "487");
-            });
+            queueMicrotask(() => this._uebergabeRueckfrageBeenden(warte.kontext));
             this._uebergabeAbschliessen(warte, {
                 ok: false,
                 hinweis: _t("The caller has hung up, the transfer was cancelled."),

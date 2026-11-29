@@ -3398,6 +3398,7 @@ msgstr "WB VoIP: Fenster-Layout"
 #. module: wb_voip
 #. odoo-javascript
 #: code:addons/wb_voip/static/src/softphone/anrufansicht.js:0
+#: code:addons/wb_voip/static/src/softphone/softphone.js:0
 msgid "Waiting for %s to answer."
 msgstr "Warte auf Annahme durch %s."
 

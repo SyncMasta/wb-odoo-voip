@@ -111,6 +111,19 @@ export class Softphone extends Component {
         this.lokal = useState({ erlaubnis: this.benachrichtigung?.erlaubnis || "unsupported" });
     }
 
+    /**
+     * Text für Screenreader zur Übergabe bei Annahme: Beginn des Wartens und Ausgang, nicht der
+     * Countdown. Die Region liegt im Softphone und nicht in der Anrufansicht, weil diese bei einer
+     * gelungenen Übergabe (beide Leitungen enden) verschwindet, der Ausgang aber gehört gesagt.
+     */
+    get uebergabeAnsage() {
+        const warte = this.state.uebergabeWartet;
+        if (warte) {
+            return _t("Waiting for %s to answer.", warte.nummer);
+        }
+        return this.state.uebergabeHinweis || "";
+    }
+
     get reiter() {
         const alle = reiterRegistry
             .getEntries()

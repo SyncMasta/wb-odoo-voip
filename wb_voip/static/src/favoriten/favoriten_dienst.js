@@ -364,15 +364,18 @@ export class FavoritenDienst {
             this.notification.add(_t("Two lines are already in use."), { type: "info" });
             return "gesperrt";
         }
-        tel.uebergabeBeiAnnahme(ziel).then((ergebnis) => {
-            if (ergebnis?.selbst) {
-                return;
-            }
-            this.notification.add(
-                ergebnis?.hinweis || (ergebnis?.ok ? _t("Transferred.") : _t("The action could not be executed.")),
-                { type: ergebnis?.ok ? "success" : "warning" }
-            );
-        });
+        tel.uebergabeBeiAnnahme(ziel).then(
+            (ergebnis) => {
+                if (ergebnis?.selbst) {
+                    return;
+                }
+                this.notification.add(
+                    ergebnis?.hinweis || (ergebnis?.ok ? _t("Transferred.") : _t("The action could not be executed.")),
+                    { type: ergebnis?.ok ? "success" : "warning" }
+                );
+            },
+            () => this.notification.add(t.fehler || _t("The action could not be executed."), { type: "danger" })
+        );
         return "bei_annahme";
     }
 

@@ -204,11 +204,56 @@ test("Auflegen während des Wartens wirkt wie Abbrechen", async () => {
     await welt.dienst.auflegen();
     await versprechen;
     expect(holder.ergebnis.ok).toBe(false);
-    expect(holder.ergebnis.hinweis).toMatch(/call is back with you/);
+    expect(holder.ergebnis.hinweis).toBe("Transfer cancelled, the call is back with you.");
     expect(zweite.hat("cancel")).toHaveLength(1);
     expect(erste.hat("unhold")).toHaveLength(1);
     expect(welt.dienst.state.anruf.nummer).toBe("+49 30 23125 100");
     expect(welt.dienst.state.uebergabeWartet).toBe(null);
+    welt.dienst.stop();
+});
+
+test("Person 2 lehnt mit 487 ab: „did not answer“, nicht „cancelled“", async () => {
+    const welt = await verbunden();
+    const { erste, zweite, holder, versprechen } = await uebergabeStarten(welt);
+    zweite.gegenstelleLegtAuf("487");
+    await welt.uhr.vorspulen(0);
+    await versprechen;
+    expect(holder.ergebnis.hinweis).toBe("+49 30 23125 101 did not answer, the call is back with you.");
+    expect(erste.hat("unhold")).toHaveLength(1);
+    welt.dienst.stop();
+});
+
+test("Person 2 nimmt ab, während das CANCEL unterwegs ist: zusätzlich BYE, nichts bleibt verbunden", async () => {
+    const welt = await verbunden();
+    const { erste, zweite, holder, versprechen } = await uebergabeStarten(welt);
+    zweite.cancel = function () {
+        this._merke("cancel");
+        this.gegenstelleNimmtAn(); // 200 OK kreuzt sich mit dem CANCEL
+        return Promise.resolve();
+    };
+    await welt.uhr.vorspulen(20_000); // Zeitablauf
+    await versprechen;
+    expect(holder.ergebnis.ok).toBe(false);
+    expect(zweite.hat("cancel")).toHaveLength(1);
+    expect(zweite.hat("bye")).toHaveLength(1);
+    expect(erste.hat("refer")).toHaveLength(0);
+    expect(erste.hat("unhold")).toHaveLength(1);
+    expect(welt.dienst.state.anruf.nummer).toBe("+49 30 23125 100");
+    welt.dienst.stop();
+});
+
+test("Anrufer legt auf und Person 2 nimmt im selben Zug ab: die Rückfrage wird mit BYE beendet", async () => {
+    const welt = await verbunden();
+    const { erste, zweite, holder, versprechen } = await uebergabeStarten(welt);
+    erste.gegenstelleLegtAuf();
+    zweite.gegenstelleNimmtAn();
+    await welt.uhr.vorspulen(0);
+    await versprechen;
+    expect(holder.ergebnis.hinweis).toMatch(/caller has hung up/);
+    expect(zweite.hat("bye")).toHaveLength(1);
+    expect(zweite.hat("cancel")).toHaveLength(0);
+    expect(erste.hat("refer")).toHaveLength(0);
+    expect(welt.dienst.state.anruf).toBe(null);
     welt.dienst.stop();
 });
 
@@ -344,6 +389,25 @@ test("Anrufansicht: Warten zeigt Knöpfe mit Beschriftung und eine ruhige Ansage
     await versprechen;
     expect(".o_wb_voip_uebergabe_wartet").toHaveCount(0);
     expect(".o_wb_voip_uebergabe_ansage").toHaveText("Transfer cancelled, the call is back with you.");
+    welt.dienst.stop();
+});
+
+test("Gelungene Übergabe: Ausgang bleibt sicht- und hörbar, obwohl die Anrufansicht verschwindet", async () => {
+    const welt = await ansicht();
+    const { zweite, versprechen } = await uebergabeStarten(welt);
+    await animationFrame();
+    zweite.gegenstelleNimmtAn();
+    await welt.uhr.vorspulen(0);
+    await versprechen;
+    await animationFrame();
+    expect(".o_wb_voip_anrufansicht").toHaveCount(0);
+    expect(".o_wb_voip_uebergabe_ansage").toHaveText("Transferred.");
+    expect(".o_wb_voip_uebergabe_ansage").toHaveAttribute("aria-live", "polite");
+    expect(".o_wb_voip_uebergabe_hinweis").toHaveText("Transferred.");
+    await welt.uhr.vorspulen(8000);
+    await animationFrame();
+    expect(".o_wb_voip_uebergabe_hinweis").toHaveCount(0);
+    expect(".o_wb_voip_uebergabe_ansage").toHaveText("");
     welt.dienst.stop();
 });
 

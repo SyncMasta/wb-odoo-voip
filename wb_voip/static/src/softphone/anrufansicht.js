@@ -107,16 +107,9 @@ export class Anrufansicht extends Component {
         return warte ? Math.max(0, Math.ceil((warte.bis - this.lokal.jetzt) / 1000)) : 0;
     }
 
-    /**
-     * Text für Screenreader: der Beginn des Wartens und der Ausgang, nicht der Countdown. Die Region
-     * ist immer vorhanden und ändert sich nur bei Beginn und Ende.
-     */
-    get uebergabeAnsage() {
-        const warte = this.state.uebergabeWartet;
-        if (warte) {
-            return _t("Waiting for %s to answer.", warte.nummer);
-        }
-        return this.state.uebergabeHinweis || "";
+    /** Sichtbarer Wartetext (die Ansage für Screenreader steht im Softphone, siehe dort). */
+    get uebergabeText() {
+        return _t("Waiting for %s to answer.", this.state.uebergabeWartet.nummer);
     }
 
     uebergabeAbbrechen() {

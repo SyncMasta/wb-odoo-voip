@@ -78,6 +78,11 @@
                 </button>
             </header>
             <StatusAnzeige/>
+            <div class="o_wb_voip_uebergabe_ansage visually-hidden" role="status" aria-live="polite" aria-atomic="true"
+                 t-esc="uebergabeAnsage"/>
+            <div t-if="state.uebergabeHinweis and !state.uebergabeWartet"
+                 class="o_wb_voip_uebergabe_hinweis alert alert-info py-2 mx-3 mt-2 mb-0 small" aria-hidden="true"
+                 t-esc="state.uebergabeHinweis"/>
             <div class="o_wb_voip_inhalt card-body p-0 overflow-auto">
                 <Anrufansicht t-if="state.anruf or state.gehaltener"/>
                 <t t-else="">

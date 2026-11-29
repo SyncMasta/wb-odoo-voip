@@ -604,6 +604,20 @@ test("Im Gespräch mit Übergabeart bei Annahme wartet der Klick nicht auf den A
     expect(meldungen).toEqual([["+49 30 23125 101 did not answer, the call is back with you.", "warning"]]);
 });
 
+test("Übergabe bei Annahme: ein Fehler im Dienst wird gemeldet statt unbehandelt zu bleiben", async () => {
+    const meldungen = [];
+    mockService("notification", { add: (text, o) => meldungen.push([text, o.type]) });
+    const tel = telefon({
+        anruf: IM_GESPRAECH,
+        state: { fehler: "Boom" },
+        extra: { uebergabeBeiAnnahme: () => Promise.reject(new Error("kaputt")) },
+    });
+    await oeffnen({ tel, uebergabe: "bei_annahme" });
+    await click(".o_wb_voip_fav_eintrag:contains(Erika) .o_wb_voip_fav_knopf");
+    await animationFrame();
+    expect(meldungen).toEqual([["Boom", "danger"]]);
+});
+
 test("Übergabe bei Annahme ohne Rückfrage der Anlage: Hinweis und direkt übergeben", async () => {
     const meldungen = [];
     mockService("notification", { add: (text) => meldungen.push(text) });
