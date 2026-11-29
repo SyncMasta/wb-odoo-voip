@@ -219,6 +219,8 @@ Details stehen in [`wb_voip/README.rst`](wb_voip/README.rst) und [`wb_voip_crm/R
 | `wb_voip` | Softphone, Anrufprotokoll, Anrufer-Fenster, Layout-Designer, Anruf-Buttons, Lizenzanbindung |
 | `wb_voip_ansitel` | Anbindung einer Ansitel-Anlage: Schnelltasten, Geräte, Abgleich mit der Anrufliste |
 | `wb_voip_crm` | CRM-Anbindung: Anrufe und Protokolle am Vorgang, Rückruf-Aufgabe, Button „Vorgang anlegen“, Block „Vorgänge“ |
+| `wb_voip_hr` | Dynamische Favoriten-Gruppen nach Abteilung (installiert sich mit Mitarbeiter selbst) |
+| `wb_voip_project` | Dynamische Favoriten-Gruppen mit den Kunden von Projekten und Aufgaben (installiert sich mit Projekt selbst) |
 
 ## Geplant
 

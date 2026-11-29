@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="wb_voip_favorit_gruppe_view_form" model="ir.ui.view">
+        <field name="name">wb.voip.favorit.gruppe.form.wb_voip_project</field>
+        <field name="model">wb.voip.favorit.gruppe</field>
+        <field name="inherit_id" ref="wb_voip.wb_voip_favorit_gruppe_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='kategorie_ids']" position="after">
+                <field name="projekt_ids" widget="many2many_tags" invisible="quelle != 'projekt'"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

@@ -322,6 +322,30 @@ Grenzen: Übergeben, Heranholen und Konferenz sind mit automatischen Tests abges
 jede Telefonanlage live geprüft. Eine Anlage muss REFER mit Replaces und Ruf-Heranholen per Wahlpräfix
 unterstützen.
 
+Favoriten
+---------
+
+Favoriten sind Kontakte, Kollegen oder Rufnummern, die das Softphone zum schnellen Anrufen und Übergeben anbietet.
+
+* **Eigene Favoriten und Gruppen** pflegt jeder Benutzer unter „Mein Profil“ › Telefonie › „Meine Favoriten“ bzw.
+  „Meine Favoriten-Gruppen“ (Reihenfolge per Ziehen). Höchstens 100 eigene Favoriten und 20 eigene Gruppen je
+  Benutzer; eigene Gruppen sind immer manuell. Andere Benutzer sehen sie nie, auch Administratoren nicht.
+* **Globale Favoriten und Gruppen** pflegen VoIP-Administratoren unter Einstellungen › Technisch › WB VoIP ›
+  Favoriten bzw. Favoriten-Gruppen. Globale Favoriten sehen alle VoIP-Benutzer; eine globale Gruppe nur die
+  Mitglieder der unter „Sichtbar für“ gewählten Gruppen (leer: alle). Eigene Favoriten dürfen in eigene und
+  sichtbare globale Gruppen, globale Favoriten nur in globale. Ohne Gruppe steht ein Favorit unter „Allgemein“.
+* **Dynamische Gruppen** (nur global): Die Mitglieder entstehen beim Laden, immer mit den Rechten des lesenden
+  Benutzers, höchstens 1 bis 200 (Standard 50), nach Name sortiert. Quellen: VoIP-Kollegen (wie die
+  Team-Übersicht), Kontakte mit Schlagwörtern, Filter (Domain auf Kontakten oder Benutzern, nur
+  Administratoren; nur Literale, kein ``uid``). Mit ``wb_voip_hr`` zusätzlich Abteilungen, mit
+  ``wb_voip_project`` die Kunden von Projekten und ihren Aufgaben. Einträge dynamischer Gruppen sind nicht
+  bearbeitbar.
+* Ist ein Ziel weg (Kontakt gelöscht oder archiviert, Kollege deaktiviert oder ohne Nebenstelle, kein Leserecht),
+  bleibt der Favorit stehen und ist mit Hinweis als ungültig markiert. Von Kollegen erscheinen nur Name und
+  Nebenstelle.
+* „Übergabe“ (Mein Profil › Telefonie): Ob ein Klick auf einen Favoriten im Gespräch direkt oder mit Rückfrage
+  übergibt; Standard direkt.
+
 SIP-Passwort und Schlüssel
 --------------------------
 

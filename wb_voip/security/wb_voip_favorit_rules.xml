@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Favoriten-Gruppen: eigene und für die eigenen Gruppen freigegebene globale lesen,
+         nur eigene ändern; Administratoren pflegen zusätzlich die globalen, nie fremde eigene -->
+    <record id="wb_voip_favorit_gruppe_regel_lesen" model="ir.rule">
+        <field name="name">WB VoIP: eigene und sichtbare globale Favoriten-Gruppen lesen</field>
+        <field name="model_id" ref="model_wb_voip_favorit_gruppe"/>
+        <field name="domain_force">['|', ('user_id', '=', user.id), '&amp;', ('global_', '=', True), '|', ('group_ids', '=', False), ('group_ids', 'in', user.all_group_ids.ids)]</field>
+        <field name="groups" eval="[(4, ref('group_wb_voip_user'))]"/>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+
+    <record id="wb_voip_favorit_gruppe_regel_eigene" model="ir.rule">
+        <field name="name">WB VoIP: eigene Favoriten-Gruppen ändern</field>
+        <field name="model_id" ref="model_wb_voip_favorit_gruppe"/>
+        <field name="domain_force">[('user_id', '=', user.id)]</field>
+        <field name="groups" eval="[(4, ref('group_wb_voip_user'))]"/>
+        <field name="perm_read" eval="False"/>
+        <field name="perm_write" eval="True"/>
+        <field name="perm_create" eval="True"/>
+        <field name="perm_unlink" eval="True"/>
+    </record>
+
+    <record id="wb_voip_favorit_gruppe_regel_manager" model="ir.rule">
+        <field name="name">WB VoIP: globale Favoriten-Gruppen (Administrator)</field>
+        <field name="model_id" ref="model_wb_voip_favorit_gruppe"/>
+        <field name="domain_force">[('global_', '=', True)]</field>
+        <field name="groups" eval="[(4, ref('group_wb_voip_manager'))]"/>
+    </record>
+
+    <!-- Favoriten: eigene und alle globalen lesen, nur eigene ändern; Administratoren pflegen
+         zusätzlich die globalen -->
+    <record id="wb_voip_favorit_regel_lesen" model="ir.rule">
+        <field name="name">WB VoIP: eigene und globale Favoriten lesen</field>
+        <field name="model_id" ref="model_wb_voip_favorit"/>
+        <field name="domain_force">['|', ('user_id', '=', user.id), ('global_', '=', True)]</field>
+        <field name="groups" eval="[(4, ref('group_wb_voip_user'))]"/>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+
+    <record id="wb_voip_favorit_regel_eigene" model="ir.rule">
+        <field name="name">WB VoIP: eigene Favoriten ändern</field>
+        <field name="model_id" ref="model_wb_voip_favorit"/>
+        <field name="domain_force">[('user_id', '=', user.id)]</field>
+        <field name="groups" eval="[(4, ref('group_wb_voip_user'))]"/>
+        <field name="perm_read" eval="False"/>
+        <field name="perm_write" eval="True"/>
+        <field name="perm_create" eval="True"/>
+        <field name="perm_unlink" eval="True"/>
+    </record>
+
+    <record id="wb_voip_favorit_regel_manager" model="ir.rule">
+        <field name="name">WB VoIP: globale Favoriten (Administrator)</field>
+        <field name="model_id" ref="model_wb_voip_favorit"/>
+        <field name="domain_force">[('global_', '=', True)]</field>
+        <field name="groups" eval="[(4, ref('group_wb_voip_manager'))]"/>
+    </record>
+</odoo>
