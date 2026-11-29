@@ -4,7 +4,7 @@ from odoo.tests import tagged
 from .common import WbVoipCase
 
 EINTRAG_SCHLUESSEL = {
-    'id', 'name', 'art', 'farbe', 'ziel', 'partner_id', 'kollege_user_id', 'nebenstelle', 'gueltig',
+    'id', 'name', 'art', 'farbe', 'ziel', 'partner_id', 'kollege_user_id', 'nebenstelle', 'gueltig', 'global_',
     'hinweis'}
 GRUPPEN_SCHLUESSEL = {'id', 'name', 'farbe', 'global_', 'dynamisch', 'eintraege'}
 
@@ -182,6 +182,8 @@ class TestFavorit(FavoritCase):
         self.assertEqual((kollege['name'], kollege['ziel'], kollege['nebenstelle'], kollege['kollege_user_id'],
                           kollege['partner_id'], kollege['gueltig']),
                          ('VoIP Benutzer B', '101', '101', self.user_b.id, False, True))
+        self.assertFalse(kontakt['global_'])
+        self.assertFalse(kollege['global_'])  # eigener Favorit in einer globalen Gruppe
         allgemein = self._gruppe(ergebnis, 'General')
         self.assertEqual((allgemein['id'], allgemein['global_'], allgemein['dynamisch']), (False, False, False))
         self.assertEqual([(e['name'], e['ziel']) for e in allgemein['eintraege']],
@@ -189,6 +191,14 @@ class TestFavorit(FavoritCase):
         # B sieht weder die Gruppe noch die Favoriten von A, wohl aber die (leere) globale Gruppe
         self.assertEqual([(g['name'], g['eintraege']) for g in self._favoriten(self.user_b)['gruppen']],
                          [('Zentral', [])])
+
+    def test_globaler_favorit_in_allgemein_traegt_global_kennzeichen(self):
+        """Entries expose ``global_`` so the browser can hide the edit button of global favourites."""
+        self.Favorit.with_user(self.user_manager).create({
+            'art': 'nummer', 'nummer': '+49 30 2222222', 'name': 'Zentrale', 'global_': True})
+        allgemein = self._gruppe(self._favoriten(self.user_a), 'General')
+        self.assertFalse(allgemein['global_'])
+        self.assertEqual([(e['name'], e['global_']) for e in allgemein['eintraege']], [('Zentrale', True)])
 
     def test_globaler_favorit_in_verborgener_gruppe_unsichtbar(self):
         """A global favourite whose only group is hidden from the reader is invisible to him."""

@@ -396,6 +396,28 @@ test("Eine dynamische Gruppe zeigt „Übernehmen“, eigene Einträge „Bearbe
     expect(angelegt).toEqual([{ art: "kontakt", partner_id: 13, farbe: 0 }]);
 });
 
+test("Ein globaler Favorit in „Allgemein“ hat für Nicht-Manager keinen Bearbeiten-Knopf", async () => {
+    const globaler = eintrag({ id: 8, name: "Globale Zentrale", global_: true });
+    await oeffnen({
+        gruppen: [
+            { id: false, name: "General", farbe: 0, global_: false, dynamisch: false, eintraege: [globaler, ERIKA] },
+        ],
+    });
+    expect(knopf("Globale Zentrale").querySelector(".o_wb_voip_fav_bearbeiten")).toBe(null);
+    expect(knopf("Erika").querySelector(".o_wb_voip_fav_bearbeiten")).not.toBe(null);
+});
+
+test("Ein Laden während eines laufenden Abrufs löst danach noch einen aus", async () => {
+    const { zustand } = await oeffnen();
+    const dienst = getService("wb_voip_favoriten");
+    const vorher = zustand.ladungen;
+    const erstes = dienst.laden();
+    const zweites = dienst.laden();
+    await Promise.all([erstes, zweites]);
+    await advanceTime(100);
+    expect(zustand.ladungen).toBe(vorher + 2);
+});
+
 test("Ein ungültiges Ziel ist grau mit Hinweis und tut beim Klick nichts", async () => {
     const { tel } = await oeffnen();
     const k = knopf("Toter Eintrag").querySelector(".o_wb_voip_fav_knopf");

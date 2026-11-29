@@ -350,7 +350,7 @@ Favoriten sind Kontakte, Kollegen oder Rufnummern, die das Softphone zum schnell
   oben oder unten am Softphone an und bewegt sich mit, oder schwebt frei: Ziehen am Kopf löst es, Loslassen höchstens
   32 px neben dem Softphone dockt es an; ein Menü im Kopf (auch per Tastatur) wählt die Seite. Die Größe ist frei
   ziehbar (angedockt nur die freie Richtung). Reicht der Platz auf einer Seite nicht, steht es ohne Speichern auf der
-  gegenüberliegenden. Unter 576 px Breite sind die Favoriten ein Reiter im Softphone. Gruppen sind einklappbar
+  gegenüberliegenden (in der Standardecke öffnet es daher links und kann bei einem Anruf das Anrufer-Fenster überdecken). Unter 576 px Breite sind die Favoriten ein Reiter im Softphone. Gruppen sind einklappbar
   (Zustand im Browser), die Suche filtert über alle Gruppen. Der Stern in den Listen Kontakte, Anrufe und Team legt
   einen Favoriten an; ein Eintrag einer dynamischen Gruppe lässt sich „übernehmen“.
 * **Klick auf einen Favoriten:** ohne Gespräch wählen (klingelt ein Kollege und ist Heranholen möglich: heranholen),

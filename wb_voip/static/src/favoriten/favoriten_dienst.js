@@ -74,6 +74,7 @@ export class FavoritenDienst {
         this._timer = null;
         this._nutzer = 0;
         this._laeuft = null;
+        this._nochmal = false;
         this._intervalle = [];
         this._beiSichtbarkeit = () => this.aktualisieren();
     }
@@ -163,9 +164,21 @@ export class FavoritenDienst {
 
     /** Lädt die Favoriten; ein laufender Abruf wird mitbenutzt. */
     laden() {
-        if (!this._laeuft) {
-            this._laeuft = this._laden().finally(() => (this._laeuft = null));
+        if (this._laeuft) {
+            // läuft schon ein Abruf, kann er älter sein als die Änderung: danach noch einmal
+            this._nochmal = true;
+            return this._laeuft;
         }
+        this._laeuft = (async () => {
+            try {
+                do {
+                    this._nochmal = false;
+                    await this._laden();
+                } while (this._nochmal);
+            } finally {
+                this._laeuft = null;
+            }
+        })();
         return this._laeuft;
     }
 

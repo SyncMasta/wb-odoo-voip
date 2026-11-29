@@ -349,7 +349,8 @@ class WbVoipFavorit(models.Model):
         """Return one entry for the softphone with all keys (defaults: invalid, nothing to dial)."""
         eintrag = {
             'id': False, 'name': '', 'art': 'nummer', 'farbe': 0, 'ziel': False, 'partner_id': False,
-            'kollege_user_id': False, 'nebenstelle': False, 'gueltig': False, 'hinweis': False}
+            'kollege_user_id': False, 'nebenstelle': False, 'gueltig': False, 'hinweis': False,
+            'global_': False}
         eintrag.update(werte)
         return eintrag
 
@@ -417,7 +418,7 @@ class WbVoipFavorit(models.Model):
         kollegen = self._wb_voip_kollegen(self.sudo().mapped('kollege_user_id'))
         ergebnis = []
         for favorit in self:
-            basis = {'id': favorit.id, 'art': favorit.art, 'farbe': favorit.farbe}
+            basis = {'id': favorit.id, 'art': favorit.art, 'farbe': favorit.farbe, 'global_': bool(favorit.global_)}
             if favorit.art == 'kontakt':
                 ergebnis.append(self._wb_voip_kontakt_eintrag(favorit, lesbar, basis))
             elif favorit.art == 'kollege':

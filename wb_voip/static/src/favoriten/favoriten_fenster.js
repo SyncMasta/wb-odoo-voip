@@ -198,7 +198,7 @@ export class FavoritenInhalt extends Component {
         return (
             Boolean(eintrag.id) &&
             !gruppe.dynamisch &&
-            (!gruppe.global_ || Boolean(session.wb_voip_manager))
+            (!(eintrag.global_ || gruppe.global_) || Boolean(session.wb_voip_manager))
         );
     }
 
