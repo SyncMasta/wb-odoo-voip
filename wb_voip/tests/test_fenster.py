@@ -109,3 +109,15 @@ class TestFavoritenFensterSession(HttpCase):
         info = self.make_jsonrpc_request('/web/session/get_session_info', {})
         self.assertEqual(info['wb_voip_favoriten'], {
             'offen': True, 'andock': 'links', 'x': 0, 'y': 0, 'breite': 280, 'hoehe': 0})
+
+
+@tagged('wb_voip', 'post_install', '-at_install')
+class TestUebergabeWartezeitSession(HttpCase):
+    """``session_info`` carries the wait of the transfer on answer of the current user."""
+
+    def test_session_info(self):
+        benutzer = self.env.ref('base.user_admin')
+        benutzer.write({'wb_voip_uebergabe_wartezeit': 45, 'password': 'fenster-test-pw'})
+        self.authenticate('admin', 'fenster-test-pw')
+        info = self.make_jsonrpc_request('/web/session/get_session_info', {})
+        self.assertEqual(info['wb_voip_uebergabe_wartezeit'], 45)

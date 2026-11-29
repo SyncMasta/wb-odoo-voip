@@ -40,6 +40,11 @@ _FAVORITEN_FELDER = (
     'wb_voip_favoriten_y', 'wb_voip_favoriten_breite', 'wb_voip_favoriten_hoehe')
 _FAVORITEN_ZAHLEN = _FAVORITEN_FELDER[2:]
 
+# Übergabe bei Annahme: Wartezeit auf die zweite Person in Sekunden
+UEBERGABE_WARTEZEIT_STANDARD = 20
+UEBERGABE_WARTEZEIT_MIN = 5
+UEBERGABE_WARTEZEIT_MAX = 120
+
 
 class ResUsers(models.Model):
     _inherit = 'res.users'
@@ -97,7 +102,11 @@ class ResUsers(models.Model):
     wb_voip_favorit_uebergabe = fields.Selection([
         ('blind', 'Direct'),
         ('rueckfrage', 'With consultation'),
+        ('bei_annahme', 'Transfer on answer'),
     ], string='Favourites: transfer', default='blind', required=True, copy=False)
+    # Übergabe bei Annahme: so lange wartet das Telefon auf die zweite Person
+    wb_voip_uebergabe_wartezeit = fields.Integer(
+        string='Transfer on answer: wait (seconds)', default=UEBERGABE_WARTEZEIT_STANDARD, copy=False)
 
     _wb_voip_nebenstelle_eindeutig = models.UniqueIndex(
         '(wb_voip_anlage_id, wb_voip_sip_benutzer) '
@@ -108,12 +117,22 @@ class ResUsers(models.Model):
     def SELF_READABLE_FIELDS(self):
         return super().SELF_READABLE_FIELDS + [
             'wb_voip_anlage_id', 'wb_voip_sip_benutzer', 'wb_voip_sip_passwort_gesetzt',
-            *_FENSTER_FELDER, *_FAVORITEN_FELDER, 'wb_voip_favorit_uebergabe']
+            *_FENSTER_FELDER, *_FAVORITEN_FELDER, 'wb_voip_favorit_uebergabe',
+            'wb_voip_uebergabe_wartezeit']
 
     @property
     def SELF_WRITEABLE_FIELDS(self):
         return super().SELF_WRITEABLE_FIELDS + [
-            'wb_voip_sip_passwort', *_FENSTER_FELDER, *_FAVORITEN_FELDER, 'wb_voip_favorit_uebergabe']
+            'wb_voip_sip_passwort', *_FENSTER_FELDER, *_FAVORITEN_FELDER, 'wb_voip_favorit_uebergabe',
+            'wb_voip_uebergabe_wartezeit']
+
+    @api.constrains('wb_voip_uebergabe_wartezeit')
+    def _check_wb_voip_uebergabe_wartezeit(self):
+        for benutzer in self:
+            if not UEBERGABE_WARTEZEIT_MIN <= benutzer.wb_voip_uebergabe_wartezeit <= UEBERGABE_WARTEZEIT_MAX:
+                raise ValidationError(self.env._(
+                    "The wait for a transfer on answer must be between %(min)s and %(max)s seconds.",
+                    min=UEBERGABE_WARTEZEIT_MIN, max=UEBERGABE_WARTEZEIT_MAX))
 
     @api.constrains(*_FENSTER_ZAHLEN)
     def _check_wb_voip_fenster(self):

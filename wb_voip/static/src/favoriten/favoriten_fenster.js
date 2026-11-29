@@ -358,6 +358,10 @@ export class FavoritenFenster extends Component {
         return this.fav.uebergabe === "rueckfrage";
     }
 
+    get beiAnnahmeGewaehlt() {
+        return this.fav.uebergabe === "bei_annahme";
+    }
+
     menueUmschalten() {
         this.menue.offen = !this.menue.offen;
     }
@@ -369,6 +373,11 @@ export class FavoritenFenster extends Component {
 
     seiteWaehlen(seite) {
         this.favoriten.setzen({ andock: seite, x: 0, y: 0 });
+        this.menueSchliessen();
+    }
+
+    beiAnnahmeUmschalten() {
+        this.favoriten.uebergabeSetzen(this.beiAnnahmeGewaehlt ? "blind" : "bei_annahme");
         this.menueSchliessen();
     }
 

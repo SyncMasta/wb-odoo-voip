@@ -38,6 +38,12 @@ msgstr ""
 
 #. module: wb_voip
 #. odoo-javascript
+#: code:addons/wb_voip/static/src/dienste/telefon_dienst.js:0
+msgid "%s did not answer, the call is back with you."
+msgstr ""
+
+#. module: wb_voip
+#. odoo-javascript
 #: code:addons/wb_voip/static/src/softphone/systray.js:0
 msgid "%s, %s unseen missed calls"
 msgstr ""
@@ -122,6 +128,12 @@ msgstr ""
 #. odoo-python
 #: code:addons/wb_voip/models/wb_voip_favorit.py:0
 msgid "A personal entry cannot become global or vice versa."
+msgstr ""
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/dienste/telefon_dienst.js:0
+msgid "A transfer is already waiting for an answer."
 msgstr ""
 
 #. module: wb_voip
@@ -633,6 +645,18 @@ msgid "Cancel"
 msgstr ""
 
 #. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/softphone/anrufansicht.xml:0
+msgid "Cancel the transfer and return to the caller"
+msgstr ""
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/softphone/anrufansicht.xml:0
+msgid "Cancel transfer"
+msgstr ""
+
+#. module: wb_voip
 #: model:ir.model.fields,field_description:wb_voip.field_wb_voip_aktion_assistent__wert_kategorie_id
 msgid "Category"
 msgstr ""
@@ -884,6 +908,7 @@ msgstr ""
 #. module: wb_voip
 #. odoo-javascript
 #: code:addons/wb_voip/static/src/softphone/anrufansicht.js:0
+#: code:addons/wb_voip/static/src/dienste/telefon_dienst.js:0
 msgid "Consult call not possible."
 msgstr ""
 
@@ -3183,6 +3208,12 @@ msgid "Source"
 msgstr ""
 
 #. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/softphone/anrufansicht.xml:0
+msgid "Speak to the person yourself first, then connect manually"
+msgstr ""
+
+#. module: wb_voip
 #: model:ir.model.fields,field_description:wb_voip.field_wb_voip_anruf__beginn
 msgid "Start"
 msgstr ""
@@ -3265,6 +3296,12 @@ msgstr ""
 #. module: wb_voip
 #: model:ir.model.fields,field_description:wb_voip.field_wb_voip_anlage__turn_geheimnis_enc
 msgid "TURN shared secret (encrypted)"
+msgstr ""
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/softphone/anrufansicht.xml:0
+msgid "Talk first"
 msgstr ""
 
 #. module: wb_voip
@@ -3431,6 +3468,7 @@ msgstr ""
 #. module: wb_voip
 #. odoo-javascript
 #: code:addons/wb_voip/static/src/team/team_liste.js:0
+#: code:addons/wb_voip/static/src/favoriten/favoriten_dienst.js:0
 msgid "The action could not be executed."
 msgstr ""
 
@@ -3477,6 +3515,12 @@ msgstr ""
 #. odoo-python
 #: code:addons/wb_voip/wizards/wb_voip_zuordnen.py:0
 msgid "The call is missing."
+msgstr ""
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/dienste/telefon_dienst.js:0
+msgid "The caller has hung up, the transfer was cancelled."
 msgstr ""
 
 #. module: wb_voip
@@ -3729,6 +3773,12 @@ msgstr ""
 
 #. module: wb_voip
 #. odoo-python
+#: code:addons/wb_voip/models/res_users.py:0
+msgid "The wait for a transfer on answer must be between %(min)s and %(max)s seconds."
+msgstr ""
+
+#. module: wb_voip
+#. odoo-python
 #: code:addons/wb_voip/models/wb_voip_aktion.py:0
 msgid ""
 "The web address must start with https://, be at most %(max)s characters long"
@@ -3885,8 +3935,57 @@ msgstr ""
 
 #. module: wb_voip
 #. odoo-javascript
+#: code:addons/wb_voip/static/src/dienste/telefon_dienst.js:0
+msgid "Transfer cancelled, the call is back with you."
+msgstr ""
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/dienste/telefon_dienst.js:0
+msgid "Transfer cancelled."
+msgstr ""
+
+#. module: wb_voip
+#. odoo-javascript
+#: model:ir.model.fields.selection,name:wb_voip.selection__res_users__wb_voip_favorit_uebergabe__bei_annahme
+#: code:addons/wb_voip/static/src/favoriten/favoriten_fenster.xml:0
+msgid "Transfer on answer"
+msgstr ""
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/favoriten/favoriten_dienst.js:0
+msgid "Transfer on answer is not available for this PBX, transferred directly."
+msgstr ""
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/dienste/telefon_dienst.js:0
+msgid "Transfer on answer is not available for this PBX."
+msgstr ""
+
+#. module: wb_voip
+#: model:ir.model.fields,field_description:wb_voip.field_res_users__wb_voip_uebergabe_wartezeit
+msgid "Transfer on answer: wait (seconds)"
+msgstr ""
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/dienste/telefon_dienst.js:0
+msgid "Transfer to %s failed, the call is back with you."
+msgstr ""
+
+#. module: wb_voip
+#. odoo-javascript
 #: code:addons/wb_voip/static/src/team/team_liste.js:0
 msgid "Transfer: %s"
+msgstr ""
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/dienste/telefon_dienst.js:0
+#: code:addons/wb_voip/static/src/favoriten/favoriten_dienst.js:0
+msgid "Transferred."
 msgstr ""
 
 #. module: wb_voip
@@ -3915,6 +4014,7 @@ msgstr ""
 #. module: wb_voip
 #. odoo-javascript
 #: code:addons/wb_voip/static/src/dienste/telefon_dienst.js:0
+#: code:addons/wb_voip/static/src/favoriten/favoriten_dienst.js:0
 msgid "Two lines are already in use."
 msgstr ""
 
@@ -4137,6 +4237,12 @@ msgstr ""
 #. module: wb_voip
 #: model:ir.model,name:wb_voip.model_wb_voip_layout
 msgid "WB VoIP: Window layout"
+msgstr ""
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/softphone/anrufansicht.js:0
+msgid "Waiting for %s to answer."
 msgstr ""
 
 #. module: wb_voip

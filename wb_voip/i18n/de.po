@@ -34,6 +34,12 @@ msgstr "%(art)s: %(fehler)s"
 
 #. module: wb_voip
 #. odoo-javascript
+#: code:addons/wb_voip/static/src/dienste/telefon_dienst.js:0
+msgid "%s did not answer, the call is back with you."
+msgstr "%s hat nicht abgenommen, das Gespräch ist wieder bei Ihnen."
+
+#. module: wb_voip
+#. odoo-javascript
 #: code:addons/wb_voip/static/src/softphone/systray.js:0
 msgid "%s, %s unseen missed calls"
 msgstr "%s, %s ungesehene verpasste Anrufe"
@@ -78,6 +84,12 @@ msgstr "Beendete Anrufe, die älter sind, löscht ein täglicher Lauf. 0 = nie l
 #: code:addons/wb_voip/models/wb_voip_layout.py:0
 msgid "A layout has at most one note block."
 msgstr "Ein Layout hat höchstens einen Notiz-Block."
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/dienste/telefon_dienst.js:0
+msgid "A transfer is already waiting for an answer."
+msgstr "Eine Übergabe wartet bereits auf Annahme."
 
 #. module: wb_voip
 #. odoo-javascript
@@ -526,6 +538,18 @@ msgid "Cancel"
 msgstr "Abbrechen"
 
 #. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/softphone/anrufansicht.xml:0
+msgid "Cancel the transfer and return to the caller"
+msgstr "Übergabe abbrechen und zum Anrufer zurückkehren"
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/softphone/anrufansicht.xml:0
+msgid "Cancel transfer"
+msgstr "Übergabe abbrechen"
+
+#. module: wb_voip
 #: model:ir.model.fields,field_description:wb_voip.field_wb_voip_aktion_assistent__wert_kategorie_id
 msgid "Category"
 msgstr "Kategorie"
@@ -730,6 +754,7 @@ msgstr "Rückfrage"
 #. module: wb_voip
 #. odoo-javascript
 #: code:addons/wb_voip/static/src/softphone/anrufansicht.js:0
+#: code:addons/wb_voip/static/src/dienste/telefon_dienst.js:0
 msgid "Consult call not possible."
 msgstr "Rückfrage nicht möglich."
 
@@ -2550,6 +2575,12 @@ msgid "Softphone window: Y"
 msgstr "Softphone-Fenster: Y"
 
 #. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/softphone/anrufansicht.xml:0
+msgid "Speak to the person yourself first, then connect manually"
+msgstr "Zuerst selbst mit der Person sprechen, dann von Hand verbinden"
+
+#. module: wb_voip
 #: model:ir.model.fields,field_description:wb_voip.field_wb_voip_anruf__beginn
 msgid "Start"
 msgstr "Beginn"
@@ -2603,6 +2634,12 @@ msgstr "Schritt 3: Welches Feld bekommt welchen Wert?"
 #: code:addons/wb_voip/static/src/designer/designer.xml:0
 msgid "Structure"
 msgstr "Aufbau"
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/softphone/anrufansicht.xml:0
+msgid "Talk first"
+msgstr "Erst selbst sprechen"
 
 #. module: wb_voip
 #: model:ir.model.fields,field_description:wb_voip.field_wb_voip_aktion_assistent__ziel
@@ -2728,6 +2765,7 @@ msgstr "Die WebSocket-URL muss mit wss:// beginnen, z. B. wss://anlage.example/w
 #. module: wb_voip
 #. odoo-javascript
 #: code:addons/wb_voip/static/src/team/team_liste.js:0
+#: code:addons/wb_voip/static/src/favoriten/favoriten_dienst.js:0
 msgid "The action could not be executed."
 msgstr "Aktion konnte nicht ausgeführt werden."
 
@@ -2775,6 +2813,12 @@ msgstr "Das Gespräch ist inzwischen beendet."
 #: code:addons/wb_voip/wizards/wb_voip_zuordnen.py:0
 msgid "The call is missing."
 msgstr "Der Anruf fehlt."
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/dienste/telefon_dienst.js:0
+msgid "The caller has hung up, the transfer was cancelled."
+msgstr "Der Anrufer hat aufgelegt, die Übergabe wurde abgebrochen."
 
 #. module: wb_voip
 #: model_terms:ir.ui.view,arch_db:wb_voip.wb_voip_aktion_assistent_view_form
@@ -2941,6 +2985,12 @@ msgstr "Der Wert ist zu lang."
 
 #. module: wb_voip
 #. odoo-python
+#: code:addons/wb_voip/models/res_users.py:0
+msgid "The wait for a transfer on answer must be between %(min)s and %(max)s seconds."
+msgstr "Die Wartezeit der Übergabe bei Annahme muss zwischen %(min)s und %(max)s Sekunden liegen."
+
+#. module: wb_voip
+#. odoo-python
 #: code:addons/wb_voip/models/wb_voip_aktion.py:0
 msgid "The web address must start with https://, be at most %(max)s characters long and may contain only {nummer}, {nummer_e164} and {partner_id} as placeholders."
 msgstr "Die Webadresse muss mit https:// beginnen, höchstens %(max)s Zeichen lang sein und darf nur {nummer}, {nummer_e164} und {partner_id} als Platzhalter enthalten."
@@ -3086,9 +3136,58 @@ msgstr "Übergeben"
 
 #. module: wb_voip
 #. odoo-javascript
+#: code:addons/wb_voip/static/src/dienste/telefon_dienst.js:0
+msgid "Transfer cancelled, the call is back with you."
+msgstr "Übergabe abgebrochen, das Gespräch ist wieder bei Ihnen."
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/dienste/telefon_dienst.js:0
+msgid "Transfer cancelled."
+msgstr "Übergabe abgebrochen."
+
+#. module: wb_voip
+#. odoo-javascript
+#: model:ir.model.fields.selection,name:wb_voip.selection__res_users__wb_voip_favorit_uebergabe__bei_annahme
+#: code:addons/wb_voip/static/src/favoriten/favoriten_fenster.xml:0
+msgid "Transfer on answer"
+msgstr "Übergabe bei Annahme"
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/favoriten/favoriten_dienst.js:0
+msgid "Transfer on answer is not available for this PBX, transferred directly."
+msgstr "Übergabe bei Annahme ist für diese Anlage nicht verfügbar, direkt übergeben."
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/dienste/telefon_dienst.js:0
+msgid "Transfer on answer is not available for this PBX."
+msgstr "Übergabe bei Annahme ist für diese Anlage nicht verfügbar."
+
+#. module: wb_voip
+#: model:ir.model.fields,field_description:wb_voip.field_res_users__wb_voip_uebergabe_wartezeit
+msgid "Transfer on answer: wait (seconds)"
+msgstr "Übergabe bei Annahme: Wartezeit (Sekunden)"
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/dienste/telefon_dienst.js:0
+msgid "Transfer to %s failed, the call is back with you."
+msgstr "Übergabe an %s fehlgeschlagen, das Gespräch ist wieder bei Ihnen."
+
+#. module: wb_voip
+#. odoo-javascript
 #: code:addons/wb_voip/static/src/team/team_liste.js:0
 msgid "Transfer: %s"
 msgstr "Übergeben: %s"
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/dienste/telefon_dienst.js:0
+#: code:addons/wb_voip/static/src/favoriten/favoriten_dienst.js:0
+msgid "Transferred."
+msgstr "Übergeben."
 
 #. module: wb_voip
 #: model:ir.model.fields,help:wb_voip.field_wb_voip_layout_block__spalte
@@ -3098,6 +3197,7 @@ msgstr "Zwei Spalten gibt es ab der Breite „Breit“."
 #. module: wb_voip
 #. odoo-javascript
 #: code:addons/wb_voip/static/src/dienste/telefon_dienst.js:0
+#: code:addons/wb_voip/static/src/favoriten/favoriten_dienst.js:0
 msgid "Two lines are already in use."
 msgstr "Es sind bereits zwei Leitungen belegt."
 
@@ -3294,6 +3394,12 @@ msgstr "WB VoIP: Benutzer"
 #: model:ir.model,name:wb_voip.model_wb_voip_layout
 msgid "WB VoIP: Window layout"
 msgstr "WB VoIP: Fenster-Layout"
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/softphone/anrufansicht.js:0
+msgid "Waiting for %s to answer."
+msgstr "Warte auf Annahme durch %s."
 
 #. module: wb_voip
 #: model:ir.model.fields,field_description:wb_voip.field_wb_voip_aktion__url_vorlage

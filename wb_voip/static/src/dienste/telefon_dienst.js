@@ -33,6 +33,12 @@ export const BEENDET_WIEDERHOLUNG_MS = [2000, 5000, 10_000];
 export const MAX_NOTIZ = 10_000;
 /** Höchstlänge der Anrufer-Kennung (wie die Nummer auf dem Server geprüft). */
 export const MAX_NUMMER = 64;
+/** Übergabe bei Annahme: Wartezeit auf die zweite Person in Sekunden (wie am Benutzer geprüft). */
+export const UEBERGABE_WARTEZEIT_STANDARD = 20;
+export const UEBERGABE_WARTEZEIT_MIN = 5;
+export const UEBERGABE_WARTEZEIT_MAX = 120;
+/** So lange bleibt der Ausgang einer Übergabe in der Ansage stehen. */
+export const UEBERGABE_HINWEIS_MS = 8000;
 /** Meldung, wenn dem Benutzer Anlage oder SIP-Benutzer fehlt (Zustand „aus“). */
 export const NICHT_EINGERICHTET = _t("The phone is not set up for this user.");
 /** Höchstens so viele mit 480 abgewiesene Anrufe je Minute an den Server melden. */
@@ -181,6 +187,10 @@ export class TelefonDienst {
             gehaltener: null,
             klopfend: null,
             verbindet: false, // „Verbinden“ wartet auf die Anlage
+            // Übergabe bei Annahme: {nummer, bis} solange auf die zweite Person gewartet wird
+            uebergabeWartet: null,
+            // Ausgang der letzten Übergabe bei Annahme (Text für die Ansage), verfällt nach kurzer Zeit
+            uebergabeHinweis: null,
             konferenz: false,
             // Team-Übersicht der aktiven Firma eingeschaltet (aus wb_voip_status); nur dann
             // Lebenszeichen und Team-Auswahl in der Anrufansicht
@@ -208,6 +218,8 @@ export class TelefonDienst {
         this._klopfend = null; // Kontext des wartenden eingehenden Anrufs
         this._rueckfrageLaeuft = false; // Halten vor der Rückfrage läuft noch
         this._verbindet = null; // {aktiv, gehalten, beideBeendet} während „Verbinden“
+        this._uebergabe = null; // laufende Übergabe bei Annahme (siehe uebergabeBeiAnnahme)
+        this._uebergabeHinweisTimer = null;
         this._konferenz = null; // {aktiv, gehalten, handle} ab dem Aufbau der Konferenz
         this._pruefanruf = null; // Sitzung des Selbsttests „Anlage prüfen“ (ohne Server-Anruf)
         this._abgewiesenIds = new Set(); // Call-IDs schon gemeldeter 480-Anrufe
@@ -1036,6 +1048,7 @@ export class TelefonDienst {
     /** Beendet alle Leitungen mit ``fn``, ohne die gehaltene zurückzuholen. */
     _alleBeenden(fn) {
         this._konferenzAufloesen();
+        this._uebergabeVerwerfen();
         const verbinden = this._verbindet;
         this._verbindet = null;
         this.state.verbindet = false;
@@ -1139,6 +1152,12 @@ export class TelefonDienst {
         kontext.anruf.zustand = "laeuft";
         kontext.anruf.annahme = this.uhr.jetzt();
         this._aktivMelden(kontext);
+        if (this._uebergabe?.kontext === kontext && this._uebergabe.status === "wartet") {
+            // Übergabe bei Annahme: Person 2 hat abgenommen, jetzt sofort verbinden. Nimmt dort die
+            // Mailbox ab, zählt das als Annahme und der Anrufer landet dort (gewollt, die Anlage meldet
+            // beides gleich); die Anzeige sagt dann „Transferred“.
+            this._uebergabeVerbinden(this._uebergabe);
+        }
         if (kontext.konferenzNachAnnahme && this._aktiv === kontext && this._gehalten) {
             // Konferenz mit einem Kollegen (Team): mischen, sobald er abnimmt
             kontext.konferenzNachAnnahme = false;
@@ -1214,6 +1233,7 @@ export class TelefonDienst {
         );
         kontext.beendet = true;
         this._lebenszeichenStoppen(kontext);
+        this._uebergabeLeitungEnde(kontext, grund);
         if (inKonferenz) {
             // Review Focus 4: Mischung auflösen, die andere Leitung läuft allein weiter
             this._konferenzAufloesen();
@@ -1590,6 +1610,186 @@ export class TelefonDienst {
         }
         await this.auflegen();
         return true;
+    }
+
+    /** Wartezeit der Übergabe bei Annahme in ms: Einstellung des Benutzers, 5 bis 120 s, Standard 20 s. */
+    get uebergabeWartezeitMs() {
+        const sek = Number(session.wb_voip_uebergabe_wartezeit);
+        const gueltig = Number.isFinite(sek) && sek > 0 ? sek : UEBERGABE_WARTEZEIT_STANDARD;
+        return Math.min(UEBERGABE_WARTEZEIT_MAX, Math.max(UEBERGABE_WARTEZEIT_MIN, Math.round(gueltig))) * 1000;
+    }
+
+    /**
+     * Übergabe bei Annahme: hält das Gespräch, ruft ``nummer`` an wie bei der Rückfrage und verbindet
+     * sofort, sobald die zweite Person abnimmt. Nimmt sie nicht ab (Wartezeit, besetzt, abgelehnt,
+     * Fehler) oder scheitert das Verbinden, endet die Rückfrage und das Gespräch kommt zurück (der
+     * vorhandene Weg der Rückfrage); der Anrufer hängt nie in der Luft. Während des Wartens hört er
+     * die Halte-Ansage der Anlage. Nur mit Rückfrage der Anlage (``rueckfrageErlaubt``).
+     *
+     * @returns {Promise<{ok: boolean, hinweis?: string, selbst?: boolean}>} ``ok``: übergeben;
+     *     ``selbst``: der Benutzer führt die Rückfrage selbst weiter („Erst selbst sprechen“)
+     */
+    async uebergabeBeiAnnahme(nummer, { wartezeit } = {}) {
+        if (!this.rueckfrageErlaubt) {
+            return { ok: false, hinweis: _t("Transfer on answer is not available for this PBX.") };
+        }
+        if (this._uebergabe) {
+            return { ok: false, hinweis: _t("A transfer is already waiting for an answer.") };
+        }
+        if (!(await this.rueckfrage(nummer))) {
+            return { ok: false, hinweis: this.state.fehler || _t("Consult call not possible.") };
+        }
+        const ms = Number.isFinite(wartezeit) ? wartezeit : this.uebergabeWartezeitMs;
+        const ziel = String(nummer).trim();
+        const warte = { kontext: this._aktiv, gehalten: this._gehalten, nummer: ziel, status: "wartet" };
+        warte.versprechen = new Promise((resolve) => (warte.fertig = resolve));
+        this._uebergabe = warte;
+        this._uebergabeHinweisLoeschen();
+        this.state.uebergabeWartet = { nummer: ziel, bis: this.uhr.jetzt() + ms };
+        warte.timer = this.uhr.setTimeout(() => {
+            if (this._uebergabe === warte && warte.status === "wartet") {
+                this._uebergabeZurueckholen(warte, _t("%s did not answer, the call is back with you.", ziel));
+            }
+        }, ms);
+        return warte.versprechen;
+    }
+
+    /** Bricht die wartende Übergabe ab; das gehaltene Gespräch kommt zurück. */
+    async uebergabeAbbrechen() {
+        const warte = this._uebergabe;
+        if (!warte || warte.status !== "wartet") {
+            return false;
+        }
+        await this._uebergabeZurueckholen(warte, _t("Transfer cancelled, the call is back with you."));
+        return true;
+    }
+
+    /** „Erst selbst sprechen“: aus der Übergabe wird eine normale Rückfrage ohne automatisches Verbinden. */
+    uebergabeSelbstSprechen() {
+        const warte = this._uebergabe;
+        if (!warte || warte.status !== "wartet") {
+            return false;
+        }
+        this._uebergabeAbschliessen(warte, { ok: false, selbst: true });
+        return true;
+    }
+
+    /** Beendet die Übergabe-Verwaltung und meldet das Ergebnis; die Leitungen bleiben unberührt. */
+    _uebergabeAbschliessen(warte, ergebnis) {
+        if (warte.timer) {
+            this.uhr.clearTimeout(warte.timer);
+            warte.timer = null;
+        }
+        warte.status = "fertig";
+        if (this._uebergabe === warte) {
+            this._uebergabe = null;
+        }
+        this.state.uebergabeWartet = null;
+        if (ergebnis.hinweis) {
+            this.state.uebergabeHinweis = ergebnis.hinweis;
+            this.uhr.clearTimeout(this._uebergabeHinweisTimer);
+            this._uebergabeHinweisTimer = this.uhr.setTimeout(() => {
+                this._uebergabeHinweisTimer = null;
+                this.state.uebergabeHinweis = null;
+            }, UEBERGABE_HINWEIS_MS);
+        }
+        warte.fertig(ergebnis);
+    }
+
+    _uebergabeHinweisLoeschen() {
+        this.uhr.clearTimeout(this._uebergabeHinweisTimer);
+        this._uebergabeHinweisTimer = null;
+        this.state.uebergabeHinweis = null;
+    }
+
+    /** Legt die unbeantwortete Rückfrage auf (``_beenden`` holt das Gespräch zurück) und meldet ``hinweis``. */
+    async _uebergabeZurueckholen(warte, hinweis) {
+        warte.status = "abbruch"; // ``_uebergabeLeitungEnde`` ignoriert das Ende der Rückfrage jetzt
+        const kontext = warte.kontext;
+        if (!kontext.beendet) {
+            // angenommene Rückfrage (Verbinden gescheitert): BYE, sonst CANCEL
+            const angenommen = kontext.angenommen;
+            try {
+                await (angenommen ? kontext.sitzung.bye() : kontext.sitzung.cancel());
+            } catch {
+                // Sitzung war schon beendet
+            }
+            await this._beenden(kontext, angenommen ? "bye" : "487");
+        }
+        this._uebergabeAbschliessen(warte, { ok: false, hinweis });
+    }
+
+    /** Person 2 hat abgenommen: verbinden; scheitert es, kommt das gehaltene Gespräch zurück. */
+    async _uebergabeVerbinden(warte) {
+        warte.status = "verbindet";
+        if (warte.timer) {
+            this.uhr.clearTimeout(warte.timer);
+            warte.timer = null;
+        }
+        this.state.uebergabeWartet = null;
+        let ok = false;
+        try {
+            ok = await this.verbinden();
+        } catch {
+            ok = false;
+        }
+        if (this._uebergabe !== warte) {
+            return; // inzwischen abgebrochen (stop, Lizenz, Verbindung weg)
+        }
+        if (ok) {
+            this._uebergabeAbschliessen(warte, { ok: true, hinweis: _t("Transferred.") });
+            return;
+        }
+        await this._uebergabeZurueckholen(
+            warte,
+            _t("Transfer to %s failed, the call is back with you.", warte.nummer)
+        );
+    }
+
+    /** Eine Leitung endet: ohne Annahme endet die Übergabe, mit weggefallenem Anrufer die Rückfrage. */
+    _uebergabeLeitungEnde(kontext, grund) {
+        const warte = this._uebergabe;
+        if (!warte || warte.status !== "wartet") {
+            return;
+        }
+        if (warte.kontext === kontext) {
+            // besetzt, abgelehnt, Fehler, aufgelegt: das gehaltene Gespräch kommt über ``_beenden`` zurück
+            warte.status = "abbruch";
+            const eigener = String(grund) === "487";
+            this._uebergabeAbschliessen(warte, {
+                ok: false,
+                hinweis: eigener
+                    ? _t("Transfer cancelled, the call is back with you.")
+                    : _t("%s did not answer, the call is back with you.", warte.nummer),
+            });
+        } else if (warte.gehalten === kontext) {
+            // der Anrufer hat aufgelegt: niemand mehr zu übergeben, die Rückfrage wird beendet
+            warte.status = "abbruch";
+            // erst nach dem Ende des Anrufers, sonst käme der schon beendete Anrufer zurück
+            queueMicrotask(async () => {
+                if (warte.kontext.beendet) {
+                    return;
+                }
+                try {
+                    await warte.kontext.sitzung.cancel();
+                } catch {
+                    // Sitzung war schon beendet
+                }
+                await this._beenden(warte.kontext, "487");
+            });
+            this._uebergabeAbschliessen(warte, {
+                ok: false,
+                hinweis: _t("The caller has hung up, the transfer was cancelled."),
+            });
+        }
+    }
+
+    /** Dienst hält an: wartende Übergabe verwerfen, ohne Leitungen anzufassen. */
+    _uebergabeVerwerfen() {
+        const warte = this._uebergabe;
+        if (warte) {
+            this._uebergabeAbschliessen(warte, { ok: false, hinweis: _t("Transfer cancelled.") });
+        }
     }
 
     /**

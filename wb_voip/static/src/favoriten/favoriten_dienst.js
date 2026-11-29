@@ -49,6 +49,11 @@ function zuSchreiben(liste) {
     }
 }
 
+/** Gültige Übergabeart; alles Unbekannte gilt als direkt (blind). */
+function uebergabeArt(art) {
+    return art === "rueckfrage" || art === "bei_annahme" ? art : "blind";
+}
+
 /**
  * Favoriten des Benutzers: Daten (``wb_voip_favoriten``), Status der Kollegen aus dem Team,
  * Einstellungen des Fensters (offen, Andockseite, Lage, Größe) und die Klick-Logik.
@@ -64,7 +69,7 @@ export class FavoritenDienst {
         this.env = env;
         this.einst = reactive({ ...STANDARD_EINST, ...(session.wb_voip_favoriten || {}) });
         this.state = reactive({
-            uebergabe: session.wb_voip_favorit_uebergabe === "rueckfrage" ? "rueckfrage" : "blind",
+            uebergabe: uebergabeArt(session.wb_voip_favorit_uebergabe),
             gruppen: [],
             geladen: false,
             fehler: false,
@@ -116,9 +121,9 @@ export class FavoritenDienst {
         });
     }
 
-    /** Übergabe beim Klick im Gespräch: direkt (blind) oder mit Rückfrage; eigene Einstellung. */
+    /** Übergabe beim Klick im Gespräch: direkt (blind), mit Rückfrage oder bei Annahme; eigene Einstellung. */
     uebergabeSetzen(art) {
-        this.state.uebergabe = art === "rueckfrage" ? "rueckfrage" : "blind";
+        this.state.uebergabe = uebergabeArt(art);
         return this._schreiben({ wb_voip_favorit_uebergabe: this.state.uebergabe });
     }
 
@@ -286,7 +291,7 @@ export class FavoritenDienst {
      * von der Anlage erlaubt, sonst direkt. Beim Verbinden und in der Konferenz gibt es nur einen Hinweis.
      *
      * @returns {Promise<string>} was geschah: ``ungueltig``, ``gesperrt``, ``waehlen``,
-     *     ``heranholen``, ``uebergeben`` oder ``rueckfrage``
+     *     ``heranholen``, ``uebergeben``, ``rueckfrage`` oder ``bei_annahme``
      */
     async klicken(eintrag) {
         const tel = this.telefon;
@@ -319,6 +324,9 @@ export class FavoritenDienst {
             this.notification.add(_t("Not possible during this call."), { type: "info" });
             return "gesperrt";
         }
+        if (this.state.uebergabe === "bei_annahme") {
+            return this._beiAnnahme(tel, ziel);
+        }
         const rueckfrage =
             this.state.uebergabe === "rueckfrage" &&
             t.rueckfrageErlaubt !== false &&
@@ -332,6 +340,40 @@ export class FavoritenDienst {
             this.notification.add(t.fehler || _t("The action could not be executed."), { type: "danger" });
         }
         return rueckfrage ? "rueckfrage" : "uebergeben";
+    }
+
+    /**
+     * Übergabe bei Annahme: Rückfrage, die bei Annahme selbst verbindet; nimmt niemand ab, kommt der
+     * Anrufer zurück. Ohne Rückfrage der Anlage wird direkt (blind) übergeben, mit Hinweis. Der Klick
+     * wartet nicht auf den Ausgang (bis zu 2 Minuten); der Hinweis kommt, sobald er feststeht.
+     */
+    async _beiAnnahme(tel, ziel) {
+        const t = tel.state;
+        if (t.rueckfrageErlaubt === false || typeof tel.uebergabeBeiAnnahme !== "function") {
+            this.notification.add(
+                _t("Transfer on answer is not available for this PBX, transferred directly."),
+                { type: "info" }
+            );
+            const ok = await tel.weiterleiten(ziel);
+            if (ok === false) {
+                this.notification.add(t.fehler || _t("The action could not be executed."), { type: "danger" });
+            }
+            return "uebergeben";
+        }
+        if (t.gehaltener || t.klopfend) {
+            this.notification.add(_t("Two lines are already in use."), { type: "info" });
+            return "gesperrt";
+        }
+        tel.uebergabeBeiAnnahme(ziel).then((ergebnis) => {
+            if (ergebnis?.selbst) {
+                return;
+            }
+            this.notification.add(
+                ergebnis?.hinweis || (ergebnis?.ok ? _t("Transferred.") : _t("The action could not be executed.")),
+                { type: ergebnis?.ok ? "success" : "warning" }
+            );
+        });
+        return "bei_annahme";
     }
 
     // --- Anlegen ---------------------------------------------------------------------------

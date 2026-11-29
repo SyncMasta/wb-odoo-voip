@@ -94,10 +94,17 @@
                                     t-esc="s[1]"/>
                         </li>
                         <li t-if="rueckfrageAnbieten" role="none">
-                            <button type="button" role="menuitemcheckbox" class="btn btn-sm btn-light w-100 text-start text-nowrap"
+                            <button type="button" role="menuitemcheckbox" class="o_wb_voip_fav_uebergabe_rueckfrage btn btn-sm btn-light w-100 text-start text-nowrap"
                                     t-att-aria-checked="rueckfrageGewaehlt ? 'true' : 'false'"
                                     t-on-click="uebergabeUmschalten">
                                 <i class="fa me-1" t-att-class="rueckfrageGewaehlt ? 'fa-check-square-o' : 'fa-square-o'" aria-hidden="true"/>Transfer with consultation
+                            </button>
+                        </li>
+                        <li t-if="rueckfrageAnbieten" role="none">
+                            <button type="button" role="menuitemcheckbox" class="o_wb_voip_fav_uebergabe_annahme btn btn-sm btn-light w-100 text-start text-nowrap"
+                                    t-att-aria-checked="beiAnnahmeGewaehlt ? 'true' : 'false'"
+                                    t-on-click="beiAnnahmeUmschalten">
+                                <i class="fa me-1" t-att-class="beiAnnahmeGewaehlt ? 'fa-check-square-o' : 'fa-square-o'" aria-hidden="true"/>Transfer on answer
                             </button>
                         </li>
                     </ul>

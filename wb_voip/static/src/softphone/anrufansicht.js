@@ -96,6 +96,37 @@ export class Anrufansicht extends Component {
         return this.state.anruf || this.state.gehaltener;
     }
 
+    /** Übergabe bei Annahme wartet auf die zweite Person: ``{nummer, bis}`` oder null. */
+    get uebergabeWartet() {
+        return this.state.uebergabeWartet;
+    }
+
+    /** Restsekunden der Wartezeit (nur zum Ansehen, nicht zum Vorlesen). */
+    get uebergabeRest() {
+        const warte = this.state.uebergabeWartet;
+        return warte ? Math.max(0, Math.ceil((warte.bis - this.lokal.jetzt) / 1000)) : 0;
+    }
+
+    /**
+     * Text für Screenreader: der Beginn des Wartens und der Ausgang, nicht der Countdown. Die Region
+     * ist immer vorhanden und ändert sich nur bei Beginn und Ende.
+     */
+    get uebergabeAnsage() {
+        const warte = this.state.uebergabeWartet;
+        if (warte) {
+            return _t("Waiting for %s to answer.", warte.nummer);
+        }
+        return this.state.uebergabeHinweis || "";
+    }
+
+    uebergabeAbbrechen() {
+        return this.telefon.uebergabeAbbrechen();
+    }
+
+    uebergabeSelbstSprechen() {
+        return this.telefon.uebergabeSelbstSprechen();
+    }
+
     get verbindet() {
         return Boolean(this.state.verbindet);
     }
