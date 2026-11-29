@@ -714,3 +714,36 @@ test("Anrufer-Fenster steht auf der dem Softphone abgewandten Seite", async () =
     expect(ui.seite).toBe("links");
     expect(ui.anruferSeite).toBe("rechts");
 });
+
+test("Ziehen aus der Standardlage lässt die Seite des Anrufer-Fensters stehen", async () => {
+    await fensterOeffnen();
+    const ui = getService("wb_voip_softphone").state;
+    const kopf = queryOne(".o_wb_voip_kopf").getBoundingClientRect();
+    const x = kopf.left + 60;
+    const y = kopf.top + 10;
+    zeiger(queryOne(".o_wb_voip_kopf"), "pointerdown", x, y);
+    zeiger(document, "pointermove", x - 100, y - 100);
+    await animationFrame();
+    expect(ui.anruferSeite).toBe("rechts");
+    zeiger(document, "pointermove", x - 400, y - 150);
+    await animationFrame();
+    expect(ui.anruferSeite).toBe("rechts");
+    zeiger(document, "pointerup", x - 400, y - 150);
+    await animationFrame();
+});
+
+test("Unter 576 px bleibt es beim bisherigen Sheet, auch mit gespeicherter Ecke", async () => {
+    await fensterOeffnen({
+        fenster: { ecke: "oben_rechts", x: 0, y: 0, breite: 0, hoehe: 0 },
+        breite: 500,
+        hoehe: 800,
+    });
+    const ui = getService("wb_voip_softphone").state;
+    expect(ui.anruferSeite).toBe("rechts");
+    expect(".o_wb_voip_fenster").not.toHaveClass("o_wb_voip_ecke_oben_rechts");
+});
+
+test("Freie Lage mit automatischer Höhe begrenzt die Höhe auf den Sichtbereich", async () => {
+    await fensterOeffnen({ fenster: { ecke: "frei", x: 100, y: 100, breite: 0, hoehe: 0 } });
+    expect(queryOne(".o_wb_voip_fenster").style.maxHeight).toBe(`${720 - 46 - 32}px`);
+});

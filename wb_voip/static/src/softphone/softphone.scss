@@ -38,6 +38,7 @@ $wb-voip-cyan: #00C8E8;
     &.o_wb_voip_ecke_unten_links {
         left: 1rem;
         right: auto;
+        max-height: calc(100vh - #{$o-navbar-height} - 2rem);
     }
 
     &.o_wb_voip_ecke_oben_rechts {

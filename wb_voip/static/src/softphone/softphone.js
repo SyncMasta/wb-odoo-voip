@@ -270,8 +270,15 @@ export class SoftphoneFenster extends Component {
      * ein breiteres Softphone würde dabei aus dem Bild geschoben.
      */
     get anruferSeite() {
-        const standard = !this.live.aktiv && this.einst.ecke === "unten_rechts" && !this.einst.breite;
-        return this.seite === "rechts" && !standard ? "links" : "rechts";
+        // unter 576 px gilt das bisherige Sheet; während des Ziehens bleibt die Seite stehen
+        // (nur gespeicherte Werte, damit das Panel nicht springt)
+        if (this.schmal) {
+            return "rechts";
+        }
+        const standard = this.einst.ecke === "unten_rechts" && !this.einst.breite;
+        const lage = lageBerechnen(this.einst, this.sichtbereich, this.vp.gemessen);
+        const seite = seiteVon({ ecke: this.einst.ecke, left: lage.left, width: lage.width }, this.sichtbereich);
+        return seite === "rechts" && !standard ? "links" : "rechts";
     }
 
     get eckenKlasse() {
@@ -293,7 +300,14 @@ export class SoftphoneFenster extends Component {
         const lage = this.lage;
         const teile = [];
         if (frei) {
-            teile.push(`left:${lage.left}px`, `top:${lage.top}px`, "right:auto", "bottom:auto");
+            const { vh, kopf } = this.sichtbereich;
+            teile.push(
+                `left:${lage.left}px`,
+                `top:${lage.top}px`,
+                "right:auto",
+                "bottom:auto",
+                `max-height:${Math.max(vh - kopf - 32, 0)}px`
+            );
         }
         if (this.live.aktiv || this.einst.breite > 0) {
             teile.push(`width:${lage.width}px`, "min-width:0");
