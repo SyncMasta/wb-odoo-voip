@@ -14,5 +14,11 @@
             <field name="sequence">10</field>
             <field name="ist_standard" eval="True"/>
         </record>
+        <record id="wb_voip_layout_kontaktkarte_standard" model="wb.voip.layout">
+            <field name="name">Default contact card</field>
+            <field name="ort">kontaktkarte</field>
+            <field name="sequence">10</field>
+            <field name="ist_standard" eval="True"/>
+        </record>
     </data>
 </odoo>

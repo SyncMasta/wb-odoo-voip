@@ -4547,6 +4547,7 @@ msgstr ""
 
 #. module: wb_voip
 #. odoo-javascript
+#: code:addons/wb_voip/static/src/kontaktkarte/kontaktkarte.js:0
 #: code:addons/wb_voip/static/src/softphone/kontaktliste.xml:0
 msgid "Add to favourites"
 msgstr ""
@@ -4621,4 +4622,61 @@ msgstr ""
 #. odoo-python
 #: code:addons/wb_voip/models/res_users.py:0
 msgid "Favourites window values must be between 0 and %s."
+msgstr ""
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/kontaktkarte/kontaktkarte.js:0
+#: code:addons/wb_voip/static/src/softphone/anrufliste.xml:0
+#: code:addons/wb_voip/static/src/softphone/kontaktliste.xml:0
+#: code:addons/wb_voip/static/src/verpasst/verpasst_liste.xml:0
+#: model:ir.model.fields.selection,name:wb_voip.selection__wb_voip_layout__ort__kontaktkarte
+msgid "Contact card"
+msgstr ""
+
+#. module: wb_voip
+#: model:wb.voip.layout,name:wb_voip.wb_voip_layout_kontaktkarte_standard
+msgid "Default contact card"
+msgstr ""
+
+#. module: wb_voip
+#. odoo-python
+#: code:addons/wb_voip/models/res_partner.py:0
+msgid "Invalid contact."
+msgstr ""
+
+#. module: wb_voip
+#. odoo-python
+#: code:addons/wb_voip/models/res_partner.py:0
+msgid "No access to this contact."
+msgstr ""
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/kontaktkarte/kontaktkarte.js:0
+msgid "No access"
+msgstr ""
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/kontaktkarte/kontaktkarte.js:0
+msgid "The contact card could not be loaded."
+msgstr ""
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/kontaktkarte/kontaktkarte.js:0
+msgid "Call %s"
+msgstr ""
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/kontaktkarte/kontaktkarte.js:0
+msgid "Call %(nummer)s (%(label)s)"
+msgstr ""
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/favoriten/favoriten_fenster.js:0
+msgid "Contact card: %s"
 msgstr ""

@@ -75,10 +75,13 @@ Formularkopf eines Layouts öffnet dieses Layout im Designer. Das Menü erschein
 nur mit Zugang zu den Einstellungen (Recht „Administration: Einstellungen“). Kontaktfelder eines Blocks wählt
 man im Designer; im Formular ist die Feldspalte nur mit diesem Recht sichtbar.
 
-* **Fenster**: Anrufer-Fenster oder Protokoll-Popup.
+* **Fenster**: Anrufer-Fenster, Protokoll-Popup oder Kontaktkarte.
 * **Blöcke je Fenster**: Anrufer-Fenster: Kontaktkopf, Kontaktfelder, Letzte Protokolle, Offene Aufgaben,
   Notiz, Buttons und Text. Protokoll-Popup: Kontaktkopf, Kontaktfelder, Letzte Protokolle und Text (dort
-  gibt es keine Buttons, keine Notiz und keine Aufgaben). Blöcke lassen sich ordnen, mit Titel versehen und
+  gibt es keine Buttons, keine Notiz und keine Aufgaben). Kontaktkarte (Karten-Symbol in den Listen Anrufe,
+  Verpasst, Kontakte und bei Kontakten in den Favoriten): Kontaktkopf, Kontaktfelder, Letzte Protokolle,
+  Offene Aufgaben, Buttons und Text (keine Notiz, es läuft kein Gespräch); sie zeigt nur, was der Benutzer am
+  Kontakt lesen darf, sonst „Kein Zugriff“. Kollegen haben keine Kontaktkarte. Blöcke lassen sich ordnen, mit Titel versehen und
   bei den Breiten ab „Breit“ auf zwei Spalten verteilen. Bei Protokollen und Aufgaben stellt man die Anzahl
   ein (1 bis 20).
 * **Breite**: Normal, Breit oder Sehr breit. Im Anrufer-Fenster 720, 960 oder 1200 Pixel (höchstens

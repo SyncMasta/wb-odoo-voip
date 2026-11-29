@@ -36,6 +36,7 @@ export class Verpasstliste extends Component {
         this.orm = useService("orm");
         this.telefon = useService("wb_voip_telefon");
         this.verpasst = useService("wb_voip_verpasst");
+        this.kontaktkarte = useService("wb_voip_kontaktkarte");
         this.maxText = MAX_ERLEDIGT_TEXT;
         this.telefonState = useState(this.telefon.state);
         this.lokal = useState({
@@ -147,6 +148,10 @@ export class Verpasstliste extends Component {
             Boolean(waehlbar(zeile.nummer)) &&
             ["verbunden", "anderer_tab"].includes(this.telefonState.status)
         );
+    }
+
+    karte(partnerId) {
+        return this.kontaktkarte.oeffnen(partnerId);
     }
 
     jetztAnrufen(zeile) {

@@ -40,6 +40,12 @@
                                       t-esc="unterzeile(eintrag)"/>
                             </span>
                         </button>
+                        <button t-if="hatKarte(eintrag)" type="button"
+                                class="o_wb_voip_kontaktkarte btn btn-sm btn-link px-1"
+                                t-att-title="karteText(eintrag)" t-att-aria-label="karteText(eintrag)"
+                                t-on-click="() => this.karte(eintrag)">
+                            <i class="fa fa-id-card-o" aria-hidden="true"/>
+                        </button>
                         <button t-if="bearbeitbar(gruppe, eintrag)" type="button"
                                 class="o_wb_voip_fav_bearbeiten btn btn-sm btn-link px-1"
                                 t-att-title="bearbeitenText(eintrag)" t-att-aria-label="bearbeitenText(eintrag)"

@@ -6,7 +6,8 @@ from odoo.tools.misc import format_amount, format_date, format_datetime, formatL
 from ..tools.rechte import GRUPPE_MANAGER, nur_voip_manager
 from .wb_voip_aktion import ART_MUSTER
 
-ORTE = [('anrufer_fenster', 'Caller window'), ('protokoll_popup', 'Call log popup')]
+ORTE = [('anrufer_fenster', 'Caller window'), ('protokoll_popup', 'Call log popup'),
+        ('kontaktkarte', 'Contact card')]
 TEXT_MAX = 2000
 ANZAHL_MIN, ANZAHL_MAX = 1, 20
 # Ausgabe der Feldwerte: Textfelder gekürzt, Many2many höchstens so viele Namen
@@ -28,11 +29,13 @@ ERLAUBTE_ZIELE = ('res.partner', 'res.country', 'res.country.state', 'res.partne
 # Many2many targets
 ERLAUBTE_ZIELE_M2M = ('res.partner.category',)
 
-# Block types allowed per place (the popup has no buttons, note or activities); at runtime
+# Block types allowed per place (the popup has no buttons, note or activities, the contact card
+# no note: no call is running); at runtime
 # always through ``wb.voip.layout._wb_voip_erlaubte_arten()`` (other modules add types)
 ERLAUBTE_ARTEN = {
     'anrufer_fenster': ('kontaktkopf', 'felder', 'protokolle', 'aufgaben', 'notiz', 'buttons', 'text'),
     'protokoll_popup': ('kontaktkopf', 'felder', 'protokolle', 'text'),
+    'kontaktkarte': ('kontaktkopf', 'felder', 'protokolle', 'aufgaben', 'buttons', 'text'),
 }
 # Block types with a number of entries; at runtime ``_wb_voip_gezaehlte_arten()``
 GEZAEHLT = ('protokolle', 'aufgaben')
@@ -51,7 +54,12 @@ STANDARD_BLOECKE = {
     'anrufer_fenster': [('kontaktkopf', None), ('buttons', None), ('protokolle', 5),
                         ('aufgaben', 10), ('notiz', None)],
     'protokoll_popup': [('kontaktkopf', None), ('protokolle', 5)],
+    # Die Felder („felder“) bestimmt _wb_voip_standard_feld_ids: alle Telefonnummern, E-Mail, Firma
+    'kontaktkarte': [('kontaktkopf', None), ('felder', None), ('protokolle', 5), ('aufgaben', 10),
+                     ('buttons', None)],
 }
+# Fields of the default "contact fields" block (besides the phone number fields of the contact)
+STANDARD_FELDER = ('email', 'parent_id')
 
 
 def _leer_zu_false(wert):
@@ -198,11 +206,31 @@ class WbVoipLayout(models.Model):
         Block = self.env['wb.voip.layout.block']
         for layout in self:
             layout.block_ids.unlink()
+            feld_ids = self._wb_voip_standard_feld_ids()
             for nr, (art, anzahl) in enumerate(STANDARD_BLOECKE[layout.ort], start=1):
+                if art == 'felder' and not feld_ids:
+                    continue
                 Block.create({
                     'layout_id': layout.id, 'sequence': nr * 10, 'art': art,
                     **({'anzahl': anzahl} if anzahl else {}),
+                    **({'feld_ids': [Command.set(feld_ids)]} if art == 'felder' else {}),
                 })
+
+    @api.model
+    def _wb_voip_standard_feld_ids(self):
+        """Return the ``ir.model.fields`` ids of the delivered "contact fields" block.
+
+        All phone number fields of the contact (``_wb_voip_nummernfelder``, bridges may add
+        some), the e-mail and the company; only those a layout may show.
+        """
+        Partner = self.env['res.partner']
+        namen = list(dict.fromkeys(Partner._wb_voip_nummernfelder() + list(STANDARD_FELDER)))
+        felder = self.env['ir.model.fields'].sudo()
+        for name in namen:
+            field = Partner._fields.get(name)
+            if field is not None and self._wb_voip_feld_erlaubt(field):
+                felder |= felder._get('res.partner', name)
+        return felder.ids
 
     # --- Laufzeit: Layout für den Client ---
 
@@ -212,9 +240,12 @@ class WbVoipLayout(models.Model):
 
         Used when the standard layout is missing (e.g. deleted by SQL); nothing is written.
         """
+        feld_ids = self._wb_voip_standard_feld_ids()
         bloecke = [Command.create({'sequence': nr * 10, 'art': art, 'spalte': '1',
-                                   **({'anzahl': anzahl} if anzahl else {})})
-                   for nr, (art, anzahl) in enumerate(STANDARD_BLOECKE[ort], start=1)]
+                                   **({'anzahl': anzahl} if anzahl else {}),
+                                   **({'feld_ids': [Command.set(feld_ids)]} if art == 'felder' else {})})
+                   for nr, (art, anzahl) in enumerate(STANDARD_BLOECKE[ort], start=1)
+                   if art != 'felder' or feld_ids]
         return self.sudo().new({'name': ort, 'ort': ort, 'breite': 'normal', 'block_ids': bloecke})
 
     def _wb_voip_anzahl(self, art):

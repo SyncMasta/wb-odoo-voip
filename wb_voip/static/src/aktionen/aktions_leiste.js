@@ -11,6 +11,8 @@ const ICON = /^fa-[a-z0-9-]{1,40}$/;
 export const ORT_FENSTER = "anrufer_fenster";
 export const ORT_POPUP = "protokoll_popup";
 export const ORT_SOFTPHONE = "softphone";
+/** Kontaktkarte: nur eigene Knöpfe der Karte (Anrufen, Als Favorit), keine Server-Buttons (die gehören zu einem Anruf). */
+export const ORT_KARTE = "kontaktkarte";
 
 /** Server-Fehlertext für die Meldung. */
 export function fehlertext(fehler) {

@@ -39,6 +39,29 @@ class TestBlockVorgaenge(WbVoipCrmCase):
         # der Kern bleibt unverändert
         self.assertEqual(arten['anrufer_fenster'][:2], ('kontaktkopf', 'felder'))
 
+    def test_art_auch_auf_der_kontaktkarte(self):
+        arten = self.Layout._wb_voip_erlaubte_arten()
+        self.assertIn('vorgaenge', arten['kontaktkarte'])
+        # die Karte hat keine Notiz, der Kern bleibt unverändert
+        self.assertNotIn('notiz', arten['kontaktkarte'])
+        self.assertEqual(arten['kontaktkarte'][:2], ('kontaktkopf', 'felder'))
+        daten = self.Layout.with_user(self.user_manager).wb_voip_designer_laden(False)
+        self.assertIn('vorgaenge', [a['art'] for a in daten['arten']['kontaktkarte']])
+
+    def test_block_auf_der_kontaktkarte(self):
+        """The card shows the open leads of the contact, never assigned (there is no call)."""
+        karte = self.Layout.create({'name': 'Karte CRM', 'ort': 'kontaktkarte', 'sequence': 1})
+        self.env['wb.voip.layout.block'].create({
+            'layout_id': karte.id, 'art': 'vorgaenge', 'anzahl': 3})
+        eigener = self._lead(name='Eigener')
+        self._lead(name='Fremder', user_id=self.vertrieb_alle.id)  # V1: Regel „eigene“
+        daten = self.env['res.partner'].with_user(self.vertrieb_eigene).wb_voip_kontaktkarte(
+            self.kontakt.id)
+        self.assertEqual(daten['layout']['id'], karte.id)
+        block = daten['layout']['bloecke'][0]
+        self.assertEqual(block['art'], 'vorgaenge')
+        self.assertEqual([(v['id'], v['zugeordnet']) for v in block['daten']], [(eigener.id, False)])
+
     def test_block_in_layout_anlegen(self):
         block = self.env['wb.voip.layout.block'].create({
             'layout_id': self.standard.id, 'art': 'vorgaenge', 'titel': 'Vorgänge'})

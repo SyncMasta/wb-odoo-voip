@@ -20,6 +20,12 @@
                             <t t-if="dauer(anruf)"> · <span t-esc="dauer(anruf)"/></t>
                         </div>
                     </div>
+                    <button t-if="anruf.partner" type="button"
+                            class="o_wb_voip_kontaktkarte btn btn-sm btn-outline-secondary"
+                            title="Contact card" aria-label="Contact card"
+                            t-on-click="() => this.karte(anruf.partner[0])">
+                        <i class="fa fa-id-card-o" aria-hidden="true"/>
+                    </button>
                     <button t-if="anruf.partner or waehlbar(anruf)" type="button"
                             class="o_wb_voip_als_favorit btn btn-sm btn-outline-secondary"
                             title="Add to favourites" aria-label="Add to favourites"

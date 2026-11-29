@@ -32,6 +32,12 @@
                                 <t t-if="zeile.partner and zeile.nummer"> · <span t-esc="zeile.nummer"/></t>
                             </div>
                         </div>
+                        <button t-if="zeile.partner" type="button"
+                                class="o_wb_voip_kontaktkarte btn btn-sm btn-outline-secondary"
+                                title="Contact card" aria-label="Contact card"
+                                t-on-click="() => this.karte(zeile.partner[0])">
+                            <i class="fa fa-id-card-o" aria-hidden="true"/>
+                        </button>
                         <button t-if="anrufbar(zeile)" type="button"
                                 class="o_wb_voip_jetzt_anrufen btn btn-sm btn-outline-success"
                                 title="Call now" aria-label="Call now"

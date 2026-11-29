@@ -36,3 +36,4 @@ from . import test_benutzergrenze
 from . import test_anlage_pruefung
 from . import test_favorit
 from . import test_favorit_gruppe
+from . import test_kontaktkarte

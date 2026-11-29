@@ -20,9 +20,13 @@ class WbVoipLayout(models.Model):
 
     @api.model
     def _wb_voip_erlaubte_arten(self):
-        """Allow the block "Vorgänge" in the caller window (the log popup has no assign button)."""
+        """Allow the block "Vorgänge" in the caller window and the contact card.
+
+        The log popup has no assign button.
+        """
         arten = super()._wb_voip_erlaubte_arten()
         arten['anrufer_fenster'] += ('vorgaenge',)
+        arten['kontaktkarte'] += ('vorgaenge',)
         return arten
 
     @api.model

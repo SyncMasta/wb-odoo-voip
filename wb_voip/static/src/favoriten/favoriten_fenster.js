@@ -56,6 +56,7 @@ export class FavoritenInhalt extends Component {
         this.team = useService("wb_voip_team");
         this.telefon = useService("wb_voip_telefon");
         this.action = useService("action");
+        this.kontaktkarte = useService("wb_voip_kontaktkarte");
         this.state = useState(this.favoriten.state);
         // Zustand des Telefons mitverfolgen (Status der Knöpfe)
         this.telefonState = useState(this.telefon.state);
@@ -185,6 +186,19 @@ export class FavoritenInhalt extends Component {
 
     bearbeitenText(eintrag) {
         return _t("Edit favourite: %s", eintrag.name);
+    }
+
+    karteText(eintrag) {
+        return _t("Contact card: %s", eintrag.name);
+    }
+
+    /** Nur Kontakte mit gültigem Ziel haben eine Karte, nie Kollegen oder Nummern. */
+    hatKarte(eintrag) {
+        return eintrag.art === "kontakt" && Number.isInteger(eintrag.partner_id) && eintrag.gueltig;
+    }
+
+    karte(eintrag) {
+        return this.kontaktkarte.oeffnen(eintrag.partner_id);
     }
 
     uebernehmenText(eintrag) {
