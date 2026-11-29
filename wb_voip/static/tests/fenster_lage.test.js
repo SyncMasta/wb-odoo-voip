@@ -1,6 +1,8 @@
 import { describe, expect, test } from "@odoo/hoot";
 
 import {
+    andockEinrasten,
+    andockLage,
     einrasten,
     istStandard,
     lageBerechnen,
@@ -70,4 +72,62 @@ test("Seite des Softphones: Ecke oder Mitte bei frei", () => {
     expect(seiteVon({ ecke: "oben_links", left: 0, width: 380 }, VP)).toBe("links");
     expect(seiteVon({ ecke: "frei", left: 100, width: 380 }, VP)).toBe("links");
     expect(seiteVon({ ecke: "frei", left: 700, width: 380 }, VP)).toBe("rechts");
+});
+
+// --- Andocken des Favoriten-Fensters ------------------------------------------------------
+
+/** Softphone mitten im Bild, damit auf jeder Seite Platz ist. */
+const SP = { left: 400, top: 300, width: 380, height: 300 };
+
+test("andockLage rechts, links, oben, unten an 1280×720", () => {
+    const rechts = andockLage(SP, "rechts", { breite: 0, hoehe: 0 }, VP);
+    expect([rechts.left, rechts.top, rechts.width, rechts.height]).toEqual([780, 300, 240, 300]);
+    expect(rechts.andock).toBe("rechts");
+    const links = andockLage(SP, "links", { breite: 0, hoehe: 0 }, VP);
+    expect([links.left, links.top, links.width, links.height]).toEqual([160, 300, 240, 300]);
+    const oben = andockLage(SP, "oben", { breite: 0, hoehe: 0 }, VP);
+    expect([oben.left, oben.top, oben.width]).toEqual([400, 300 - oben.height, 380]);
+    expect(oben.andock).toBe("oben");
+    const unten = andockLage({ ...SP, top: 200 }, "unten", { breite: 0, hoehe: 0 }, VP);
+    expect([unten.left, unten.top, unten.width]).toEqual([400, 500, 380]);
+});
+
+test("andockLage: eigene Breite und Höhe gelten nur in der freien Richtung", () => {
+    const rechts = andockLage(SP, "rechts", { breite: 300, hoehe: 100 }, VP);
+    expect([rechts.width, rechts.height]).toEqual([300, 300]);
+    const unten = andockLage(SP, "unten", { breite: 100, hoehe: 150 }, VP);
+    expect([unten.width, unten.height]).toEqual([380, 150]);
+});
+
+test("andockLage: Platzmangel rechts führt nach links, ohne zu speichern", () => {
+    const unten_rechts = { left: 1280 - 16 - 380, top: 204, width: 380, height: 500 };
+    const lage = andockLage(unten_rechts, "rechts", { breite: 0, hoehe: 0 }, VP);
+    expect([lage.left, lage.top, lage.width, lage.height]).toEqual([644, 204, 240, 500]);
+    expect(lage.andock).toBe("links");
+    const links_oben = { left: 16, top: 62, width: 380, height: 500 };
+    expect(andockLage(links_oben, "links", { breite: 0, hoehe: 0 }, VP).andock).toBe("rechts");
+    // oben ohne Platz: unten
+    const hoch = { left: 400, top: 62, width: 380, height: 300 };
+    expect(andockLage(hoch, "oben", { breite: 0, hoehe: 0 }, VP).andock).toBe("unten");
+});
+
+test("andockLage frei: eigene, geklammerte Lage", () => {
+    const frei = andockLage(null, "frei", { x: 5000, y: -5, breite: 0, hoehe: 0 }, VP);
+    expect(frei.width).toBe(240);
+    expect(frei.left).toBe(1280 - 16 - 240);
+    expect(frei.top).toBe(62);
+    expect(frei.andock).toBe("frei");
+    expect(andockLage(null, "rechts", { breite: 0, hoehe: 0 }, VP)).toBe(null);
+});
+
+test("andockEinrasten: nahe einer Softphone-Seite dockt an, sonst frei", () => {
+    // rechte Kante des Fensters 20 px vor der linken Softphone-Kante, gleiche Höhe
+    expect(andockEinrasten({ left: 140, top: 320, width: 240, height: 300 }, SP)).toBe("links");
+    expect(andockEinrasten({ left: 790, top: 320, width: 240, height: 300 }, SP)).toBe("rechts");
+    expect(andockEinrasten({ left: 420, top: 620, width: 240, height: 100 }, SP)).toBe("unten");
+    expect(andockEinrasten({ left: 420, top: 190, width: 240, height: 100 }, SP)).toBe("oben");
+    // 33 px entfernt: frei; auf anderer Höhe nebenan: frei
+    expect(andockEinrasten({ left: 790 + 23, top: 320, width: 240, height: 300 }, SP)).toBe("frei");
+    expect(andockEinrasten({ left: 790, top: 10, width: 240, height: 100 }, SP)).toBe("frei");
+    expect(andockEinrasten({ left: 0, top: 0, width: 10, height: 10 }, null)).toBe("frei");
 });

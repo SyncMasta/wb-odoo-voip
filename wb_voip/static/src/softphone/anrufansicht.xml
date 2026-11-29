@@ -101,6 +101,17 @@
                             t-on-click="teamUmschalten">
                         <i class="fa fa-users" aria-hidden="true"/>
                     </button>
+                    <button t-if="favoritenSichtbar" type="button"
+                            class="o_wb_voip_favoriten_im_gespraech btn btn-outline-secondary"
+                            t-att-class="{active: lokal.favoriten}" t-att-disabled="bedienungGesperrt"
+                            t-att-aria-pressed="lokal.favoriten ? 'true' : 'false'"
+                            title="Favourites: transfer or consult call" aria-label="Favourites: transfer or consult call"
+                            t-on-click="favoritenUmschalten">
+                        <i class="fa fa-star" aria-hidden="true"/>
+                    </button>
+                </div>
+                <div t-if="favoritenSichtbar and lokal.favoriten and !bedienungGesperrt" class="o_wb_voip_fav_auswahl border rounded mb-3 p-2">
+                    <FavoritenInhalt/>
                 </div>
                 <div t-if="teamAktiv and lokal.team and zweiteFrei" class="o_wb_voip_team_auswahl border rounded mb-3">
                     <TeamListe auswahl="true" onFertig.bind="teamFertig"/>

@@ -24,6 +24,12 @@
                             </div>
                             <div class="o_wb_voip_team_status small" t-esc="statusText(kollege)"/>
                         </div>
+                        <button t-if="!props.auswahl" type="button"
+                                class="o_wb_voip_als_favorit btn btn-sm btn-outline-secondary"
+                                title="Add to favourites" aria-label="Add to favourites"
+                                t-on-click="() => this.alsFavorit(kollege)">
+                            <i class="fa fa-star-o" aria-hidden="true"/>
+                        </button>
                         <button t-if="anrufbar(kollege) and !props.auswahl" type="button"
                                 class="o_wb_voip_team_anrufen btn btn-sm btn-outline-success"
                                 t-att-title="beschriftung('anrufen', kollege)" t-att-aria-label="beschriftung('anrufen', kollege)"

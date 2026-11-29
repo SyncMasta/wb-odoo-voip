@@ -4324,3 +4324,213 @@ msgstr "Sie haben keinen Zugriff auf diesen Kontakt."
 #: code:addons/wb_voip/models/wb_voip_favorit.py:0
 msgid "Not available as colleague."
 msgstr "Als Kollege nicht verfügbar."
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/favoriten/favoriten_fenster.js:0
+msgid "Dock right"
+msgstr "Rechts andocken"
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/favoriten/favoriten_fenster.js:0
+msgid "Dock left"
+msgstr "Links andocken"
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/favoriten/favoriten_fenster.js:0
+msgid "Dock top"
+msgstr "Oben andocken"
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/favoriten/favoriten_fenster.js:0
+msgid "Dock bottom"
+msgstr "Unten andocken"
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/favoriten/favoriten_fenster.js:0
+msgid "Floating"
+msgstr "Schwebend"
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/favoriten/favoriten_fenster.js:0
+msgid "Resize window, top edge"
+msgstr "Fenstergröße ändern, obere Kante"
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/favoriten/favoriten_fenster.js:0
+msgid "Resize window, bottom edge"
+msgstr "Fenstergröße ändern, untere Kante"
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/favoriten/favoriten_fenster.js:0
+msgid "Edit favourite: %s"
+msgstr "Favorit bearbeiten: %s"
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/favoriten/favoriten_fenster.js:0
+msgid "Add to my favourites: %s"
+msgstr "Zu meinen Favoriten hinzufügen: %s"
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/favoriten/favoriten_dienst.js:0
+msgid "Favourites could not be loaded."
+msgstr "Die Favoriten konnten nicht geladen werden."
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/favoriten/favoriten_dienst.js:0
+msgid "Not possible while connecting or in a conference."
+msgstr "Beim Verbinden oder in einer Konferenz nicht möglich."
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/favoriten/favoriten_dienst.js:0
+msgid "Not possible during this call."
+msgstr "Während dieses Anrufs nicht möglich."
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/favoriten/favoriten_dienst.js:0
+msgid "%s is already one of your favourites."
+msgstr "%s ist bereits einer Ihrer Favoriten."
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/favoriten/favoriten_dienst.js:0
+msgid "This entry"
+msgstr "Dieser Eintrag"
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/favoriten/favoriten_dienst.js:0
+msgid "The favourite could not be saved."
+msgstr "Der Favorit konnte nicht gespeichert werden."
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/favoriten/favoriten_dienst.js:0
+msgid "Added to your favourites."
+msgstr "Zu Ihren Favoriten hinzugefügt."
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/favoriten/favoriten_fenster.xml:0
+msgid "Search favourites"
+msgstr "Favoriten suchen"
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/favoriten/favoriten_fenster.xml:0
+msgid "No favourite found."
+msgstr "Kein Favorit gefunden."
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/favoriten/favoriten_fenster.xml:0
+msgid "No favourites yet. Add them with the star in the contact, team and call lists."
+msgstr "Noch keine Favoriten. Fügen Sie sie mit dem Stern in den Listen für Kontakte, Team und Anrufe hinzu."
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/favoriten/favoriten_fenster.xml:0
+msgid "Global group"
+msgstr "Globale Gruppe"
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/favoriten/favoriten_fenster.xml:0
+msgid "Transfer with consultation"
+msgstr "Mit Rückfrage übergeben"
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/favoriten/favoriten_fenster.xml:0
+msgid "Close favourites"
+msgstr "Favoriten schließen"
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/softphone/kontaktliste.xml:0
+msgid "Add to favourites"
+msgstr "Zu Favoriten hinzufügen"
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/softphone/anrufansicht.xml:0
+msgid "Favourites: transfer or consult call"
+msgstr "Favoriten: übergeben oder Rückfrage"
+
+#. module: wb_voip
+#. odoo-python
+#: code:addons/wb_voip/models/res_users.py:0
+msgid "Favourites window: open"
+msgstr "Favoriten-Fenster: offen"
+
+#. module: wb_voip
+#. odoo-python
+#: code:addons/wb_voip/models/res_users.py:0
+msgid "Favourites window: docking"
+msgstr "Favoriten-Fenster: Andocken"
+
+#. module: wb_voip
+#. odoo-python
+#: code:addons/wb_voip/models/res_users.py:0
+msgid "Favourites window: X"
+msgstr "Favoriten-Fenster: X"
+
+#. module: wb_voip
+#. odoo-python
+#: code:addons/wb_voip/models/res_users.py:0
+msgid "Favourites window: Y"
+msgstr "Favoriten-Fenster: Y"
+
+#. module: wb_voip
+#. odoo-python
+#: code:addons/wb_voip/models/res_users.py:0
+msgid "Favourites window: width"
+msgstr "Favoriten-Fenster: Breite"
+
+#. module: wb_voip
+#. odoo-python
+#: code:addons/wb_voip/models/res_users.py:0
+msgid "Favourites window: height"
+msgstr "Favoriten-Fenster: Höhe"
+
+#. module: wb_voip
+#. odoo-python
+#: code:addons/wb_voip/models/res_users.py:0
+msgid "Right"
+msgstr "Rechts"
+
+#. module: wb_voip
+#. odoo-python
+#: code:addons/wb_voip/models/res_users.py:0
+msgid "Left"
+msgstr "Links"
+
+#. module: wb_voip
+#. odoo-python
+#: code:addons/wb_voip/models/res_users.py:0
+msgid "Top"
+msgstr "Oben"
+
+#. module: wb_voip
+#. odoo-python
+#: code:addons/wb_voip/models/res_users.py:0
+msgid "Bottom"
+msgstr "Unten"
+
+#. module: wb_voip
+#. odoo-python
+#: code:addons/wb_voip/models/res_users.py:0
+msgid "Favourites window values must be between 0 and %s."
+msgstr "Die Werte des Favoriten-Fensters müssen zwischen 0 und %s liegen."

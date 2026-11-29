@@ -34,6 +34,12 @@ _FENSTER_FELDER = (
 _FENSTER_ZAHLEN = _FENSTER_FELDER[1:]
 FENSTER_MAXIMUM = 10000
 
+# Favoriten-Fenster: eigene Einstellungen des Benutzers (offen, Andockseite, Lage, Größe)
+_FAVORITEN_FELDER = (
+    'wb_voip_favoriten_offen', 'wb_voip_favoriten_andock', 'wb_voip_favoriten_x',
+    'wb_voip_favoriten_y', 'wb_voip_favoriten_breite', 'wb_voip_favoriten_hoehe')
+_FAVORITEN_ZAHLEN = _FAVORITEN_FELDER[2:]
+
 
 class ResUsers(models.Model):
     _inherit = 'res.users'
@@ -72,6 +78,21 @@ class ResUsers(models.Model):
     wb_voip_fenster_breite = fields.Integer(string='Softphone window: width', default=0, copy=False)
     wb_voip_fenster_hoehe = fields.Integer(string='Softphone window: height', default=0, copy=False)
 
+    # Favoriten-Fenster: standardmäßig zu und rechts am Softphone angedockt. 0 bei Breite und Höhe
+    # heißt Standard (240 px breit); x und y gelten nur bei „frei“.
+    wb_voip_favoriten_offen = fields.Boolean(string='Favourites window: open', default=False, copy=False)
+    wb_voip_favoriten_andock = fields.Selection([
+        ('rechts', 'Right'),
+        ('links', 'Left'),
+        ('oben', 'Top'),
+        ('unten', 'Bottom'),
+        ('frei', 'Floating'),
+    ], string='Favourites window: docking', default='rechts', required=True, copy=False)
+    wb_voip_favoriten_x = fields.Integer(string='Favourites window: X', default=0, copy=False)
+    wb_voip_favoriten_y = fields.Integer(string='Favourites window: Y', default=0, copy=False)
+    wb_voip_favoriten_breite = fields.Integer(string='Favourites window: width', default=0, copy=False)
+    wb_voip_favoriten_hoehe = fields.Integer(string='Favourites window: height', default=0, copy=False)
+
     # Favoriten: Übergabe direkt oder mit Rückfrage, eigene Einstellung jedes Benutzers
     wb_voip_favorit_uebergabe = fields.Selection([
         ('blind', 'Direct'),
@@ -87,12 +108,12 @@ class ResUsers(models.Model):
     def SELF_READABLE_FIELDS(self):
         return super().SELF_READABLE_FIELDS + [
             'wb_voip_anlage_id', 'wb_voip_sip_benutzer', 'wb_voip_sip_passwort_gesetzt',
-            *_FENSTER_FELDER, 'wb_voip_favorit_uebergabe']
+            *_FENSTER_FELDER, *_FAVORITEN_FELDER, 'wb_voip_favorit_uebergabe']
 
     @property
     def SELF_WRITEABLE_FIELDS(self):
         return super().SELF_WRITEABLE_FIELDS + [
-            'wb_voip_sip_passwort', *_FENSTER_FELDER, 'wb_voip_favorit_uebergabe']
+            'wb_voip_sip_passwort', *_FENSTER_FELDER, *_FAVORITEN_FELDER, 'wb_voip_favorit_uebergabe']
 
     @api.constrains(*_FENSTER_ZAHLEN)
     def _check_wb_voip_fenster(self):
@@ -100,6 +121,26 @@ class ResUsers(models.Model):
             if any(not 0 <= benutzer[feld] <= FENSTER_MAXIMUM for feld in _FENSTER_ZAHLEN):
                 raise ValidationError(self.env._(
                     "Softphone window values must be between 0 and %s.", FENSTER_MAXIMUM))
+
+    @api.constrains(*_FAVORITEN_ZAHLEN)
+    def _check_wb_voip_favoriten_fenster(self):
+        for benutzer in self:
+            if any(not 0 <= benutzer[feld] <= FENSTER_MAXIMUM for feld in _FAVORITEN_ZAHLEN):
+                raise ValidationError(self.env._(
+                    "Favourites window values must be between 0 and %s.", FENSTER_MAXIMUM))
+
+    def _wb_voip_favoriten_info(self):
+        """Return the favourites window settings of the user as sent to the browser."""
+        self.ensure_one()
+        benutzer = self.sudo()
+        return {
+            'offen': benutzer.wb_voip_favoriten_offen,
+            'andock': benutzer.wb_voip_favoriten_andock or 'rechts',
+            'x': benutzer.wb_voip_favoriten_x,
+            'y': benutzer.wb_voip_favoriten_y,
+            'breite': benutzer.wb_voip_favoriten_breite,
+            'hoehe': benutzer.wb_voip_favoriten_hoehe,
+        }
 
     def _wb_voip_fenster_info(self):
         """Return the softphone window settings of the user as sent to the browser."""

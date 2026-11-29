@@ -1,0 +1,151 @@
+// WB VoIP Favoriten-Fenster: dockt am Softphone an oder schwebt; Farben wie die Softphone-Optik
+$wb-voip-navy: #1D3C6E;
+$wb-voip-cyan: #00C8E8;
+$wb-voip-fav-farben: (
+    1: #dc3545,
+    2: #fd7e14,
+    3: #ffc107,
+    4: #198754,
+    5: #20c997,
+    6: #0dcaf0,
+    7: #0d6efd,
+    8: #6610f2,
+    9: #d63384,
+    10: #6c757d,
+    11: #795548,
+);
+
+.o_wb_voip_favoriten_fenster {
+    z-index: $zindex-fixed;
+    overflow: hidden;
+
+    .o_wb_voip_fav_kopf {
+        background-color: $wb-voip-navy;
+        color: $white;
+        cursor: move;
+        touch-action: none;
+        user-select: none;
+
+        .o_wb_voip_fav_position,
+        .o_wb_voip_fav_schliessen {
+            color: $white;
+        }
+    }
+
+    .o_wb_voip_fav_inhalt {
+        min-height: 0;
+    }
+
+    .o_wb_voip_fav_menue {
+        min-width: 14rem;
+        z-index: 2;
+
+        .btn.active {
+            background-color: rgba($wb-voip-navy, 0.15);
+            font-weight: bold;
+        }
+
+        .btn:focus-visible {
+            outline: 2px solid $wb-voip-cyan;
+        }
+    }
+
+    // Anfasser an der äußeren Kante (angedockt) oder unten links und rechts (schwebend)
+    .o_wb_voip_fav_anfasser {
+        position: absolute;
+        z-index: 1;
+        touch-action: none;
+
+        &:focus-visible {
+            outline: 2px solid $wb-voip-cyan;
+            outline-offset: -2px;
+        }
+    }
+
+    .o_wb_voip_fav_anfasser_rechts {
+        right: 0;
+        bottom: 0;
+        width: 0.5rem;
+        height: 100%;
+        cursor: ew-resize;
+    }
+
+    .o_wb_voip_fav_anfasser_links {
+        left: 0;
+        bottom: 0;
+        width: 0.5rem;
+        height: 100%;
+        cursor: ew-resize;
+    }
+
+    .o_wb_voip_fav_anfasser_oben {
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 0.5rem;
+        cursor: ns-resize;
+    }
+
+    .o_wb_voip_fav_anfasser_unten {
+        left: 0;
+        bottom: 0;
+        width: 100%;
+        height: 0.5rem;
+        cursor: ns-resize;
+    }
+
+    // schwebend: Ecken statt ganzer Kanten, sonst liegen die Anfasser über dem Inhalt
+    &.o_wb_voip_fav_frei {
+        .o_wb_voip_fav_anfasser_rechts,
+        .o_wb_voip_fav_anfasser_links {
+            top: auto;
+            width: 1rem;
+            height: 1rem;
+        }
+
+        .o_wb_voip_fav_anfasser_rechts {
+            cursor: nwse-resize;
+            background: linear-gradient(-45deg, transparent 50%, rgba($wb-voip-navy, 0.45) 50%);
+        }
+
+        .o_wb_voip_fav_anfasser_links {
+            cursor: nesw-resize;
+            background: linear-gradient(45deg, transparent 50%, rgba($wb-voip-navy, 0.45) 50%);
+        }
+    }
+}
+
+.o_wb_voip_favoriten {
+    // breites Fenster: Knöpfe in mehreren Spalten
+    .o_wb_voip_fav_raster {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+        gap: 0.25rem;
+    }
+
+    .o_wb_voip_fav_knopf {
+        border: 1px solid var(--border-color, #dee2e6);
+        border-left-width: 0.375rem;
+        min-width: 0;
+
+        &.o_wb_voip_fav_grau {
+            opacity: 0.55;
+            cursor: not-allowed;
+        }
+    }
+
+    @each $nummer, $farbe in $wb-voip-fav-farben {
+        .o_wb_voip_fav_knopf.o_wb_voip_fav_farbe_#{$nummer} {
+            border-left-color: $farbe;
+        }
+    }
+
+    .o_wb_voip_fav_knopf:focus-visible,
+    .o_wb_voip_fav_gruppe_kopf:focus-visible,
+    .o_wb_voip_fav_suche:focus-visible,
+    .o_wb_voip_fav_bearbeiten:focus-visible,
+    .o_wb_voip_fav_uebernehmen:focus-visible {
+        outline: 2px solid $wb-voip-cyan;
+        outline-offset: 1px;
+    }
+}

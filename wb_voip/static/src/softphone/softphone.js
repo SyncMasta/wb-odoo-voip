@@ -14,6 +14,7 @@ import { user } from "@web/core/user";
 import { useService } from "@web/core/utils/hooks";
 import { session } from "@web/session";
 
+import { FavoritenInhalt } from "../favoriten/favoriten_fenster";
 import { Anrufansicht } from "./anrufansicht";
 import {
     HOEHE_MIN,
@@ -26,6 +27,7 @@ import {
     seiteVon,
 } from "./fenster_lage";
 import { StatusAnzeige } from "./status";
+import { zeigerVorgang } from "./zeiger_hilfe";
 
 /**
  * Reiter des Softphones. Einträge: ``{ titel, Component, sequence }``. Spätere Module
@@ -35,8 +37,6 @@ export const reiterRegistry = registry.category("wb_voip_reiter");
 
 /** Verzögerung zwischen Loslassen und Speichern der Fensterlage. */
 export const SPEICHERN_NACH_MS = 500;
-/** Ab dieser Bewegung (px) gilt ein Zeigerdruck als Ziehen. */
-const ZIEH_SCHWELLE = 3;
 const ECKEN_MENUE = [
     ["oben_links", _t("Top left")],
     ["oben_rechts", _t("Top right")],
@@ -47,7 +47,15 @@ const ECKEN_MENUE = [
 /** Oberflächenzustand des Softphones (offen, aktiver Reiter, Seite des Fensters), je Tab. */
 export const softphoneDienst = {
     start() {
-        const state = reactive({ offen: false, reiter: "waehlen", seite: "rechts", anruferSeite: "rechts" });
+        // rect: Lage des Fensters im Bild (das Favoriten-Fenster dockt daran an), null = zu oder Sheet
+        const state = reactive({
+            offen: false,
+            reiter: "waehlen",
+            seite: "rechts",
+            anruferSeite: "rechts",
+            rect: null,
+            schmal: false,
+        });
         return {
             state,
             oeffnen(reiter = null) {
@@ -85,6 +93,8 @@ export class Softphone extends Component {
         this.menue = useState({ offen: false });
         this.menueKnopf = useRef("menueKnopf");
         this.benachrichtigung = useService("wb_voip_benachrichtigung");
+        this.favoriten = useService("wb_voip_favoriten");
+        this.favoritenEinst = useState(this.favoriten.einst);
         this.verpasst = useService("wb_voip_verpasst");
         this.verpasstState = useState(this.verpasst.state);
         this.state = useState(this.telefon.state);
@@ -93,10 +103,26 @@ export class Softphone extends Component {
     }
 
     get reiter() {
-        return reiterRegistry
+        const alle = reiterRegistry
             .getEntries()
-            .map(([schluessel, eintrag]) => ({ schluessel, ...eintrag }))
-            .sort((a, b) => (a.sequence ?? 50) - (b.sequence ?? 50));
+            .map(([schluessel, eintrag]) => ({ schluessel, ...eintrag }));
+        // Unter 576 px gibt es kein Favoriten-Fenster: die Favoriten sind dann ein Reiter
+        if (this.props.schmal && this.favoritenEinst.offen) {
+            alle.push({
+                schluessel: "favoriten",
+                titel: _t("Favourites"),
+                Component: FavoritenInhalt,
+                sequence: 15,
+            });
+        }
+        return alle.sort((a, b) => (a.sequence ?? 50) - (b.sequence ?? 50));
+    }
+
+    favoritenUmschalten() {
+        this.favoriten.umschalten();
+        if (this.props.schmal && this.favoriten.einst.offen) {
+            this.ui.reiter = "favoriten";
+        }
     }
 
     get aktiverReiter() {
@@ -212,6 +238,20 @@ export class SoftphoneFenster extends Component {
                 this.vp.gemessen = hoehe;
             }
         });
+        // Lage des Fensters für das Favoriten-Fenster; nach jedem Rendern und bei jeder Größenänderung
+        useEffect(() => this._rechteckMelden());
+        useEffect(
+            (sichtbar, schmal) => {
+                const el = this.fensterRef.el;
+                if (!sichtbar || !el || typeof ResizeObserver === "undefined") {
+                    return;
+                }
+                const beobachter = new ResizeObserver(() => this._rechteckMelden());
+                beobachter.observe(el);
+                return () => beobachter.disconnect();
+            },
+            () => [this.sichtbar, this.schmal]
+        );
         useEffect(
             (seite, anruferSeite) => {
                 this.softphone.state.seite = seite;
@@ -227,6 +267,29 @@ export class SoftphoneFenster extends Component {
                 this._speichern();
             }
         });
+    }
+
+    /** Meldet Lage (nur freie Fenster ab 576 px) und Schmal-Zustand an den Oberflächen-Dienst. */
+    _rechteckMelden() {
+        const ui = this.softphone.state;
+        if (ui.schmal !== this.schmal) {
+            ui.schmal = this.schmal;
+        }
+        const el = this.fensterRef.el;
+        let rect = null;
+        if (el && !this.schmal) {
+            const r = el.getBoundingClientRect();
+            rect = { left: r.left, top: r.top, width: r.width, height: r.height };
+        }
+        const alt = ui.rect;
+        const gleich =
+            (!rect && !alt) ||
+            (rect &&
+                alt &&
+                ["left", "top", "width", "height"].every((k) => Math.abs(rect[k] - alt[k]) < 0.5));
+        if (!gleich) {
+            ui.rect = rect;
+        }
     }
 
     get sichtbar() {
@@ -345,29 +408,18 @@ export class SoftphoneFenster extends Component {
             return;
         }
         this._vorgangEnde(false);
-        const rect = el.getBoundingClientRect();
-        this._vorgang = { art, x: ev.clientX, y: ev.clientY, rect, bewegt: false };
-        this._bei = {
-            pointermove: (e) => this._vorgangBewegt(e),
-            pointerup: (e) => this._vorgangEnde(true, e),
-            pointercancel: (e) => this._vorgangEnde(false, e),
-        };
-        for (const [name, fn] of Object.entries(this._bei)) {
-            document.addEventListener(name, fn);
-        }
+        this._vorgang = { art, rect: el.getBoundingClientRect() };
+        this._zeiger = zeigerVorgang(ev, {
+            bewegt: (dx, dy) => this._vorgangBewegt(dx, dy),
+            ende: (abgeschlossen) => this._vorgangEnde(abgeschlossen),
+        });
     }
 
-    _vorgangBewegt(ev) {
+    _vorgangBewegt(dx, dy) {
         const v = this._vorgang;
         if (!v) {
             return;
         }
-        const dx = ev.clientX - v.x;
-        const dy = ev.clientY - v.y;
-        if (!v.bewegt && Math.hypot(dx, dy) < ZIEH_SCHWELLE) {
-            return;
-        }
-        v.bewegt = true;
         const { rect } = v;
         const sicht = this.sichtbereich;
         if (v.art === "ziehen") {
@@ -409,11 +461,9 @@ export class SoftphoneFenster extends Component {
         });
     }
 
-    _vorgangEnde(abschliessen, ev) {
-        for (const [name, fn] of Object.entries(this._bei || {})) {
-            document.removeEventListener(name, fn);
-        }
-        this._bei = null;
+    _vorgangEnde(abschliessen) {
+        this._zeiger?.stop();
+        this._zeiger = null;
         const v = this._vorgang;
         this._vorgang = null;
         if (!v || !this.live.aktiv) {

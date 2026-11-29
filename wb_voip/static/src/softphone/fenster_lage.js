@@ -102,3 +102,123 @@ export function seiteVon({ ecke, left, width }, { vw }) {
     }
     return ecke.endsWith("_links") ? "links" : "rechts";
 }
+
+// --- Favoriten-Fenster: am Softphone angedockt oder schwebend ---------------------------
+
+export const FAV_BREITE_STANDARD = 240;
+export const FAV_BREITE_MIN = 160;
+/** Standardhöhe oben und unten angedockt sowie Mindesthöhe. */
+export const FAV_HOEHE_OBEN_UNTEN = 200;
+export const FAV_HOEHE_MIN = 120;
+/** Standardhöhe schwebend. */
+export const FAV_HOEHE_FREI = 360;
+/** Ab diesem Abstand (px) zur Softphone-Seite dockt das Fenster beim Loslassen an. */
+export const ANDOCK_ABSTAND = 32;
+
+/**
+ * Rechnet die Einstellungen des Favoriten-Fensters in eine sichtbare Lage um.
+ *
+ * ``softphone`` ist das Rechteck des Softphones (``{left, top, width, height}``), ``andock`` die
+ * gewählte Seite. Seitlich hat das Fenster die Höhe, oben/unten die Breite des Softphones; eigene
+ * Maße gelten nur in der freien Richtung. Reicht der Platz auf der gewählten Seite nicht, gilt
+ * die gegenüberliegende (ohne zu speichern). ``frei`` ist eine eigene, geklammerte Lage mit
+ * ``x``/``y``. Ohne Softphone-Rechteck gibt es angedockt keine Lage (``null``).
+ *
+ * @returns {{left: number, top: number, width: number, height: number, andock: string}|null}
+ */
+export function andockLage(softphone, andock, { breite = 0, hoehe = 0, x = 0, y = 0 }, { vw, vh, kopf = 0 }) {
+    const breiteEigen = breite > 0
+        ? klammern(breite, FAV_BREITE_MIN, Math.floor(vw / 2))
+        : FAV_BREITE_STANDARD;
+    if (andock === "frei" || andock === undefined) {
+        const height = hoehe > 0
+            ? klammern(hoehe, FAV_HOEHE_MIN, vh - kopf - 2 * RAND)
+            : Math.min(FAV_HOEHE_FREI, Math.max(FAV_HOEHE_MIN, vh - kopf - 2 * RAND));
+        return {
+            left: klammern(x || 0, RAND, vw - RAND - breiteEigen),
+            top: klammern(y || 0, kopf + RAND, vh - RAND - height),
+            width: breiteEigen,
+            height,
+            andock: "frei",
+        };
+    }
+    if (!softphone) {
+        return null;
+    }
+    if (andock === "rechts" || andock === "links") {
+        const rechts = softphone.left + softphone.width;
+        const links = softphone.left - breiteEigen;
+        const passtRechts = rechts + breiteEigen <= vw;
+        const passtLinks = links >= 0;
+        let seite = andock;
+        if (andock === "rechts" && !passtRechts && passtLinks) {
+            seite = "links";
+        } else if (andock === "links" && !passtLinks && passtRechts) {
+            seite = "rechts";
+        }
+        const left = seite === "rechts" ? rechts : links;
+        return {
+            left: klammern(left, 0, vw - breiteEigen),
+            top: softphone.top,
+            width: breiteEigen,
+            height: softphone.height,
+            andock: seite,
+        };
+    }
+    const height = hoehe > 0
+        ? klammern(hoehe, FAV_HOEHE_MIN, Math.floor((vh - kopf) / 2))
+        : FAV_HOEHE_OBEN_UNTEN;
+    const unten = softphone.top + softphone.height;
+    const oben = softphone.top - height;
+    const passtUnten = unten + height <= vh;
+    const passtOben = oben >= kopf;
+    let seite = andock === "oben" ? "oben" : "unten";
+    if (seite === "oben" && !passtOben && passtUnten) {
+        seite = "unten";
+    } else if (seite === "unten" && !passtUnten && passtOben) {
+        seite = "oben";
+    }
+    const top = seite === "unten" ? unten : oben;
+    return {
+        left: softphone.left,
+        top: klammern(top, kopf, vh - height),
+        width: softphone.width,
+        height,
+        andock: seite,
+    };
+}
+
+/**
+ * Wo dockt ein losgelassenes Fenster an? Liegt eine seiner Kanten höchstens ``abstand`` px neben
+ * der gegenüberliegenden Kante des Softphones und überlappen sich beide in der anderen Richtung,
+ * ist es diese Seite (bei mehreren die nächste), sonst ``"frei"``.
+ */
+export function andockEinrasten({ left, top, width, height }, softphone, abstand = ANDOCK_ABSTAND) {
+    if (!softphone) {
+        return "frei";
+    }
+    const senkrecht = top < softphone.top + softphone.height && top + height > softphone.top;
+    const waagerecht = left < softphone.left + softphone.width && left + width > softphone.left;
+    const kandidaten = [];
+    if (senkrecht) {
+        kandidaten.push(
+            ["rechts", Math.abs(left - (softphone.left + softphone.width))],
+            ["links", Math.abs(left + width - softphone.left)]
+        );
+    }
+    if (waagerecht) {
+        kandidaten.push(
+            ["unten", Math.abs(top - (softphone.top + softphone.height))],
+            ["oben", Math.abs(top + height - softphone.top)]
+        );
+    }
+    let bester = "frei";
+    let besterAbstand = Infinity;
+    for (const [seite, weite] of kandidaten) {
+        if (weite <= abstand && weite < besterAbstand) {
+            bester = seite;
+            besterAbstand = weite;
+        }
+    }
+    return bester;
+}

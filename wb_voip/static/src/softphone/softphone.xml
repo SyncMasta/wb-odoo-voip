@@ -39,6 +39,12 @@
             <header class="o_wb_voip_kopf card-header d-flex align-items-center gap-2">
                 <i class="fa fa-phone" aria-hidden="true"/>
                 <span class="fw-bold flex-grow-1">Phone</span>
+                <button type="button" class="o_wb_voip_favoriten_umschalten btn btn-sm"
+                        t-att-aria-pressed="favoritenEinst.offen ? 'true' : 'false'"
+                        title="Favourites" aria-label="Favourites"
+                        t-on-click="favoritenUmschalten">
+                    <i class="fa" t-att-class="favoritenEinst.offen ? 'fa-star' : 'fa-star-o'" aria-hidden="true"/>
+                </button>
                 <div t-if="menueSichtbar" class="o_wb_voip_position_wrap position-relative"
                      t-on-keydown="onMenueTaste" t-on-focusout="onMenueFokusAus">
                     <button type="button" t-ref="menueKnopf"

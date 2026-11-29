@@ -29,6 +29,7 @@ export class Anrufliste extends Component {
     setup() {
         this.orm = useService("orm");
         this.telefon = useService("wb_voip_telefon");
+        this.favoriten = useService("wb_voip_favoriten");
         this.lokal = useState({ anrufe: [], fehler: false, geladen: false });
         onWillStart(() => this.laden());
         useBus(this.telefon.bus, "anruf-beendet", () => this.laden());
@@ -64,6 +65,14 @@ export class Anrufliste extends Component {
 
     waehlbar(anruf) {
         return Boolean(waehlbar(anruf.nummer));
+    }
+
+    /** Kontakt des Anrufs als Favorit, sonst die Nummer. */
+    alsFavorit(anruf) {
+        if (anruf.partner) {
+            return this.favoriten.anlegen({ art: "kontakt", partner_id: anruf.partner[0] }, anruf.partner[1]);
+        }
+        return this.favoriten.anlegen({ art: "nummer", nummer: anruf.nummer }, anruf.nummer);
     }
 
     waehlen(anruf) {

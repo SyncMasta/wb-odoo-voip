@@ -344,7 +344,20 @@ Favoriten sind Kontakte, Kollegen oder Rufnummern, die das Softphone zum schnell
   bleibt der Favorit stehen und ist mit Hinweis als ungültig markiert. Von Kollegen erscheinen nur Name und
   Nebenstelle.
 * „Übergabe“ (Mein Profil › Telefonie): Ob ein Klick auf einen Favoriten im Gespräch direkt oder mit Rückfrage
-  übergibt; Standard direkt.
+  übergibt; Standard direkt. Auch im Favoriten-Fenster (Menü) umschaltbar, die Rückfrage nur, wenn die Anlage sie
+  erlaubt.
+* **Favoriten-Fenster:** Der Stern im Kopf des Softphones öffnet es (Standard geschlossen). Es dockt rechts, links,
+  oben oder unten am Softphone an und bewegt sich mit, oder schwebt frei: Ziehen am Kopf löst es, Loslassen höchstens
+  32 px neben dem Softphone dockt es an; ein Menü im Kopf (auch per Tastatur) wählt die Seite. Die Größe ist frei
+  ziehbar (angedockt nur die freie Richtung). Reicht der Platz auf einer Seite nicht, steht es ohne Speichern auf der
+  gegenüberliegenden. Unter 576 px Breite sind die Favoriten ein Reiter im Softphone. Gruppen sind einklappbar
+  (Zustand im Browser), die Suche filtert über alle Gruppen. Der Stern in den Listen Kontakte, Anrufe und Team legt
+  einen Favoriten an; ein Eintrag einer dynamischen Gruppe lässt sich „übernehmen“.
+* **Klick auf einen Favoriten:** ohne Gespräch wählen (klingelt ein Kollege und ist Heranholen möglich: heranholen),
+  im Gespräch übergeben (mit Rückfrage, wenn gewählt und von der Anlage erlaubt, sonst direkt); beim Verbinden und in
+  der Konferenz nur ein Hinweis. Status-Punkte bei Kollegen gibt es nur mit eingeschalteter Team-Übersicht der
+  Firma (Dauer nur mit „Dauer anzeigen“); ohne sie bleibt der Zustand neutral, und es gibt kein Heranholen (Anrufen
+  und Übergeben gehen weiter).
 
 SIP-Passwort und Schlüssel
 --------------------------
