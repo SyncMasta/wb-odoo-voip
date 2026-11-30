@@ -406,7 +406,7 @@ Speichern und bei jedem Schalten:
 - keine Sonder- und Mehrwertnummern (Deutschland u. a. 0137, 0138, 0180–0194, 0700, 0900; Österreich 0900, 0901, 0930,
   0939; Schweiz 0900, 0901, 0906), Satellitendienste (+881, +882, +883) immer gesperrt;
 - Ziele mit anderer Ländervorwahl als das Land der Anlage nur, wenn der Systemparameter
-  **`wb_voip_ansitel.ausland_erlaubt` den Wert `1`** hat (Standard: gesperrt). Mehrwert- und Notrufsperre gelten weiter,
+  **`wb_voip_anlagen.ausland_erlaubt` den Wert `1`** hat (Standard: gesperrt). Mehrwert- und Notrufsperre gelten weiter,
   fremde Mehrwertnummern sind damit aber nicht ausgeschlossen.
 
 **Interne Nebenstelle oder Rufgruppe** (Zielart „Interne Nebenstelle“): 2 bis 6 Ziffern, keine führende 0, keine

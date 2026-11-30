@@ -1,8 +1,7 @@
 import logging
 
 from odoo import api, fields, models
-from odoo.exceptions import AccessError, UserError, ValidationError
-from odoo.tools import SQL
+from odoo.exceptions import UserError, ValidationError
 
 from odoo.addons.wb_license_client.models.wb_license_client import license_required
 from odoo.addons.wb_voip.models import PRODUKT_CODE
@@ -15,16 +14,16 @@ from .ansitel_api import AnsitelFehler, AnsitelNichtErreichbar
 _logger = logging.getLogger(__name__)
 
 
+# Veraltete Feldnamen (bis 19.0.2.x) -> Felder von wb_voip_anlagen
+ALTE_NAMEN = {
+    'wb_voip_ansitel_nebenstelle': 'wb_voip_nebenstelle',
+    'wb_voip_ansitel_tastenleiste': 'wb_voip_tastenleiste',
+}
+
+
 class ResUsers(models.Model):
     _inherit = 'res.users'
 
-    # Nebenstelle an der Ansitel-Anlage: VoIP-Administratoren lesen sie, setzen darf sie nur die
-    # Systemverwaltung (siehe write/create): wer sie setzt, schaltet Weiterleitungen dieser Nebenstelle.
-    # Nicht für den Benutzer selbst lesbar: der Zustand der Tasten verrät sie nicht.
-    wb_voip_ansitel_nebenstelle = fields.Char(
-        string='Ansitel extension', copy=False, groups='wb_voip.group_wb_voip_manager',
-        help="Internal number or device name on the Ansitel PBX, e.g. 100. Without an extension there are no "
-             "quick keys.")
     # Persönlicher Token: nur Systemverwaltung; liefert beim Lesen immer leer, gespeichert wird das Chiffrat
     wb_voip_ansitel_token = fields.Char(
         string='Ansitel token (personal)', compute='_compute_wb_voip_ansitel_token',
@@ -42,31 +41,32 @@ class ResUsers(models.Model):
         help="Only set if all extensions of the central Ansitel user belong to this user (shared voicemail). "
              "Without the tick, the central token applies to voicemail only if there is exactly one "
              "extension.")
-    # Wie ein Geheimnis geschützt: die Feldgruppe sperrt alle anderen, der Benutzer selbst
-    # liest und schreibt die Nummer über SELF_READABLE/SELF_WRITEABLE
-    wb_voip_handy = fields.Char(
-        string='My mobile phone', copy=False, groups='base.group_system',
-        help='Target of the "Own mobile phone" call forwarding key, e.g. +49 30 23125 101.')
 
-    # Wo die Tastenleiste erscheint; der Benutzer stellt sie selbst ein (wirkt nach dem Neuladen)
+    # Veraltete Namen (bis 19.0.2.x), leiten auf die Felder von wb_voip_anlagen weiter (gleiche Rechte);
+    # entfallen in 19.0.4.0.0
+    wb_voip_ansitel_nebenstelle = fields.Char(
+        string='Ansitel extension (deprecated)', related='wb_voip_nebenstelle', readonly=False,
+        groups='wb_voip.group_wb_voip_manager')
     wb_voip_ansitel_tastenleiste = fields.Selection(
-        [('softphone', 'In the softphone'), ('rand', 'On the right edge'), ('beide', 'Softphone and edge')],
-        string='Show quick keys', default='softphone', required=True, copy=False,
-        help="Where the quick keys for call forwarding, Do not disturb and voicemail appear. The change "
-             "takes effect after reloading the page.")
-
-    _wb_voip_ansitel_nebenstelle_eindeutig = models.UniqueIndex(
-        '(wb_voip_anlage_id, wb_voip_ansitel_nebenstelle) '
-        'WHERE wb_voip_anlage_id IS NOT NULL AND wb_voip_ansitel_nebenstelle IS NOT NULL',
-        'The Ansitel extension is already assigned on this PBX.')
+        string='Show quick keys (deprecated)', related='wb_voip_tastenleiste', readonly=False,
+        groups='base.group_system')
 
     @property
     def SELF_READABLE_FIELDS(self):
-        return super().SELF_READABLE_FIELDS + ['wb_voip_handy', 'wb_voip_ansitel_tastenleiste']
+        return super().SELF_READABLE_FIELDS + ['wb_voip_ansitel_tastenleiste']
 
     @property
     def SELF_WRITEABLE_FIELDS(self):
-        return super().SELF_WRITEABLE_FIELDS + ['wb_voip_handy', 'wb_voip_ansitel_tastenleiste']
+        return super().SELF_WRITEABLE_FIELDS + ['wb_voip_ansitel_tastenleiste']
+
+    @staticmethod
+    def _wb_voip_ansitel_alte_namen(vals):
+        """Map the deprecated field names to the new ones (``vals`` in place) before any check."""
+        for alt, neu in ALTE_NAMEN.items():
+            if alt in vals:
+                wert = vals.pop(alt)
+                vals.setdefault(neu, wert)
+        return vals
 
     def _wb_voip_ansitel_session_wert(self):
         """Return the bar placement for the browser session, or False without a phone setup.
@@ -76,7 +76,7 @@ class ResUsers(models.Model):
         """
         if len(self) != 1 or not self._wb_voip_session_aktiv():
             return False
-        return self.sudo().wb_voip_ansitel_tastenleiste or 'softphone'
+        return self.sudo().wb_voip_tastenleiste or 'softphone'
 
     def _compute_wb_voip_ansitel_token(self):
         for benutzer in self:
@@ -95,14 +95,6 @@ class ResUsers(models.Model):
         for benutzer in self:
             benutzer.wb_voip_ansitel_token_gesetzt = bool(benutzer.sudo().wb_voip_ansitel_token_enc)
 
-    @staticmethod
-    def _wb_voip_ansitel_bereinigen(vals):
-        """Strip extension and mobile so that the stored value is the checked one."""
-        for feld in ('wb_voip_ansitel_nebenstelle', 'wb_voip_handy'):
-            if feld in vals and (not vals[feld] or isinstance(vals[feld], str)):
-                vals[feld] = (vals[feld] or '').strip() or False
-        return vals
-
     def _wb_voip_handy_normalisieren(self, vals, anlage):
         """Store a valid mobile in E.164 form; an invalid one stays for the constraint message."""
         if vals.get('wb_voip_handy'):
@@ -111,83 +103,37 @@ class ResUsers(models.Model):
             if not Taste._ziel_pruefen(vals['wb_voip_handy'], land):
                 vals['wb_voip_handy'] = Taste._ziel_e164(vals['wb_voip_handy'], land)
 
-    def _wb_voip_nebenstelle_fehler(self):
-        return AccessError(self.env._("Only system administrators may set the Ansitel extension."))
-
     @api.model_create_multi
     def create(self, vals_list):
         for vals in vals_list:
-            self._wb_voip_ansitel_bereinigen(vals)
+            self._wb_voip_ansitel_alte_namen(vals)
+            self._wb_voip_anlagen_bereinigen(vals)
             self._wb_voip_handy_normalisieren(
                 vals, self.env['wb.voip.anlage'].browse(self._wb_voip_wert(vals.get('wb_voip_anlage_id'))))
-        mit_nebenstelle = [vals for vals in vals_list if vals.get('wb_voip_ansitel_nebenstelle')]
-        if mit_nebenstelle and not self.env.user._is_system():
-            raise self._wb_voip_nebenstelle_fehler()
-        benutzer = super().create(vals_list)
-        if mit_nebenstelle:
-            _logger.info("[wb_voip_ansitel] Ansitel-Nebenstelle gesetzt: Benutzer %s durch Benutzer %s",
-                         benutzer.filtered(lambda u: u.sudo().wb_voip_ansitel_nebenstelle).ids, self.env.uid)
-        return benutzer
+        return super().create(vals_list)
 
     def write(self, vals):
-        self._wb_voip_ansitel_bereinigen(vals)
+        self._wb_voip_ansitel_alte_namen(vals)
+        self._wb_voip_anlagen_bereinigen(vals)
         self._wb_voip_handy_normalisieren(vals, self.env['wb.voip.anlage'].browse(
             self._wb_voip_wert(vals['wb_voip_anlage_id'])) if 'wb_voip_anlage_id' in vals
             else self.sudo()[:1].wb_voip_anlage_id)
-        # Nur echte Änderungen zählen (das Formular schickt unveränderte Werte nicht, andere evtl. schon)
-        geaendert = self.browse()
-        if 'wb_voip_ansitel_nebenstelle' in vals:
-            neu = vals['wb_voip_ansitel_nebenstelle'] or False
-            geaendert = self.sudo().filtered(lambda u: (u.wb_voip_ansitel_nebenstelle or False) != neu)
-            if geaendert and not self.env.user._is_system():
-                raise self._wb_voip_nebenstelle_fehler()
-        # Wer ohne Systemrecht die Anlage wechselt, nimmt weder Nebenstelle noch persönlichen Token mit:
-        # dieselbe Nummer kann an der neuen Anlage jemand anderem gehören
-        if 'wb_voip_anlage_id' in vals and not self.env.user._is_system():
-            neu = self._wb_voip_wert(vals['wb_voip_anlage_id'])
-            wechsel = self.sudo().filtered(lambda u: (u.wb_voip_anlage_id.id or False) != neu)
-            if wechsel:
-                self._wb_voip_ansitel_loesen(wechsel)
-        ergebnis = super().write(vals)
-        if geaendert:
-            # Nur Kennungen ins Log, keine Nummern
-            _logger.info("[wb_voip_ansitel] Ansitel-Nebenstelle geändert: Benutzer %s durch Benutzer %s",
-                         geaendert.ids, self.env.uid)
-        return ergebnis
+        return super().write(vals)
 
-    def _wb_voip_ansitel_loesen(self, benutzer):
-        """Clear extension and personal token of ``benutzer`` (sudo) before a PBX change.
+    @api.model
+    def _wb_voip_loesen_spalten(self):
+        # Der persönliche Token gilt nur an der bisherigen Anlage
+        return super()._wb_voip_loesen_spalten() + ['wb_voip_ansitel_token_enc']
 
-        Per SQL and before the actual write, so the uniqueness check at the new PBX does not
-        see the old extension; the guard for the extension does not apply (nothing is set).
-        """
-        felder = ['wb_voip_ansitel_nebenstelle', 'wb_voip_ansitel_token_enc']
-        benutzer.flush_recordset(felder)
-        mit_nebenstelle = benutzer.filtered('wb_voip_ansitel_nebenstelle')
-        self.env.cr.execute(SQL(
-            "UPDATE res_users SET wb_voip_ansitel_nebenstelle = NULL, wb_voip_ansitel_token_enc = NULL"
-            " WHERE id IN %s", tuple(benutzer.ids)))
-        benutzer.invalidate_recordset(felder)
+    @api.model
+    def _wb_voip_anlage_loesen(self, benutzer):
+        super()._wb_voip_anlage_loesen(benutzer)
         # Das nicht gespeicherte Feld hängt am gelöschten Chiffrat; der Cache wüsste davon nichts
         benutzer.invalidate_recordset(['wb_voip_ansitel_token_gesetzt'])
-        if mit_nebenstelle:
-            _logger.info("[wb_voip_ansitel] Anlagenwechsel ohne Systemrecht: Ansitel-Nebenstelle von Benutzer %s "
-                         "gelöscht (durch Benutzer %s)", mit_nebenstelle.ids, self.env.uid)
 
-    @api.constrains('wb_voip_anlage_id', 'wb_voip_ansitel_nebenstelle')
-    def _check_wb_voip_ansitel_nebenstelle(self):
-        for benutzer in self.sudo():
-            if not benutzer.wb_voip_anlage_id or not benutzer.wb_voip_ansitel_nebenstelle:
-                continue
-            # Ohne Flush suchen: sonst schlägt der Unique-Index vor dieser Meldung an
-            self.env.cr.execute(SQL(
-                "SELECT 1 FROM res_users WHERE id != %s AND wb_voip_anlage_id = %s"
-                " AND wb_voip_ansitel_nebenstelle = %s LIMIT 1",
-                benutzer.id, benutzer.wb_voip_anlage_id.id, benutzer.wb_voip_ansitel_nebenstelle))
-            if self.env.cr.fetchone():
-                raise ValidationError(self.env._(
-                    "The Ansitel extension %s is already assigned on this PBX.",
-                    benutzer.wb_voip_ansitel_nebenstelle))
+    def _wb_voip_ansitel_loesen(self, benutzer):
+        """Deprecated (until 19.0.2.x): use ``_wb_voip_anlage_loesen``."""
+        return self._wb_voip_anlage_loesen(benutzer)
 
     @api.constrains('wb_voip_handy', 'wb_voip_anlage_id')
     def _check_wb_voip_handy(self):
@@ -237,7 +183,7 @@ class ResUsers(models.Model):
         if ziel == nebenstelle:
             return texte['intern_eigen']
         # Rufgruppen aus der Liste ohne Anlagenabfrage
-        if ziel in anlage._ansitel_interne_ziele_liste():
+        if ziel in anlage._wb_voip_interne_ziele_liste():
             return False
         A = self.env['wb.voip.ansitel']
         if eigene_peer_id is None:
@@ -260,8 +206,8 @@ class ResUsers(models.Model):
         if benutzer.share:
             return None
         anlage = benutzer.wb_voip_anlage_id
-        nebenstelle = (benutzer.wb_voip_ansitel_nebenstelle or '').strip()
-        if not (anlage and nebenstelle and anlage.ansitel_aktiv and anlage.ansitel_api_url
+        nebenstelle = (benutzer.wb_voip_nebenstelle or '').strip()
+        if not (anlage and nebenstelle and anlage._ansitel_aktiv() and anlage.ansitel_api_url
                 and anlage.ansitel_token_enc):
             return None
         return benutzer, anlage, nebenstelle

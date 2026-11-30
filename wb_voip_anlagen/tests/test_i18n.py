@@ -8,8 +8,8 @@ from odoo.tools import file_path
 
 MODUL = 'wb_voip_anlagen'
 PLATZHALTER = re.compile(r'%\([a-z_]+\)[sd]|%[sd]|\{[a-z_0-9]+\}')
-# Begriffe, die auf Deutsch gleich lauten
-GLEICH_IN_DE = {'ID'}
+# Begriffe, die auf Deutsch gleich lauten, und technische Werte (Beispiel, Symbol)
+GLEICH_IN_DE = {'ID', 'Softphone', 'Tel51', 'fa-mobile'}
 
 
 def _platzhalter(text):

@@ -387,7 +387,7 @@ time a key is switched:
 - no special-rate and premium numbers (Germany among others 0137, 0138, 0180–0194, 0700, 0900; Austria 0900, 0901, 0930,
   0939; Switzerland 0900, 0901, 0906); satellite services (+881, +882, +883) are always blocked;
 - targets with a country code other than the PBX's country only if the system parameter
-  **`wb_voip_ansitel.ausland_erlaubt` is `1`** (default: blocked). The premium and emergency blocks still apply, but foreign
+  **`wb_voip_anlagen.ausland_erlaubt` is `1`** (default: blocked). The premium and emergency blocks still apply, but foreign
   premium numbers are not excluded by that.
 
 **Internal extension or ring group** (target kind "Internal extension"): 2 to 6 digits, no leading 0, no emergency/short

@@ -17,19 +17,287 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
 #. module: wb_voip_anlagen
+#: model:ir.model.fields,help:wb_voip_anlagen.field_wb_voip_anruf__wb_voip_herkunft
+msgid ""
+"\"PBX call list\": Odoo did not see the call (e.g. it was closed); the "
+"reconciliation created it."
+msgstr ""
+"„Anrufliste der Anlage“: Odoo hat den Anruf nicht gesehen (z. B. "
+"geschlossen), der Abgleich hat ihn angelegt."
+
+#. module: wb_voip_anlagen
+#: model_terms:ir.ui.view,arch_db:wb_voip_anlagen.wb_voip_taste_view_form
+msgid "+49 152 28817386 or 100"
+msgstr "+49 152 28817386 bzw. 100"
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_geraet__active
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_taste__active
+msgid "Active"
+msgstr "Aktiv"
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_anlage__interne_ziele
+msgid "Additional internal targets"
+msgstr "Weitere interne Ziele"
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields.selection,name:wb_voip_anlagen.selection__wb_voip_taste__ab_modus__nach_rufzeit
+msgid "After ring time"
+msgstr "Nach Rufzeit"
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_anruf__wb_voip_geraet
+msgid "Answered on (device)"
+msgstr "Angenommen auf (Gerät)"
+
+#. module: wb_voip_anlagen
+#: model_terms:ir.ui.view,arch_db:wb_voip_anlagen.wb_voip_geraet_view_form
+#: model_terms:ir.ui.view,arch_db:wb_voip_anlagen.wb_voip_geraet_view_search
+#: model_terms:ir.ui.view,arch_db:wb_voip_anlagen.wb_voip_taste_view_form
+msgid "Archived"
+msgstr "Archiviert"
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields.selection,name:wb_voip_anlagen.selection__wb_voip_taste__art__weiterleitung
+msgid "Call forwarding"
+msgstr "Weiterleitung"
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_taste__ziel
+msgid "Call forwarding target"
+msgstr "Weiterleitungsziel"
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_anruf__wb_voip_abgleich_gruppe
+msgid "Call in the PBX (group)"
+msgstr "Anruf in der Anlage (Gruppe)"
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_anlage__abgleich_ab
+msgid "Call list reconciled from (UTC)"
+msgstr "Anrufliste abgeglichen ab (UTC)"
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_anlage__abgleich_stand
+msgid "Call list reconciled until (UTC)"
+msgstr "Anrufliste abgeglichen bis (UTC)"
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields.selection,name:wb_voip_anlagen.selection__wb_voip_taste__art__anrufschutz
+msgid "Call protection (Do not disturb)"
+msgstr "Anrufschutz (Nicht stören)"
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_geraet__create_uid
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_taste__create_uid
+msgid "Created by"
+msgstr "Erstellt von"
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_geraet__create_date
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_taste__create_date
+msgid "Created on"
+msgstr "Erstellt am"
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_geraet__peer_name
+msgid "Device (peer name)"
+msgstr "Gerät (Peer-Name)"
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_anlage__geraet_ids
+#: model:ir.ui.menu,name:wb_voip_anlagen.wb_voip_menu_geraet
+msgid "Devices"
+msgstr "Geräte"
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_res_users__display_name
 #: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_adapter__display_name
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_anlage__display_name
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_anruf__display_name
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_geraet__display_name
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_taste__display_name
 msgid "Display Name"
 msgstr "Anzeigename"
 
 #. module: wb_voip_anlagen
-#: model:ir.model.fields,help:wb_voip_anlagen.field_wb_voip_anlage__adapter_typ
-msgid "How quick keys and the call list are served for this PBX. Empty: no interface."
-msgstr "Wie Schnelltasten und Anrufliste für diese Anlage bedient werden. Leer: keine Schnittstelle."
+#: model:wb.voip.taste,name:wb_voip_anlagen.taste_dnd
+msgid "Do not disturb"
+msgstr "Nicht stören"
 
 #. module: wb_voip_anlagen
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_geraet__nebenstelle
+msgid "Extension"
+msgstr "Nebenstelle"
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields.selection,name:wb_voip_anlagen.selection__wb_voip_taste__ziel_art__fest
+msgid "Fixed number"
+msgstr "Feste Nummer"
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields,help:wb_voip_anlagen.field_wb_voip_taste__ziel_art
+msgid ""
+"Fixed number: applies to all users. Own mobile phone: each user enters their"
+" number under My Preferences › Telephony (field \"My mobile phone\"). "
+"Internal extension: extension or ring group of the user's PBX (2 to 6 "
+"digits)."
+msgstr ""
+"Feste Nummer: gilt für alle Benutzer. Eigenes Handy: jeder Benutzer trägt "
+"seine Nummer unter Meine Präferenzen › Telefonie ein (Feld „Mein Handy“). "
+"Interne Nebenstelle: Nebenstelle oder Rufgruppe der Anlage des Benutzers (2 "
+"bis 6 Ziffern)."
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields,help:wb_voip_anlagen.field_wb_voip_taste__icon
+msgid "Font Awesome class, e.g. fa-mobile."
+msgstr "Font-Awesome-Klasse, z. B. fa-mobile."
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields,help:wb_voip_anlagen.field_wb_voip_anlage__adapter_typ
+msgid ""
+"How quick keys and the call list are served for this PBX. Empty: no "
+"interface."
+msgstr ""
+"Wie Schnelltasten und Anrufliste für diese Anlage bedient werden. Leer: "
+"keine Schnittstelle."
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_res_users__id
 #: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_adapter__id
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_anlage__id
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_anruf__id
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_geraet__id
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_taste__id
 msgid "ID"
 msgstr "ID"
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_taste__icon
+msgid "Icon"
+msgstr "Symbol"
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields,help:wb_voip_anlagen.field_wb_voip_anruf__wb_voip_abgleich_gruppe
+msgid ""
+"Identifier of the call in the PBX call list; at most one call per user."
+msgstr ""
+"Kennung des Anrufs in der Anrufliste der Anlage; je Benutzer höchstens ein "
+"Anruf."
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields.selection,name:wb_voip_anlagen.selection__wb_voip_taste__ab_modus__sofort
+msgid "Immediately"
+msgstr "Sofort"
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields.selection,name:wb_voip_anlagen.selection__res_users__wb_voip_tastenleiste__softphone
+msgid "In the softphone"
+msgstr "Im Softphone"
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_anlage__adapter_aktiv
+msgid "Interface active"
+msgstr "Schnittstelle aktiv"
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields.selection,name:wb_voip_anlagen.selection__wb_voip_taste__ziel_art__intern
+msgid "Internal extension"
+msgstr "Interne Nebenstelle"
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields,help:wb_voip_anlagen.field_res_users__wb_voip_nebenstelle
+msgid ""
+"Internal number or device name on the PBX, e.g. 100. Without an extension "
+"there are no quick keys."
+msgstr ""
+"Interne Rufnummer oder Gerätename an der Anlage, z. B. 100. Ohne Nebenstelle"
+" gibt es keine Schnelltasten."
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields,help:wb_voip_anlagen.field_wb_voip_geraet__nebenstelle
+msgid "Internal phone number according to the PBX."
+msgstr "Interne Rufnummer laut Anlage."
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_taste__name
+msgid "Label"
+msgstr "Beschriftung"
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_geraet__write_uid
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_taste__write_uid
+msgid "Last Updated by"
+msgstr "Zuletzt aktualisiert von"
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_geraet__write_date
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_taste__write_date
+msgid "Last Updated on"
+msgstr "Zuletzt aktualisiert am"
+
+#. module: wb_voip_anlagen
+#: model:wb.voip.taste,name:wb_voip_anlagen.taste_ab
+msgid "VM"
+msgstr "AB"
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_res_users__wb_voip_handy
+msgid "My mobile phone"
+msgstr "Mein Handy"
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_geraet__name
+msgid "Name"
+msgstr "Bezeichnung"
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields,help:wb_voip_anlagen.field_wb_voip_geraet__peer_name
+msgid ""
+"Name of the device on the PBX, e.g. Tel51. It appears in the destination "
+"channel of the call list."
+msgstr ""
+"Name des Geräts in der Anlage, z. B. Tel51. Er steht im Zielkanal der "
+"Anrufliste."
+
+#. module: wb_voip_anlagen
+#: model_terms:ir.actions.act_window,help:wb_voip_anlagen.wb_voip_geraet_action
+msgid "No devices yet"
+msgstr "Noch keine Geräte"
+
+#. module: wb_voip_anlagen
+#: model_terms:ir.ui.view,arch_db:wb_voip_anlagen.wb_voip_geraet_view_search
+msgid "No user"
+msgstr "Ohne Benutzer"
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields.selection,name:wb_voip_anlagen.selection__res_users__wb_voip_tastenleiste__rand
+msgid "On the right edge"
+msgstr "Am rechten Rand"
+
+#. module: wb_voip_anlagen
+#. odoo-python
+#: code:addons/wb_voip_anlagen/models/wb_voip_anlage.py:0
+msgid "Only system administrators may change the PBX interface."
+msgstr "Nur die Systemverwaltung darf die Anlagen-Schnittstelle ändern."
+
+#. module: wb_voip_anlagen
+#. odoo-python
+#: code:addons/wb_voip_anlagen/models/res_users.py:0
+msgid "Only system administrators may set the PBX extension."
+msgstr "Nur die Systemverwaltung darf die Nebenstelle setzen."
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_anruf__wb_voip_herkunft
+msgid "Origin"
+msgstr "Herkunft"
+
+#. module: wb_voip_anlagen
+#: model:ir.model,name:wb_voip_anlagen.model_wb_voip_anlage
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_geraet__anlage_id
+msgid "PBX"
+msgstr "Telefonanlage"
 
 #. module: wb_voip_anlagen
 #: model:ir.model,name:wb_voip_anlagen.model_wb_voip_adapter
@@ -37,6 +305,237 @@ msgid "PBX adapter (contract)"
 msgstr "PBX-Adapter (Vertrag)"
 
 #. module: wb_voip_anlagen
+#: model:ir.model.fields.selection,name:wb_voip_anlagen.selection__wb_voip_anruf__wb_voip_herkunft__anlage
+msgid "PBX call list"
+msgstr "Anrufliste der Anlage"
+
+#. module: wb_voip_anlagen
+#: model:ir.actions.act_window,name:wb_voip_anlagen.wb_voip_geraet_action
+msgid "PBX devices"
+msgstr "Geräte der Telefonanlage"
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_res_users__wb_voip_nebenstelle
+msgid "PBX extension"
+msgstr "Nebenstelle"
+
+#. module: wb_voip_anlagen
 #: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_anlage__adapter_typ
+#: model_terms:ir.ui.view,arch_db:wb_voip_anlagen.wb_voip_anlage_view_form_anlagen
 msgid "PBX interface"
 msgstr "PBX-Schnittstelle"
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields,help:wb_voip_anlagen.field_wb_voip_taste__ziel
+msgid ""
+"Phone number, e.g. +49 152 28817386; for \"Internal extension\" the "
+"extension or ring group, e.g. 100. A call forwarding key with a fixed number"
+" or internal extension without a valid target stays hidden."
+msgstr ""
+"Rufnummer, z. B. +49 152 28817386, bei „Interne Nebenstelle“ die Nebenstelle"
+" oder Rufgruppe, z. B. 100. Eine Weiterleitungstaste mit fester Nummer oder "
+"interner Nebenstelle ohne gültiges Ziel bleibt ausgeblendet."
+
+#. module: wb_voip_anlagen
+#: model_terms:ir.ui.view,arch_db:wb_voip_anlagen.wb_voip_anlagen_res_users_view_form
+#: model_terms:ir.ui.view,arch_db:wb_voip_anlagen.wb_voip_anlagen_res_users_view_form_simple
+msgid "Quick keys"
+msgstr "Schnelltasten"
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields,help:wb_voip_anlagen.field_wb_voip_anlage__adapter_aktiv
+msgid "Quick keys and call list reconciliation via the PBX interface."
+msgstr ""
+"Schnelltasten und Abgleich mit der Anrufliste über die Schnittstelle der "
+"Anlage."
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_anruf__wb_voip_bemerkung_hash
+msgid "Remark hash"
+msgstr "Bemerkungs-Hash"
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields,help:wb_voip_anlagen.field_wb_voip_anlage__interne_ziele
+msgid ""
+"Ring groups or queues of this PBX that are allowed as internal call "
+"forwarding targets: one number per line, 2 to 6 digits. Extensions of the "
+"PBX are allowed without an entry."
+msgstr ""
+"Rufgruppen oder Warteschlangen dieser Anlage, die als interne "
+"Weiterleitungsziele erlaubt sind: eine Nummer je Zeile, 2 bis 6 Ziffern. "
+"Nebenstellen der Anlage sind ohne Eintrag erlaubt."
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_taste__ab_sekunden
+msgid "Ring time in seconds"
+msgstr "Rufzeit in Sekunden"
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_taste__sequence
+msgid "Sequence"
+msgstr "Reihenfolge"
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_res_users__wb_voip_tastenleiste
+msgid "Show quick keys"
+msgstr "Schnelltasten anzeigen"
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields.selection,name:wb_voip_anlagen.selection__wb_voip_anruf__wb_voip_herkunft__softphone
+msgid "Softphone"
+msgstr "Softphone"
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields.selection,name:wb_voip_anlagen.selection__res_users__wb_voip_tastenleiste__beide
+msgid "Softphone and edge"
+msgstr "Softphone und Rand"
+
+#. module: wb_voip_anlagen
+#: model:ir.actions.act_window,name:wb_voip_anlagen.wb_voip_taste_action
+#: model:ir.ui.menu,name:wb_voip_anlagen.wb_voip_menu_taste
+msgid "Softphone keys"
+msgstr "Softphone-Tasten"
+
+#. module: wb_voip_anlagen
+#: model:ir.model,name:wb_voip_anlagen.model_wb_voip_taste
+msgid "Softphone quick key"
+msgstr "Softphone-Schnelltaste"
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields,help:wb_voip_anlagen.field_wb_voip_anlage__abgleich_ab
+msgid "Start of the first reconciliation; no run reads further back."
+msgstr "Beginn des ersten Abgleichs; kein Lauf liest weiter zurück."
+
+#. module: wb_voip_anlagen
+#: model_terms:ir.actions.act_window,help:wb_voip_anlagen.wb_voip_geraet_action
+msgid ""
+"System administrators load them on the PBX with \"Load devices from PBX\".\n"
+"                This way the call list shows on which device a call was answered."
+msgstr ""
+"Die Systemverwaltung lädt sie an der Telefonanlage mit „Geräte aus Anlage laden“.\n"
+"                Die Anrufliste nennt so, auf welchem Gerät ein Anruf angenommen wurde."
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_taste__ziel_art
+msgid "Target"
+msgstr "Ziel"
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields,help:wb_voip_anlagen.field_res_users__wb_voip_handy
+msgid ""
+"Target of the \"Own mobile phone\" call forwarding key, e.g. +49 30 23125 "
+"101."
+msgstr "Ziel der Weiterleitungstaste „Eigenes Handy“, z. B. +49 30 23125 101."
+
+#. module: wb_voip_anlagen
+#: model_terms:ir.ui.view,arch_db:wb_voip_anlagen.wb_voip_geraet_view_form
+msgid "Tel51"
+msgstr "Tel51"
+
+#. module: wb_voip_anlagen
+#. odoo-python
+#: code:addons/wb_voip_anlagen/models/res_users.py:0
+msgid "The PBX extension %s is already assigned on this PBX."
+msgstr "Die Nebenstelle %s ist an dieser Anlage schon vergeben."
+
+#. module: wb_voip_anlagen
+#: model:ir.model.constraint,message:wb_voip_anlagen.constraint_res_users_wb_voip_nebenstelle_je_anlage
+msgid "The PBX extension is already assigned on this PBX."
+msgstr "Die Nebenstelle ist an dieser Anlage schon vergeben."
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields,help:wb_voip_anlagen.field_wb_voip_anlage__abgleich_stand
+msgid ""
+"The call list is reconciled up to here; the next run starts 4 hours earlier."
+msgstr ""
+"Bis hierhin ist die Anrufliste abgeglichen; der nächste Lauf beginnt 4 "
+"Stunden davor."
+
+#. module: wb_voip_anlagen
+#. odoo-python
+#: code:addons/wb_voip_anlagen/models/wb_voip_geraet.py:0
+msgid "The peer name of the device must not be empty."
+msgstr "Der Peer-Name des Geräts darf nicht leer sein."
+
+#. module: wb_voip_anlagen
+#: model:ir.model.constraint,message:wb_voip_anlagen.constraint_wb_voip_anruf_wb_voip_abgleich_gruppe_je_benutzer
+msgid "This PBX call already exists for the user."
+msgstr "Diesen Anruf der Anlage gibt es für den Benutzer schon."
+
+#. module: wb_voip_anlagen
+#: model:ir.model.constraint,message:wb_voip_anlagen.constraint_wb_voip_geraet_peer_je_anlage
+msgid "This device already exists on the PBX."
+msgstr "Dieses Gerät gibt es an der Telefonanlage schon."
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_taste__art
+msgid "Type"
+msgstr "Art"
+
+#. module: wb_voip_anlagen
+#: model:ir.model,name:wb_voip_anlagen.model_res_users
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_geraet__user_id
+msgid "User"
+msgstr "Benutzer"
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields.selection,name:wb_voip_anlagen.selection__wb_voip_taste__ziel_art__handy
+msgid "User's own mobile phone"
+msgstr "Eigenes Handy des Benutzers"
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields.selection,name:wb_voip_anlagen.selection__wb_voip_taste__art__anrufbeantworter
+msgid "Voicemail"
+msgstr "Anrufbeantworter"
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_taste__ab_modus
+msgid "Voicemail picks up"
+msgstr "Anrufbeantworter greift"
+
+#. module: wb_voip_anlagen
+#: model:ir.model,name:wb_voip_anlagen.model_wb_voip_anruf
+msgid "WB VoIP: Call"
+msgstr "WB VoIP: Anruf"
+
+#. module: wb_voip_anlagen
+#: model:ir.actions.server,name:wb_voip_anlagen.ir_cron_abgleich_ir_actions_server
+msgid "WB VoIP: Call list reconciliation"
+msgstr "WB VoIP: Abgleich mit der Anrufliste"
+
+#. module: wb_voip_anlagen
+#: model:ir.model,name:wb_voip_anlagen.model_wb_voip_geraet
+msgid "WB VoIP: PBX device"
+msgstr "WB VoIP: Gerät der Telefonanlage"
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields,help:wb_voip_anlagen.field_res_users__wb_voip_tastenleiste
+msgid ""
+"Where the quick keys for call forwarding, Do not disturb and voicemail "
+"appear. The change takes effect after reloading the page."
+msgstr ""
+"Wo die Schnelltasten für Weiterleitung, Nicht stören und Anrufbeantworter "
+"erscheinen. Die Änderung gilt nach dem Neuladen der Seite."
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields,help:wb_voip_anlagen.field_wb_voip_geraet__user_id
+msgid ""
+"Who owns the device; empty for devices without a fixed owner (e.g. "
+"reception)."
+msgstr ""
+"Wem das Gerät gehört; leer bei Geräten ohne festen Besitzer (z. B. Empfang)."
+
+#. module: wb_voip_anlagen
+#: model_terms:ir.ui.view,arch_db:wb_voip_anlagen.wb_voip_anlage_view_form_anlagen
+msgid "e.g. 600 (one ring group per line)"
+msgstr "z. B. 600 (eine Rufgruppe je Zeile)"
+
+#. module: wb_voip_anlagen
+#: model_terms:ir.ui.view,arch_db:wb_voip_anlagen.wb_voip_taste_view_form
+msgid "fa-mobile"
+msgstr "fa-mobile"
+
+#. module: wb_voip_anlagen
+#: model:wb.voip.taste,name:wb_voip_anlagen.taste_handy
+msgid "→ Mobile"
+msgstr "→ Handy"

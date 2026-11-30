@@ -56,26 +56,13 @@ def _annahmezeit(zweig):
 class WbVoipAnruf(models.Model):
     _inherit = 'wb.voip.anruf'
 
+    # Veralteter Name (bis 19.0.2.x), leitet auf wb_voip_anlagen weiter; entfällt in 19.0.4.0.0
     wb_voip_cdr_linkedid = fields.Char(
-        string='Call in the PBX (linkedid)', copy=False, readonly=True, index='btree_not_null',
-        help="Identifier of the call in the PBX call list; at most one call per user.")
-    wb_voip_herkunft = fields.Selection(
-        [('softphone', 'Softphone'), ('anlage', 'PBX call list')], string='Origin',
-        default='softphone', readonly=True,
-        help='"PBX call list": Odoo did not see the call (e.g. it was closed); '
-             'the reconciliation created it.')
-    wb_voip_geraet = fields.Char(string='Answered on (device)', copy=False, readonly=True)
-    # Hash der zuletzt erzeugten Protokollbeschreibung: weicht sie ab, hat jemand sie von Hand geändert
-    wb_voip_bemerkung_hash = fields.Char(string='Remark hash', copy=False, readonly=True)
-
-    _wb_voip_cdr_linkedid_je_benutzer = models.Constraint(
-        'unique(user_id, wb_voip_cdr_linkedid)',
-        'This PBX call (linkedid) already exists for the user.')
+        string='Call in the PBX (linkedid, deprecated)', related='wb_voip_abgleich_gruppe', readonly=False)
 
     @api.model
     def _wb_voip_nur_server(self):
-        return super()._wb_voip_nur_server() + (
-            'wb_voip_cdr_linkedid', 'wb_voip_herkunft', 'wb_voip_geraet', 'wb_voip_bemerkung_hash')
+        return super()._wb_voip_nur_server() + ('wb_voip_cdr_linkedid',)
 
     @api.model
     def _wb_voip_wieder_oeffnen_zustaende(self):
@@ -234,7 +221,7 @@ class WbVoipAnruf(models.Model):
             ('user_id', '!=', False)]).user_id
         beteiligte = Users.search([
             ('wb_voip_anlage_id', '=', anlage.id),
-            '|', '|', ('wb_voip_ansitel_nebenstelle', 'in', list(ziele)),
+            '|', '|', ('wb_voip_nebenstelle', 'in', list(ziele)),
             ('wb_voip_sip_benutzer', 'in', list(geraete)),
             ('id', 'in', besitzer_der_geraete.ids),
         ], order='id').filtered(lambda u: u.has_group('wb_voip.group_wb_voip_user'))
@@ -267,8 +254,8 @@ class WbVoipAnruf(models.Model):
             neu = not anruf
             if neu:
                 anruf = self._wb_voip_cdr_anlegen(anlage, user, lid, zeit, src)
-            elif not anruf.wb_voip_cdr_linkedid:
-                anruf.wb_voip_cdr_linkedid = lid
+            elif not anruf.wb_voip_abgleich_gruppe:
+                anruf.wb_voip_abgleich_gruppe = lid
             anrufe[user] = anruf
             kollegen_anruf = anrufe.get(besitzer) if besitzer and besitzer != user else None
             if anruf._wb_voip_cdr_ergebnis(user, geraet, _geraet_name(anruf), dauer, kollegen_anruf,
@@ -354,14 +341,14 @@ class WbVoipAnruf(models.Model):
         candidates of the start, two in the repeated autumn hour) with the same number
         (suppressed: only calls without number), nearest first."""
         Anruf = self.sudo()
-        anruf = Anruf.search([('user_id', '=', user.id), ('wb_voip_cdr_linkedid', '=', lid)], limit=1)
+        anruf = Anruf.search([('user_id', '=', user.id), ('wb_voip_abgleich_gruppe', '=', lid)], limit=1)
         if anruf:
             return anruf
         fenster = timedelta(seconds=GLEICHZEITIG_SEKUNDEN)
         nummer, nummer_e164 = self._wb_voip_cdr_nummer(anlage, src)
         domain = [
             ('user_id', '=', user.id), ('richtung', '=', 'eingehend'),
-            ('wb_voip_cdr_linkedid', '=', False),
+            ('wb_voip_abgleich_gruppe', '=', False),
             ('beginn', '>=', min(zeiten) - fenster), ('beginn', '<=', max(zeiten) + fenster),
         ]
         if nummer_e164:
@@ -398,7 +385,7 @@ class WbVoipAnruf(models.Model):
             'beginn': zeit,
             'company_id': user.company_id.id,
             'wb_voip_herkunft': 'anlage',
-            'wb_voip_cdr_linkedid': lid,
+            'wb_voip_abgleich_gruppe': lid,
         })
 
     def _wb_voip_menge_domain(self, grenze):

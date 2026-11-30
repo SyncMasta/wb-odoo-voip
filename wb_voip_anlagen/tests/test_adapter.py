@@ -49,7 +49,9 @@ class TestAdapter(AdapterCase):
     def test_selection_ondelete(self):
         """Removing the selection row (as on module uninstall) empties ``adapter_typ``."""
         feld = self.env['wb.voip.anlage']._fields['adapter_typ']
-        self.assertEqual(feld.ondelete, {TEST_TYP: 'set null'})
+        # jeder Adapter (auch installierte wie wb_voip_ansitel) gibt beim Entfernen die Anlage frei
+        self.assertEqual(feld.ondelete.get(TEST_TYP), 'set null')
+        self.assertEqual(set(feld.ondelete.values()), {'set null'})
         feld_db = self.env['ir.model.fields']._get('wb.voip.anlage', 'adapter_typ')
         # Zeile wie beim Laden eines Moduls anlegen (Basisfelder lassen ``create`` nicht zu)
         self.env.cr.execute(
@@ -66,8 +68,11 @@ class TestAdapter(AdapterCase):
 
     def test_auswahl_ohne_adaptermodul_leer(self):
         """The base module offers no value itself: only adapter modules fill the selection."""
-        werte = dict(self.env['wb.voip.anlage']._fields['adapter_typ']._description_selection(self.env))
-        self.assertEqual(set(werte) - {TEST_TYP}, set())
+        Anlage = self.env['wb.voip.anlage']
+        herkunft = Anlage._fields['adapter_typ']._selection_modules(Anlage)
+        # Werte kommen nur aus Adaptermodulen (z. B. wb_voip_ansitel), nie aus wb_voip_anlagen selbst
+        self.assertFalse([wert for wert, module in herkunft.items()
+                          if wert != TEST_TYP and 'wb_voip_anlagen' in module])
 
     def test_vertrag_methoden(self):
         basis = self.env['wb.voip.adapter']

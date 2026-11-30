@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
     <!-- Standardtasten, noupdate: Änderungen in der Oberfläche bleiben. „→ Handy“ leitet auf das
-         Handy des jeweiligen Benutzers (Meine Präferenzen › Telefonie); ohne Nummer ist die Taste grau. -->
+         Handy des jeweiligen Benutzers (Meine Präferenzen › Telefonie); ohne Nummer ist die Taste grau.
+         Beim Umzug aus wb_voip_ansitel überschreibt die Erstinstallation die Tasten; hooks.post_init_hook
+         stellt die vorherigen Werte wieder her. -->
     <data noupdate="1">
         <record id="taste_ab" model="wb.voip.taste">
             <field name="name">VM</field>

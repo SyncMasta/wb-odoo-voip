@@ -1,10 +1,11 @@
 import logging
 import re
 
-from odoo import api, fields, models
+from odoo import api, models
 from odoo.exceptions import AccessError, ValidationError
 
 from odoo.addons.wb_voip.tools import nummer
+from odoo.addons.wb_voip_anlagen.models.wb_voip_taste import PARAM_AUSLAND
 
 # Rufnummer: optional „+“, dann ASCII-Ziffern mit üblichen Trennzeichen (keine anderen Unicode-Ziffern)
 ZIEL_MUSTER = re.compile(r'^\+?[0-9][0-9 ()/\-]*$', re.ASCII)
@@ -28,7 +29,6 @@ KURZ_NUMMERN = ('110', '112', '115')
 KURZ_PRAEFIXE = ('116', '118')
 BEKANNTE_VORWAHLEN = (49, 43, 41, 881, 882, 883)
 LAENDERVORWAHL_FALLBACK = {'DE': 49, 'AT': 43, 'CH': 41}
-PARAM_AUSLAND = 'wb_voip_ansitel.ausland_erlaubt'
 # Interne Nebenstelle oder Rufgruppe: nur ASCII-Ziffern, 2 bis 6 Stellen (verlässt die Anlage nicht)
 INTERN_MUSTER = re.compile(r'^[0-9]{2,6}$', re.ASCII)
 
@@ -72,34 +72,9 @@ def _grob_teile(roh, vorwahl):
 
 
 class WbVoipTaste(models.Model):
-    _name = 'wb.voip.taste'
-    _description = 'Softphone quick key'
-    _order = 'sequence, id'
+    """Target checks of the quick keys (toll fraud protection); the model lives in ``wb_voip_anlagen``."""
 
-    name = fields.Char(string='Label', required=True, translate=True)
-    sequence = fields.Integer(string='Sequence', default=10)
-    active = fields.Boolean(string='Active', default=True)
-    icon = fields.Char(string='Icon', help="Font Awesome class, e.g. fa-mobile.")
-    art = fields.Selection(
-        [('weiterleitung', 'Call forwarding'), ('anrufschutz', 'Call protection (Do not disturb)'),
-         ('anrufbeantworter', 'Voicemail')],
-        string='Type', required=True)
-    ziel_art = fields.Selection(
-        [('fest', 'Fixed number'), ('handy', "User's own mobile phone"),
-         ('intern', 'Internal extension')],
-        string='Target', default='fest', required=True,
-        help="Fixed number: applies to all users. Own mobile phone: each user enters their number under My "
-             'Preferences › Telephony (field "My mobile phone"). Internal extension: extension or ring group of '
-             "the user's PBX (2 to 6 digits).")
-    ziel = fields.Char(
-        string='Call forwarding target',
-        help='Phone number, e.g. +49 152 28817386; for "Internal extension" the extension or ring group, '
-             "e.g. 100. A call forwarding key with a fixed number or internal extension without a valid "
-             "target stays hidden.")
-    ab_modus = fields.Selection(
-        [('sofort', 'Immediately'), ('nach_rufzeit', 'After ring time')],
-        string='Voicemail picks up', default='sofort')
-    ab_sekunden = fields.Integer(string='Ring time in seconds', default=20)
+    _inherit = 'wb.voip.taste'
 
     def _ziel_fehler(self):
         return AccessError(self.env._(
@@ -107,9 +82,9 @@ class WbVoipTaste(models.Model):
 
     @api.model
     def _ziel_laender(self):
-        """Return the country codes of the Ansitel PBXs (fixed targets apply to all of them), at least DE."""
+        """Return the country codes of the PBXs with an active interface (fixed targets apply to all), at least DE."""
         Anlage = self.env['wb.voip.anlage'].sudo()
-        return sorted({land for land in Anlage.search([('ansitel_aktiv', '=', True)]).mapped('country_id.code')
+        return sorted({land for land in Anlage.search([('adapter_aktiv', '=', True)]).mapped('country_id.code')
                        if land}) or ['DE']
 
     def _ziel_normalisieren(self, vals, intern=False):
@@ -212,7 +187,7 @@ class WbVoipTaste(models.Model):
         All checks run on the normalised number (country code + national significant number, so
         ``+49 (0) 900…`` counts as ``0900…``): fewer than six digits, emergency/short/directory
         numbers, premium and service numbers (DE, AT, CH), satellite services (+881/+882/+883,
-        always), targets abroad unless ``wb_voip_ansitel.ausland_erlaubt`` is ``1``; finally the
+        always), targets abroad unless ``wb_voip_anlagen.ausland_erlaubt`` is ``1``; finally the
         number must be valid.
         """
         _ = self.env._
@@ -270,10 +245,3 @@ class WbVoipTaste(models.Model):
         """Return the dialling form for Ansitel: digits only, a leading ``+`` becomes ``00``."""
         ziel = TRENNER.sub('', (ziel or '').strip())
         return '00' + ziel[1:] if ziel.startswith('+') else ziel
-
-    def _ziel_fuer(self, benutzer):
-        """Return the forwarding target of this key for ``benutzer`` (own mobile, fixed number or extension)."""
-        self.ensure_one()
-        if self.ziel_art == 'handy':
-            return (benutzer.sudo().wb_voip_handy or '').strip()
-        return (self.ziel or '').strip()

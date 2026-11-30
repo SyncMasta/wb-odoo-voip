@@ -76,9 +76,9 @@ class TastenCase(AnsitelCase):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
-        cls.user_a.write({'wb_voip_ansitel_nebenstelle': '100'})
+        cls.user_a.write({'wb_voip_nebenstelle': '100'})
         cls.user_b.write({'wb_voip_anlage_id': cls.anlage.id, 'wb_voip_sip_benutzer': '101',
-                          'wb_voip_ansitel_nebenstelle': '101'})
+                          'wb_voip_nebenstelle': '101'})
         Taste = cls.env['wb.voip.taste']
         Taste.search([]).write({'active': False})
         cls.taste_handy = Taste.create({
@@ -137,17 +137,17 @@ class TestTastenFelder(TastenCase):
     """Extension, personal token, central-AB flag and own mobile: rights and checks."""
 
     def test_benutzer_liest_und_schreibt_keine_ansitel_felder(self):
-        for feld in ('wb_voip_ansitel_nebenstelle', 'wb_voip_ansitel_token',
+        for feld in ('wb_voip_nebenstelle', 'wb_voip_ansitel_token',
                      'wb_voip_ansitel_token_enc', 'wb_voip_ansitel_ab_zentral'):
             for ziel in (self.user_a, self.user_b):
                 with self.subTest(feld=feld, ziel=ziel.login), self.assertRaises(AccessError):
                     ziel.with_user(self.user_a).read([feld])
             with self.subTest(feld=feld, schreiben=True), self.assertRaises(AccessError):
                 self.user_a.with_user(self.user_a).write({feld: '999' if 'ab_zentral' not in feld else True})
-        self.assertEqual(self.user_a.wb_voip_ansitel_nebenstelle, '100')
+        self.assertEqual(self.user_a.wb_voip_nebenstelle, '100')
 
     def test_manager_liest_nebenstelle_nicht_token(self):
-        self.assertEqual(self.user_a.with_user(self.user_manager).wb_voip_ansitel_nebenstelle, '100')
+        self.assertEqual(self.user_a.with_user(self.user_manager).wb_voip_nebenstelle, '100')
         for feld in ('wb_voip_ansitel_token', 'wb_voip_ansitel_token_enc', 'wb_voip_ansitel_ab_zentral'):
             with self.subTest(feld=feld), self.assertRaises(AccessError):
                 self.user_a.with_user(self.user_manager).read([feld])
@@ -155,24 +155,24 @@ class TestTastenFelder(TastenCase):
     def test_nebenstelle_nur_systemverwaltung(self):
         verwalter = self._verwalter()
         for benutzer in (self.user_manager, verwalter):
-            for werte in ({'wb_voip_ansitel_nebenstelle': '101'}, {'wb_voip_ansitel_nebenstelle': False},
+            for werte in ({'wb_voip_nebenstelle': '101'}, {'wb_voip_nebenstelle': False},
                           {'wb_voip_ansitel_token': 'x'}, {'wb_voip_ansitel_ab_zentral': True}):
                 with self.subTest(benutzer=benutzer.login, werte=werte), self.assertRaises(AccessError), \
                         self.env.cr.savepoint():
                     self.user_a.with_user(benutzer).write(werte)
         with self.assertRaises(AccessError) as fehler:
-            self.user_a.with_user(verwalter).write({'wb_voip_ansitel_nebenstelle': '102'})
+            self.user_a.with_user(verwalter).write({'wb_voip_nebenstelle': '102'})
         self.assertIn('system administrators', str(fehler.exception))
         with self.assertRaises(AccessError):
             self.env['res.users'].with_user(verwalter).with_context(no_reset_password=True).create({
                 'name': 'Neu', 'login': 'wb_voip_ansitel_neu', 'wb_voip_anlage_id': self.anlage.id,
-                'wb_voip_ansitel_nebenstelle': '102'})
+                'wb_voip_nebenstelle': '102'})
         # Unveränderter Wert und andere Felder bleiben erlaubt
-        self.user_a.with_user(verwalter).write({'wb_voip_ansitel_nebenstelle': '100'})
-        self.assertEqual(self.user_a.wb_voip_ansitel_nebenstelle, '100')
-        with self.assertLogs('odoo.addons.wb_voip_ansitel.models.res_users', 'INFO') as logs:
-            self.user_a.write({'wb_voip_ansitel_nebenstelle': '102'})
-        self.assertEqual(self.user_a.wb_voip_ansitel_nebenstelle, '102')
+        self.user_a.with_user(verwalter).write({'wb_voip_nebenstelle': '100'})
+        self.assertEqual(self.user_a.wb_voip_nebenstelle, '100')
+        with self.assertLogs('odoo.addons.wb_voip_anlagen.models.res_users', 'INFO') as logs:
+            self.user_a.write({'wb_voip_nebenstelle': '102'})
+        self.assertEqual(self.user_a.wb_voip_nebenstelle, '102')
         text = ' '.join(logs.output)
         for muster in ("'102'", ' 102 ', ' 102,', '[102]', '"102"'):
             self.assertNotIn(muster, text)
@@ -184,23 +184,23 @@ class TestTastenFelder(TastenCase):
             'ansitel_aktiv': True, 'ansitel_api_url': URL, 'ansitel_token': 'zweiter-token'})
         user_c = self.env['res.users'].with_context(no_reset_password=True).create({
             'name': 'VoIP Benutzer C', 'login': 'wb_voip_ansitel_c', 'wb_voip_anlage_id': zweite.id,
-            'wb_voip_ansitel_nebenstelle': '100',
+            'wb_voip_nebenstelle': '100',
             'group_ids': [(6, 0, [self.env.ref('wb_voip.group_wb_voip_user').id])]})
         self.user_a.write({'wb_voip_ansitel_token': TOKEN_A})
         self.env.flush_all()
-        with self.assertLogs('odoo.addons.wb_voip_ansitel.models.res_users', 'INFO') as logs:
+        with self.assertLogs('odoo.addons.wb_voip_anlagen.models.res_users', 'INFO') as logs:
             self.user_a.with_user(verwalter).write({'wb_voip_anlage_id': zweite.id})
         self.assertEqual(self.user_a.wb_voip_anlage_id, zweite)
-        self.assertFalse(self.user_a.wb_voip_ansitel_nebenstelle)
+        self.assertFalse(self.user_a.wb_voip_nebenstelle)
         self.assertFalse(self.user_a.sudo().wb_voip_ansitel_token_enc)
-        self.assertEqual(user_c.wb_voip_ansitel_nebenstelle, '100')
+        self.assertEqual(user_c.wb_voip_nebenstelle, '100')
         self.assertIn(str(self.user_a.id), ' '.join(logs.output))
         # A schaltet dort nichts: ohne Nebenstelle keine Tasten
         self.assertFalse(self.zustand()['verfuegbar'])
         self.assertFalse(self.fake.aufrufe)
         # Systemverwaltung behält die Nebenstelle beim Wechsel
         self.user_b.write({'wb_voip_anlage_id': zweite.id})
-        self.assertEqual(self.user_b.wb_voip_ansitel_nebenstelle, '101')
+        self.assertEqual(self.user_b.wb_voip_nebenstelle, '101')
 
     def test_token_nur_als_chiffrat(self):
         self.user_a.write({'wb_voip_ansitel_token': TOKEN_A})
@@ -214,20 +214,20 @@ class TestTastenFelder(TastenCase):
         self.assertFalse(self.user_a.sudo().wb_voip_ansitel_token_enc)
 
     def test_nebenstelle_je_anlage_eindeutig(self):
-        self.assertEqual(self.user_b.wb_voip_ansitel_nebenstelle, '101')
+        self.assertEqual(self.user_b.wb_voip_nebenstelle, '101')
         with self.assertRaises(ValidationError), self.env.cr.savepoint():
-            self.user_b.write({'wb_voip_ansitel_nebenstelle': ' 100 '})
+            self.user_b.write({'wb_voip_nebenstelle': ' 100 '})
         andere = self.env['wb.voip.anlage'].create({
             'name': 'Zweite', 'ws_url': 'wss://zweite.test/ws', 'sip_domain': 'zweite.test'})
-        self.user_b.write({'wb_voip_anlage_id': andere.id, 'wb_voip_ansitel_nebenstelle': ' 100 '})
-        self.assertEqual(self.user_b.wb_voip_ansitel_nebenstelle, '100')
-        self.user_b.write({'wb_voip_ansitel_nebenstelle': '  '})
-        self.assertFalse(self.user_b.wb_voip_ansitel_nebenstelle)
+        self.user_b.write({'wb_voip_anlage_id': andere.id, 'wb_voip_nebenstelle': ' 100 '})
+        self.assertEqual(self.user_b.wb_voip_nebenstelle, '100')
+        self.user_b.write({'wb_voip_nebenstelle': '  '})
+        self.assertFalse(self.user_b.wb_voip_nebenstelle)
 
     def test_unique_index_in_der_datenbank(self):
         self.env.cr.execute(
             "SELECT indexdef FROM pg_indexes WHERE tablename = 'res_users'"
-            " AND indexdef ILIKE '%%wb_voip_ansitel_nebenstelle%%' AND indexdef ILIKE '%%UNIQUE%%'")
+            " AND indexdef ILIKE '%%(wb_voip_anlage_id, wb_voip_nebenstelle)%%' AND indexdef ILIKE '%%UNIQUE%%'")
         self.assertTrue(self.env.cr.fetchall())
 
     def test_handy_nur_selbst(self):
@@ -280,13 +280,13 @@ class TestTasteModell(TastenCase):
     """Key model: checks, target per user, dialling form, standard keys."""
 
     def test_standardtasten(self):
-        ab = self.env.ref('wb_voip_ansitel.taste_ab')
-        handy = self.env.ref('wb_voip_ansitel.taste_handy')
-        dnd = self.env.ref('wb_voip_ansitel.taste_dnd')
+        ab = self.env.ref('wb_voip_anlagen.taste_ab')
+        handy = self.env.ref('wb_voip_anlagen.taste_handy')
+        dnd = self.env.ref('wb_voip_anlagen.taste_dnd')
         self.assertEqual((ab.art, handy.art, handy.ziel_art, dnd.art),
                          ('anrufbeantworter', 'weiterleitung', 'handy', 'anrufschutz'))
         daten = self.env['ir.model.data'].search([
-            ('module', '=', 'wb_voip_ansitel'), ('model', '=', 'wb.voip.taste')])
+            ('module', '=', 'wb_voip_anlagen'), ('model', '=', 'wb.voip.taste')])
         self.assertEqual(len(daten), 3)
         self.assertTrue(all(daten.mapped('noupdate')))
 
@@ -385,7 +385,7 @@ class TestWeiterleitungsziele(TastenCase):
 
     def test_satellit_auch_mit_auslandsfreigabe(self):
         Taste = self.env['wb.voip.taste']
-        self.env['ir.config_parameter'].sudo().set_param('wb_voip_ansitel.ausland_erlaubt', '1')
+        self.env['ir.config_parameter'].sudo().set_param('wb_voip_anlagen.ausland_erlaubt', '1')
         for ziel in ('+881 612345678', '00882 1234567890', '+883 1234567890'):
             with self.subTest(ziel=ziel):
                 self.assertTrue(Taste._ziel_pruefen(ziel, 'DE'))
@@ -418,7 +418,7 @@ class TestWeiterleitungsziele(TastenCase):
         self.assertTrue(Taste._ziel_pruefen('0043 660 1234567', 'DE'))
         with self.assertRaises(ValidationError), self.env.cr.savepoint():
             self.user_a.with_user(self.user_a).write({'wb_voip_handy': ziel})
-        self.env['ir.config_parameter'].sudo().set_param('wb_voip_ansitel.ausland_erlaubt', '1')
+        self.env['ir.config_parameter'].sudo().set_param('wb_voip_anlagen.ausland_erlaubt', '1')
         self.assertFalse(Taste._ziel_pruefen(ziel, 'DE'))
         self.user_a.with_user(self.user_a).write({'wb_voip_handy': ziel})
         self.taste_handy.write({'ziel': ziel})
@@ -527,7 +527,7 @@ class TestTastenZustand(TastenCase):
         self.assertFalse(self.fake.aufrufe)
 
     def test_ohne_nebenstelle_keine_tasten(self):
-        self.user_a.write({'wb_voip_ansitel_nebenstelle': False})
+        self.user_a.write({'wb_voip_nebenstelle': False})
         zustand = self.zustand()
         self.assertFalse(zustand['verfuegbar'])
         self.assertEqual(zustand['tasten'], [])
@@ -539,7 +539,7 @@ class TestTastenZustand(TastenCase):
         self.assertFalse(self.fake.aufrufe)
 
     def test_nebenstelle_unbekannt(self):
-        self.user_a.write({'wb_voip_ansitel_nebenstelle': '555'})
+        self.user_a.write({'wb_voip_nebenstelle': '555'})
         self.assertFalse(self.zustand()['verfuegbar'])
 
     def test_weiterleitung_erkannt_und_fremde(self):
@@ -683,9 +683,9 @@ class TestAbToken(TastenCase):
 
     def test_pruefung_je_benutzer_zwischengespeichert(self):
         self.zustand()
-        self.user_a.write({'wb_voip_ansitel_nebenstelle': False})
+        self.user_a.write({'wb_voip_nebenstelle': False})
         self.env.flush_all()  # sonst sieht die Prüfung die alte Nebenstelle von A
-        self.user_b.write({'wb_voip_ansitel_nebenstelle': '100'})
+        self.user_b.write({'wb_voip_nebenstelle': '100'})
         self.fake.info = {'peer': {'2': {'peerName': 'Tel101', 'peerId': 8}}}
         self.assertIsNone(self.aktiv(self.zustand(self.user_b))['AB'])
         self.assertEqual(self.fake.anzahl('getinfooncuserbytoken'), 2)

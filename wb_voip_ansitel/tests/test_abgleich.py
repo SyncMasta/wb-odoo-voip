@@ -189,9 +189,9 @@ class AbgleichCase(AnsitelCase):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
-        cls.user_a.write({'wb_voip_sip_benutzer': 'TelA', 'wb_voip_ansitel_nebenstelle': '10'})
+        cls.user_a.write({'wb_voip_sip_benutzer': 'TelA', 'wb_voip_nebenstelle': '10'})
         cls.user_b.write({'wb_voip_anlage_id': cls.anlage.id, 'wb_voip_sip_benutzer': 'TelB',
-                          'wb_voip_sip_passwort': 'geheim', 'wb_voip_ansitel_nebenstelle': '20'})
+                          'wb_voip_sip_passwort': 'geheim', 'wb_voip_nebenstelle': '20'})
         Geraet = cls.env['wb.voip.geraet']
         for peer, name, user in [('TelA', 'TelA', cls.user_a), ('TischA', 'Tisch A', cls.user_a),
                                  ('TischB', 'Tisch B', cls.user_b), ('Empfang', 'Empfang', None)]:
@@ -237,7 +237,7 @@ class AbgleichCase(AnsitelCase):
         if zeilen is not None:
             self.fake.zeilen[:] = zeilen
         self.fake.aufrufe.clear()
-        self.anlage.sudo()._wb_voip_ansitel_abgleich()
+        self.anlage.sudo()._wb_voip_abgleich()
         self.env.flush_all()
         self.env.invalidate_all()
 
@@ -256,7 +256,7 @@ class AbgleichCase(AnsitelCase):
         return anruf
 
     def von_gruppe(self, lid, user=None):
-        domain = [('wb_voip_cdr_linkedid', '=', lid)]
+        domain = [('wb_voip_abgleich_gruppe', '=', lid)]
         if user:
             domain.append(('user_id', '=', user.id))
         return self.Anruf.sudo().search(domain)
@@ -284,14 +284,14 @@ class TestAbgleichFenster(AbgleichCase):
 
     def test_erster_lauf_und_untergrenze(self):
         anlage = self.anlage.sudo()
-        self.assertFalse(anlage.ansitel_cdr_stand)
+        self.assertFalse(anlage.abgleich_stand)
         schreibdatum = anlage.write_date
         self.lauf([cdr('L1', BASIS, '10', 'PJSIP/TelA-000001', 'NO ANSWER', nummer(1))])
         aufruf = self.fake.getcdr()[0]
         self.assertEqual((aufruf['datetimefrom'], aufruf['datetimeto']),
                          (lokal(JETZT - timedelta(minutes=30)), lokal(JETZT - timedelta(seconds=60))))
-        self.assertEqual(anlage.ansitel_cdr_stand, JETZT - timedelta(seconds=60))
-        self.assertEqual(anlage.ansitel_cdr_ab, JETZT - timedelta(minutes=30))
+        self.assertEqual(anlage.abgleich_stand, JETZT - timedelta(seconds=60))
+        self.assertEqual(anlage.abgleich_ab, JETZT - timedelta(minutes=30))
         # Per SQL: Schreibdatum (Schlüssel des Peer-Caches) bleibt
         self.assertEqual(anlage.write_date, schreibdatum)
         # Zweiter Lauf 5 min später: Stand − 4 h, aber nie vor die Untergrenze
@@ -305,24 +305,24 @@ class TestAbgleichFenster(AbgleichCase):
         self.zeit_setzen(JETZT + timedelta(hours=5))
         self.lauf()
         stand = JETZT + timedelta(hours=5) - timedelta(seconds=60)
-        self.assertEqual(anlage.ansitel_cdr_stand, stand)
+        self.assertEqual(anlage.abgleich_stand, stand)
         self.zeit_setzen(JETZT + timedelta(hours=5, minutes=5))
         self.lauf()
         aufruf = self.fake.getcdr()[0]
         self.assertEqual(aufruf['datetimefrom'], lokal(stand - timedelta(hours=4)))
-        self.assertEqual(anlage.ansitel_cdr_ab, JETZT - timedelta(minutes=30))
+        self.assertEqual(anlage.abgleich_ab, JETZT - timedelta(minutes=30))
 
     def test_erster_lauf_scheitert_ohne_untergrenze(self):
         self.fake.fehler_code = 500
         with mute_logger('odoo.addons.wb_voip_ansitel.models.ansitel_api', LOGGER_ANLAGE):
             self.lauf([])
         anlage = self.anlage.sudo()
-        self.assertFalse(anlage.ansitel_cdr_ab)
-        self.assertFalse(anlage.ansitel_cdr_stand)
+        self.assertFalse(anlage.abgleich_ab)
+        self.assertFalse(anlage.abgleich_stand)
         self.fake.fehler_code = None
         self.zeit_setzen(JETZT + timedelta(hours=2))
         self.lauf()
-        self.assertEqual(anlage.ansitel_cdr_ab, JETZT + timedelta(hours=2) - timedelta(minutes=30))
+        self.assertEqual(anlage.abgleich_ab, JETZT + timedelta(hours=2) - timedelta(minutes=30))
 
     def test_zu_viele_anrufe_fenster_halbiert(self):
         def post(_s, _url, json=None, **_kw):
@@ -339,7 +339,7 @@ class TestAbgleichFenster(AbgleichCase):
         # 29 min -> 14,5 min: gelesen, Stand = Ende des kleineren Fensters
         von = JETZT - timedelta(minutes=30)
         bis = von + (JETZT - timedelta(seconds=60) - von) / 2
-        self.assertEqual(self.anlage.sudo().ansitel_cdr_stand, bis)
+        self.assertEqual(self.anlage.sudo().abgleich_stand, bis)
         self.assertEqual(self.fake.aufrufe[-1]['datetimeto'], lokal(bis))
 
     def test_zu_viele_anrufe_auch_klein(self):
@@ -350,12 +350,12 @@ class TestAbgleichFenster(AbgleichCase):
         self.assertEqual(len([z for z in logs.output if 'ERROR' in z]), 1)
         # aufgegeben bei 10 min, der Stand geht trotzdem weiter
         von = JETZT - timedelta(minutes=30)
-        self.assertEqual(self.anlage.sudo().ansitel_cdr_stand, von + timedelta(minutes=10))
+        self.assertEqual(self.anlage.sudo().abgleich_stand, von + timedelta(minutes=10))
         self.assertFalse(self.von_gruppe('V'))
 
     def _stand_setzen(self, stand, ab):
         self.env.cr.execute(
-            "UPDATE wb_voip_anlage SET ansitel_cdr_stand = %s, ansitel_cdr_ab = %s WHERE id = %s",
+            "UPDATE wb_voip_anlage SET abgleich_stand = %s, abgleich_ab = %s WHERE id = %s",
             [stand, ab, self.anlage.id])
         self.anlage.invalidate_recordset()
 
@@ -376,7 +376,7 @@ class TestAbgleichFenster(AbgleichCase):
         # zweiter Versuch ohne Überlappung, ganzes Fenster bis jetzt − 60 s
         self.assertEqual((self.fake.aufrufe[-1]['datetimefrom'], self.fake.aufrufe[-1]['datetimeto']),
                          (lokal(stand), lokal(JETZT - timedelta(seconds=60))))
-        self.assertEqual(self.anlage.sudo().ansitel_cdr_stand, JETZT - timedelta(seconds=60))
+        self.assertEqual(self.anlage.sudo().abgleich_stand, JETZT - timedelta(seconds=60))
 
     def test_zu_viele_stand_geht_nie_zurueck(self):
         # Stand 2 h alt, alles voll: nie unter den alten Stand, das kleinste Fenster wird übersprungen
@@ -387,17 +387,17 @@ class TestAbgleichFenster(AbgleichCase):
         with self.assertLogs(LOGGER_ANLAGE, level='ERROR') as logs:
             self.lauf()
         self.assertEqual(len(logs.output), 1)
-        neu = self.anlage.sudo().ansitel_cdr_stand
+        neu = self.anlage.sudo().abgleich_stand
         self.assertGreater(neu, stand)
         self.assertEqual(neu, stand + timedelta(minutes=10))
         # nächster Lauf beginnt wieder 4 h vor dem neuen Stand, rückt aber weiter vor
         with self.assertLogs(LOGGER_ANLAGE, level='ERROR'):
             self.lauf()
-        self.assertEqual(self.anlage.sudo().ansitel_cdr_stand, neu + timedelta(minutes=10))
+        self.assertEqual(self.anlage.sudo().abgleich_stand, neu + timedelta(minutes=10))
 
     def test_sql_nur_erlaubte_felder(self):
         with self.assertRaises(ValueError):
-            self.anlage.sudo()._wb_voip_ansitel_sql_setzen('name', 'x')
+            self.anlage.sudo()._wb_voip_stand_setzen('name', 'x')
 
     def test_rueckstellstunde_findet_softphone_anruf(self):
         # Zweites Vorkommen von 02:30 Ortszeit = 01:30 UTC (Winterzeit)
@@ -413,7 +413,7 @@ class TestAbgleichFenster(AbgleichCase):
 
     def test_hoechstens_sechs_stunden(self):
         self.env.cr.execute(
-            "UPDATE wb_voip_anlage SET ansitel_cdr_stand = %s, ansitel_cdr_ab = %s WHERE id = %s",
+            "UPDATE wb_voip_anlage SET abgleich_stand = %s, abgleich_ab = %s WHERE id = %s",
             [JETZT - timedelta(days=2), JETZT - timedelta(days=3), self.anlage.id])
         self.anlage.invalidate_recordset()
         self.lauf([])
@@ -421,7 +421,7 @@ class TestAbgleichFenster(AbgleichCase):
         von = JETZT - timedelta(days=2) - timedelta(hours=4)
         self.assertEqual((aufruf['datetimefrom'], aufruf['datetimeto']),
                          (lokal(von), lokal(von + timedelta(hours=6))))
-        self.assertEqual(self.anlage.sudo().ansitel_cdr_stand, von + timedelta(hours=6))
+        self.assertEqual(self.anlage.sudo().abgleich_stand, von + timedelta(hours=6))
 
     def test_ruhe(self):
         # Gruppe endet erst 30 s vor jetzt: noch nicht abgeschlossen (Ruhe 60 s)
@@ -441,15 +441,15 @@ class TestAbgleichFenster(AbgleichCase):
     def test_stand_nur_fuer_systemverwaltung(self):
         self.lauf([])
         with self.assertRaises(AccessError):
-            self.anlage.with_user(self.user_manager).read(['ansitel_cdr_stand'])
+            self.anlage.with_user(self.user_manager).read(['abgleich_stand'])
         with self.assertRaises(AccessError):
-            self.anlage.with_user(self.user_manager).read(['ansitel_cdr_ab'])
+            self.anlage.with_user(self.user_manager).read(['abgleich_ab'])
 
     def test_cron(self):
-        cron = self.env.ref('wb_voip_ansitel.ir_cron_ansitel_abgleich')
+        cron = self.env.ref('wb_voip_anlagen.ir_cron_abgleich')
         self.assertEqual((cron.interval_number, cron.interval_type), (5, 'minutes'))
         self.assertEqual(cron.model_id.model, 'wb.voip.anlage')
-        self.assertIn('_wb_voip_ansitel_abgleich_alle', cron.code)
+        self.assertIn('_wb_voip_abgleich_alle', cron.code)
 
 
 @tagged('wb_voip_ansitel', 'post_install', '-at_install')
@@ -476,18 +476,18 @@ class TestAbgleichRobust(AbgleichCase):
 
         self._post(side_effect=post)
         with self.assertLogs('odoo.addons.wb_voip_ansitel', level='DEBUG') as logs:
-            self.env['wb.voip.anlage']._wb_voip_ansitel_abgleich_alle()
+            self.env['wb.voip.anlage']._wb_voip_abgleich_alle()
         self.env.invalidate_all()
         # Anlage 1: Stand bleibt leer, Anlage 2 abgeglichen
-        self.assertFalse(self.anlage.sudo().ansitel_cdr_stand)
-        self.assertTrue(self.anlage2.sudo().ansitel_cdr_stand)
+        self.assertFalse(self.anlage.sudo().abgleich_stand)
+        self.assertTrue(self.anlage2.sudo().abgleich_stand)
         self.assertEqual(self.von_gruppe('L1', self.user_b).zustand, 'verpasst')
         text = '\n'.join(logs.output)
         for geheim in (TOKEN, URL, 'pbx2.example.invalid', nummer(1), e164(1)):
             self.assertNotIn(geheim, text)
 
     def test_unerwartete_ausnahme_einer_anlage(self):
-        original = type(self.env['wb.voip.anlage'])._wb_voip_ansitel_abgleich
+        original = type(self.env['wb.voip.anlage'])._wb_voip_abgleich
 
         def abgleich(anlagen):
             if anlagen == self.anlage:
@@ -495,15 +495,15 @@ class TestAbgleichRobust(AbgleichCase):
             return original(anlagen)
 
         self.fake.zeilen[:] = [cdr('L1', BASIS, '20', 'PJSIP/TelB-000001', 'NO ANSWER', nummer(1))]
-        with patch.object(type(self.env['wb.voip.anlage']), '_wb_voip_ansitel_abgleich', abgleich), \
+        with patch.object(type(self.env['wb.voip.anlage']), '_wb_voip_abgleich', abgleich), \
                 self.assertLogs(LOGGER_ANLAGE, level='WARNING') as logs:
-            self.env['wb.voip.anlage']._wb_voip_ansitel_abgleich_alle()
+            self.env['wb.voip.anlage']._wb_voip_abgleich_alle()
         self.assertEqual(self.von_gruppe('L1', self.user_b).zustand, 'verpasst')
         self.assertNotIn(TOKEN, '\n'.join(logs.output))
 
     def test_inaktive_anlage_wird_nicht_gelesen(self):
         self.anlage2.sudo().ansitel_aktiv = False
-        self.env['wb.voip.anlage']._wb_voip_ansitel_abgleich_alle()
+        self.env['wb.voip.anlage']._wb_voip_abgleich_alle()
         self.assertEqual({a['url'] for a in self.fake.getcdr()}, {URL})
 
     def test_ohne_lizenz(self):
@@ -527,7 +527,7 @@ class TestAbgleichRobust(AbgleichCase):
             self.lauf(zeilen)
         self.assertFalse(self.von_gruppe('L1'))
         self.assertTrue(self.von_gruppe('L2'))
-        self.assertTrue(self.anlage.sudo().ansitel_cdr_stand)
+        self.assertTrue(self.anlage.sudo().abgleich_stand)
 
 
 @tagged('wb_voip_ansitel', 'post_install', '-at_install')
@@ -696,7 +696,7 @@ class TestAbgleichRegeln(AbgleichCase):
         anruf.wb_voip_angenommen()
         self.lauf([cdr('L7', BASIS, '10', 'PJSIP/TischA-000008', 'ANSWERED', nummer(7), billsec=60)])
         self.assertEqual(anruf.zustand, 'laeuft')
-        self.assertFalse(anruf.wb_voip_cdr_linkedid)
+        self.assertFalse(anruf.wb_voip_abgleich_gruppe)
         self.assertFalse(anruf.wb_voip_geraet)
 
     def test_kollege_nimmt_am_tischtelefon_an(self):
@@ -947,7 +947,7 @@ class TestAbgleichRegeln(AbgleichCase):
 
     def test_linkedid_je_benutzer_eindeutig(self):
         werte = {'user_id': self.user_a.id, 'richtung': 'eingehend', 'zustand': 'verpasst',
-                 'wb_voip_cdr_linkedid': 'L99'}
+                 'wb_voip_abgleich_gruppe': 'L99'}
         self.Anruf.sudo().create(werte)
         self.Anruf.sudo().create(dict(werte, user_id=self.user_b.id))
         with mute_logger('odoo.sql_db'), self.assertRaises(psycopg2.errors.UniqueViolation), \
@@ -957,7 +957,7 @@ class TestAbgleichRegeln(AbgleichCase):
 
     def test_felder_nur_server(self):
         anruf = self.softphone(self.user_a, 27, BASIS)
-        for feld, wert in [('wb_voip_geraet', 'X'), ('wb_voip_cdr_linkedid', 'L'),
+        for feld, wert in [('wb_voip_geraet', 'X'), ('wb_voip_abgleich_gruppe', 'L'),
                            ('wb_voip_herkunft', 'anlage')]:
             with self.assertRaises(UserError):
                 anruf.with_user(self.user_a).write({feld: wert})
@@ -965,7 +965,7 @@ class TestAbgleichRegeln(AbgleichCase):
                 self.Anruf.with_user(self.user_a).create(
                     {'richtung': 'eingehend', feld: wert})
         # auch über default_*-Kontext nicht (Kern entfernt default_<Serverfeld>)
-        self.assertTrue({'wb_voip_geraet', 'wb_voip_cdr_linkedid', 'wb_voip_herkunft'}
+        self.assertTrue({'wb_voip_geraet', 'wb_voip_abgleich_gruppe', 'wb_voip_herkunft'}
                         <= set(self.Anruf._wb_voip_nur_server()))
 
 
@@ -1214,7 +1214,7 @@ class TestAnrufMengeAbgleich(AnsitelCase):
                 Anruf.sudo().create({
                     'user_id': self.user_a.id, 'richtung': 'eingehend', 'nummer': '100',
                     'sip_call_id': f'imp-{i}', 'zustand': 'neu', 'beginn': fields.Datetime.now(),
-                    'wb_voip_herkunft': 'anlage', 'wb_voip_cdr_linkedid': f'lid-{i}',
+                    'wb_voip_herkunft': 'anlage', 'wb_voip_abgleich_gruppe': f'lid-{i}',
                     'company_id': self.env.company.id})
             for i in range(10):
                 Anruf.with_user(self.user_a).wb_voip_beginnen(

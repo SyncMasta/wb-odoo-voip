@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Allgemeine Gruppe „PBX interface“; Adaptermodule ergänzen ihre Zugangsdaten dahinter -->
+    <record id="wb_voip_anlage_view_form_anlagen" model="ir.ui.view">
+        <field name="name">wb.voip.anlage.form.anlagen</field>
+        <field name="model">wb.voip.anlage</field>
+        <field name="inherit_id" ref="wb_voip.wb_voip_anlage_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='heranholen_praefix']/ancestor::group" position="after">
+                <group string="PBX interface" name="wb_voip_anlagen">
+                    <field name="adapter_typ" groups="base.group_system"/>
+                    <!-- Ändern darf die Schnittstelle nur die Systemverwaltung -->
+                    <field name="adapter_typ" groups="!base.group_system" readonly="1"/>
+                    <field name="adapter_aktiv" groups="base.group_system"/>
+                    <field name="interne_ziele" groups="base.group_system"
+                           placeholder="e.g. 600 (one ring group per line)"/>
+                    <field name="abgleich_stand" groups="base.group_system"/>
+                </group>
+            </xpath>
+        </field>
+    </record>
+</odoo>

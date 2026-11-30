@@ -57,7 +57,7 @@ class TestInterneWeiterleitung(TastenCase):
                 with self.assertRaises(ValidationError), self.env.cr.savepoint():
                     self.taste_intern.write({'ziel': ziel})
                 with self.assertRaises(ValidationError), self.env.cr.savepoint():
-                    self.anlage.write({'ansitel_interne_ziele': '600\n' + ziel})
+                    self.anlage.write({'interne_ziele': '600\n' + ziel})
         self.assertIn('Emergency', self.env['wb.voip.taste']._intern_format_fehler('112'))
 
     def test_kurzwahl_am_orm_vorbei_nie_gewaehlt(self):
@@ -85,14 +85,14 @@ class TestInterneWeiterleitung(TastenCase):
 
     def test_interne_ziele_nur_systemverwaltung(self):
         with self.assertRaises(AccessError):
-            self.anlage.with_user(self.user_manager).write({'ansitel_interne_ziele': '600'})
+            self.anlage.with_user(self.user_manager).write({'interne_ziele': '600'})
         with self.assertRaises(AccessError):
-            self.anlage.with_user(self.user_manager).read(['ansitel_interne_ziele'])
-        self.anlage.write({'ansitel_interne_ziele': '600\n 601 \n\n'})
+            self.anlage.with_user(self.user_manager).read(['interne_ziele'])
+        self.anlage.write({'interne_ziele': '600\n 601 \n\n'})
         for liste in ('600\nabc', '1', '1234567', '60 0', '٦٠٠', '+600'):
             with self.subTest(liste=liste):
                 with self.assertRaises(ValidationError), self.env.cr.savepoint():
-                    self.anlage.write({'ansitel_interne_ziele': liste})
+                    self.anlage.write({'interne_ziele': liste})
 
     # --- Lesen und Schalten ---
 
@@ -111,7 +111,7 @@ class TestInterneWeiterleitung(TastenCase):
         self.assertIs(self.aktiv(zustand)['→ Zentrale'], False)
 
     def test_rufgruppe_aus_liste(self):
-        self.anlage.write({'ansitel_interne_ziele': '600\n601'})
+        self.anlage.write({'interne_ziele': '600\n601'})
         self.taste_intern.write({'ziel': '601'})
         zustand = self.schalten(self.taste_intern)
         self.assertEqual(self.fake.letzte('setcallfordwardingonpeer')['destination'], '601')
@@ -129,9 +129,9 @@ class TestInterneWeiterleitung(TastenCase):
         self.assertIsNone(self.aktiv(zustand)['→ Zentrale'])
 
     def test_rufgruppe_entfernt_wird_beim_schalten_geprueft(self):
-        self.anlage.write({'ansitel_interne_ziele': '600'})
+        self.anlage.write({'interne_ziele': '600'})
         self.taste_intern.write({'ziel': '600'})
-        self.anlage.write({'ansitel_interne_ziele': False})
+        self.anlage.write({'interne_ziele': False})
         zustand = self.schalten(self.taste_intern)
         self.assertEqual(zustand['fehler'], HINWEIS_UNBEKANNT)
         self.assertEqual(self.fake.anzahl('setcallfordwardingonpeer'), 0)
@@ -148,14 +148,14 @@ class TestInterneWeiterleitung(TastenCase):
 
     def test_eigene_nebenstelle_auch_ueber_geraetenamen(self):
         # Nebenstelle als Gerätename gepflegt, Ziel als interne Nummer desselben Peers
-        self.user_a.write({'wb_voip_ansitel_nebenstelle': 'Tel100'})
+        self.user_a.write({'wb_voip_nebenstelle': 'Tel100'})
         self.taste_intern.write({'ziel': '100'})
         zustand = self.schalten(self.taste_intern)
         self.assertIn('own extension', zustand['fehler'])
         self.assertEqual(self.fake.anzahl('setcallfordwardingonpeer'), 0)
 
     def test_eigene_nebenstelle_in_rufgruppenliste(self):
-        self.anlage.write({'ansitel_interne_ziele': '100'})
+        self.anlage.write({'interne_ziele': '100'})
         self.taste_intern.write({'ziel': '100'})
         zustand = self.schalten(self.taste_intern)
         self.assertIn('own extension', zustand['fehler'])
@@ -200,14 +200,14 @@ class TestInterneWeiterleitung(TastenCase):
         # A pflegt den Gerätenamen Tel100 (interne Nummer 100); ein anderer Peer heißt „100“
         self.fake.peers = [{'pk_peerId': 9, 'peerInternalCallerId': '109', 'peerName': '100'}] + PEERS['data']
         self.fake.fw[9] = None
-        self.user_a.write({'wb_voip_ansitel_nebenstelle': 'Tel100'})
+        self.user_a.write({'wb_voip_nebenstelle': 'Tel100'})
         self.taste_intern.write({'ziel': '100'})
         zustand = self.schalten(self.taste_intern)
         self.assertIn('own extension', zustand['fehler'])
         self.assertEqual(self.fake.anzahl('setcallfordwardingonpeer'), 0)
 
     def test_eine_peer_liste_je_anlage(self):
-        self.anlage.write({'ansitel_interne_ziele': '600'})
+        self.anlage.write({'interne_ziele': '600'})
         self.env['wb.voip.taste'].create({
             'name': '→ Gruppe', 'art': 'weiterleitung', 'ziel_art': 'intern', 'ziel': '600', 'sequence': 6})
         zustand = self.zustand()
@@ -217,7 +217,7 @@ class TestInterneWeiterleitung(TastenCase):
         self.assertEqual(self.fake.anzahl('getpeer'), 1)
 
     def test_rufgruppe_ohne_getpeer(self):
-        self.anlage.write({'ansitel_interne_ziele': '600'})
+        self.anlage.write({'interne_ziele': '600'})
         ansitel_api.cache_leeren()  # kalter Zwischenspeicher
         Users = self.env['res.users']
         self.assertFalse(Users._wb_voip_intern_pruefen(self.anlage, '100', '600'))

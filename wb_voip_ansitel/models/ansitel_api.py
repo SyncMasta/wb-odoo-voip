@@ -151,7 +151,7 @@ class WbVoipAnsitel(models.AbstractModel):
         """
         anlage = anlage.sudo()
         url = (anlage.ansitel_api_url or '').strip()
-        if not (anlage.ansitel_aktiv and url):
+        if not (anlage._ansitel_aktiv() and url):
             raise AnsitelFehler(self.env._("Ansitel is not set up."))
         # Nur https: auch Bestandsdaten, die am Feld vorbei geschrieben wurden
         if not url_ist_https(url):
@@ -319,7 +319,7 @@ class WbVoipAnsitel(models.AbstractModel):
         if persoenlich:
             return persoenlich
         anlage = benutzer.wb_voip_anlage_id
-        nebenstelle = (benutzer.wb_voip_ansitel_nebenstelle or '').strip()
+        nebenstelle = (benutzer.wb_voip_nebenstelle or '').strip()
         if not (anlage and nebenstelle and anlage.ansitel_token_enc):
             return None
         genau_eine = not benutzer.wb_voip_ansitel_ab_zentral
