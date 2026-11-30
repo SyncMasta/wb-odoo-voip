@@ -309,8 +309,11 @@ class TestHaertung(WbVoipCase):
     def test_benutzerverwaltung_legt_benutzer_an(self):
         Users = self.env['res.users'].with_user(self.user_erp).with_context(no_reset_password=True)
         Users.create({'name': 'Neu 1', 'login': 'wb_voip_neu1'})
-        Users.create({'name': 'Neu 2', 'login': 'wb_voip_neu2',
-                      'wb_voip_sip_benutzer': False, 'wb_voip_anlage_id': False})
+        # Feldgruppe (N-3): ohne VoIP-Gruppe sind die Felder auch mit leerem Wert nicht schreibbar;
+        # das Formular schickt sie nicht, weil sie dort fehlen
+        with self.assertRaises(AccessError):
+            Users.create({'name': 'Neu 2', 'login': 'wb_voip_neu2',
+                          'wb_voip_sip_benutzer': False, 'wb_voip_anlage_id': False})
         with self.assertRaises(AccessError):
             Users.create({'name': 'Neu 3', 'login': 'wb_voip_neu3', 'wb_voip_sip_benutzer': '300'})
         with self.assertRaises(AccessError):
@@ -319,10 +322,12 @@ class TestHaertung(WbVoipCase):
 
     def test_benutzerverwaltung_unveraenderte_werte(self):
         a = self.user_a.with_user(self.user_erp)
-        a.write({'wb_voip_sip_benutzer': '100', 'wb_voip_anlage_id': self.anlage.id, 'name': 'A2'})
-        self.user_b.with_user(self.user_erp).write({'wb_voip_sip_benutzer': False})
-        with self.assertRaises(AccessError):
-            a.write({'wb_voip_sip_benutzer': False})
+        a.write({'name': 'A2'})
+        # Feldgruppe (N-3): auch unveränderte oder leere Werte schreibt nur, wer die Felder kennt
+        for vals in ({'wb_voip_sip_benutzer': '100', 'wb_voip_anlage_id': self.anlage.id},
+                     {'wb_voip_sip_benutzer': False}):
+            with self.assertRaises(AccessError):
+                a.write(vals)
 
     def test_nebenstelle_eindeutig_in_der_datenbank(self):
         self.env.cr.execute(
@@ -346,6 +351,10 @@ class TestHaertung(WbVoipCase):
                 [(view.id, 'form')])['views']['form']['arch']
             for name in ('wb_voip_sip_benutzer', 'wb_voip_anlage_id'):
                 knoten = etree.fromstring(arch).xpath(f"//field[@name='{name}']")
+                if readonly:
+                    # Feldgruppe (N-3): ohne VoIP-Gruppe fehlen die Felder im Formular ganz
+                    self.assertEqual(len(knoten), 0, (user.login, name))
+                    continue
                 self.assertEqual(len(knoten), 1, (user.login, name))
                 self.assertEqual(knoten[0].get('readonly') in ('1', 'True'), readonly,
                                  (user.login, name))
