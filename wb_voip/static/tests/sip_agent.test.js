@@ -507,3 +507,45 @@ test("SipJsAgent.iceServerSetzen: neue Sitzungen bekommen die neue Liste", () =>
     agent.iceServerSetzen([{ urls: ["turn:x.example"] }]);
     expect(konfig.iceServers).toEqual([]);
 });
+
+test("Eingehendes REFER wird abgelehnt, kein neuer Anruf, Gespräch läuft weiter", async () => {
+    for (const ausgehend of [true, false]) {
+        const session = fakeSitzung();
+        let neu = 0;
+        session.invite = session.makeInviter = () => neu++;
+        const sitzung = new SipJsSitzung(FAKE_AGENT, session, { ausgehend });
+        const beendet = [];
+        sitzung.on("beendet", () => beendet.push(1));
+        let abgelehnt = 0;
+        let angenommen = 0;
+        session.delegate.onRefer({
+            reject: () => Promise.resolve(abgelehnt++),
+            accept: () => Promise.resolve(angenommen++),
+            makeInviter: () => neu++,
+        });
+        await Promise.resolve();
+        expect(abgelehnt).toBe(1);
+        expect(angenommen).toBe(0);
+        expect(neu).toBe(0);
+        expect(beendet.length).toBe(0);
+        // Delegate-Felder bleiben erhalten (onCancel nur bei eingehenden Sitzungen)
+        expect(typeof session.delegate.onCancel).toBe(ausgehend ? "undefined" : "function");
+        // ablehnen wirft: kein Absturz
+        session.delegate.onRefer({ reject: () => { throw new Error("x"); } });
+    }
+});
+
+test("Eigenes REFER (refer) funktioniert weiter trotz onRefer-Delegate", async () => {
+    const gehalten = fakeSitzung();
+    let ziel;
+    gehalten.refer = (z) => {
+        ziel = z;
+        return Promise.resolve();
+    };
+    const agent = { ...FAKE_AGENT, _uri: (nummer) => ({ nummer }) };
+    const sitzung = new SipJsSitzung(agent, gehalten, { ausgehend: false });
+    expect(typeof gehalten.delegate.onRefer).toBe("function");
+    sitzung.refer("+4917012345");
+    await Promise.resolve();
+    expect(ziel.nummer).toBe("+4917012345");
+});

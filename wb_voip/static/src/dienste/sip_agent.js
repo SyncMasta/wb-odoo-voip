@@ -258,15 +258,27 @@ export class SipJsSitzung extends Sender {
                 );
             }
         });
+        // Eingehendes REFER nie befolgen: Ohne onRefer nimmt SIP.js es selbst an und baut einen
+        // neuen Anruf auf, den weder Oberfläche noch Protokoll kennen (Mikrofon offen, Abhören/
+        // Gebührenbetrug). Gilt für alle Sitzungen, auch Rückfrage- und Übergabe-Leitungen. Unsere
+        // eigenen REFER (refer()) laufen über session.refer() und sind nicht betroffen.
+        const delegate = {
+            ...(session.delegate || {}),
+            onRefer: (referral) => {
+                try {
+                    Promise.resolve(referral.reject()).catch(() => {});
+                } catch {
+                    // Ablehnen ist best effort; es entsteht in keinem Fall ein neuer Anruf
+                }
+            },
+        };
         if (!ausgehend) {
             // Anrufer legt vor der Annahme auf (CANCEL)
-            session.delegate = {
-                ...(session.delegate || {}),
-                onCancel: (nachricht) => {
-                    this._grund = cancelGrund(nachricht, { anderswo: agent._reasonAnderswo !== false });
-                },
+            delegate.onCancel = (nachricht) => {
+                this._grund = cancelGrund(nachricht, { anderswo: agent._reasonAnderswo !== false });
             };
         }
+        session.delegate = delegate;
     }
     get _sdh() {
         return this._session.sessionDescriptionHandler;
