@@ -410,9 +410,11 @@ class TestVerpasstLogik(WbVoipCase):
         self.assertTrue(self._verpasst_meldungen(self.user_b))
 
     def test_angenommen_per_beendet_erledigt(self):
-        # Annahme nur über wb_voip_beendet(angenommen=True) (wb_voip_angenommen verloren)
+        # Annahme nur über wb_voip_beendet(angenommen=True) (wb_voip_angenommen verloren).
+        # Dauer 0 s: nur der eigene Eintrag schließt (fremde erst ab MINDEST_DAUER_SEK, siehe
+        # test_verpasst_mindestdauer)
         with freeze_time(START) as zeit:
-            alt = self._verpasst(self.user_a)
+            alt = self._verpasst(self.user_b)
             zeit.tick(timedelta(minutes=5))
             neu = self._anruf(self.user_b)
             neu.wb_voip_beendet(False, False, angenommen=True)

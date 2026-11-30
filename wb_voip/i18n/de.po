@@ -499,6 +499,30 @@ msgid "Called back by %s"
 msgstr "Zurückgerufen von %s"
 
 #. module: wb_voip
+#. odoo-python
+#: code:addons/wb_voip/models/wb_voip_anruf.py:0
+msgid "Reopened: the call lasted only %(sekunden)s s (duration without server timestamps)"
+msgstr "Wieder geöffnet: Der Anruf dauerte nur %(sekunden)s s (Dauer ohne Serverzeiten)"
+
+#. module: wb_voip
+#. odoo-python
+#: code:addons/wb_voip/models/wb_voip_anruf.py:0
+msgid "Reopened: the call lasted only %(sekunden)s s"
+msgstr "Wieder geöffnet: Der Anruf dauerte nur %(sekunden)s s"
+
+#. module: wb_voip
+#. odoo-python
+#: code:addons/wb_voip/models/wb_voip_anruf.py:0
+msgid "Closed: %(text)s (call %(zeit)s)"
+msgstr "Geschlossen: %(text)s (Anruf %(zeit)s)"
+
+#. module: wb_voip
+#. odoo-python
+#: code:addons/wb_voip/models/wb_voip_anruf.py:0
+msgid "Closed by %(name)s (call %(zeit)s)"
+msgstr "Geschlossen von %(name)s (Anruf %(zeit)s)"
+
+#. module: wb_voip
 #. odoo-javascript
 #: code:addons/wb_voip/static/src/anrufer_fenster/anrufer_fenster.xml:0
 #: model:ir.model.fields.selection,name:wb_voip.selection__wb_voip_layout__ort__anrufer_fenster
@@ -984,6 +1008,11 @@ msgstr "Erledigt"
 #: model:ir.model.fields,field_description:wb_voip.field_wb_voip_anruf__erledigt_durch_protokoll_id
 msgid "Done by call log"
 msgstr "Erledigt durch Protokoll"
+
+#. module: wb_voip
+#: model:ir.model.fields,field_description:wb_voip.field_wb_voip_anruf__erledigt_durch_anruf_id
+msgid "Done by call"
+msgstr "Erledigt durch Anruf"
 
 #. module: wb_voip
 #: model:ir.model.fields,field_description:wb_voip.field_wb_voip_anruf__erledigt_text

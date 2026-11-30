@@ -177,8 +177,10 @@ class TestVerpasstRueckruf(WbVoipCase):
         self.assertEqual(len(self._aktivitaeten(self.user_a)), 1)
 
     def test_ausgehendes_protokoll_nachtraeglich_erreicht(self):
+        # eigener Eintrag: ohne Gespräch von Mindestdauer schließt „erreicht“ nur eigene Einträge
+        # (fremde: test_verpasst_mindestdauer)
         with freeze_time(START) as zeit:
-            alt = self._verpasst(self.user_a)
+            alt = self._verpasst(self.user_b)
             _raus, protokoll = self._rueckruf(self.user_b, zeit, sip_grund='486', angenommen=False)
             self.assertFalse(alt.sudo().erledigt)
             protokoll.with_user(self.user_b).write({'ergebnis': 'erreicht'})
@@ -194,6 +196,7 @@ class TestVerpasstRueckruf(WbVoipCase):
             zeit.tick(timedelta(minutes=5))
             b = self._anruf(self.user_b)
             b.wb_voip_angenommen()
+            zeit.tick(timedelta(seconds=30))
             daten = b.wb_voip_beendet(False, False)
             protokoll = self.env['wb.voip.protokoll'].sudo().browse(daten['protokoll_id'])
             self.assertTrue(alt.sudo().erledigt)

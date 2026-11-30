@@ -15,6 +15,7 @@ from odoo import api, fields, models
 from odoo.exceptions import AccessError, MissingError, UserError
 from odoo.fields import Domain
 from odoo.tools import clean_context, html2plaintext, plaintext2html
+from odoo.tools.misc import format_datetime
 
 from odoo.addons.wb_license_client.models.wb_license_client import license_required
 from odoo.addons.web.controllers.utils import clean_action
@@ -60,6 +61,9 @@ GLEICHZEITIG_HOECHSTENS = 50
 NACHTRAEGLICH_ANGENOMMEN_SEKUNDEN = 120
 # Obergrenze der Verpasst-Einträge, die eine Annahme oder ein Rückruf auf einmal erledigt
 ERLEDIGEN_HOECHSTENS = 500
+# Fremde Verpasst-Einträge (anderer Benutzer) schließt ein Anruf nur, wenn er laut Serverzeit
+# mindestens so lange gedauert hat; ein kürzerer Anruf öffnet sie beim Beenden wieder
+MINDEST_DAUER_SEK = 5
 # Verpasst-Liste: höchstens so viele offene Einträge je Abruf, Notiz des Kollegen gekürzt
 VERPASST_HOECHSTENS = 2000
 VERPASST_NOTIZ_MAX = 300
@@ -185,6 +189,7 @@ class WbVoipAnruf(models.Model):
         'partner_id', 'res_model', 'res_id', 'protokoll_id',
         'company_id', 'angenommen_anruf_id', 'rueckruf_aktivitaet_id', 'erledigt',
         'erledigt_am', 'erledigt_text', 'erledigt_durch_protokoll_id', 'gesehen',
+        'erledigt_durch_anruf_id',
     )
 
     user_id = fields.Many2one(
@@ -230,6 +235,10 @@ class WbVoipAnruf(models.Model):
         'wb.voip.protokoll', string='Done by call log', copy=False, ondelete='set null',
         index='btree_not_null')
     gesehen = fields.Boolean(string='Seen', copy=False)
+    # Nachweis: Anruf eines anderen Benutzers, der diesen Eintrag geschlossen hat
+    erledigt_durch_anruf_id = fields.Many2one(
+        'wb.voip.anruf', string='Done by call', copy=False, ondelete='set null',
+        index='btree_not_null')
 
     _sip_call_id_je_benutzer = models.Constraint(
         'unique(user_id, sip_call_id)',
@@ -637,6 +646,8 @@ class WbVoipAnruf(models.Model):
             anruf._wb_voip_protokollieren()
         if uebergang:
             anruf._wb_voip_nach_beenden(neu_angenommen)
+            # zu kurz (Serverzeit): bei der Annahme geschlossene Einträge der Kollegen wieder öffnen
+            anruf._wb_voip_kurz_wieder_oeffnen()
         return anruf.with_user(self.env.user)._wb_voip_client_daten()
 
     # --- Verpasst, anderswo angenommen, Rückruf ---
@@ -658,11 +669,109 @@ class WbVoipAnruf(models.Model):
                 anruf.angenommen_anruf_id = angenommen
             anruf._wb_voip_verpasst_melden()
         elif neu_angenommen and anruf.richtung == 'eingehend':
-            anruf._wb_voip_nach_annahme()
+            # erst beim Beenden angenommen: die Dauer steht schon fest
+            anruf._wb_voip_nach_annahme(fremde=anruf._wb_voip_mindestdauer())
         elif anruf.richtung == 'ausgehend' and anruf.zustand == 'beendet' \
                 and anruf.protokoll_id.ergebnis == 'erreicht':
-            # Rückruf angenommen: offene Verpasst-Einträge der Nummer sind erledigt
-            anruf._wb_voip_nummer_erreicht(anruf.protokoll_id)
+            # Rückruf angenommen: offene Verpasst-Einträge der Nummer sind erledigt (die der
+            # Kollegen nur nach Mindestdauer)
+            anruf._wb_voip_nummer_erreicht(anruf.protokoll_id, fremde=anruf._wb_voip_mindestdauer())
+
+    def _wb_voip_server_dauer(self):
+        """Return ``(seconds, measured)`` of this call from the server's own timestamps.
+
+        ``measured`` is True when ``annahme`` and ``ende`` are both set; the server writes both
+        (never the client), so the duration cannot be faked by the browser. Otherwise (e.g. old
+        records) the stored ``dauer_sek`` is used and ``measured`` is False.
+        """
+        self.ensure_one()
+        anruf = self.sudo()
+        if anruf.annahme and anruf.ende:
+            return max(0, int((anruf.ende - anruf.annahme).total_seconds())), True
+        return max(0, anruf.dauer_sek or 0), False
+
+    def _wb_voip_mindestdauer(self):
+        """True for an answered, finished call of at least ``MINDEST_DAUER_SEK`` (server time).
+
+        Only such a call may close the missed entries of other users.
+        """
+        self.ensure_one()
+        anruf = self.sudo()
+        if anruf.zustand != 'beendet' or not anruf.annahme:
+            return False
+        return anruf._wb_voip_server_dauer()[0] >= MINDEST_DAUER_SEK
+
+    def _wb_voip_kurz_wieder_oeffnen(self):
+        """Reopen the other users' entries this call closed if it lasted too briefly.
+
+        An incoming call closes the colleagues' entries already at the answer (the team sees it
+        at once); the duration is known only at the end. Below ``MINDEST_DAUER_SEK`` (server time,
+        see ``_wb_voip_server_dauer``) exactly those entries (``erledigt_durch_anruf_id``) open
+        again with a new callback activity (``_wb_voip_wieder_oeffnen``) and an audit note. Also a
+        genuine short call (e.g. wrong number) reopens them: intended, the note says why.
+        """
+        self.ensure_one()
+        anruf = self.sudo()
+        sekunden, gemessen = anruf._wb_voip_server_dauer()
+        if anruf.zustand not in FINALE_ZUSTAENDE or sekunden >= MINDEST_DAUER_SEK:
+            return anruf.browse()
+        eintraege = anruf.search([
+            ('erledigt_durch_anruf_id', '=', anruf.id), ('erledigt', '=', True),
+            ('user_id', '!=', anruf.user_id.id),
+        ], order='beginn, id', limit=ERLEDIGEN_HOECHSTENS)
+        offen = eintraege._wb_voip_wieder_oeffnen()
+        if offen:
+            anruf._wb_voip_erledigung_notieren(offen, sekunden=sekunden, gemessen=gemessen)
+        return offen
+
+    def _wb_voip_erledigung_notieren(self, eintraege, sekunden=None, gemessen=True, text=None):
+        """Post an audit note about other users' entries this call closed or reopened.
+
+        ``sekunden`` None: closed ("Closed by <user> (call <time>)"; with ``text``, the closing
+        text instead of the user, a string or a function of the environment); otherwise reopened
+        because the call lasted only ``sekunden`` (``gemessen`` False: without server timestamps).
+        Target per entry: its contact if this call's user may write it (Odoo's rule for posting,
+        as in ``_wb_voip_chatter``), else the entry's own call log (the owner's record). One note
+        per target, in the language and time zone of the closing user (contact) or of the owner
+        (log). A failure is logged and never aborts the caller.
+        """
+        self.ensure_one()
+        anruf = self.sudo()
+        benutzer = anruf.user_id
+        ziele = {}
+        for eintrag in eintraege.sudo():
+            partner = eintrag.partner_id
+            protokoll = eintrag.protokoll_id
+            if partner and partner.with_user(benutzer).has_access('write'):
+                ziele.setdefault(('res.partner', partner.id), (partner, benutzer))
+            elif protokoll and protokoll.anruf_id == eintrag and protokoll.user_id == eintrag.user_id:
+                ziele.setdefault(('wb.voip.protokoll', protokoll.id), (protokoll, eintrag.user_id))
+        zeitpunkt = anruf.annahme or anruf.beginn
+        for ziel, leser in ziele.values():
+            sprache = self.with_context(lang=anruf._wb_voip_sprache(leser)).env
+            if sekunden is not None:
+                body = (sprache._("Reopened: the call lasted only %(sekunden)s s", sekunden=sekunden)
+                        if gemessen else
+                        sprache._("Reopened: the call lasted only %(sekunden)s s "
+                                  "(duration without server timestamps)", sekunden=sekunden))
+            else:
+                zeit = format_datetime(sprache, zeitpunkt, tz=leser.sudo().tz or 'UTC',
+                                       dt_format='short') if zeitpunkt else ''
+                schluss = text(sprache) if callable(text) else text
+                body = (sprache._("Closed: %(text)s (call %(zeit)s)", text=schluss, zeit=zeit)
+                        if schluss else
+                        sprache._("Closed by %(name)s (call %(zeit)s)", name=benutzer.name, zeit=zeit))
+            try:
+                with self.env.cr.savepoint():
+                    # Kontakt erst nach der Schreibprüfung oben, Protokoll ist das des Besitzers
+                    # (Nachweis am eigenen Datensatz des Betroffenen): sudo nur zum Posten
+                    ziel.sudo().message_post(
+                        body=Markup("<p>%s</p>") % body,
+                        subtype_xmlid='mail.mt_note',
+                        message_type='comment',
+                        author_id=benutzer.partner_id.id)
+            except Exception:  # noqa: BLE001 - die Notiz darf das Erledigen nie verhindern
+                _logger.exception("[wb_voip] Erledigt-Notiz fehlgeschlagen (Anruf %s)", anruf.id)
 
     def _wb_voip_anderswo_offen(self):
         """Return True for a fresh ``anderswo`` call that was never answered on this device.
@@ -777,13 +886,15 @@ class WbVoipAnruf(models.Model):
         anruf.rueckruf_aktivitaet_id = aktivitaet
         return aktivitaet
 
-    def _wb_voip_nach_annahme(self):
+    def _wb_voip_nach_annahme(self, fremde=True):
         """An incoming call was answered: simultaneous calls of colleagues become ``anderswo``.
 
         Ringing, missed and ``anderswo`` calls of other users (see ``_wb_voip_gleichzeitige``)
         are linked to this call. A call that counted as missed loses its callback activity
         and its untouched log "not reached" (``_wb_voip_verpasst_aufraeumen``). Then the open
-        missed entries of the number are closed (``_wb_voip_nummer_erreicht``).
+        missed entries of the number are closed (``_wb_voip_nummer_erreicht``; ``fremde`` False:
+        only the caller's own). Entries of colleagues closed here open again if the call ends
+        too briefly (``_wb_voip_kurz_wieder_oeffnen``).
         """
         self.ensure_one()
         anruf = self.sudo()
@@ -808,7 +919,7 @@ class WbVoipAnruf(models.Model):
             anderer._wb_voip_verpasst_aufraeumen(aktivitaet, protokoll)
             geaendert |= anderer
         geaendert._wb_voip_verpasst_melden()
-        anruf._wb_voip_nummer_erreicht()
+        anruf._wb_voip_nummer_erreicht(fremde=fremde)
 
     def _wb_voip_verpasst_aufraeumen(self, aktivitaet, protokoll):
         """Undo the follow-up of a call that counted as missed but was answered elsewhere.
@@ -834,7 +945,7 @@ class WbVoipAnruf(models.Model):
             anruf.protokoll_id = False
             protokoll.unlink()
 
-    def _wb_voip_nummer_erreicht(self, protokoll=None, bis=None, text=None):
+    def _wb_voip_nummer_erreicht(self, protokoll=None, bis=None, text=None, fremde=True):
         """The number of this call was reached: close the open missed entries of all users.
 
         Entries: state ``verpasst``, not done, same E.164 number, same company, started before
@@ -847,13 +958,17 @@ class WbVoipAnruf(models.Model):
         reopened (``erledigt_durch_protokoll_id``, state in ``_wb_voip_wieder_oeffnen_zustaende``)
         close again, e.g. an entry that became ``anderswo`` meanwhile. Active callback activities
         that no entry left open uses are marked done with this text. Other ``anderswo`` entries
-        stay.
+        stay. ``fremde`` False: only the entries of this call's user (a call without the minimum
+        duration). Entries of other users remember this call (``erledigt_durch_anruf_id``) and get
+        an audit note (``_wb_voip_erledigung_notieren``). The default True is for callers whose
+        source the server trusts (the PBX call list) or that check the duration later.
         """
         self.ensure_one()
         anruf = self.sudo()
         if not anruf.nummer_e164 or not anruf.company_id or not anruf.beginn:
             return anruf.browse()
-        offen = anruf.search([
+        nur_eigene = [] if fremde else [('user_id', '=', anruf.user_id.id)]
+        offen = anruf.search(nur_eigene + [
             ('id', '!=', anruf.id),
             ('zustand', '=', 'verpasst'),
             ('erledigt', '=', False),
@@ -863,7 +978,7 @@ class WbVoipAnruf(models.Model):
         ], order='beginn, id', limit=ERLEDIGEN_HOECHSTENS)
         if protokoll:
             # vom selben Rückruf früher erledigt und wieder geöffnet (auch andere Zustände)
-            offen |= anruf.search([
+            offen |= anruf.search(nur_eigene + [
                 ('id', '!=', anruf.id),
                 ('erledigt_durch_protokoll_id', '=', protokoll.id),
                 ('erledigt', '=', False),
@@ -890,13 +1005,19 @@ class WbVoipAnruf(models.Model):
         gruppen = []
         for besitzer, eintraege in groupby(offen.sorted(lambda a: a.user_id.id), key=lambda a: a.user_id):
             eintraege = anruf.browse([e.id for e in eintraege])
-            eintraege.write({'erledigt': True, 'erledigt_am': fields.Datetime.now(),
-                             'erledigt_text': texte[besitzer], 'erledigt_durch_protokoll_id': durch})
+            eintraege.write({
+                'erledigt': True, 'erledigt_am': fields.Datetime.now(),
+                'erledigt_text': texte[besitzer], 'erledigt_durch_protokoll_id': durch,
+                # Nachweis nur an fremden Einträgen (eigene darf der Benutzer ohnehin schließen)
+                'erledigt_durch_anruf_id': anruf.id if besitzer != anruf.user_id else False})
             gruppen.append((eintraege.rueckruf_aktivitaet_id, texte[besitzer]))
         # erst nach dem Schließen aller Einträge: eine Aktivität, die noch ein offener Eintrag nutzt, bleibt
         for aktivitaeten, gruppentext in gruppen:
             anruf._wb_voip_aktivitaeten_abschliessen(aktivitaeten, gruppentext)
         offen._wb_voip_verpasst_melden()
+        fremd = offen.filtered(lambda e: e.user_id != anruf.user_id)
+        if fremd:
+            anruf._wb_voip_erledigung_notieren(fremd, text=text)
         return offen
 
     def _wb_voip_sprache(self, benutzer=None):
@@ -950,7 +1071,7 @@ class WbVoipAnruf(models.Model):
         if not eintraege:
             return eintraege
         eintraege.write({'erledigt': False, 'erledigt_am': False, 'erledigt_text': False,
-                         'gesehen': False})
+                         'gesehen': False, 'erledigt_durch_anruf_id': False})
         for eintrag in eintraege.filtered(lambda a: a.zustand == 'verpasst'):
             eintrag._wb_voip_rueckruf_aktivitaet()
         eintraege._wb_voip_verpasst_melden()
@@ -971,7 +1092,7 @@ class WbVoipAnruf(models.Model):
         if eintraege:
             eintraege.write({
                 'erledigt': True, 'erledigt_am': fields.Datetime.now(), 'erledigt_text': text,
-                'erledigt_durch_protokoll_id': False})
+                'erledigt_durch_protokoll_id': False, 'erledigt_durch_anruf_id': False})
             eintraege._wb_voip_verpasst_melden()
         return eintraege
 
@@ -1107,7 +1228,7 @@ class WbVoipAnruf(models.Model):
         aktivitaeten = gruppe.rueckruf_aktivitaet_id
         gruppe.write({
             'erledigt': True, 'erledigt_am': fields.Datetime.now(), 'erledigt_text': text or False,
-            'erledigt_durch_protokoll_id': False})
+            'erledigt_durch_protokoll_id': False, 'erledigt_durch_anruf_id': False})
         anruf._wb_voip_aktivitaeten_abschliessen(aktivitaeten, text or self.env._("Done"))
         gruppe._wb_voip_verpasst_melden()
         rest = self._wb_voip_verpasst_offen(
@@ -1575,6 +1696,13 @@ class WbVoipAnruf(models.Model):
                     'dauer_sek': int((ende - anruf.annahme).total_seconds())})
             else:
                 anruf.write({'zustand': 'fehlgeschlagen', 'ende': jetzt})
+            try:
+                with self.env.cr.savepoint():
+                    # verwaist nach kurzer Annahme: Einträge der Kollegen wieder öffnen
+                    anruf._wb_voip_kurz_wieder_oeffnen()
+            except Exception:  # noqa: BLE001 - ein Anruf darf den Lauf nicht abbrechen
+                _logger.exception("[wb_voip] Wiederöffnen für verwaisten Anruf %s fehlgeschlagen",
+                                  anruf.id)
             try:
                 with self.env.cr.savepoint():
                     anruf._wb_voip_protokollieren()
