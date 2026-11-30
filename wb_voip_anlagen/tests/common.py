@@ -52,16 +52,19 @@ class AdapterCase(TransactionCase):
         registry = cls.registry
         anlage_cls = registry['wb.voip.anlage']
         alte_basen = anlage_cls._base_classes__
-        model_classes.add_to_registry(registry, WbVoipAdapterTest)
-        model_classes.add_to_registry(registry, WbVoipAnlageTest)
-        registry._setup_models__(cls.cr, [TEST_MODELL, 'wb.voip.anlage'])
+        adapter_cls = registry['wb.voip.adapter']
 
         def zurueck():
+            # sicher auch bei halb durchgeführtem Aufbau: nur zurücknehmen, was da ist
             registry.models.pop(TEST_MODELL, None)
-            registry['wb.voip.adapter']._inherit_children.discard(TEST_MODELL)
+            adapter_cls._inherit_children.discard(TEST_MODELL)
             anlage_cls._base_classes__ = alte_basen
             anlage_cls._setup_done__ = False
             registry._setup_models__(cls.cr, ['wb.voip.anlage'])
+        # zuerst anmelden: schlägt der Aufbau unten fehl, räumt Odoo trotzdem auf
         cls.addClassCleanup(zurueck)
+        model_classes.add_to_registry(registry, WbVoipAdapterTest)
+        model_classes.add_to_registry(registry, WbVoipAnlageTest)
+        registry._setup_models__(cls.cr, [TEST_MODELL, 'wb.voip.anlage'])
         cls.anlage = cls.env['wb.voip.anlage'].create({
             'name': 'Adapter PBX', 'sip_domain': 'adapter.example.test', 'ws_url': 'wss://adapter.example.test/ws'})

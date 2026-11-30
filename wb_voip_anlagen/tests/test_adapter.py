@@ -1,6 +1,9 @@
 from unittest.mock import patch
 
-from odoo.tests import tagged
+from psycopg2.extras import Json
+
+from odoo.addons.base.models.ir_model import MODULE_UNINSTALL_FLAG
+from odoo.tests import TransactionCase, tagged
 
 from .common import TEST_MODELL, TEST_TYP, AdapterCase, WbVoipAdapterTest
 
@@ -44,10 +47,22 @@ class TestAdapter(AdapterCase):
             self.assertEqual(adapter._faehigkeiten(self.anlage), {'weiterleitung', 'anrufliste'})
 
     def test_selection_ondelete(self):
-        """Removing the adapter module empties ``adapter_typ`` (``ondelete``), the PBX stays usable."""
+        """Removing the selection row (as on module uninstall) empties ``adapter_typ``."""
         feld = self.env['wb.voip.anlage']._fields['adapter_typ']
         self.assertEqual(feld.ondelete, {TEST_TYP: 'set null'})
-        self.assertIn(TEST_TYP, dict(feld._description_selection(self.env)))
+        feld_db = self.env['ir.model.fields']._get('wb.voip.anlage', 'adapter_typ')
+        # Zeile wie beim Laden eines Moduls anlegen (Basisfelder lassen ``create`` nicht zu)
+        self.env.cr.execute(
+            "INSERT INTO ir_model_fields_selection (field_id, value, name, sequence) "
+            "VALUES (%s, %s, %s, 1000) RETURNING id",
+            [feld_db.id, TEST_TYP, Json({'en_US': 'Test'})])
+        zeile = self.env['ir.model.fields.selection'].browse(self.env.cr.fetchone()[0])
+        self.anlage.adapter_typ = TEST_TYP
+        self.anlage.flush_recordset()
+        zeile.with_context(**{MODULE_UNINSTALL_FLAG: True}).unlink()
+        self.anlage.invalidate_recordset()
+        self.assertFalse(self.anlage.adapter_typ)
+        self.assertTrue(self.anlage.exists())
 
     def test_auswahl_ohne_adaptermodul_leer(self):
         """The base module offers no value itself: only adapter modules fill the selection."""
@@ -67,3 +82,16 @@ class TestAdapter(AdapterCase):
         self.anlage.adapter_typ = TEST_TYP
         with self.assertRaises(NotImplementedError):
             self.anlage._wb_voip_adapter()._weiterleitung_lesen(self.anlage, 'k')
+
+
+@tagged('wb_voip_anlagen', 'post_install', '-at_install')
+class TestKeinTestAdapterImBetrieb(TransactionCase):
+    """Guard: the test adapter never stays in the registry after ``AdapterCase`` classes ran."""
+
+    def test_adapter_nicht_registriert(self):
+        self.assertNotIn(TEST_MODELL, self.registry.models)
+        self.assertNotIn(TEST_MODELL, self.env)
+
+    def test_auswahl_ohne_testwert(self):
+        werte = dict(self.env['wb.voip.anlage']._fields['adapter_typ']._description_selection(self.env))
+        self.assertNotIn(TEST_TYP, werte)
