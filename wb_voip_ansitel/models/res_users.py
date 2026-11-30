@@ -45,10 +45,10 @@ class ResUsers(models.Model):
     # Veraltete Namen (bis 19.0.2.x), leiten auf die Felder von wb_voip_anlagen weiter (gleiche Rechte);
     # entfallen in 19.0.4.0.0
     wb_voip_ansitel_nebenstelle = fields.Char(
-        string='Ansitel extension (deprecated)', related='wb_voip_nebenstelle', readonly=False,
+        string='Ansitel extension (deprecated)', related='wb_voip_nebenstelle', readonly=False, compute_sudo=False,
         groups='wb_voip.group_wb_voip_manager')
     wb_voip_ansitel_tastenleiste = fields.Selection(
-        string='Show quick keys (deprecated)', related='wb_voip_tastenleiste', readonly=False,
+        string='Show quick keys (deprecated)', related='wb_voip_tastenleiste', readonly=False, compute_sudo=False,
         groups='base.group_system')
 
     @property

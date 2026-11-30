@@ -1,6 +1,7 @@
 from datetime import datetime
 
 from odoo.exceptions import AccessError, UserError, ValidationError
+from odoo.tools import mute_logger
 from odoo.tests import tagged
 
 from .common import AnsitelCase
@@ -38,6 +39,8 @@ class TestWeiterleitungsfelder(AnsitelCase):
                 self.assertEqual(felder[alt].groups, felder[neu].groups)
                 self.assertFalse(felder[alt].store)
                 self.assertFalse(felder[alt].readonly)
+                # mit den Rechten des Aufrufers, nicht als sudo (related rechnet sonst als sudo)
+                self.assertFalse(felder[alt].compute_sudo)
         # Stand der Rechte aus dem Audit (nie lockern)
         felder = self.env['res.users']._fields
         self.assertEqual(felder['wb_voip_nebenstelle'].groups, 'wb_voip.group_wb_voip_manager')
@@ -122,3 +125,16 @@ class TestWeiterleitungsfelder(AnsitelCase):
         self.assertTrue({'_check_wb_voip_nebenstelle', '_check_wb_voip_anlagen_nebenstelle'} <= namen)
         self.assertIn('res_users_wb_voip_nebenstelle_eindeutig', Users._table_objects)
         self.assertIn('res_users_wb_voip_nebenstelle_je_anlage', Users._table_objects)
+
+    @mute_logger('odoo.models')
+    def test_geraete_nur_mit_leserecht(self):
+        """A VoIP user may read the PBX but not its devices; the old name shows them neither."""
+        self.env['wb.voip.geraet'].create({'name': 'Tel 51', 'peer_name': 'Tel51', 'anlage_id': self.anlage.id})
+        als_benutzer = self.anlage.with_user(self.user_a)
+        als_benutzer.read(['name'])
+        self.env.invalidate_all()
+        for feld in ('geraet_ids', 'ansitel_geraet_ids'):
+            with self.subTest(feld=feld), self.assertRaises(AccessError):
+                als_benutzer.read([feld])
+            self.env.invalidate_all()
+        self.assertTrue(self.anlage.with_user(self.user_manager).ansitel_geraet_ids)

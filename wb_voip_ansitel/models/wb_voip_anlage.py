@@ -58,20 +58,22 @@ class WbVoipAnlage(models.Model):
     ansitel_tz = fields.Selection(
         _tz_get, string='Call list time zone', default='Europe/Berlin', required=True,
         help="The PBX delivers the times of the call list in local time of this zone.")
-    # Veraltete Namen (bis 19.0.2.x), leiten auf die Felder von wb_voip_anlagen weiter; entfallen in 19.0.4.0.0
+    # Veraltete Namen (bis 19.0.2.x), leiten auf die Felder von wb_voip_anlagen weiter; entfallen in 19.0.4.0.0.
+    # compute_sudo=False: lesen mit den Rechten des Aufrufers wie das neue Feld (related rechnet sonst als sudo)
     ansitel_aktiv = fields.Boolean(
-        string='Ansitel interface (deprecated)', related='adapter_aktiv', readonly=False,
+        string='Ansitel interface (deprecated)', related='adapter_aktiv', readonly=False, compute_sudo=False,
         groups='base.group_system')
     ansitel_cdr_stand = fields.Datetime(
-        string='Call list reconciled until (deprecated)', related='abgleich_stand', readonly=False,
+        string='Call list reconciled until (deprecated)', related='abgleich_stand', readonly=False, compute_sudo=False,
         groups='base.group_system')
     ansitel_cdr_ab = fields.Datetime(
-        string='Call list reconciled from (deprecated)', related='abgleich_ab', readonly=False,
+        string='Call list reconciled from (deprecated)', related='abgleich_ab', readonly=False, compute_sudo=False,
         groups='base.group_system')
     ansitel_geraet_ids = fields.One2many(
-        string='Devices (deprecated)', related='geraet_ids', readonly=False)
+        string='Devices (deprecated)', related='geraet_ids', readonly=False,
+        compute_sudo=False)
     ansitel_interne_ziele = fields.Text(
-        string='Additional internal targets (deprecated)', related='interne_ziele', readonly=False,
+        string='Additional internal targets (deprecated)', related='interne_ziele', readonly=False, compute_sudo=False,
         groups='base.group_system')
 
     def _wb_voip_adapter_modell(self):

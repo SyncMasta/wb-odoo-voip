@@ -87,6 +87,10 @@ CRON_SPALTEN = ('interval_number', 'interval_type', 'active')
 CRON_NAMEN_AUSGELIEFERT = ('WB VoIP Ansitel: Call list reconciliation',
                            'WB VoIP Ansitel: Abgleich mit der Anrufliste')
 
+class UmzugFehler(Exception):
+    """The old state cannot be taken over without losing data; the install stops (nothing is changed)."""
+
+
 # Zwischen pre_init_hook und post_init_hook (derselbe Prozess, dieselbe Transaktion) je Datenbank
 _SICHERUNG = {}
 
@@ -164,15 +168,21 @@ def pre_init_hook(env):
     neu_id = _modul_id(cr, NEU)
     zaehler = dict.fromkeys(
         ('spalten', 'felder', 'xmlids', 'constraints', 'objekte', 'parameter', 'anlagen', 'gesichert'), 0)
+    # Gibt es alte und neue Spalte, bricht der Umzug ab (bevor er etwas ändert): Odoo nutzte sonst die
+    # neue, leere Spalte und die Werte blieben unbemerkt in der alten
+    doppelt = [f'{_tabelle(modell)}.{alt}/{neu}' for modell, alt, neu in FELDER
+               if alt != neu and sql.column_exists(cr, _tabelle(modell), alt)
+               and sql.column_exists(cr, _tabelle(modell), neu)]
+    if doppelt:
+        raise UmzugFehler(
+            "wb_voip_anlagen: cannot take over wb_voip_ansitel, old and new columns both exist: %s. "
+            "Move the values into the new column and drop the old one, then install again." % ', '.join(doppelt))
     zaehler['gesichert'] = _sichern(cr)
 
     # 1. Spalten
     for modell, alt, neu in FELDER:
         tabelle = _tabelle(modell)
         if alt == neu or not sql.column_exists(cr, tabelle, alt):
-            continue
-        if sql.column_exists(cr, tabelle, neu):
-            _logger.warning("[wb_voip_anlagen] Umzug: Spalte %s.%s gibt es schon, %s bleibt", tabelle, neu, alt)
             continue
         sql.rename_column(cr, tabelle, alt, neu)
         zaehler['spalten'] += 1

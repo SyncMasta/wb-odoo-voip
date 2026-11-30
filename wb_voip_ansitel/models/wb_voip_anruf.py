@@ -58,7 +58,8 @@ class WbVoipAnruf(models.Model):
 
     # Veralteter Name (bis 19.0.2.x), leitet auf wb_voip_anlagen weiter; entfällt in 19.0.4.0.0
     wb_voip_cdr_linkedid = fields.Char(
-        string='Call in the PBX (linkedid, deprecated)', related='wb_voip_abgleich_gruppe', readonly=False)
+        string='Call in the PBX (linkedid, deprecated)', related='wb_voip_abgleich_gruppe', readonly=False,
+        compute_sudo=False)
 
     @api.model
     def _wb_voip_nur_server(self):

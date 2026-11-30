@@ -244,6 +244,23 @@ class TestUmzug(TransactionCase):
         self.assertEqual(self._sql("SELECT module, name, res_id FROM ir_model_data WHERE module IN %s ORDER BY 1, 2",
                                    [(ALT, NEU)]), vorher)
 
+    def test_alte_und_neue_spalte_bricht_ab(self):
+        """Old and new column side by side: the hook stops before it changes anything (no silent data loss)."""
+        self._alter_stand()
+        self._sql("ALTER TABLE res_users ADD COLUMN wb_voip_nebenstelle varchar")
+        abfragen = ("SELECT module, name FROM ir_model_data WHERE module IN ('wb_voip_ansitel', 'wb_voip_anlagen') "
+                    "ORDER BY id",
+                    "SELECT model, name FROM ir_model_fields ORDER BY id",
+                    "SELECT id, name FROM ir_act_server ORDER BY id")
+        vorher = [self._sql(abfrage) for abfrage in abfragen]
+        with self.assertRaises(hooks.UmzugFehler) as fehler:
+            hooks.pre_init_hook(self.env)
+        self.assertIn('res_users.wb_voip_ansitel_nebenstelle/wb_voip_nebenstelle', str(fehler.exception))
+        self.assertTrue(sql.column_exists(self.cr, 'res_users', 'wb_voip_ansitel_nebenstelle'))
+        self.assertTrue(sql.column_exists(self.cr, 'wb_voip_anlage', 'ansitel_aktiv'))
+        self.assertEqual([self._sql(abfrage) for abfrage in abfragen], vorher)
+        self.assertNotIn(self.cr.dbname, hooks._SICHERUNG)
+
     def test_neuinstallation(self):
         """Without the old columns the hooks change nothing."""
         self.assertFalse(sql.column_exists(self.cr, 'res_users', 'wb_voip_ansitel_nebenstelle'))
