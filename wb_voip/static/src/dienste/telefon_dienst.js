@@ -91,10 +91,16 @@ const STEUERZEICHEN = /[\u0000-\u001f\u007f-\u009f\u200e\u200f\u202a-\u202e\u206
 
 /**
  * Anrufer-Kennung einer eingehenden Sitzung, bereinigt für Server und Anzeige: ohne
- * Steuerzeichen, höchstens ``MAX_NUMMER`` Zeichen, leer wird „anonymous“.
+ * Steuerzeichen, nur Wählzeichen (wie auf dem Server geprüft), höchstens ``MAX_NUMMER``
+ * Zeichen, leer wird „anonymous“.
  */
 export function anruferKennung(roh) {
-    const text = String(roh ?? "").replace(STEUERZEICHEN, "").trim().slice(0, MAX_NUMMER).trim();
+    const text = String(roh ?? "")
+        .replace(STEUERZEICHEN, "")
+        .replace(/[^0-9+*#() /-]/g, "")
+        .trim()
+        .slice(0, MAX_NUMMER)
+        .trim();
     return text || "anonymous";
 }
 

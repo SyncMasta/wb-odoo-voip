@@ -3270,6 +3270,12 @@ msgid "Structure"
 msgstr ""
 
 #. module: wb_voip
+#. odoo-python
+#: code:addons/wb_voip/models/wb_voip_anruf.py:0
+msgid "Too many calls in a short time. Please wait a moment."
+msgstr ""
+
+#. module: wb_voip
 #: model:ir.model.fields,field_description:wb_voip.field_wb_voip_anlage__turn_geheimnis_gesetzt
 msgid "TURN secret saved"
 msgstr ""

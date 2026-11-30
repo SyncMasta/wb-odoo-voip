@@ -310,8 +310,8 @@ class TestVerpasstLogik(WbVoipCase):
 
     def test_ohne_e164_nie_verknuepft(self):
         with freeze_time(START):
-            a = self._anruf(self.user_a, nummer='Unbekannt')
-            b = self._anruf(self.user_b, nummer='Unbekannt')
+            a = self._anruf(self.user_a, nummer='anonymous')
+            b = self._anruf(self.user_b, nummer='anonymous')
             self.assertFalse(a.sudo().nummer_e164)
             b.wb_voip_angenommen()
         self.assertEqual(a.sudo().zustand, 'klingelt')

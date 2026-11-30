@@ -109,13 +109,13 @@ class TestVerpasstRpc(WbVoipCase):
 
     def test_liste_ohne_e164_nach_nummer(self):
         with freeze_time(START):
-            a = self._verpasst(self.user_a, nummer='Anonym')
-            b = self._verpasst(self.user_a, nummer='Anonym')
+            a = self._verpasst(self.user_a, nummer='anonymous')
+            b = self._verpasst(self.user_a, nummer='anonymous')
             self.assertFalse(a.sudo().nummer_e164)
             liste = self._liste(self.user_a)
         self.assertEqual(len(liste), 1)
         self.assertEqual(liste[0]['anzahl'], 2)
-        self.assertEqual(liste[0]['schluessel'], 'Anonym')
+        self.assertEqual(liste[0]['schluessel'], 'anonymous')
         self.assertEqual(liste[0]['anruf_id'], b.id)
 
     def test_liste_limit_gilt_fuer_gruppen(self):

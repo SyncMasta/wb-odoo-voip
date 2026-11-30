@@ -1025,6 +1025,9 @@ test("Anrufer-Kennung: höchstens 64 Zeichen, ohne Steuerzeichen", async () => {
     expect(anruferKennung("1".repeat(100))).toBe("1".repeat(64));
     expect(anruferKennung("\u0001\u0002")).toBe("anonymous");
     expect(anruferKennung(null)).toBe("anonymous");
+    // nur Wählzeichen: Buchstaben und Markup fallen weg, „anonymous“ bleibt anonym
+    expect(anruferKennung("anonymous")).toBe("anonymous");
+    expect(anruferKennung("sip:+49 30 23125 100;x")).toBe("+49 30 23125 100");
     const welt = umgebung();
     const dienst = await verbundenerDienst(welt);
     welt.fabrik.agenten[0].eingehend("\u0007" + "9".repeat(80) + "\n");

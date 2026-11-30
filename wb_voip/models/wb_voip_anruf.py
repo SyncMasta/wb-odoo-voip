@@ -1,5 +1,6 @@
 import ast
 import logging
+import re
 from datetime import datetime, timedelta
 from itertools import groupby
 from urllib.parse import quote, urlsplit
@@ -67,6 +68,11 @@ ERLEDIGT_TEXT_MAX = 2000
 RUECKRUF_TYP = 'wb_voip.wb_voip_activity_type_rueckruf'
 # Höchstlängen der Angaben an die RPC-Methoden
 MAX_NUMMER = 64
+# Nummer: nur Wählzeichen; „anonymous“ ist die Kennung unterdrückter Anrufer (Client setzt sie)
+NUMMER_ZEICHEN = re.compile(r'[0-9+*#() /-]+\Z')
+NUMMER_ANONYM = 'anonymous'
+# Mengenbegrenzung gemeldeter Anrufe: je Benutzer und Minute (weit über menschlichem Tempo)
+ANRUFE_JE_MINUTE = 30
 MAX_SIP_CALL_ID = 255
 MAX_RES_MODEL = 128
 MAX_NOTIZ = 10_000
@@ -98,6 +104,17 @@ def _text_pruefen(env, wert, bezeichnung, hoechstens, pflicht):
         return
     if not isinstance(wert, str) or len(wert) > hoechstens or (pflicht and not wert.strip()):
         raise UserError(env._("Invalid value: %s.", bezeichnung))
+
+
+def _nummer_pruefen(env, nummer):
+    """Raise ``UserError`` unless ``nummer`` is a short string of dial characters.
+
+    Digits and ``+*#() /-`` only (normalised numbers, extensions, ``*``/``#`` codes); the
+    placeholder ``anonymous`` for suppressed caller IDs is accepted as well.
+    """
+    _text_pruefen(env, nummer, env._("Number"), MAX_NUMMER, pflicht=True)
+    if nummer != NUMMER_ANONYM and not NUMMER_ZEICHEN.match(nummer):
+        raise UserError(env._("Invalid value: %s.", env._("Number")))
 
 
 def _kontext_mischen(text, zusatz):
@@ -255,6 +272,17 @@ class WbVoipAnruf(models.Model):
         return ergebnis
 
     # --- Hilfen ---
+
+    def _wb_voip_menge_pruefen(self):
+        """Raise ``UserError`` if the current user already reported too many calls.
+
+        Counts the user's calls started in the last minute (``beginn`` is set by the
+        server). Only for client-reported calls; server-side PBX reconciliation is not limited.
+        """
+        grenze = fields.Datetime.now() - timedelta(minutes=1)
+        if self.sudo().search_count([
+                ('user_id', '=', self.env.uid), ('beginn', '>', grenze)]) >= ANRUFE_JE_MINUTE:
+            raise UserError(self.env._("Too many calls in a short time. Please wait a moment."))
 
     def _wb_voip_eigener(self):
         """Check that the single record belongs to the caller; return it with sudo."""
@@ -433,7 +461,7 @@ class WbVoipAnruf(models.Model):
         """
         if not isinstance(richtung, str) or richtung not in RICHTUNGEN:
             raise UserError(self.env._("Invalid direction."))
-        _text_pruefen(self.env, nummer, self.env._("Number"), MAX_NUMMER, pflicht=True)
+        _nummer_pruefen(self.env, nummer)
         _text_pruefen(self.env, sip_call_id, self.env._("SIP call ID"), MAX_SIP_CALL_ID,
                       pflicht=True)
         _text_pruefen(self.env, res_model, self.env._("Record model"), MAX_RES_MODEL,
@@ -444,6 +472,7 @@ class WbVoipAnruf(models.Model):
         vorhanden = self.sudo().search([
             ('user_id', '=', benutzer.id), ('sip_call_id', '=', sip_call_id)], limit=1)
         if not vorhanden:
+            self._wb_voip_menge_pruefen()
             land = benutzer.sudo().wb_voip_anlage_id.country_id.code or 'DE'
             nummer_e164 = e164(nummer, land)
             ziel, partner_id = self._wb_voip_ziel_und_kontakt(res_model, res_id, nummer_e164)
@@ -484,7 +513,7 @@ class WbVoipAnruf(models.Model):
         entry, callback activity and missed-list message as for any missed call (``anderswo``
         if a colleague already answered it). Idempotent per (user, sip_call_id).
         """
-        _text_pruefen(self.env, nummer, self.env._("Number"), MAX_NUMMER, pflicht=True)
+        _nummer_pruefen(self.env, nummer)
         _text_pruefen(self.env, sip_call_id, self.env._("SIP call ID"), MAX_SIP_CALL_ID,
                       pflicht=True)
         benutzer = self.env.user
@@ -492,6 +521,7 @@ class WbVoipAnruf(models.Model):
             ('user_id', '=', benutzer.id), ('sip_call_id', '=', sip_call_id)], limit=1)
         if vorhanden:
             return vorhanden.with_user(benutzer)._wb_voip_client_daten()
+        self._wb_voip_menge_pruefen()
         land = benutzer.sudo().wb_voip_anlage_id.country_id.code or 'DE'
         nummer_e164 = e164(nummer, land)
         ziel, partner_id = self._wb_voip_ziel_und_kontakt(False, False, nummer_e164)

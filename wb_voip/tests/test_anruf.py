@@ -5,6 +5,8 @@ from odoo.exceptions import AccessError, UserError
 from odoo.tests import freeze_time, tagged
 from odoo.tools import mute_logger
 
+from odoo.addons.wb_voip.models.wb_voip_anruf import ANRUFE_JE_MINUTE
+
 from .common import WbVoipCase
 
 
@@ -168,3 +170,54 @@ class TestAnruf(WbVoipCase):
             anruf.write({'partner_id': partner.id})
         with self.assertRaises(UserError):
             anruf.write({'res_model': 'res.partner'})
+
+
+@tagged('wb_voip', 'post_install', '-at_install')
+class TestAnrufMenge(WbVoipCase):
+    """N-2: rate limit per user and dial-character check for reported calls."""
+
+    def setUp(self):
+        super().setUp()
+        self._lizenz_gueltig()
+
+    def _beginnen(self, user, i, nummer='+49 30 23125 100'):
+        return self.env['wb.voip.anruf'].with_user(user).wb_voip_beginnen(
+            'eingehend', nummer, f'menge-{i}', False, False)
+
+    def _anzahl(self, user):
+        return self.env['wb.voip.anruf'].sudo().search_count([('user_id', '=', user.id)])
+
+    def test_grenze_je_minute(self):
+        with freeze_time('2026-11-25 09:00:00') as zeit:
+            for i in range(ANRUFE_JE_MINUTE):
+                self._beginnen(self.user_a, i)
+            with self.assertRaises(UserError), self.cr.savepoint():
+                self._beginnen(self.user_a, 999)
+            self.assertEqual(self._anzahl(self.user_a), ANRUFE_JE_MINUTE)
+            # derselbe Anruf erneut (idempotent) bleibt erlaubt
+            self._beginnen(self.user_a, 0)
+            # ein anderer Benutzer ist nicht betroffen
+            self._beginnen(self.user_b, 1)
+            zeit.tick(timedelta(seconds=61))
+            self._beginnen(self.user_a, 1000)
+
+    def test_grenze_abgewiesen(self):
+        Anruf = self.env['wb.voip.anruf'].with_user(self.user_a)
+        with freeze_time('2026-11-25 09:00:00') as zeit:
+            for i in range(ANRUFE_JE_MINUTE):
+                Anruf.wb_voip_abgewiesen_melden('+49 30 23125 101', f'abg-{i}')
+            with self.assertRaises(UserError), self.cr.savepoint():
+                Anruf.wb_voip_abgewiesen_melden('+49 30 23125 101', 'abg-x')
+            zeit.tick(timedelta(seconds=61))
+            Anruf.wb_voip_abgewiesen_melden('+49 30 23125 101', 'abg-y')
+
+    def test_nummer_zeichen(self):
+        for i, nummer in enumerate(['+49 30 23125 100', '030/23125-100', '(030) 23125100',
+                                    '*97', '#31#', '100', 'anonymous']):
+            self._beginnen(self.user_a, i, nummer)
+        for i, nummer in enumerate(['abc', '<b>1</b>', '+49 30; DROP', '1\n2', 'Tel20', ' ']):
+            with self.assertRaises(UserError), self.cr.savepoint():
+                self._beginnen(self.user_a, 100 + i, nummer)
+            with self.assertRaises(UserError), self.cr.savepoint():
+                self.env['wb.voip.anruf'].with_user(self.user_a).wb_voip_abgewiesen_melden(
+                    nummer, f'x-{i}')

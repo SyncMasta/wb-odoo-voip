@@ -3109,6 +3109,12 @@ msgid "Title too long."
 msgstr "Titel zu lang."
 
 #. module: wb_voip
+#. odoo-python
+#: code:addons/wb_voip/models/wb_voip_anruf.py:0
+msgid "Too many calls in a short time. Please wait a moment."
+msgstr "Zu viele Anrufe in kurzer Zeit. Bitte einen Moment warten."
+
+#. module: wb_voip
 #. odoo-javascript
 #: code:addons/wb_voip/static/src/designer/designer.js:0
 msgid "Too many fields."
