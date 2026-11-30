@@ -40,8 +40,10 @@ const signatur = (device) =>
  * jedes mit eigenem Profil; Eingaben werden mit dem Profil des meldenden Objekts gelesen, jeder
  * Ausgabe-Report geht an das Objekt, zu dem er gehört.
  *
- * Der Hook ist ein Zustand, keine Taste: Abheben beim Klingeln nimmt an, Auflegen im Gespräch legt
- * auf; Meldungen mit unverändertem Hook-Zustand bewirken nichts. Ein Gerät wird nur per
+ * Der Hook ist ein Zustand, keine Taste: Abheben beim Klingeln nimmt an, Auflegen bei belegter
+ * Leitung (Gespräch, ausgehender Anruf, Rückfrage oder wartende Übergabe) legt auf bzw. bricht ab;
+ * die Off-Hook-LED folgt der belegten Leitung, nicht nur dem laufenden Gespräch. Meldungen mit
+ * unverändertem Hook-Zustand bewirken nichts. Ein Gerät wird nur per
  * ``verbinden`` (Klick) angefragt; danach öffnet der Telefon-Tab es über ``getDevices`` ohne
  * erneute Anfrage. Hersteller- und Produkt-ID bleiben im Browser.
  */
@@ -101,7 +103,7 @@ export class HeadsetDienst {
         this._hookGeraet = null; // letzter bekannter Hook-Zustand des Geräts (null = unbekannt)
         this._roh = {}; // letzte Werte der Tasten-Felder (Flanken)
         this._ausgabe = null; // zuletzt gesendeter LED-Zustand
-        this._ausgabeZeit = { imGespraech: -Infinity, stumm: -Infinity };
+        this._ausgabeZeit = { belegt: -Infinity, stumm: -Infinity };
         this._stummHoch = -Infinity; // Zeit der letzten 1 der Mute-Taste
         this._stummArt = null; // "impuls" (Taster), "haelt" (Schalter) oder null (unbekannt)
     }
@@ -196,8 +198,9 @@ export class HeadsetDienst {
             kennung && geraete.some((d) => schluessel(d) === kennung && istTelefonie(d));
         const offen = this._gruppe.size ? schluessel(this._gruppe.keys().next().value) : null;
         let kennung = null;
-        // per Klick gewählt: in diesem Tab gemerkt, sonst aus dem Browser-Speicher (anderer Tab, Neuladen)
-        const bevorzugt = this._bevorzugt || this._gemerktLesen();
+        // per Klick gewählt: zuerst der Browser-Speicher (neueste Wahl, auch aus einem anderen Tab), ohne
+        // Speicher (gesperrt) die Wahl in diesem Tab
+        const bevorzugt = this._gemerktLesen() || this._bevorzugt;
         if (hatTelefonie(bevorzugt)) {
             kennung = bevorzugt;
         } else if (hatTelefonie(offen)) {
@@ -506,7 +509,7 @@ export class HeadsetDienst {
         }
         const neu = {
             klingelt: Boolean(zustand.klingelt),
-            imGespraech: Boolean(zustand.imGespraech),
+            belegt: Boolean(zustand.belegt),
             stumm: Boolean(zustand.stumm),
         };
         const alt = this._ausgabe;
@@ -514,20 +517,20 @@ export class HeadsetDienst {
             !immer &&
             alt &&
             alt.klingelt === neu.klingelt &&
-            alt.imGespraech === neu.imGespraech &&
+            alt.belegt === neu.belegt &&
             alt.stumm === neu.stumm
         ) {
             return;
         }
         const jetzt = this.jetzt();
-        for (const feld of ["imGespraech", "stumm"]) {
+        for (const feld of ["belegt", "stumm"]) {
             if (this._hatLed(feld) && (!alt || alt[feld] !== neu[feld])) {
                 this._ausgabeZeit[feld] = jetzt;
             }
         }
         // Mit Off-Hook-LED übernimmt das Gerät den Hook-Zustand aus Odoo
-        if (this._hatLed("imGespraech")) {
-            this._hookGeraet = neu.imGespraech;
+        if (this._hatLed("belegt")) {
+            this._hookGeraet = neu.belegt;
         }
         this._ausgabe = neu;
         // Jeder Ausgabe-Report geht an das Objekt, zu dem er gehört
@@ -554,7 +557,7 @@ export class HeadsetDienst {
         if (this.jetzt() - this._ausgabeZeit[feld] >= ECHO_MS) {
             return false;
         }
-        return feld === "imGespraech" || wert === this._ausgabe?.[feld];
+        return feld === "belegt" || wert === this._ausgabe?.[feld];
     }
 
     _flanke(name, wert) {
@@ -600,11 +603,11 @@ export class HeadsetDienst {
         }
         if ("hookImpuls" in werte && this._flanke("hookImpuls", werte.hookImpuls)) {
             const text = _t("Hook button");
-            if (this._echo("imGespraech", true)) {
+            if (this._echo("belegt", true)) {
                 this._protokoll(_t("%s (echo ignored)", text));
             } else if (z.klingelt) {
                 this._befehl("annehmen", text);
-            } else if (z.imGespraech) {
+            } else if (z.belegt) {
                 this._befehl("auflegen", text);
             } else {
                 this._protokoll(text);
@@ -624,16 +627,16 @@ export class HeadsetDienst {
             return;
         }
         const text = wert ? _t("Hook: off-hook") : _t("Hook: on-hook");
-        if (this._echo("imGespraech", wert)) {
+        if (this._echo("belegt", wert)) {
             // Der Gerätezustand bleibt der von Odoo gespiegelte, nicht der veraltete Wert
-            this._hookGeraet = this._ausgabe?.imGespraech ?? vorher;
+            this._hookGeraet = this._ausgabe?.belegt ?? vorher;
             this._protokoll(_t("%s (echo ignored)", text));
             return;
         }
         this._hookGeraet = wert;
         if (wert && z.klingelt) {
             this._befehl("annehmen", text);
-        } else if (!wert && vorher === true && z.imGespraech) {
+        } else if (!wert && vorher === true && z.belegt) {
             // nur nach bekanntem Abheben: ein unbekannter Zustand legt nie auf
             this._befehl("auflegen", text);
         } else {

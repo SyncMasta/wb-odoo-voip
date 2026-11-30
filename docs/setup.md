@@ -219,8 +219,11 @@ page; the check takes about 15 seconds and shows four items:
   `Alt+Shift+E`, hold `Alt+Shift+H`, mute `Alt+Shift+S`, transfer `Alt+Shift+R`, open softphone `Alt+Shift+P`, favourites
   1 to 9 `Ctrl+Shift+1` to `9`. "Assign" records the next key combination (Escape cancels), "Reset" restores one row,
   "Reset all" restores all. Reserved shortcuts (browser and Odoo), duplicates and `Ctrl+Alt` (AltGr) are rejected. In
-  input fields only answer and hang up work. A shortcut works in every Odoo tab; a secondary tab forwards it to the phone
-  tab. Limits: Windows may use `Alt+Shift` or `Ctrl+Shift` to switch the keyboard layout (turn that off in the system
+  input fields only answer and hang up work, and in the phone tab only while a call is ringing or the line is busy;
+  otherwise the key goes to the field. A secondary tab does not know the call state, so there the two shortcuts catch the
+  key even without a call (on a Mac `Option+Shift+Y`/`E` are lost while typing there; choose other shortcuts if needed).
+  A shortcut works in every Odoo tab; a secondary tab forwards it to the phone tab, except "transfer": the input for the
+  target number appears in the phone tab, so a secondary tab only says that the transfer is available there. Limits: Windows may use `Alt+Shift` or `Ctrl+Shift` to switch the keyboard layout (turn that off in the system
   settings or choose another shortcut); on a Mac with a German keyboard `Alt+Shift+Y` may hit Z; shortcuts of Odoo
   Enterprise or third-party modules are not known to WB VoIP.
 - **Transfer:** The same page chooses what a click on a favourite does during a call: "direct", "with consultation" or

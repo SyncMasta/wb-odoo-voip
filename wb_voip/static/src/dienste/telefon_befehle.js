@@ -23,8 +23,8 @@ function absage(hinweis) {
 /**
  * Befehls-Schnittstelle des Telefons. Tastenkürzel und Headset-Tasten rufen ``ausfuehren``;
  * der Befehl läuft im Telefon-Tab, aus einem anderen Tab wird er über den Tab-Kanal des
- * Telefon-Dienstes weitergereicht (genau einmal, ohne Telefon-Tab mit Hinweis). Dazu meldet
- * ``bus`` bei jeder Änderung das Ereignis ``zustand`` für Anzeigen am Headset.
+ * Telefon-Dienstes weitergereicht (genau einmal, ohne Telefon-Tab mit Hinweis; die Übergabe nie).
+ * Dazu meldet ``bus`` bei jeder Änderung das Ereignis ``zustand`` für Anzeigen am Headset.
  */
 export class TelefonBefehle {
     /**
@@ -38,17 +38,46 @@ export class TelefonBefehle {
         this.softphone = softphone;
         this.favoriten = favoriten;
         this.bus = new EventBus();
-        this._zustand = { klingelt: false, imGespraech: false, stumm: false, gehalten: false };
+        this._zustand = { klingelt: false, imGespraech: false, belegt: false, stumm: false, gehalten: false };
         // Änderungen am Telefon-Zustand lesen; nach jeder Meldung wird neu gelesen und beobachtet
         this._beobachtet = reactive(telefon.state, () => this._zustandPruefen());
         this._zustand = this._zustandBerechnen();
-        // Befehle aus Neben-Tabs führt der Telefon-Tab hier aus
-        telefon.befehlsAusfuehrer = (befehl, daten) => this._lokal(befehl, daten);
+        // Befehle aus Neben-Tabs führt der Telefon-Tab hier aus; die Übergabe öffnet eine Eingabe
+        // und gehört deshalb nie in einen anderen (womöglich verdeckten) Tab
+        telefon.befehlsAusfuehrer = (befehl, daten) =>
+            befehl === "uebergabe"
+                ? absage(_t("Transfer is available in the phone tab."))
+                : this._lokal(befehl, daten);
     }
 
-    /** Aktueller Zustand für Anzeigen: ``{klingelt, imGespraech, stumm, gehalten}``. */
+    /**
+     * Aktueller Zustand für Anzeigen: ``{klingelt, imGespraech, belegt, stumm, gehalten}``.
+     * ``imGespraech``: die aktive Leitung läuft. ``belegt``: die Leitung ist in Benutzung (ausgehender
+     * Anruf wählt oder klingelt, Gespräch läuft, Rückfrage oder Übergabe wartet, Gespräch gehalten);
+     * ein nur klingelnder eingehender Anruf belegt die Leitung nicht.
+     */
     get zustand() {
         return { ...this._zustand };
+    }
+
+    /**
+     * Hätte ``befehl`` jetzt eine Wirkung? Nur für ``annehmen`` und ``auflegen`` im Telefon-Tab
+     * bekannt; sonst ``null`` (im Neben-Tab liegt der Zustand im Telefon-Tab).
+     *
+     * @param {string} befehl
+     * @returns {boolean|null}
+     */
+    wirksam(befehl) {
+        if (!this.telefon.state.halter) {
+            return null;
+        }
+        if (befehl === "annehmen") {
+            return this._zustandBerechnen().klingelt;
+        }
+        if (befehl === "auflegen") {
+            return Boolean(this.telefon.state.anruf);
+        }
+        return null;
     }
 
     _zustandBerechnen() {
@@ -56,9 +85,11 @@ export class TelefonBefehle {
         const anruf = s.anruf;
         const klingeltAktiv = Boolean(anruf && anruf.richtung === "eingehend" && anruf.zustand === "klingelt");
         const imGespraech = Boolean(anruf && anruf.zustand === "laeuft");
+        const belegt = Boolean(imGespraech || s.gehaltener || (anruf && anruf.richtung === "ausgehend"));
         return {
             klingelt: Boolean(s.klopfend) || klingeltAktiv,
             imGespraech,
+            belegt,
             stumm: imGespraech && Boolean(anruf.stumm),
             gehalten: imGespraech && Boolean(anruf.gehalten),
         };
@@ -70,6 +101,7 @@ export class TelefonBefehle {
         if (
             neu.klingelt !== alt.klingelt ||
             neu.imGespraech !== alt.imGespraech ||
+            neu.belegt !== alt.belegt ||
             neu.stumm !== alt.stumm ||
             neu.gehalten !== alt.gehalten
         ) {
@@ -101,6 +133,10 @@ export class TelefonBefehle {
             return this._lokal(befehl, daten);
         }
         if (this.telefon.state.status === "anderer_tab") {
+            if (befehl === "uebergabe") {
+                // die Eingabe der Zielnummer erschiene im Telefon-Tab, nicht hier
+                return absage(_t("Transfer is available in the phone tab."));
+            }
             return this.telefon.befehlWeiterreichen(befehl, daten || {});
         }
         return absage(_t("The phone is not running in any Odoo tab."));

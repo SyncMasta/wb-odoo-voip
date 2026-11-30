@@ -35,6 +35,8 @@ RESERVIERT_BROWSER = frozenset({
     'F1', 'F3', 'F5', 'F6', 'F10', 'F11', 'F12', 'Alt+F4',
     'Ctrl+R', 'Ctrl+W', 'Ctrl+T', 'Ctrl+N', 'Ctrl+L', 'Ctrl+Q', 'Ctrl+F5',
     'Ctrl+Shift+R', 'Ctrl+Shift+N', 'Ctrl+Shift+T', 'Ctrl+Shift+W', 'Ctrl+Shift+Q',
+    # Lesezeichenleiste, Lesezeichen, Profil, Downloads (Firefox), Verlauf löschen, Caret-Browsing
+    'Ctrl+Shift+B', 'Ctrl+Shift+O', 'Ctrl+Shift+M', 'Ctrl+Shift+Y', 'Ctrl+Shift+Delete', 'F7',
     # Bearbeiten, Suchen, Drucken, Lesezeichen, Verlauf, Downloads usw.
     'Ctrl+C', 'Ctrl+V', 'Ctrl+X', 'Ctrl+A', 'Ctrl+Z', 'Ctrl+Y', 'Ctrl+S', 'Ctrl+P', 'Ctrl+F',
     'Ctrl+D', 'Ctrl+H', 'Ctrl+J', 'Ctrl+U', 'Ctrl+O', 'Ctrl+B', 'Ctrl+E', 'Ctrl+G', 'Ctrl+I',
@@ -44,7 +46,7 @@ RESERVIERT_BROWSER = frozenset({
     # Entwicklerwerkzeuge
     'Ctrl+Shift+I', 'Ctrl+Shift+J', 'Ctrl+Shift+C', 'Ctrl+Shift+P',
     # macOS
-    'Meta+C', 'Meta+V', 'Meta+Q',
+    'Meta+C', 'Meta+V', 'Meta+Q', 'Meta+L', 'Meta+D',
 })
 
 # Kürzel, die Odoo selbst belegt (Befehlspalette, Alt+Umschalt-Knöpfe der Standardansichten)

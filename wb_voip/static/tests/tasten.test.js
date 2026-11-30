@@ -108,7 +108,11 @@ test("Gültigkeit und reservierte Kürzel", () => {
     expect(kuerzelGueltig("Shift+K")).toBe(false);
     expect(kuerzelGueltig("alt+shift+k")).toBe(false);
     expect(kuerzelGueltig("Shift+Alt+K")).toBe(false);
-    for (const k of ["F5", "Ctrl+R", "Ctrl+W", "Ctrl+T", "Ctrl+N", "Ctrl+L", "F11", "F12", "Alt+F4"]) {
+    for (const k of [
+        "F5", "Ctrl+R", "Ctrl+W", "Ctrl+T", "Ctrl+N", "Ctrl+L", "F11", "F12", "Alt+F4",
+        "Ctrl+Shift+B", "Ctrl+Shift+O", "Ctrl+Shift+M", "Ctrl+Shift+Y", "Ctrl+Shift+Delete", "F7",
+        "Meta+L", "Meta+D",
+    ]) {
         expect(kuerzelReserviert(k)).toBe("browser");
     }
     expect(kuerzelReserviert("Ctrl+K")).toBe("odoo");
@@ -478,4 +482,33 @@ test("Ctrl+Alt (AltGr) und Bearbeiten-Tasten sind reserviert", () => {
     }
     expect(kuerzelReserviert("Ctrl+Shift+5")).toBe(null);
     expect(kuerzelGueltig("Ctrl+R\n")).toBe(false);
+});
+
+test("Im Textfeld des Telefon-Tabs bleiben Annehmen und Auflegen ohne Anruf beim Tippen erhalten", async () => {
+    const d = dienst();
+    const zustand = { annehmen: false, auflegen: false };
+    d.b.wirksam = (befehl) => zustand[befehl];
+    const huelle = document.createElement("div");
+    huelle.innerHTML = '<input type="text"/>';
+    document.body.appendChild(huelle);
+    const feld = huelle.firstElementChild;
+    const annehmen = () => taste(feld, { key: "Y", code: "KeyY", ...ALT_SHIFT });
+    const auflegen = () => taste(feld, { key: "E", code: "KeyE", ...ALT_SHIFT });
+    // kein Anruf: Taste geht an das Feld, kein Befehl
+    expect([annehmen(), auflegen()].map((e) => e.defaultPrevented)).toEqual([false, false]);
+    await animationFrame();
+    expect(d.b.aufrufe).toEqual([]);
+    // außerhalb von Textfeldern greift das Kürzel wie bisher (Hinweis „kein Anruf“)
+    expect(BUCHSTABE("E")().defaultPrevented).toBe(true);
+    // Anruf klingelt bzw. Leitung belegt: das Kürzel greift auch im Textfeld
+    zustand.annehmen = true;
+    zustand.auflegen = true;
+    expect([annehmen(), auflegen()].map((e) => e.defaultPrevented)).toEqual([true, true]);
+    // Neben-Tab (Zustand unbekannt): greift immer
+    d.b.wirksam = () => null;
+    expect(annehmen().defaultPrevented).toBe(true);
+    await animationFrame();
+    expect(d.b.aufrufe.map((a) => a[0])).toEqual(["auflegen", "annehmen", "auflegen", "annehmen"]);
+    huelle.remove();
+    d.stop();
 });

@@ -21,7 +21,7 @@ const EINGABEN = new Map([
 /** LEDs → Feld im Zustand der Befehls-Schnittstelle. */
 const AUSGABEN = new Map([
     [ext(SEITE_LED, 0x18), "klingelt"], // Ring
-    [ext(SEITE_LED, 0x17), "imGespraech"], // Off-Hook
+    [ext(SEITE_LED, 0x17), "belegt"], // Off-Hook
     [ext(SEITE_LED, 0x09), "stumm"], // Mute
 ]);
 
@@ -153,7 +153,7 @@ export function profilFuer(device) {
     };
 }
 
-/** Hat das Profil eine LED für ``feld`` (``klingelt``, ``imGespraech``, ``stumm``)? */
+/** Hat das Profil eine LED für ``feld`` (``klingelt``, ``belegt``, ``stumm``)? */
 export function hatLed(profil, feld) {
     return Object.values(profil.ausgaben).some((r) => r.felder.some((f) => f.funktion === feld));
 }
@@ -220,7 +220,7 @@ export function eingabeLesen(profil, report) {
  * Baut die Ausgabe-Reports für die LEDs.
  *
  * @param {object} profil
- * @param {{klingelt: boolean, imGespraech: boolean, stumm: boolean}} zustand
+ * @param {{klingelt: boolean, belegt: boolean, stumm: boolean}} zustand
  * @returns {{reportId: number, daten: Uint8Array}[]}
  */
 export function ausgabeBauen(profil, zustand) {

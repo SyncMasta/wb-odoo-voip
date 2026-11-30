@@ -82,13 +82,13 @@ test("Eingabe: Tasten als Array-Feld", () => {
 
 test("Ausgabe: LEDs für Klingeln, Gespräch und Stumm", () => {
     const profil = profilFuer(new FakeGeraet());
-    const z = (werte) => ({ klingelt: false, imGespraech: false, stumm: false, gehalten: false, ...werte });
+    const z = (werte) => ({ klingelt: false, belegt: false, stumm: false, gehalten: false, ...werte });
     const bytes = (zustand) => ausgabeBauen(profil, zustand).map((r) => [r.reportId, Array.from(r.daten)]);
     // Off-Hook Bit 0, Mute Bit 1, Ring Bit 2
     expect(bytes(z({}))).toEqual([[2, [0]]]);
     expect(bytes(z({ klingelt: true }))).toEqual([[2, [0b100]]]);
-    expect(bytes(z({ imGespraech: true }))).toEqual([[2, [0b001]]]);
-    expect(bytes(z({ imGespraech: true, stumm: true }))).toEqual([[2, [0b011]]]);
+    expect(bytes(z({ belegt: true }))).toEqual([[2, [0b001]]]);
+    expect(bytes(z({ belegt: true, stumm: true }))).toEqual([[2, [0b011]]]);
     const ohneLed = profilFuer(new FakeGeraet({ collections: telefonieSammlungen({ mitLed: false }) }));
     expect(ausgabeBauen(ohneLed, z({ klingelt: true }))).toEqual([]);
 });
@@ -152,7 +152,7 @@ test("Hook ist ein Zustand: abheben beim Klingeln nimmt an, auflegen im Gespräc
     w.geraet.druecken(1, [0b001]);
     await ruhe();
     expect(w.befehle.aufrufe).toEqual(["annehmen"]);
-    w.befehle.setzen({ klingelt: false, imGespraech: true });
+    w.befehle.setzen({ klingelt: false, belegt: true });
     await ruhe();
     expect(w.geraet.gesendet.at(-1)).toEqual([2, [0b001]]);
     w.uhr.t += ECHO_MS + 1;
@@ -178,7 +178,7 @@ test("Echo nach eigener Ausgabe wird ignoriert; kein Auflegen durch ein spätes 
     w.dienst.start();
     await ruhe();
     // Annahme über Odoo: LED Off-Hook an
-    w.befehle.setzen({ imGespraech: true });
+    w.befehle.setzen({ belegt: true });
     await ruhe();
     // Gerät meldet erst den alten, dann den gespiegelten Zustand innerhalb von 300 ms
     w.uhr.t += 50;
@@ -203,7 +203,7 @@ test("Echo nach eigener Ausgabe wird ignoriert; kein Auflegen durch ein spätes 
     await ruhe();
     expect(w.befehle.aufrufe).toEqual(["stumm"]);
     // Auflegen über Odoo: Gerät spiegelt Hook 0, nichts passiert
-    w.befehle.setzen({ imGespraech: false, stumm: false });
+    w.befehle.setzen({ belegt: false, stumm: false });
     await ruhe();
     w.uhr.t += 10;
     w.geraet.druecken(1, [0b000]);
@@ -218,7 +218,7 @@ test("Gerät ohne Off-Hook-LED: unbekannter Hook-Zustand legt nie auf", async ()
     w.dienst.start();
     await ruhe();
     expect(geraet.gesendet).toEqual([]);
-    w.befehle.setzen({ imGespraech: true });
+    w.befehle.setzen({ belegt: true });
     await ruhe();
     // erste Meldung des Geräts: Hook 0 während des Gesprächs (Mute-Druck) – kein Auflegen
     geraet.druecken(1, [0b010]);
@@ -238,7 +238,7 @@ test("Impuls-Gerät: Hook-Taste nimmt beim Klingeln an und legt im Gespräch auf
     geraet.druecken(1, [0b000]);
     await ruhe();
     expect(w.befehle.aufrufe).toEqual(["annehmen"]);
-    w.befehle.setzen({ klingelt: false, imGespraech: true });
+    w.befehle.setzen({ klingelt: false, belegt: true });
     w.uhr.t += ECHO_MS + 1;
     geraet.druecken(1, [0b001]);
     geraet.druecken(1, [0b000]);
@@ -424,7 +424,7 @@ test("Profil: weniger Usages als Felder – die letzte gilt für die übrigen; A
     const profil = profilFuer(geraet);
     const bytes = (z) => ausgabeBauen(profil, z).map((r) => [r.reportId, Array.from(r.daten)]);
     expect(bytes({ klingelt: true })).toEqual([[4, [0b110, 0]]]);
-    expect(bytes({ stumm: true, imGespraech: true })).toEqual([[4, [0b001, 0]]]);
+    expect(bytes({ stumm: true, belegt: true })).toEqual([[4, [0b001, 0]]]);
 });
 
 test("Geteiltes Headset: Tasten und LEDs in zwei Objekten, beide offen, LEDs ans richtige Objekt", async () => {
@@ -438,7 +438,7 @@ test("Geteiltes Headset: Tasten und LEDs in zwei Objekten, beide offen, LEDs ans
     expect(tasten.gesendet).toEqual([]);
     expect(leds.gesendet).toEqual([[2, [0]]]);
     // Annahme in Odoo: Off-Hook-LED im LED-Objekt, Hook-Zustand gilt als abgehoben
-    w.befehle.setzen({ imGespraech: true });
+    w.befehle.setzen({ belegt: true });
     await ruhe();
     expect(leds.gesendet.at(-1)).toEqual([2, [0b001]]);
     w.uhr.t += ECHO_MS + 1;
@@ -495,7 +495,7 @@ test("Nur ein veraltetes Echo, danach echtes Auflegen am Headset legt auf", asyn
     const w = welt();
     w.dienst.start();
     await ruhe();
-    w.befehle.setzen({ imGespraech: true });
+    w.befehle.setzen({ belegt: true });
     await ruhe();
     w.uhr.t += 50;
     w.geraet.druecken(1, [0b000]);
@@ -514,7 +514,7 @@ test("Mute als Schalter (Wert bleibt stehen): jeder Druck wirkt, erkannt im Selb
     const w = welt({ geraet });
     w.dienst.start();
     await ruhe();
-    w.befehle.setzen({ imGespraech: true });
+    w.befehle.setzen({ belegt: true });
     w.uhr.t += 1000;
     // 1. Druck: stumm (Taste steht auf 1)
     geraet.druecken(1, [0b011]);
@@ -546,7 +546,7 @@ test("Mute als Taster: kurzer Druck schaltet um, Loslassen nicht; erkannt im Sel
     const w = welt();
     w.dienst.start();
     await ruhe();
-    w.befehle.setzen({ imGespraech: true });
+    w.befehle.setzen({ belegt: true });
     w.uhr.t += 1000;
     w.geraet.druecken(1, [0b011]);
     w.uhr.t += MOMENT_MS - 100;
@@ -575,7 +575,7 @@ test("Profil-Merkmal stummHaelt: Schalter ohne Lernen", async () => {
         const w = welt({ geraet });
         w.dienst.start();
         await ruhe();
-        w.befehle.setzen({ imGespraech: true });
+        w.befehle.setzen({ belegt: true });
         w.uhr.t += 1000;
         geraet.druecken(1, [0b011]);
         await ruhe();
@@ -619,7 +619,7 @@ test("Mute-Art unklar: Taster beim ersten Druck 1 s gehalten bleibt stumm", asyn
     const w = welt();
     w.dienst.start();
     await ruhe();
-    w.befehle.setzen({ imGespraech: true });
+    w.befehle.setzen({ belegt: true });
     w.uhr.t += 1000;
     w.geraet.druecken(1, [0b011]);
     await ruhe();
@@ -728,4 +728,94 @@ test("Trennen vergisst auch ein zweites Headset desselben Modells", async () => 
     expect(zwei.vergessen).toBe(true);
     expect(await hid.getDevices()).toEqual([]);
     w.dienst.stop();
+});
+
+// --- Abschluss-Prüfung -----------------------------------------------------------------
+
+test("Ausgehender Anruf klingelt: Off-Hook-LED an, Auflegen am Headset bricht ab", async () => {
+    const w = welt();
+    w.dienst.start();
+    await ruhe();
+    // Klick auf eine Nummer: Leitung belegt, noch kein Gespräch
+    w.befehle.setzen({ belegt: true, imGespraech: false });
+    await ruhe();
+    expect(w.geraet.gesendet.at(-1)).toEqual([2, [0b001]]);
+    w.uhr.t += ECHO_MS + 1;
+    // Gerät folgt der LED (abgehoben), dann legt der Benutzer auf
+    w.geraet.druecken(1, [0b001]);
+    w.geraet.druecken(1, [0b000]);
+    await ruhe();
+    expect(w.befehle.aufrufe).toEqual(["auflegen"]);
+    w.dienst.stop();
+});
+
+test("Impuls-Gerät: Hook-Taste bricht einen ausgehenden Anruf ab", async () => {
+    const geraet = new FakeGeraet({ collections: telefonieSammlungen({ hookAbsolut: false }) });
+    const w = welt({ geraet });
+    w.dienst.start();
+    await ruhe();
+    w.befehle.setzen({ belegt: true });
+    w.uhr.t += ECHO_MS + 1;
+    geraet.druecken(1, [0b001]);
+    geraet.druecken(1, [0b000]);
+    await ruhe();
+    expect(w.befehle.aufrufe).toEqual(["auflegen"]);
+    w.dienst.stop();
+});
+
+test("Übergabe bei Annahme wartet: Off-Hook-LED bleibt an, Auflegen am Headset bricht die Übergabe ab", async () => {
+    const w = welt();
+    w.dienst.start();
+    await ruhe();
+    w.befehle.setzen({ belegt: true, imGespraech: true });
+    await ruhe();
+    const gesendet = w.geraet.gesendet.length;
+    expect(w.geraet.gesendet.at(-1)).toEqual([2, [0b001]]);
+    // Gespräch gehalten, Rückfrage klingelt: kein laufendes Gespräch, die Leitung bleibt belegt
+    w.befehle.setzen({ belegt: true, imGespraech: false, gehalten: false });
+    await ruhe();
+    expect(w.geraet.gesendet.length).toBe(gesendet);
+    w.uhr.t += ECHO_MS + 1;
+    w.geraet.druecken(1, [0b000]);
+    await ruhe();
+    expect(w.befehle.aufrufe).toEqual(["auflegen"]);
+    w.dienst.stop();
+});
+
+test("Nur klingelnder eingehender Anruf: Abheben nimmt an, Off-Hook-LED aus", async () => {
+    const w = welt();
+    w.dienst.start();
+    await ruhe();
+    w.befehle.setzen({ klingelt: true, belegt: false });
+    await ruhe();
+    expect(w.geraet.gesendet.at(-1)).toEqual([2, [0b100]]);
+    w.uhr.t += ECHO_MS + 1;
+    w.geraet.druecken(1, [0b001]);
+    await ruhe();
+    expect(w.befehle.aufrufe).toEqual(["annehmen"]);
+    w.dienst.stop();
+});
+
+test("Telefon-Tab wählte X, Neben-Tab wählt Y: der Telefon-Tab wechselt auf Y", async () => {
+    const x = new FakeGeraet({ vendorId: 0x1111, productId: 0x0001, productName: "X" });
+    const y = new FakeGeraet({ vendorId: 0x2222, productId: 0x0002, productName: "Y" });
+    const speicher = new FakeSpeicher();
+    const hid = new FakeHid({ erlaubt: [], angeboten: [x] });
+    const telefonTab = welt({ geraet: x, hid, speicher });
+    telefonTab.dienst.start();
+    await ruhe();
+    expect(await telefonTab.dienst.verbinden()).toBe(true);
+    await ruhe();
+    expect(x.opened).toBe(true);
+    hid.angeboten = [y];
+    const nebenTab = welt({ halter: false, geraet: y, hid, speicher });
+    nebenTab.dienst.start();
+    expect(await nebenTab.dienst.verbinden()).toBe(true);
+    telefonTab.kanal.empfangen({ art: "geaendert" });
+    await ruhe();
+    expect(y.opened).toBe(true);
+    expect(x.opened).toBe(false);
+    expect(telefonTab.dienst.state.geraet.name).toBe("Y");
+    telefonTab.dienst.stop();
+    nebenTab.dienst.stop();
 });

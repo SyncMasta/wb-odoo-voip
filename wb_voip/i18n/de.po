@@ -3148,6 +3148,12 @@ msgstr "Übergabe abgebrochen."
 
 #. module: wb_voip
 #. odoo-javascript
+#: code:addons/wb_voip/static/src/dienste/telefon_befehle.js:0
+msgid "Transfer is available in the phone tab."
+msgstr "Die Übergabe ist im Telefon-Tab verfügbar."
+
+#. module: wb_voip
+#. odoo-javascript
 #: model:ir.model.fields.selection,name:wb_voip.selection__res_users__wb_voip_favorit_uebergabe__bei_annahme
 #: code:addons/wb_voip/static/src/favoriten/favoriten_fenster.xml:0
 msgid "Transfer on answer"

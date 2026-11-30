@@ -231,7 +231,11 @@ Auf der Seite „Prüfung starten“ drücken; die Prüfung dauert etwa 15 Sekun
   `Alt+Umschalt+P`, Favoriten 1 bis 9 `Strg+Umschalt+1` bis `9`. „Zuordnen“ nimmt die nächste Tastenkombination auf
   (Escape bricht ab), „Zurücksetzen“ stellt eine Zeile oder alle auf den Standard. Abgelehnt werden reservierte
   Kürzel (Browser und Odoo), Doppelbelegungen und `Strg+Alt` (AltGr). In Eingabefeldern wirken nur Annehmen und
-  Auflegen. Das Kürzel gilt in jedem Odoo-Tab; ein Neben-Tab leitet es an den Telefon-Tab weiter.
+  Auflegen, im Telefon-Tab nur, wenn ein Anruf klingelt bzw. die Leitung belegt ist; sonst geht die Taste an das Feld.
+  In einem Neben-Tab ist der Anrufzustand nicht bekannt, dort fangen die beiden Kürzel die Taste auch ohne Anruf ab (am
+  Mac sind `Wahl+Umschalt+Y`/`E` dort beim Tippen verloren; bei Bedarf andere Kürzel wählen). Das Kürzel gilt in jedem
+  Odoo-Tab; ein Neben-Tab leitet es an den Telefon-Tab weiter, außer „Übergabe“: Die Eingabe der Zielnummer erscheint
+  im Telefon-Tab, deshalb meldet ein Neben-Tab nur, dass die Übergabe dort zu finden ist.
   Grenzen: Windows kann `Alt+Umschalt` oder `Strg+Umschalt` zum Umschalten der Tastaturbelegung verwenden (dann in den
   Systemeinstellungen abschalten oder ein anderes Kürzel wählen); am Mac trifft `Alt+Umschalt+Y` bei deutscher
   Tastatur unter Umständen Z; Tastenkürzel von Odoo Enterprise oder Fremdmodulen kennt WB VoIP nicht.

@@ -71,7 +71,9 @@ class TestTasten(WbVoipCase):
         self.assertEqual((wirksam['annehmen'], wirksam['halten']), ('Alt+Shift+K', 'Alt+Shift+Y'))
 
     def test_reservierte_tasten_abgelehnt_mit_nennung(self):
-        for kuerzel in ('F5', 'Ctrl+R', 'Ctrl+W', 'Ctrl+T', 'Ctrl+N', 'Ctrl+L', 'F11', 'F12', 'Alt+F4'):
+        for kuerzel in ('F5', 'Ctrl+R', 'Ctrl+W', 'Ctrl+T', 'Ctrl+N', 'Ctrl+L', 'F11', 'F12', 'Alt+F4',
+                        'Ctrl+Shift+B', 'Ctrl+Shift+O', 'Ctrl+Shift+M', 'Ctrl+Shift+Y', 'F7',
+                        'Meta+L', 'Meta+D'):
             with self.subTest(kuerzel=kuerzel), self.assertRaises(ValidationError) as fehler:
                 self._schreibe({'halten': kuerzel})
             self.assertIn(kuerzel, str(fehler.exception))

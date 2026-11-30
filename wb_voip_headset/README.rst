@@ -22,11 +22,16 @@ Telefon-Tabs. „Trennen“ widerruft die Erlaubnis.
 Funktion
 --------
 
-* Hörer-Taste (Hook Switch): Abheben beim Klingeln nimmt an, Auflegen im Gespräch legt auf. Der Hook ist ein
-  Zustand: Headset und Odoo-Knöpfe ergeben immer denselben Zustand, Meldungen ohne Änderung bewirken nichts.
-  Headsets, die die Taste nur als Impuls melden, nehmen beim Klingeln an und legen im Gespräch auf.
+* Hörer-Taste (Hook Switch): Abheben beim Klingeln nimmt an, Auflegen bei belegter Leitung legt auf. Belegt
+  ist die Leitung im Gespräch, bei einem ausgehenden Anruf (auch Klick auf eine Nummer, solange es noch
+  klingelt), während einer Rückfrage und während eine Übergabe bei Annahme wartet. Auflegen bricht dann den
+  ausgehenden Anruf ab bzw. beendet die Rückfrage oder die wartende Übergabe, das gehaltene Gespräch kommt
+  zurück. Der Hook ist ein Zustand: Headset und Odoo-Knöpfe ergeben immer denselben Zustand, Meldungen ohne
+  Änderung bewirken nichts. Headsets, die die Taste nur als Impuls melden, nehmen beim Klingeln an und legen
+  bei belegter Leitung auf.
 * Stumm-Taste (Phone Mute) schaltet Stumm um, Flash hält bzw. holt zurück.
-* LEDs: Ring beim Klingeln, Off-Hook im Gespräch, Mute bei Stumm. Meldet das Headset innerhalb von 300 ms nach
+* LEDs: Ring beim Klingeln, Off-Hook bei belegter Leitung (siehe oben; ein Klick auf eine Nummer schaltet sie
+  sofort an, damit Funk-Headsets die Audioverbindung schon für das Freizeichen öffnen), Mute bei Stumm. Meldet das Headset innerhalb von 300 ms nach
   einer eigenen Ausgabe den Hook- oder Stumm-Zustand zurück, gilt das als Echo und bewirkt nichts.
 * Ist eine Taste im aktuellen Zustand ohne Wirkung, erscheint der Hinweis als Benachrichtigung.
 * Selbsttest: zeigt im Telefon-Tab jedes erkannte Ereignis; unbekannte Reports nur mit Report-ID und Länge.

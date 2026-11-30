@@ -298,20 +298,20 @@ test("zustand-Ereignis: Klingeln, Annahme, Stumm, Halten, Auflegen", async () =>
     const tab = await telefonTab(welt);
     const ereignisse = [];
     tab.befehle.bus.addEventListener("zustand", (e) => ereignisse.push(e.detail));
-    expect(tab.befehle.zustand).toEqual({ klingelt: false, imGespraech: false, stumm: false, gehalten: false });
+    expect(tab.befehle.zustand).toEqual({ klingelt: false, imGespraech: false, belegt: false, stumm: false, gehalten: false });
     welt.fabrik.agenten[0].eingehend("+49 30 23125 200");
     await welt.uhr.vorspulen(0);
-    expect(ereignisse.at(-1)).toEqual({ klingelt: true, imGespraech: false, stumm: false, gehalten: false });
+    expect(ereignisse.at(-1)).toEqual({ klingelt: true, imGespraech: false, belegt: false, stumm: false, gehalten: false });
     await tab.befehle.ausfuehren("annehmen");
     await welt.uhr.vorspulen(0);
-    expect(ereignisse.at(-1)).toEqual({ klingelt: false, imGespraech: true, stumm: false, gehalten: false });
+    expect(ereignisse.at(-1)).toEqual({ klingelt: false, imGespraech: true, belegt: true, stumm: false, gehalten: false });
     await tab.befehle.ausfuehren("stumm");
-    expect(ereignisse.at(-1)).toEqual({ klingelt: false, imGespraech: true, stumm: true, gehalten: false });
+    expect(ereignisse.at(-1)).toEqual({ klingelt: false, imGespraech: true, belegt: true, stumm: true, gehalten: false });
     await tab.befehle.ausfuehren("halten");
-    expect(ereignisse.at(-1)).toEqual({ klingelt: false, imGespraech: true, stumm: true, gehalten: true });
+    expect(ereignisse.at(-1)).toEqual({ klingelt: false, imGespraech: true, belegt: true, stumm: true, gehalten: true });
     await tab.befehle.ausfuehren("auflegen");
     await welt.uhr.vorspulen(0);
-    expect(ereignisse.at(-1)).toEqual({ klingelt: false, imGespraech: false, stumm: false, gehalten: false });
+    expect(ereignisse.at(-1)).toEqual({ klingelt: false, imGespraech: false, belegt: false, stumm: false, gehalten: false });
     // genau ein Ereignis je Änderung, keine Wiederholung gleicher Zustände
     expect(ereignisse.length).toBe(5);
     for (let i = 1; i < ereignisse.length; i++) {
@@ -328,7 +328,7 @@ test("zustand: wartender zweiter Anruf zählt als Klingeln", async () => {
     tab.befehle.bus.addEventListener("zustand", (e) => ereignisse.push(e.detail));
     welt.fabrik.agenten[0].eingehend("+49 30 23125 201");
     await welt.uhr.vorspulen(0);
-    expect(ereignisse.at(-1)).toEqual({ klingelt: true, imGespraech: true, stumm: false, gehalten: false });
+    expect(ereignisse.at(-1)).toEqual({ klingelt: true, imGespraech: true, belegt: true, stumm: false, gehalten: false });
     welt.aufraeumen();
 });
 
@@ -472,7 +472,7 @@ test("Dienst startet mitten im Gespräch: Zustand stimmt von Anfang an", async (
         softphone: softphoneAttrappe(),
         favoriten: favoritenAttrappe(),
     });
-    expect(spaet.zustand).toEqual({ klingelt: false, imGespraech: true, stumm: true, gehalten: false });
+    expect(spaet.zustand).toEqual({ klingelt: false, imGespraech: true, belegt: true, stumm: true, gehalten: false });
     welt.aufraeumen();
 });
 
@@ -501,5 +501,105 @@ test("Übergabe-Anfrage verfällt, wenn das Gespräch endet", async () => {
     await tab.befehle.ausfuehren("auflegen");
     await welt.uhr.vorspulen(0);
     expect(tab.softphone.state.uebergabeAnfrage).toBe(false);
+    welt.aufraeumen();
+});
+
+// --- Abschluss-Prüfung -----------------------------------------------------------------
+
+test("zustand: ausgehender Anruf belegt die Leitung, auflegen bricht ihn ab (CANCEL)", async () => {
+    const welt = umgebung();
+    const tab = await telefonTab(welt);
+    const ereignisse = [];
+    tab.befehle.bus.addEventListener("zustand", (e) => ereignisse.push(e.detail));
+    await tab.telefon.waehlen("+49 30 23125 300");
+    await welt.uhr.vorspulen(0);
+    const sitzung = welt.fabrik.agenten[0].invites.at(-1);
+    expect(tab.befehle.zustand).toEqual({
+        klingelt: false,
+        imGespraech: false,
+        belegt: true,
+        stumm: false,
+        gehalten: false,
+    });
+    expect(ereignisse.at(-1).belegt).toBe(true);
+    expect(await tab.befehle.ausfuehren("auflegen")).toEqual({ ok: true });
+    await welt.uhr.vorspulen(0);
+    expect(sitzung.hat("cancel")).toHaveLength(1);
+    expect(tab.telefon.state.anruf).toBe(null);
+    expect(tab.befehle.zustand.belegt).toBe(false);
+    welt.aufraeumen();
+});
+
+test("zustand: wartende Übergabe hält die Leitung belegt, auflegen bricht ab und holt den Anrufer zurück", async () => {
+    const welt = umgebung();
+    welt.orm.antworten["wb.voip.anruf.wb_voip_beendet"] = (args) => ({
+        id: args[0][0],
+        zustand: "beendet",
+        protokoll_id: false,
+    });
+    const tab = await telefonTab(welt);
+    const erste = await imGespraech(welt, tab);
+    const ereignisse = [];
+    tab.befehle.bus.addEventListener("zustand", (e) => ereignisse.push(e.detail));
+    const versprechen = tab.telefon.uebergabeBeiAnnahme("+49 30 23125 301");
+    await welt.uhr.vorspulen(0);
+    const zweite = welt.fabrik.agenten[0].invites.at(-1);
+    expect(tab.telefon.state.uebergabeWartet).not.toBe(null);
+    expect(tab.befehle.zustand.imGespraech).toBe(false);
+    expect(tab.befehle.zustand.belegt).toBe(true);
+    // die Leitung war nie frei: keine Meldung mit belegt false
+    expect(ereignisse.every((z) => z.belegt)).toBe(true);
+    expect(await tab.befehle.ausfuehren("auflegen")).toEqual({ ok: true });
+    await welt.uhr.vorspulen(0);
+    const ergebnis = await versprechen;
+    expect(ergebnis.ok).toBe(false);
+    expect(ergebnis.hinweis).toBe("Transfer cancelled, the call is back with you.");
+    expect(zweite.hat("cancel")).toHaveLength(1);
+    expect(erste.hat("unhold")).toHaveLength(1);
+    expect(erste.hat("bye")).toHaveLength(0);
+    expect(tab.telefon.state.anruf.nummer).toBe("+49 30 23125 200");
+    expect(tab.telefon.state.uebergabeWartet).toBe(null);
+    expect(tab.befehle.zustand.imGespraech).toBe(true);
+    expect(ereignisse.every((z) => z.belegt)).toBe(true);
+    welt.aufraeumen();
+});
+
+test("uebergabe aus einem Neben-Tab: Hinweis, nichts wird weitergereicht", async () => {
+    const welt = umgebung();
+    const eins = await telefonTab(welt);
+    const zwei = await nebenTab(welt);
+    await imGespraech(welt, eins);
+    expect(await zwei.befehle.ausfuehren("uebergabe")).toEqual({
+        ok: false,
+        hinweis: "Transfer is available in the phone tab.",
+    });
+    expect(welt.netz.verlauf.filter((n) => n.art === "befehl").length).toBe(0);
+    expect(eins.softphone.aufrufe).toEqual([]);
+    // auch eine Übergabe-Nachricht aus dem Kanal öffnet im Telefon-Tab nichts
+    const fremd = welt.netz.kanal();
+    fremd.postMessage({
+        art: "befehl",
+        ziel: "tab-1",
+        von: "tab-x",
+        id: "tab-x:1",
+        befehl: "uebergabe",
+        daten: {},
+        zeit: welt.uhr.jetzt(),
+    });
+    await welt.uhr.vorspulen(0);
+    expect(eins.softphone.aufrufe).toEqual([]);
+    welt.aufraeumen();
+});
+
+test("wirksam: im Telefon-Tab nach Zustand, im Neben-Tab unbekannt", async () => {
+    const welt = umgebung();
+    const eins = await telefonTab(welt);
+    const zwei = await nebenTab(welt);
+    expect([eins.befehle.wirksam("annehmen"), eins.befehle.wirksam("auflegen")]).toEqual([false, false]);
+    welt.fabrik.agenten[0].eingehend("+49 30 23125 200");
+    await welt.uhr.vorspulen(0);
+    expect([eins.befehle.wirksam("annehmen"), eins.befehle.wirksam("auflegen")]).toEqual([true, true]);
+    expect(eins.befehle.wirksam("halten")).toBe(null);
+    expect(zwei.befehle.wirksam("annehmen")).toBe(null);
     welt.aufraeumen();
 });

@@ -1312,9 +1312,11 @@ export class TelefonDienst {
     _fortsetzen({ unhold = true } = {}) {
         const kontext = this._gehalten;
         this._gehalten = null;
-        this.state.gehaltener = null;
         this._aktiv = kontext;
+        // erst die aktive Leitung setzen, dann die gehaltene leeren: sonst sähen Beobachter (Headset)
+        // kurz gar keine Leitung und schalteten die Off-Hook-Anzeige aus und wieder an
         this.state.anruf = kontext.anruf;
+        this.state.gehaltener = null;
         if (kontext.anruf.id) {
             // Anrufer-Fenster zeigt wieder dieses Gespräch
             kontext.aktivGemeldet = true;

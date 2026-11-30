@@ -36,12 +36,13 @@ const RESERVIERT_BROWSER = [
     "F1", "F3", "F5", "F6", "F10", "F11", "F12", "Alt+F4",
     "Ctrl+R", "Ctrl+W", "Ctrl+T", "Ctrl+N", "Ctrl+L", "Ctrl+Q", "Ctrl+F5",
     "Ctrl+Shift+R", "Ctrl+Shift+N", "Ctrl+Shift+T", "Ctrl+Shift+W", "Ctrl+Shift+Q",
+    "Ctrl+Shift+B", "Ctrl+Shift+O", "Ctrl+Shift+M", "Ctrl+Shift+Y", "Ctrl+Shift+Delete", "F7",
     "Ctrl+C", "Ctrl+V", "Ctrl+X", "Ctrl+A", "Ctrl+Z", "Ctrl+Y", "Ctrl+S", "Ctrl+P", "Ctrl+F",
     "Ctrl+D", "Ctrl+H", "Ctrl+J", "Ctrl+U", "Ctrl+O", "Ctrl+B", "Ctrl+E", "Ctrl+G", "Ctrl+I",
     "Ctrl+M",
     "Ctrl+0", "Ctrl+1", "Ctrl+2", "Ctrl+3", "Ctrl+4", "Ctrl+5", "Ctrl+6", "Ctrl+7", "Ctrl+8", "Ctrl+9",
     "Ctrl+Shift+I", "Ctrl+Shift+J", "Ctrl+Shift+C", "Ctrl+Shift+P",
-    "Meta+C", "Meta+V", "Meta+Q",
+    "Meta+C", "Meta+V", "Meta+Q", "Meta+L", "Meta+D",
 ];
 
 // Kürzel, die Odoo selbst belegt (Befehlspalette, Alt+Umschalt-Knöpfe der Standardansichten);
@@ -261,8 +262,16 @@ export class TastenDienst {
         if (!befehl) {
             return;
         }
-        if (!IM_EINGABEFELD.includes(befehl) && inEingabefeld(ev.target)) {
-            return;
+        if (inEingabefeld(ev.target)) {
+            if (!IM_EINGABEFELD.includes(befehl)) {
+                return;
+            }
+            // Im Textfeld nur eingreifen, wenn es etwas anzunehmen bzw. aufzulegen gibt: sonst bleibt
+            // die Taste beim Tippen erhalten (macOS: Wahl+Umschalt+Buchstabe ist ein Zeichen). Im
+            // Neben-Tab ist der Zustand unbekannt, dort greift das Kürzel immer.
+            if (this.befehle.wirksam?.(befehl) === false) {
+                return;
+            }
         }
         // Ein eigenes Kürzel gewinnt gegen die Odoo-Zuhörer (kein doppelter Treffer)
         ev.preventDefault();

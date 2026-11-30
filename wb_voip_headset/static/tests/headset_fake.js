@@ -191,7 +191,7 @@ export class FakeHid extends EventTarget {
 export function befehleAttrappe(antwort = () => ({ ok: true })) {
     const b = {
         bus: new EventBus(),
-        _z: { klingelt: false, imGespraech: false, stumm: false, gehalten: false },
+        _z: { klingelt: false, imGespraech: false, belegt: false, stumm: false, gehalten: false },
         aufrufe: [],
         get zustand() {
             return { ...this._z };
