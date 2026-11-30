@@ -271,7 +271,9 @@ Installation in die VoIP-Gruppe aufgenommen.
 | Eigenes SIP-Passwort setzen | ja | ja | nur mit VoIP-Gruppe |
 | SIP-Passwort anderer Benutzer setzen | nein | ja | nur mit VoIP-Gruppe |
 | SIP-Passwort lesen | nie | nie | nie (nur Chiffrat in der Datenbank) |
-| Telefonanlage und Nebenstelle am Benutzer setzen | nein (nur lesen) | ja | nur mit VoIP-Gruppe |
+| Telefonanlage und Nebenstelle am Benutzer lesen | ja (VoIP-Benutzer) | ja | ja |
+| Telefonanlage und Nebenstelle am Benutzer setzen | nein | ja | nur mit VoIP-Gruppe |
+| Persönliche Einstellungen (Fenster, Favoriten, Kürzel, Wartezeit) lesen und ändern | nur die eigenen | nur die eigenen | nur die eigenen |
 | Anlage lesen | ja | ja | ja |
 | Anlage: Name, Modus, Heranholen-Präfix ändern | nein | ja | ja |
 | Anlage anlegen, löschen; WebSocket-URL, SIP-Domain, ICE-Server, Land ändern | nein | nein (ohne Systemrecht) | ja |
@@ -327,6 +329,25 @@ Verzeichnis von Verarbeitungstätigkeiten (Art. 30 DSGVO).
 Buttons vom Typ „Webadresse“ geben Rufnummer und Kontakt-ID an den Betreiber der Adresse weiter: Bei externen Diensten
 einen Vertrag zur Auftragsverarbeitung (Art. 28 DSGVO) schließen und bei Anbietern außerhalb der EU/des EWR die
 Drittlandübermittlung prüfen.
+
+### Datenschutz am Benutzer (ab 19.0.9.0.0)
+
+Nebenstelle und Telefonanlage am Benutzer sehen nur VoIP-Benutzer und Systemadministratoren; wer nur das Recht
+„Zugriffsrechte“ hat, bekommt beim Lesen oder Schreiben per RPC einen Zugriffsfehler. Persönliche Einstellungen (Fenster,
+Favoriten, Tastenkürzel, Wartezeit) liest und ändert nur der Benutzer selbst. Setzen können Nebenstelle und Anlage weiter
+nur VoIP-Administratoren.
+
+### Grenzen bei gemeldeten Anrufen (ab 19.0.9.0.0)
+
+Anrufe, die der Browser meldet, kann der Server nicht gegen die Anlage prüfen (ohne `wb_voip_ansitel`). Deshalb gilt:
+
+- höchstens 30 gemeldete Anrufe je Benutzer und Minute (der Abgleich mit der Anlage zählt nicht);
+- Rufnummern nur mit Wählzeichen (`0-9 + * # ( ) / -`, Leerzeichen) oder `anonymous`;
+- Schließt ein Anruf „Verpasst“-Einträge von Kollegen, steht das im Eintrag und als Notiz mit dem Namen des Benutzers.
+  Dauerte der Anruf serverseitig gemessen unter 5 Sekunden, öffnen sich die Einträge mit neuer Rückruf-Aktivität wieder.
+  Wurde die Annahme erst beim Beenden gemeldet, bleiben Einträge von Kollegen offen. Ein von Hand gesetztes Ergebnis
+  „erreicht“ ohne solches Gespräch schließt nur eigene Einträge;
+- 5 Sekunden sind eine Hürde, kein Beweis. Sicher bestätigt nur der Abgleich mit der Anrufliste (Abschnitt 10).
 
 ## 9. CRM-Anbindung (`wb_voip_crm`)
 

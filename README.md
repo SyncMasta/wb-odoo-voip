@@ -8,8 +8,9 @@ Notizen und findet später nicht mehr, wer wann mit wem gesprochen hat. WB VoIP 
 Klick aus jedem Telefonfeld, eingehende Anrufe mit Namen des Kontakts, und nach jedem Gespräch ein Protokolleintrag
 am richtigen Datensatz.
 
-> **Stand:** `wb_voip` 19.0.8.0.0, `wb_voip_crm` 19.0.2.1.1, `wb_voip_ansitel` 19.0.2.0.4, `wb_voip_hr`, `wb_voip_project`
-> und `wb_voip_headset` 19.0.1.0.0. Neu in 19.0.8.0.0: Tastenkürzel je Benutzer, Übergabe bei Annahme und das
+> **Stand:** `wb_voip` 19.0.9.0.0, `wb_voip_crm` 19.0.2.1.1, `wb_voip_ansitel` 19.0.2.0.4, `wb_voip_hr`, `wb_voip_project`
+> und `wb_voip_headset` 19.0.1.0.0. Neu in 19.0.9.0.0: Härtung nach einem Sicherheits-Audit (siehe „Datenschutz am Benutzer“ und „Grenzen bei
+> gemeldeten Anrufen“). Zuvor neu in 19.0.8.0.0: Tastenkürzel je Benutzer, Übergabe bei Annahme und das
 > kostenlose Zusatzmodul `wb_voip_headset` für Headset-Tasten (siehe unten; Headset-Tasten und Kürzel sind noch nicht
 > mit echten Geräten abgenommen). Zuvor neu in 19.0.7.0.0: Favoriten mit Favoriten-Fenster, Kontaktkarte, frei verschiebbares
 > und in der Größe änderbares Softphone-Fenster (siehe unten). Zuvor neu (19.0.6.0.0): Einstellungen je
@@ -220,6 +221,25 @@ am richtigen Datensatz.
 - Einstellbare Löschfrist für Anrufdaten (Standard 12 Monate); Protokolle bleiben erhalten
 - Alle Serverfunktionen prüfen Gruppe, Eigentümer und Eingaben; geprüft gegen OWASP ASVS und die
   Odoo-Sicherheitsrichtlinien
+
+**Datenschutz am Benutzer (ab 19.0.9.0.0).** Die VoIP-Felder am Benutzer sind nach Zweck getrennt. Nebenstelle und
+Telefonanlage sehen nur VoIP-Benutzer und Systemadministratoren (nicht jeder, der nur Benutzerrechte hat). Die
+persönlichen Einstellungen (Fenster, Favoriten, Tastenkürzel, Wartezeit) liest und ändert nur der Benutzer selbst. Nebenstelle
+und Anlage setzen weiterhin nur VoIP-Administratoren. Wer nur das Recht „Zugriffsrechte“ hat, bekommt beim Lesen oder
+Schreiben dieser Felder per RPC einen Zugriffsfehler.
+
+**Grenzen bei gemeldeten Anrufen (ab 19.0.9.0.0).** Der Browser meldet Anrufe (Beginn, Annahme, Ende) an den Server; der
+Server kann sie nicht gegen die Telefonanlage prüfen, solange kein Abgleich mit deren Anrufliste läuft.
+- Je Benutzer werden höchstens 30 vom Browser gemeldete Anrufe pro Minute angenommen (der Abgleich mit der Anlage zählt nicht mit).
+- Rufnummern dürfen nur Wählzeichen enthalten (`0-9 + * # ( ) / -`, Leerzeichen) oder `anonymous`; das Softphone bereinigt Nummern
+  für das Protokoll.
+- Schließt ein Anruf offene „Verpasst“-Einträge von Kollegen, wird das festgehalten (Feld und Chatter-Notiz mit dem Namen
+  des Benutzers). Dauerte der Anruf serverseitig gemessen weniger als 5 Sekunden, öffnen sich diese Einträge wieder, mit neuer
+  Rückruf-Aktivität. Wurde die Annahme erst beim Beenden gemeldet (Annahmemeldung verloren), schließt der Anruf keine
+  Einträge von Kollegen; sie bleiben offen, der Abgleich mit der Anlage kann sie später schließen. Ein von Hand gesetztes
+  Ergebnis „erreicht“ ohne ein solches Gespräch schließt nur eigene Einträge.
+- Die 5 Sekunden sind eine Hürde, kein Beweis: Ein Insider kann Meldungen fälschen. Nachvollziehbar bleibt es über
+  die Notiz mit seinem Namen; sicher bestätigt nur der Abgleich mit der Anrufliste der Anlage (`wb_voip_ansitel`).
 
 ## Voraussetzungen
 

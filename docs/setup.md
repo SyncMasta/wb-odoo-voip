@@ -258,7 +258,9 @@ installation.
 | Set own SIP password | yes | yes | only with a VoIP group |
 | Set another user's SIP password | no | yes | only with a VoIP group |
 | Read a SIP password | never | never | never (only ciphertext in the database) |
-| Set PBX and extension on a user | no (read only) | yes | only with a VoIP group |
+| Read PBX and extension on a user | yes (VoIP users) | yes | yes |
+| Set PBX and extension on a user | no | yes | only with a VoIP group |
+| Read and change personal settings (window, favourites, shortcuts, wait time) | own only | own only | own only |
 | Read a PBX | yes | yes | yes |
 | PBX: change name, mode, pick-up prefix | no | yes | yes |
 | PBX: create, delete; change WebSocket URL, SIP domain, ICE servers, country | no | no (without system right) | yes |
@@ -312,6 +314,25 @@ activities (Art. 30 GDPR).
 Buttons of type "Web address" pass the phone number and contact ID to the operator of that address: for external services
 conclude a data processing agreement (Art. 28 GDPR) and, for providers outside the EU/EEA, check the transfer to third
 countries.
+
+### Privacy on the user (since 19.0.9.0.0)
+
+Only VoIP users and system administrators can see the extension and PBX on a user; someone who only has the "Access
+Rights" permission gets an access error when reading or writing them by RPC. Personal settings (window, favourites,
+shortcuts, wait time) are read and changed by the user alone. Setting extension and PBX remains limited to VoIP
+administrators.
+
+### Limits of reported calls (since 19.0.9.0.0)
+
+The server cannot check calls reported by the browser against the PBX (without `wb_voip_ansitel`). Therefore:
+
+- at most 30 reported calls per user and minute (reconciliation with the PBX is not counted);
+- numbers may only contain dial characters (`0-9 + * # ( ) / -`, space) or `anonymous`;
+- If a call closes colleagues' "missed" entries, this is recorded on the entry and as a note naming the user. If the call
+  lasted under 5 seconds (measured by the server), the entries reopen with a new callback activity. If the answer was only
+  reported at the end, colleagues' entries stay open. A manually set result "reached" without such a call closes only own
+  entries;
+- 5 seconds is a hurdle, not proof. Only reconciliation with the PBX call list (section 10) confirms reliably.
 
 ## 9. CRM integration (`wb_voip_crm`)
 
