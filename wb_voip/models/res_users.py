@@ -51,9 +51,9 @@ class ResUsers(models.Model):
 
     wb_voip_anlage_id = fields.Many2one(
         'wb.voip.anlage', string='PBX', ondelete='set null', copy=False,
-        groups='wb_voip.group_wb_voip_user')
+        groups='wb_voip.group_wb_voip_user,base.group_system')
     wb_voip_sip_benutzer = fields.Char(
-        string='SIP user', copy=False, groups='wb_voip.group_wb_voip_user')
+        string='SIP user', copy=False, groups='wb_voip.group_wb_voip_user,base.group_system')
     # Nur schreibbar: liefert beim Lesen immer leer, gespeichert wird das Chiffrat
     wb_voip_sip_passwort = fields.Char(
         string='SIP password', compute='_compute_wb_voip_sip_passwort',

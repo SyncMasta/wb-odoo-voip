@@ -20,6 +20,25 @@ class TestFeldrechte(WbVoipCase):
             'group_ids': [(6, 0, [cls.env.ref('base.group_user').id])],
         })
 
+    def test_systemadmin_ohne_voip_liest_nebenstelle_fremder(self):
+        # R4: Einstellungen-Administrator ohne VoIP-Gruppe sieht Nebenstelle/PBX (Feldgruppe system).
+        # Schreiben bleibt wie bisher dem VoIP-Administrator vorbehalten (_wb_voip_write, nicht die Feldgruppe).
+        admin = self.env['res.users'].with_context(no_reset_password=True).create({
+            'name': 'Settings admin', 'login': 'wb_voip_sysadmin', 'email': 'wb_voip_sysadmin@example.com',
+            'group_ids': [(6, 0, [self.env.ref('base.group_user').id, self.env.ref('base.group_system').id])]})
+        self.assertFalse(admin.has_group('wb_voip.group_wb_voip_user'))
+        a = self.user_a.with_user(admin)
+        werte = a.read(['wb_voip_sip_benutzer', 'wb_voip_anlage_id'])[0]
+        self.assertEqual((werte['wb_voip_sip_benutzer'], werte['wb_voip_anlage_id'][0]), ('100', self.anlage.id))
+        with self.assertRaisesRegex(AccessError, 'VoIP administrators'):
+            a.write({'wb_voip_sip_benutzer': '102'})
+        # Unveränderter Wert (Formular) bleibt erlaubt
+        a.write({'wb_voip_sip_benutzer': '100'})
+        # Als VoIP-Administrator zusätzlich: Schreiben möglich
+        admin.write({'group_ids': [(4, self.env.ref('wb_voip.group_wb_voip_manager').id)]})
+        a.write({'wb_voip_sip_benutzer': '102'})
+        self.assertEqual(a.wb_voip_sip_benutzer, '102')
+
     def test_intern_ohne_voip_liest_fremde_nebenstelle_nicht(self):
         for feld in ('wb_voip_sip_benutzer', 'wb_voip_anlage_id'):
             with self.subTest(feld=feld), self.assertRaises(AccessError):
