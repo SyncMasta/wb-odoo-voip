@@ -2746,6 +2746,12 @@ msgstr "Text zu lang."
 
 #. module: wb_voip
 #. odoo-javascript
+#: code:addons/wb_voip/static/src/dienste/telefon_dienst.js:0
+msgid "The call is not logged."
+msgstr "Der Anruf wird nicht protokolliert."
+
+#. module: wb_voip
+#. odoo-javascript
 #: code:addons/wb_voip/static/src/dienste/sip_agent.js:0
 msgid "The PBX does not respond to REGISTER."
 msgstr "Anlage antwortet nicht auf REGISTER."

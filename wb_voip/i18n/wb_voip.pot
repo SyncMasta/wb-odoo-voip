@@ -3270,6 +3270,12 @@ msgid "Structure"
 msgstr ""
 
 #. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/dienste/telefon_dienst.js:0
+msgid "The call is not logged."
+msgstr ""
+
+#. module: wb_voip
 #. odoo-python
 #: code:addons/wb_voip/models/wb_voip_anruf.py:0
 msgid "Too many calls in a short time. Please wait a moment."

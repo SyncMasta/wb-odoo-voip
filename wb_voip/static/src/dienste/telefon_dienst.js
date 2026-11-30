@@ -104,6 +104,19 @@ export function anruferKennung(roh) {
     return text || "anonymous";
 }
 
+/**
+ * Nummer für Anruf-Datensatz und Protokoll: wie eingegeben, aber nur Wählzeichen (der Server
+ * lehnt alles andere ab). ``tel:``/``sip:`` und der Host-Teil fallen weg; ist nichts übrig,
+ * gilt die gewählte Nummer ``ziel``.
+ */
+export function nummerFuerProtokoll(roh, ziel) {
+    let text = String(roh ?? "").trim().replace(/^(?:tel|sips?):/i, "");
+    text = text.replace(/[@;].*$/, "");
+    text = text.replace(/[^0-9+*#() /-]/g, "").replace(/ {2,}/g, " ").trim();
+    text = text.slice(0, MAX_NUMMER).trim();
+    return text || String(ziel ?? "").slice(0, MAX_NUMMER);
+}
+
 /** Fachlicher Fehler des Servers (UserError, AccessError …): neuer Versuch zwecklos. */
 function istOdooFehler(fehler) {
     return String(fehler?.data?.name || "").startsWith("odoo.exceptions.");
@@ -924,7 +937,13 @@ export class TelefonDienst {
             return false;
         }
         this.state.fehler = null;
-        this._anrufBeginnen(sitzung, "ausgehend", String(nummer).trim(), resModel, resId);
+        this._anrufBeginnen(
+            sitzung,
+            "ausgehend",
+            nummerFuerProtokoll(nummer, ziel),
+            resModel,
+            resId
+        );
         return true;
     }
 
@@ -1104,7 +1123,9 @@ export class TelefonDienst {
             })
             .catch(async (fehler) => {
                 if (this._leitungen().includes(kontext)) {
-                    this.state.fehler = fehlertext(fehler);
+                    this.state.fehler = istOdooFehler(fehler)
+                        ? fehlertext(fehler) + " " + _t("The call is not logged.")
+                        : fehlertext(fehler);
                 }
                 if (istOdooFehler(fehler)) {
                     await this._lizenzNachpruefen();
@@ -1609,7 +1630,13 @@ export class TelefonDienst {
         this._gehalten = kontext;
         this.state.gehaltener = kontext.anruf;
         this._aktiv = null;
-        const neu = this._anrufBeginnen(sitzung, "ausgehend", String(nummer).trim(), false, false);
+        const neu = this._anrufBeginnen(
+            sitzung,
+            "ausgehend",
+            nummerFuerProtokoll(nummer, ziel),
+            false,
+            false
+        );
         neu.anruf.rueckfrage = true;
         return true;
     }

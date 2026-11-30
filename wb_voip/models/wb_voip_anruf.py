@@ -273,15 +273,22 @@ class WbVoipAnruf(models.Model):
 
     # --- Hilfen ---
 
+    def _wb_voip_menge_domain(self, grenze):
+        """Return the domain of the current user's client-reported calls since ``grenze``.
+
+        Extensions exclude calls created by the server itself (e.g. PBX reconciliation).
+        """
+        return [('user_id', '=', self.env.uid), ('beginn', '>', grenze)]
+
     def _wb_voip_menge_pruefen(self):
         """Raise ``UserError`` if the current user already reported too many calls.
 
         Counts the user's calls started in the last minute (``beginn`` is set by the
-        server). Only for client-reported calls; server-side PBX reconciliation is not limited.
+        server). Only client-reported calls count; server-side PBX reconciliation is not limited.
         """
         grenze = fields.Datetime.now() - timedelta(minutes=1)
-        if self.sudo().search_count([
-                ('user_id', '=', self.env.uid), ('beginn', '>', grenze)]) >= ANRUFE_JE_MINUTE:
+        if self.sudo().search_count(
+                self._wb_voip_menge_domain(grenze)) >= ANRUFE_JE_MINUTE:
             raise UserError(self.env._("Too many calls in a short time. Please wait a moment."))
 
     def _wb_voip_eigener(self):

@@ -4,7 +4,7 @@ import { translatedTerms, translationLoaded } from "@web/core/l10n/translation";
 
 import { Klaenge } from "@wb_voip/dienste/klaenge";
 import { erzeugeAgentFabrik, SipJsAgent, TestAgent } from "@wb_voip/dienste/sip_agent";
-import { anruferKennung, TelefonDienst, waehlbar } from "@wb_voip/dienste/telefon_dienst";
+import { anruferKennung, nummerFuerProtokoll, TelefonDienst, waehlbar } from "@wb_voip/dienste/telefon_dienst";
 
 import {
     ZUGANG_PROD,
@@ -1063,6 +1063,34 @@ test("Lizenz läuft während der Registrierung ab: ohne_lizenz und abmelden", as
     expect(sitzung.hat("reject").length).toBe(1);
     await welt.uhr.vorspulen(120_000);
     expect(welt.fabrik.anzahlRegister).toBe(1);
+    welt.aufraeumen();
+});
+
+test("Protokollnummer: nur Wählzeichen, auch bei tel:/sip: und Zusätzen", async () => {
+    expect(nummerFuerProtokoll("030.123 ext 5", "0301235")).toBe("030123 5");
+    expect(nummerFuerProtokoll("tel:+49 30 23125 001", "x")).toBe("+49 30 23125 001");
+    expect(nummerFuerProtokoll("sip:1002@host", "x")).toBe("1002");
+    expect(nummerFuerProtokoll("0800-FLOWERS", "0800")).toBe("0800-");
+    expect(nummerFuerProtokoll("abc", "123")).toBe("123");
+    const welt = umgebung();
+    const dienst = await verbundenerDienst(welt);
+    await dienst.waehlen("030.123 ext 5");
+    await welt.uhr.vorspulen(0);
+    expect(welt.orm.letzter("wb_voip_beginnen").args[1]).toBe("030123 5");
+    welt.aufraeumen();
+});
+
+test("beginnen scheitert: Hinweis, dass der Anruf nicht protokolliert wird", async () => {
+    const welt = umgebung();
+    const dienst = await verbundenerDienst(welt);
+    welt.orm.antworten["wb.voip.anruf.wb_voip_beginnen"] = () => {
+        throw userError("Zu viele Anrufe.");
+    };
+    await dienst.waehlen("0170 1234567");
+    await welt.uhr.vorspulen(0);
+    expect(dienst.state.fehler).toMatch(/Zu viele Anrufe\./);
+    expect(dienst.state.fehler).toMatch(/not logged|nicht protokolliert/);
+    expect(dienst.state.status).toBe("verbunden");
     welt.aufraeumen();
 });
 
