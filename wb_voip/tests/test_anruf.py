@@ -212,12 +212,35 @@ class TestAnrufMenge(WbVoipCase):
             Anruf.wb_voip_abgewiesen_melden('+49 30 23125 101', 'abg-y')
 
     def test_nummer_zeichen(self):
+        # Wählzeichen und SIP-Benutzer (nicht reservierte Zeichen nach RFC 3261)
         for i, nummer in enumerate(['+49 30 23125 100', '030/23125-100', '(030) 23125100',
-                                    '*97', '#31#', '100', 'anonymous']):
+                                    '*97', '#31#', '100', 'anonymous', 'TelB', 'tel20',
+                                    'tel.20_b~x', '030.123 ext 5', '0800-FLOWERS']):
             self._beginnen(self.user_a, i, nummer)
-        for i, nummer in enumerate(['abc', '<b>1</b>', '+49 30; DROP', '1\n2', 'Tel20', ' ']):
+        for i, nummer in enumerate(['<script>', '<b>1</b>', '+49 30; DROP', '1\n2', 'a@b',
+                                    'sip:TelB', '"x"', "it's", 'a&b', 'ä', ' ', 'x' * 65]):
             with self.assertRaises(UserError), self.cr.savepoint():
                 self._beginnen(self.user_a, 100 + i, nummer)
             with self.assertRaises(UserError), self.cr.savepoint():
                 self.env['wb.voip.anruf'].with_user(self.user_a).wb_voip_abgewiesen_melden(
                     nummer, f'x-{i}')
+
+    def test_sip_benutzer_protokolliert_ohne_kontakt(self):
+        # Favorit/Team zum Kollegen wählt dessen SIP-Benutzer: Anruf und Protokoll mit „TelB“
+        self.env['res.partner'].create({'name': 'Tasten Tel', 'phone': '+49 835 20'})
+        Anruf = self.env['wb.voip.anruf'].with_user(self.user_a)
+        for i, nummer in enumerate(['TelB', 'tel20']):
+            daten = Anruf.wb_voip_beginnen('ausgehend', nummer, f'sip-{i}', False, False)
+            anruf = Anruf.browse(daten['id']).sudo()
+            self.assertEqual(anruf.nummer, nummer)
+            # Buchstaben nie als Tastenwahl in Ziffern umsetzen und einem Kontakt zuordnen
+            self.assertFalse(anruf.nummer_e164)
+            self.assertFalse(anruf.partner_id)
+            Anruf.browse(daten['id']).wb_voip_angenommen()
+            ende = Anruf.browse(daten['id']).wb_voip_beendet(False, False)
+            self.assertTrue(ende['protokoll_id'])
+            self.assertEqual(ende['nummer'], nummer)
+        # numerische Nummern werden weiter zugeordnet
+        kontakt = self.env['res.partner'].create({'name': 'Zahl Kontakt', 'phone': '+49 30 23125 109'})
+        daten = Anruf.wb_voip_beginnen('ausgehend', '030 23125 109', 'sip-zahl', False, False)
+        self.assertEqual(Anruf.browse(daten['id']).sudo().partner_id, kontakt)

@@ -288,7 +288,118 @@ test("Übergeben direkt per REFER an die wählbare Nummer", async () => {
     const erste = await imGespraech(welt);
     expect(await welt.dienst.uebergeben("+49 30 102")).toBe(true);
     expect(erste.hat("refer")).toEqual([["refer", "004930102"]]);
-    expect(await welt.dienst.uebergeben("abc")).toBe(false);
+    expect(await welt.dienst.uebergeben("<abc>")).toBe(false);
+    welt.dienst.stop();
+});
+
+// --- Übergabe-Kennzeichen am Ende (Server öffnet bei Übergabe nichts wieder) ------------------
+
+/** Fünftes Argument von wb_voip_beendet (übergeben) für den Anruf ``id``. */
+function uebergebenGemeldet(welt, id) {
+    const aufruf = welt.orm.aufrufe.find(
+        (a) => a.methode === "wb_voip_beendet" && a.args[0][0] === id
+    );
+    return aufruf ? aufruf.args[4] : undefined;
+}
+
+test("Übergabe-Kennzeichen: Verbinden gelungen – beide Leitungen melden übergeben", async () => {
+    const welt = await verbunden();
+    await mitRueckfrage(welt);
+    expect(await welt.dienst.verbinden()).toBe(true);
+    await welt.uhr.vorspulen(0);
+    expect(uebergebenGemeldet(welt, 10)).toBe(true);
+    expect(uebergebenGemeldet(welt, 11)).toBe(true);
+    welt.dienst.stop();
+});
+
+test("Übergabe-Kennzeichen: Anlage beendet beide vor dem NOTIFY – übergeben", async () => {
+    const welt = await verbunden();
+    const { erste, zweite } = await mitRueckfrage(welt);
+    referSteuern(erste);
+    const ergebnis = welt.dienst.verbinden();
+    await welt.uhr.vorspulen(0);
+    erste.gegenstelleLegtAuf("bye");
+    zweite.gegenstelleLegtAuf("bye");
+    expect(await ergebnis).toBe(true);
+    await welt.uhr.vorspulen(0);
+    expect(uebergebenGemeldet(welt, 10)).toBe(true);
+    expect(uebergebenGemeldet(welt, 11)).toBe(true);
+    welt.dienst.stop();
+});
+
+test("Übergabe-Kennzeichen: Verbinden scheitert – Leitungen melden nicht übergeben", async () => {
+    const welt = await verbunden();
+    const { erste, zweite } = await mitRueckfrage(welt);
+    const refer = referSteuern(erste);
+    const ergebnis = welt.dienst.verbinden();
+    await welt.uhr.vorspulen(0);
+    zweite.gegenstelleLegtAuf("bye");
+    await welt.uhr.vorspulen(0);
+    // die Kollegen-Leitung wartet mit der Meldung auf den Ausgang
+    expect(welt.orm.zaehle("wb_voip_beendet")).toBe(0);
+    refer.reject(new Error("Verbinden fehlgeschlagen (503)"));
+    expect(await ergebnis).toBe(false);
+    await welt.uhr.vorspulen(0);
+    expect(uebergebenGemeldet(welt, 11)).toBe(false);
+    await welt.dienst.auflegen();
+    await welt.uhr.vorspulen(0);
+    expect(uebergebenGemeldet(welt, 10)).toBe(false);
+    welt.dienst.stop();
+});
+
+test("Übergabe-Kennzeichen: blindes Übergeben – Ende nach dem REFER meldet übergeben", async () => {
+    const welt = await verbunden();
+    const erste = await imGespraech(welt);
+    expect(await welt.dienst.weiterleiten("+49 30 23125 103")).toBe(true);
+    erste.gegenstelleLegtAuf("bye");
+    await welt.uhr.vorspulen(0);
+    expect(uebergebenGemeldet(welt, 10)).toBe(true);
+    welt.dienst.stop();
+});
+
+test("Übergabe-Kennzeichen: Anlage legt vor der REFER-Antwort auf – Meldung wartet", async () => {
+    const welt = await verbunden();
+    const erste = await imGespraech(welt);
+    const refer = referSteuern(erste);
+    const ok = welt.dienst.weiterleiten("TelB");
+    await welt.uhr.vorspulen(0);
+    expect(erste.hat("refer")).toEqual([["refer", "TelB"]]);
+    erste.gegenstelleLegtAuf("bye");
+    await welt.uhr.vorspulen(0);
+    expect(welt.orm.zaehle("wb_voip_beendet")).toBe(0);
+    refer.resolve();
+    expect(await ok).toBe(true);
+    await welt.uhr.vorspulen(0);
+    expect(uebergebenGemeldet(welt, 10)).toBe(true);
+    welt.dienst.stop();
+});
+
+test("Übergabe-Kennzeichen: REFER abgelehnt oder normales Auflegen – nicht übergeben", async () => {
+    const welt = await verbunden();
+    const erste = await imGespraech(welt);
+    erste.refer = (ziel) => {
+        erste.aufrufe.push(["refer", ziel]);
+        return Promise.reject(new Error("REFER abgelehnt (403)"));
+    };
+    expect(await welt.dienst.weiterleiten("103")).toBe(false);
+    await welt.dienst.auflegen();
+    await welt.uhr.vorspulen(0);
+    expect(uebergebenGemeldet(welt, 10)).toBe(false);
+    const zweite = await imGespraech(welt, "0170 2222");
+    zweite.gegenstelleLegtAuf("bye");
+    await welt.uhr.vorspulen(0);
+    expect(uebergebenGemeldet(welt, 11)).toBe(false);
+    welt.dienst.stop();
+});
+
+test("Rückfrage an SIP-Benutzer TelB: gewählt und protokolliert als TelB", async () => {
+    const welt = await verbunden();
+    await imGespraech(welt);
+    expect(await welt.dienst.rueckfrage("TelB")).toBe(true);
+    await welt.uhr.vorspulen(0);
+    expect(welt.agent.invites.at(-1).ziel).toBe("TelB");
+    expect(welt.orm.letzter("wb_voip_beginnen").args[1]).toBe("TelB");
+    expect(welt.dienst.state.anruf.nummer).toBe("TelB");
     welt.dienst.stop();
 });
 

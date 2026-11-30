@@ -72,9 +72,14 @@ ERLEDIGT_TEXT_MAX = 2000
 RUECKRUF_TYP = 'wb_voip.wb_voip_activity_type_rueckruf'
 # Höchstlängen der Angaben an die RPC-Methoden
 MAX_NUMMER = 64
-# Nummer: nur Wählzeichen; „anonymous“ ist die Kennung unterdrückter Anrufer (Client setzt sie)
-NUMMER_ZEICHEN = re.compile(r'[0-9+*#() /-]+\Z')
+# Nummer: Wählzeichen und die nicht reservierten Zeichen eines SIP-Benutzerteils (RFC 3261, z. B.
+# „TelB“, „tel.20“); keine Zeichen mit Bedeutung in HTML/URI wie <>"'&;@:. „anonymous“ ist die Kennung
+# unterdrückter Anrufer (Client setzt sie) und passt ohnehin auf das Muster.
+NUMMER_ZEICHEN = re.compile(r'[A-Za-z0-9._~+*#() /-]+\Z')
 NUMMER_ANONYM = 'anonymous'
+# Buchstaben: SIP-Benutzer oder Vanity-Nummer, nie eine E.164-Nummer (phonenumbers würde Buchstaben
+# sonst als Tastenwahl in Ziffern umsetzen und einem fremden Kontakt zuordnen)
+NUMMER_BUCHSTABEN = re.compile(r'[A-Za-z]')
 # Mengenbegrenzung gemeldeter Anrufe: je Benutzer und Minute (weit über menschlichem Tempo)
 ANRUFE_JE_MINUTE = 30
 MAX_SIP_CALL_ID = 255
@@ -113,12 +118,23 @@ def _text_pruefen(env, wert, bezeichnung, hoechstens, pflicht):
 def _nummer_pruefen(env, nummer):
     """Raise ``UserError`` unless ``nummer`` is a short string of dial characters.
 
-    Digits and ``+*#() /-`` only (normalised numbers, extensions, ``*``/``#`` codes); the
-    placeholder ``anonymous`` for suppressed caller IDs is accepted as well.
+    Digits, ``+*#() /-`` and the unreserved characters of a SIP user part (letters, ``._~``,
+    RFC 3261), e.g. normalised numbers, extensions, ``*``/``#`` codes and SIP users such as
+    ``TelB``; the placeholder ``anonymous`` for suppressed caller IDs is accepted as well.
     """
     _text_pruefen(env, nummer, env._("Number"), MAX_NUMMER, pflicht=True)
     if nummer != NUMMER_ANONYM and not NUMMER_ZEICHEN.match(nummer):
         raise UserError(env._("Invalid value: %s.", env._("Number")))
+
+
+def _nummer_e164(nummer, land):
+    """Return the E.164 form of a checked number, ``False`` for SIP users and vanity numbers.
+
+    A value with letters is never matched to a contact by number.
+    """
+    if NUMMER_BUCHSTABEN.search(nummer or ''):
+        return False
+    return e164(nummer, land)
 
 
 def _kontext_mischen(text, zusatz):
@@ -189,7 +205,7 @@ class WbVoipAnruf(models.Model):
         'partner_id', 'res_model', 'res_id', 'protokoll_id',
         'company_id', 'angenommen_anruf_id', 'rueckruf_aktivitaet_id', 'erledigt',
         'erledigt_am', 'erledigt_text', 'erledigt_durch_protokoll_id', 'gesehen',
-        'erledigt_durch_anruf_id',
+        'erledigt_durch_anruf_id', 'uebergeben',
     )
 
     user_id = fields.Many2one(
@@ -239,6 +255,9 @@ class WbVoipAnruf(models.Model):
     erledigt_durch_anruf_id = fields.Many2one(
         'wb.voip.anruf', string='Done by call', copy=False, ondelete='set null',
         index='btree_not_null')
+    # Das Gespräch endete mit einer gelungenen Übergabe (Meldung des Browsers beim Beenden): der
+    # Kunde ist versorgt, eine kurze Dauer öffnet die Einträge der Kollegen nicht wieder
+    uebergeben = fields.Boolean(string='Transferred', copy=False)
 
     _sip_call_id_je_benutzer = models.Constraint(
         'unique(user_id, sip_call_id)',
@@ -490,7 +509,7 @@ class WbVoipAnruf(models.Model):
         if not vorhanden:
             self._wb_voip_menge_pruefen()
             land = benutzer.sudo().wb_voip_anlage_id.country_id.code or 'DE'
-            nummer_e164 = e164(nummer, land)
+            nummer_e164 = _nummer_e164(nummer, land)
             ziel, partner_id = self._wb_voip_ziel_und_kontakt(res_model, res_id, nummer_e164)
             werte = {
                 'user_id': benutzer.id,
@@ -539,7 +558,7 @@ class WbVoipAnruf(models.Model):
             return vorhanden.with_user(benutzer)._wb_voip_client_daten()
         self._wb_voip_menge_pruefen()
         land = benutzer.sudo().wb_voip_anlage_id.country_id.code or 'DE'
-        nummer_e164 = e164(nummer, land)
+        nummer_e164 = _nummer_e164(nummer, land)
         ziel, partner_id = self._wb_voip_ziel_und_kontakt(False, False, nummer_e164)
         jetzt = fields.Datetime.now()
         werte = {
@@ -594,7 +613,7 @@ class WbVoipAnruf(models.Model):
         return anruf.with_user(self.env.user)._wb_voip_client_daten()
 
     @nur_voip_benutzer
-    def wb_voip_beendet(self, notiz, sip_grund, angenommen=False):
+    def wb_voip_beendet(self, notiz, sip_grund, angenommen=False, uebergeben=False):
         """Finish the call. Mapping of the final state:
 
         * answered before (``annahme`` set)          -> ``beendet``
@@ -613,11 +632,18 @@ class WbVoipAnruf(models.Model):
 
         (see ``SIP_GRUND_ZUSTAND`` and ``SIP_GRUND_ZUSTAND_EINGEHEND``). ``dauer_sek`` counts from the answer. A call
         that is already in a final state is returned unchanged (no-op).
+
+        ``uebergeben`` True: the client ended this leg because a transfer succeeded (blind REFER
+        accepted, attended transfer connected). Stored (``uebergeben``) only for a call whose
+        answer the server had seen before; such a call never reopens the colleagues' entries for
+        being short (``_wb_voip_kurz_wieder_oeffnen``).
         """
         _text_pruefen(self.env, notiz, self.env._("Note"), MAX_NOTIZ, pflicht=False)
         _text_pruefen(self.env, sip_grund, self.env._("SIP reason"), MAX_SIP_GRUND, pflicht=False)
         if type(angenommen) is not bool:
             raise UserError(self.env._("Invalid value: %s.", self.env._("Answered")))
+        if type(uebergeben) is not bool:
+            raise UserError(self.env._("Invalid value: %s.", self.env._("Transferred")))
         anruf = self._wb_voip_eigener()
         uebergang = neu_angenommen = False
         # ``anderswo`` ohne Annahme, aber der Client hat angenommen: wie wb_voip_angenommen
@@ -632,6 +658,9 @@ class WbVoipAnruf(models.Model):
             if anruf.annahme:
                 werte['zustand'] = 'beendet'
                 werte['dauer_sek'] = max(0, int((jetzt - anruf.annahme).total_seconds()))
+                # Übergabe zählt nur mit einer Annahme, die der Server vorher gesehen hat
+                if uebergeben and not neu_angenommen:
+                    werte['uebergeben'] = True
             else:
                 zuordnung = (SIP_GRUND_ZUSTAND_EINGEHEND if anruf.richtung == 'eingehend'
                              else SIP_GRUND_ZUSTAND)
@@ -691,15 +720,17 @@ class WbVoipAnruf(models.Model):
         return max(0, anruf.dauer_sek or 0), False
 
     def _wb_voip_mindestdauer(self):
-        """True for an answered, finished call of at least ``MINDEST_DAUER_SEK`` (server time).
+        """True for an answered, finished call that counts as a real conversation.
 
-        Only such a call may close the missed entries of other users.
+        That is at least ``MINDEST_DAUER_SEK`` (server time) or a leg ended by a successful
+        transfer (``uebergeben``, only stored with an answer the server saw before). Only such a
+        call may close the missed entries of other users.
         """
         self.ensure_one()
         anruf = self.sudo()
         if anruf.zustand != 'beendet' or not anruf.annahme:
             return False
-        return anruf._wb_voip_server_dauer()[0] >= MINDEST_DAUER_SEK
+        return anruf.uebergeben or anruf._wb_voip_server_dauer()[0] >= MINDEST_DAUER_SEK
 
     def _wb_voip_kurz_wieder_oeffnen(self):
         """Reopen the other users' entries this call closed if it lasted too briefly.
@@ -709,27 +740,64 @@ class WbVoipAnruf(models.Model):
         see ``_wb_voip_server_dauer``) exactly those entries (``erledigt_durch_anruf_id``) open
         again with a new callback activity (``_wb_voip_wieder_oeffnen``) and an audit note. Also a
         genuine short call (e.g. wrong number) reopens them: intended, the note says why.
+
+        Not reopened: a leg ended by a successful transfer (``uebergeben``), and entries whose
+        number a later call answered (``_wb_voip_nachfolger``, e.g. the colleague who took the
+        transferred customer); those entries now belong to that call, whose own end decides.
         """
         self.ensure_one()
         anruf = self.sudo()
         sekunden, gemessen = anruf._wb_voip_server_dauer()
-        if anruf.zustand not in FINALE_ZUSTAENDE or sekunden >= MINDEST_DAUER_SEK:
+        if anruf.zustand not in FINALE_ZUSTAENDE or sekunden >= MINDEST_DAUER_SEK \
+                or anruf.uebergeben:
             return anruf.browse()
         eintraege = anruf.search([
             ('erledigt_durch_anruf_id', '=', anruf.id), ('erledigt', '=', True),
             ('user_id', '!=', anruf.user_id.id),
         ], order='beginn, id', limit=ERLEDIGEN_HOECHSTENS)
+        if not eintraege:
+            return eintraege
+        nachfolger = anruf._wb_voip_nachfolger()
+        if nachfolger:
+            # Nachweis geht an den späteren Anruf (bei eigenen Einträgen seines Benutzers: keiner)
+            for besitzer in eintraege.user_id:
+                eintraege.filtered(lambda e: e.user_id == besitzer).write({
+                    'erledigt_durch_anruf_id': nachfolger.id if besitzer != nachfolger.user_id
+                    else False})
+            return anruf.browse()
         offen = eintraege._wb_voip_wieder_oeffnen()
         if offen:
             anruf._wb_voip_erledigung_notieren(offen, sekunden=sekunden, gemessen=gemessen)
         return offen
 
-    def _wb_voip_erledigung_notieren(self, eintraege, sekunden=None, gemessen=True, text=None):
+    def _wb_voip_nachfolger(self):
+        """Return (sudo) a later answered call of the same number in the same company, if any.
+
+        Answered at or after this call's answer, still running or a real conversation
+        (``_wb_voip_mindestdauer``); earliest first. Without E.164 number or answer: none.
+        """
+        self.ensure_one()
+        anruf = self.sudo()
+        if not anruf.nummer_e164 or not anruf.annahme or not anruf.company_id:
+            return anruf.browse()
+        spaetere = anruf.search([
+            ('id', '!=', anruf.id),
+            ('company_id', '=', anruf.company_id.id),
+            ('nummer_e164', '=', anruf.nummer_e164),
+            ('annahme', '>=', anruf.annahme),
+            ('zustand', 'in', ('laeuft', 'beendet')),
+        ], order='annahme, id', limit=GLEICHZEITIG_HOECHSTENS)
+        return spaetere.filtered(
+            lambda a: a.zustand == 'laeuft' or a._wb_voip_mindestdauer())[:1]
+
+    def _wb_voip_erledigung_notieren(self, eintraege, sekunden=None, gemessen=True, text=None,
+                                     ergebnis_geaendert=False):
         """Post an audit note about other users' entries this call closed or reopened.
 
         ``sekunden`` None: closed ("Closed by <user> (call <time>)"; with ``text``, the closing
         text instead of the user, a string or a function of the environment); otherwise reopened
         because the call lasted only ``sekunden`` (``gemessen`` False: without server timestamps).
+        ``ergebnis_geaendert``: reopened because the user changed the result of the call log.
         Target per entry: its contact if this call's user may write it (Odoo's rule for posting,
         as in ``_wb_voip_chatter``), else the entry's own call log (the owner's record). One note
         per target, in the language and time zone of the closing user (contact) or of the owner
@@ -749,7 +817,10 @@ class WbVoipAnruf(models.Model):
         zeitpunkt = anruf.annahme or anruf.beginn
         for ziel, leser in ziele.values():
             sprache = self.with_context(lang=anruf._wb_voip_sprache(leser)).env
-            if sekunden is not None:
+            if ergebnis_geaendert:
+                body = sprache._("Reopened by %(name)s: the result of the call log changed",
+                                 name=benutzer.name)
+            elif sekunden is not None:
                 body = (sprache._("Reopened: the call lasted only %(sekunden)s s", sekunden=sekunden)
                         if gemessen else
                         sprache._("Reopened: the call lasted only %(sekunden)s s "
@@ -1680,7 +1751,8 @@ class WbVoipAnruf(models.Model):
 
         Without any sign of life (``zuletzt_gesehen`` empty) the start counts. An answered
         call (``annahme`` set) ends as ``beendet`` at its last sign of life (log ``erreicht``),
-        any other as ``fehlgeschlagen`` (log ``nicht_erreicht``).
+        any other as ``fehlgeschlagen`` (log ``nicht_erreicht``). Entries of colleagues that
+        such a call closed stay closed (its end is estimated, not reported).
         """
         jetzt = fields.Datetime.now()
         grenze = jetzt - timedelta(hours=AUFRAEUM_STUNDEN)
@@ -1696,13 +1768,9 @@ class WbVoipAnruf(models.Model):
                     'dauer_sek': int((ende - anruf.annahme).total_seconds())})
             else:
                 anruf.write({'zustand': 'fehlgeschlagen', 'ende': jetzt})
-            try:
-                with self.env.cr.savepoint():
-                    # verwaist nach kurzer Annahme: Einträge der Kollegen wieder öffnen
-                    anruf._wb_voip_kurz_wieder_oeffnen()
-            except Exception:  # noqa: BLE001 - ein Anruf darf den Lauf nicht abbrechen
-                _logger.exception("[wb_voip] Wiederöffnen für verwaisten Anruf %s fehlgeschlagen",
-                                  anruf.id)
+            # Kein Wiederöffnen der Einträge von Kollegen: Das Ende stammt hier aus dem letzten
+            # Lebenszeichen (Absturz, geschlossener Tab), nicht aus dem Auflegen; die Dauer ist
+            # dann zu kurz gemessen und kein Zeichen eines erfundenen Gesprächs.
             try:
                 with self.env.cr.savepoint():
                     anruf._wb_voip_protokollieren()

@@ -260,7 +260,7 @@ installation.
 | Read a SIP password | never | never | never (only ciphertext in the database) |
 | Read PBX and extension on a user | yes (VoIP users) | yes | yes |
 | Set PBX and extension on a user | no | yes | only with a VoIP group |
-| Read and change personal settings (window, favourites, shortcuts, wait time) | own only | own only | own only |
+| Read and change personal settings (window, favourites, shortcuts, wait time) | own only | own only | for every user |
 | Read a PBX | yes | yes | yes |
 | PBX: change name, mode, pick-up prefix | no | yes | yes |
 | PBX: create, delete; change WebSocket URL, SIP domain, ICE servers, country | no | no (without system right) | yes |
@@ -319,20 +319,27 @@ countries.
 
 Only VoIP users and system administrators can see the extension and PBX on a user; someone who only has the "Access
 Rights" permission gets an access error when reading or writing them by RPC. Personal settings (window, favourites,
-shortcuts, wait time) are read and changed by the user alone. Setting extension and PBX remains limited to VoIP
-administrators.
+shortcuts, wait time) are read and changed by the user; besides them only system administrators (group "Administration:
+Settings"), for every user. Setting extension and PBX remains limited to VoIP administrators.
 
 ### Limits of reported calls (since 19.0.9.0.0)
 
 The server cannot check calls reported by the browser against the PBX (without `wb_voip_ansitel`). Therefore:
 
-- at most 30 reported calls per user and minute (reconciliation with the PBX is not counted);
-- numbers may only contain dial characters (`0-9 + * # ( ) / -`, space) or `anonymous`;
+- at most 30 reported calls per user and minute (constant `ANRUFE_JE_MINUTE` in `wb_voip/models/wb_voip_anruf.py`;
+  reconciliation with the PBX is not counted). Every incoming call that rings in the browser counts: a ring-all group with
+  more than 30 calls per minute per agent can reach the limit, and calls reported beyond it are not logged;
+- numbers may only contain dial characters (`0-9 + * # ( ) / -`, space), letters and `. _ ~` for SIP users such as `TelB`
+  (unreserved characters of RFC 3261), or `anonymous`; values with letters are never matched to a contact;
 - If a call closes colleagues' "missed" entries, this is recorded on the entry and as a note naming the user. If the call
-  lasted under 5 seconds (measured by the server), the entries reopen with a new callback activity. If the answer was only
-  reported at the end, colleagues' entries stay open. A manually set result "reached" without such a call closes only own
-  entries;
-- 5 seconds is a hurdle, not proof. Only reconciliation with the PBX call list (section 10) confirms reliably.
+  lasted under 5 seconds (measured by the server), the entries reopen with a new callback activity and a note. Exceptions
+  (since 19.0.9.1.0): the call ended with a successful transfer (blind, attended or on answer; the softphone reports it
+  when the call ends), or the same number was answered again afterwards in the same company (then the end of that call
+  decides). The cleanup job for orphaned calls reopens nothing, because there the end is only estimated from the last
+  heartbeat. If the answer was only reported at the end, colleagues' entries stay open; reconciliation with the PBX can
+  close them later in ring-group situations. A manually set result "reached" without such a call closes only own entries;
+  if "reached" is withdrawn, the entries reopen, with a note for colleagues;
+- 5 seconds and the transfer marker are hurdles, not proof. Only reconciliation with the PBX call list (section 10) confirms reliably.
 
 ## 9. CRM integration (`wb_voip_crm`)
 

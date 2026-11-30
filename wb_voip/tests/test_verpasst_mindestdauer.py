@@ -160,18 +160,124 @@ class TestVerpasstMindestdauer(WbVoipCase):
         self.assertFalse(self._notizen(self.kontakt, 'Closed by'))
         self.assertFalse(self._notizen(self.kontakt, 'Reopened'))
 
-    def test_verwaister_kurzer_anruf_oeffnet_beim_aufraeumen(self):
-        # angenommen und nie beendet: der Aufräum-Cron beendet ihn mit Dauer 0
+    def test_verwaister_kurzer_anruf_oeffnet_beim_aufraeumen_nicht(self):
+        # M-1: angenommen, Absturz nach 2 s (letztes Lebenszeichen); der Cron schätzt das Ende
+        # aus dem Lebenszeichen und öffnet deshalb nichts wieder
         with freeze_time(START) as zeit:
             alt = self._verpasst(self.user_a, zeit)
             b = self._anruf(self.user_b)
             b.wb_voip_angenommen()
+            zeit.tick(timedelta(seconds=2))
+            b.wb_voip_lebenszeichen()
             self.assertTrue(alt.sudo().erledigt)
             zeit.tick(timedelta(hours=5))
             self.env['wb.voip.anruf']._wb_voip_aufraeumen()
         self.assertEqual(b.sudo().zustand, 'beendet')
+        self.assertEqual(b.sudo().dauer_sek, 2)
+        self.assertTrue(alt.sudo().erledigt)
+        self.assertEqual(alt.sudo().erledigt_durch_anruf_id, b.sudo())
+        self.assertFalse(self._notizen(self.kontakt, 'Reopened'))
+
+    # --- Übergabe (I-1) ---
+
+    def test_schnelle_uebergabe_oeffnet_nicht_wieder(self):
+        # Zentrale nimmt an und übergibt nach 2 s: der Kunde ist versorgt
+        with freeze_time(START) as zeit:
+            alt = self._verpasst(self.user_a, zeit)
+            b = self._anruf(self.user_b)
+            b.wb_voip_angenommen()
+            zeit.tick(timedelta(seconds=2))
+            b.wb_voip_beendet(False, 'bye', False, True)
+        self.assertTrue(b.sudo().uebergeben)
+        self.assertTrue(b.sudo()._wb_voip_mindestdauer())
+        self.assertTrue(alt.sudo().erledigt)
+        self.assertEqual(alt.sudo().erledigt_durch_anruf_id, b.sudo())
+        self.assertFalse(self._notizen(self.kontakt, 'Reopened'))
+
+    def test_uebergabe_ohne_gesehene_annahme_zaehlt_nicht(self):
+        # Annahme erst beim Beenden gemeldet: das Kennzeichen wird nicht gespeichert
+        with freeze_time(START) as zeit:
+            alt = self._verpasst(self.user_a, zeit)
+            b = self._anruf(self.user_b)
+            b.wb_voip_beendet(False, 'bye', True, True)
+        self.assertEqual(b.sudo().zustand, 'beendet')
+        self.assertFalse(b.sudo().uebergeben)
+        self.assertFalse(alt.sudo().erledigt)
+
+    def test_uebergabe_ohne_annahme_zaehlt_nicht(self):
+        with freeze_time(START):
+            b = self._anruf(self.user_b)
+            b.wb_voip_beendet(False, '487', False, True)
+        self.assertEqual(b.sudo().zustand, 'verpasst')
+        self.assertFalse(b.sudo().uebergeben)
+
+    def test_uebergeben_pruefung_und_nur_server(self):
+        b = self._anruf(self.user_b)
+        for wert in ('ja', 1, None):
+            with self.assertRaises(UserError), self.cr.savepoint():
+                b.wb_voip_beendet(False, 'bye', False, wert)
+        with self.assertRaises(UserError):
+            b.write({'uebergeben': True})
+        self.assertIn('uebergeben', self.env['wb.voip.anruf']._wb_voip_nur_server())
+
+    def test_spaeterer_anruf_derselben_nummer_haelt_geschlossen(self):
+        # B nimmt kurz an, D nimmt dieselbe Nummer danach an (z. B. übergebener Kunde): B öffnet
+        # nichts wieder, der Nachweis geht an D; D spricht lange, der Eintrag bleibt geschlossen
+        with freeze_time(START) as zeit:
+            alt = self._verpasst(self.user_a, zeit)
+            b = self._anruf(self.user_b)
+            b.wb_voip_angenommen()
+            zeit.tick(timedelta(seconds=1))
+            d = self._anruf(self.user_d)
+            d.wb_voip_angenommen()
+            b.wb_voip_beendet(False, 'bye')
+            self.assertTrue(alt.sudo().erledigt)
+            self.assertEqual(alt.sudo().erledigt_durch_anruf_id, d.sudo())
+            zeit.tick(timedelta(seconds=30))
+            d.wb_voip_beendet(False, 'bye')
+        self.assertTrue(alt.sudo().erledigt)
+        self.assertFalse(self._notizen(self.kontakt, 'Reopened'))
+
+    def test_spaeterer_kurzer_anruf_oeffnet_dann_wieder(self):
+        # der spätere Anruf ist selbst zu kurz: an dessen Ende öffnet sich der Eintrag wieder
+        with freeze_time(START) as zeit:
+            alt = self._verpasst(self.user_a, zeit)
+            b = self._anruf(self.user_b)
+            b.wb_voip_angenommen()
+            zeit.tick(timedelta(seconds=1))
+            d = self._anruf(self.user_d)
+            d.wb_voip_angenommen()
+            b.wb_voip_beendet(False, 'bye')
+            self.assertTrue(alt.sudo().erledigt)
+            zeit.tick(timedelta(seconds=2))
+            d.wb_voip_beendet(False, 'bye')
         self.assertFalse(alt.sudo().erledigt)
         self.assertTrue(alt.sudo().rueckruf_aktivitaet_id.active)
+
+    def test_spaeterer_eigener_anruf_des_besitzers(self):
+        # der Besitzer nimmt die Nummer danach selbst an: sein Eintrag bleibt geschlossen
+        with freeze_time(START) as zeit:
+            alt = self._verpasst(self.user_a, zeit)
+            b = self._anruf(self.user_b)
+            b.wb_voip_angenommen()
+            zeit.tick(timedelta(seconds=1))
+            a = self._anruf(self.user_a)
+            a.wb_voip_angenommen()
+            b.wb_voip_beendet(False, 'bye')
+            zeit.tick(timedelta(seconds=1))
+            a.wb_voip_beendet(False, 'bye')
+        self.assertTrue(alt.sudo().erledigt)
+        self.assertFalse(alt.sudo().erledigt_durch_anruf_id)
+
+    def test_frueherer_anruf_haelt_nicht_geschlossen(self):
+        # nur ein später angenommener Anruf zählt, kein früherer derselben Nummer
+        with freeze_time(START) as zeit:
+            frueher = self._gespraech(self.user_d, zeit, 30)
+            zeit.tick(timedelta(minutes=1))
+            alt = self._verpasst(self.user_a, zeit)
+            self._gespraech(self.user_b, zeit, 1)
+        self.assertTrue(frueher.sudo().annahme)
+        self.assertFalse(alt.sudo().erledigt)
 
     def test_anderswo_logik_unveraendert(self):
         # gleichzeitig klingelnder Kollege wird „anderswo“ und bleibt es, auch bei kurzem Anruf
@@ -261,3 +367,20 @@ class TestVerpasstMindestdauer(WbVoipCase):
             protokoll.with_user(self.user_b).write({'ergebnis': 'mailbox'})
             protokoll.with_user(self.user_b).write({'ergebnis': 'erreicht'})
         self.assertFalse(alt.sudo().erledigt)
+
+    def test_ergebniswechsel_oeffnet_mit_notiz(self):
+        # M-5: Wiederöffnen nach Ergebniswechsel hinterlässt wie nach kurzem Anruf eine Notiz
+        with freeze_time(START) as zeit:
+            alt = self._verpasst(self.user_a, zeit)
+            eigen = self._verpasst(self.user_b, zeit)
+            raus = self._gespraech(self.user_b, zeit, 30, richtung='ausgehend')
+            protokoll = raus.sudo().protokoll_id
+            self.assertTrue(alt.sudo().erledigt)
+            protokoll.with_user(self.user_b).write({'ergebnis': 'mailbox'})
+        self.assertFalse(alt.sudo().erledigt)
+        self.assertFalse(eigen.sudo().erledigt)
+        self.assertTrue(alt.sudo().rueckruf_aktivitaet_id.active)
+        notiz = self._notizen(
+            self.kontakt, 'Reopened by VoIP Benutzer B: the result of the call log changed')
+        self.assertEqual(len(notiz), 1)
+        self.assertEqual(notiz.author_id, self.user_b.partner_id)

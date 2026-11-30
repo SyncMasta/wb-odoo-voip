@@ -48,7 +48,9 @@
         <field name="inherit_id" ref="base.view_users_form"/>
         <field name="arch" type="xml">
             <xpath expr="//page[@name='preferences']" position="after">
-                <page string="Telephony" name="wb_voip">
+                <!-- Felder nur für VoIP-Benutzer und Systemadministratoren: sonst bliebe die Seite leer -->
+                <page string="Telephony" name="wb_voip"
+                      groups="wb_voip.group_wb_voip_user,base.group_system">
                     <group>
                         <field name="wb_voip_anlage_id"
                                groups="wb_voip.group_wb_voip_manager"/>

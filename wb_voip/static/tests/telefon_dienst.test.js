@@ -1025,9 +1025,13 @@ test("Anrufer-Kennung: höchstens 64 Zeichen, ohne Steuerzeichen", async () => {
     expect(anruferKennung("1".repeat(100))).toBe("1".repeat(64));
     expect(anruferKennung("\u0001\u0002")).toBe("anonymous");
     expect(anruferKennung(null)).toBe("anonymous");
-    // nur Wählzeichen: Buchstaben und Markup fallen weg, „anonymous“ bleibt anonym
+    // Wählzeichen und SIP-Benutzer: Schema, Host, Parameter und Markup fallen weg
     expect(anruferKennung("anonymous")).toBe("anonymous");
     expect(anruferKennung("sip:+49 30 23125 100;x")).toBe("+49 30 23125 100");
+    expect(anruferKennung("sip:TelB@anlage.test")).toBe("TelB");
+    expect(anruferKennung("tel20")).toBe("tel20");
+    expect(anruferKennung('<script>"&;')).toBe("script");
+    expect(anruferKennung("<>")).toBe("anonymous");
     const welt = umgebung();
     const dienst = await verbundenerDienst(welt);
     welt.fabrik.agenten[0].eingehend("\u0007" + "9".repeat(80) + "\n");
@@ -1066,17 +1070,50 @@ test("Lizenz läuft während der Registrierung ab: ohne_lizenz und abmelden", as
     welt.aufraeumen();
 });
 
-test("Protokollnummer: nur Wählzeichen, auch bei tel:/sip: und Zusätzen", async () => {
-    expect(nummerFuerProtokoll("030.123 ext 5", "0301235")).toBe("030123 5");
+test("Protokollnummer: Wählzeichen und SIP-Benutzer, auch bei tel:/sip: und Zusätzen", async () => {
+    // Punkt und Buchstaben bleiben (Durchwahl verschmilzt nicht mit der Nummer)
+    expect(nummerFuerProtokoll("030.123 ext 5", "0301235")).toBe("030.123 ext 5");
     expect(nummerFuerProtokoll("tel:+49 30 23125 001", "x")).toBe("+49 30 23125 001");
     expect(nummerFuerProtokoll("sip:1002@host", "x")).toBe("1002");
-    expect(nummerFuerProtokoll("0800-FLOWERS", "0800")).toBe("0800-");
-    expect(nummerFuerProtokoll("abc", "123")).toBe("123");
+    expect(nummerFuerProtokoll("sip:TelB@host;transport=ws", "x")).toBe("TelB");
+    expect(nummerFuerProtokoll("0800-FLOWERS", "0800")).toBe("0800-FLOWERS");
+    expect(nummerFuerProtokoll("<>", "123")).toBe("123");
+    expect(nummerFuerProtokoll("<b>1</b>", "123")).toBe("b1/b");
     const welt = umgebung();
     const dienst = await verbundenerDienst(welt);
     await dienst.waehlen("030.123 ext 5");
     await welt.uhr.vorspulen(0);
-    expect(welt.orm.letzter("wb_voip_beginnen").args[1]).toBe("030123 5");
+    expect(welt.orm.letzter("wb_voip_beginnen").args[1]).toBe("030.123 ext 5");
+    expect(welt.fabrik.agenten[0].invites[0].ziel).toBe("0301235");
+    welt.aufraeumen();
+});
+
+test("SIP-Benutzer mit Buchstaben: gewählt und protokolliert wie eingegeben", async () => {
+    expect(waehlbar("TelB")).toBe("TelB");
+    expect(waehlbar("tel20", { format: "national", amtsholung: "0" })).toBe("tel20");
+    expect(waehlbar("tel.20_b~x-1", { format: "e164" })).toBe("tel.20_b~x-1");
+    // Vanity-Nummer (Ziffer vorn) und Markup: nur Wählzeichen
+    expect(waehlbar("0800-FLOWERS")).toBe("0800");
+    expect(waehlbar("<abc>")).toBe("");
+    expect(waehlbar("anonymous")).toBe("");
+    expect(waehlbar("Anonymous")).toBe("");
+    expect(waehlbar("a".repeat(65))).toBe("");
+    const welt = umgebung();
+    const dienst = await verbundenerDienst(welt);
+    await dienst.waehlen("TelB");
+    await welt.uhr.vorspulen(0);
+    expect(welt.fabrik.agenten[0].invites[0].ziel).toBe("TelB");
+    expect(welt.orm.letzter("wb_voip_beginnen").args[1]).toBe("TelB");
+    welt.aufraeumen();
+});
+
+test("Eingehend von sip:TelB@host: Kennung TelB an den Server", async () => {
+    const welt = umgebung();
+    const dienst = await verbundenerDienst(welt);
+    welt.fabrik.agenten[0].eingehend("sip:TelB@anlage.test");
+    await welt.uhr.vorspulen(0);
+    expect(welt.orm.letzter("wb_voip_beginnen").args[1]).toBe("TelB");
+    expect(dienst.state.anruf.nummer).toBe("TelB");
     welt.aufraeumen();
 });
 
@@ -1086,7 +1123,7 @@ test("beginnen scheitert: Hinweis, dass der Anruf nicht protokolliert wird", asy
     welt.orm.antworten["wb.voip.anruf.wb_voip_beginnen"] = () => {
         throw userError("Zu viele Anrufe.");
     };
-    await dienst.waehlen("0170 1234567");
+    await dienst.waehlen("+49 30 23125 102");
     await welt.uhr.vorspulen(0);
     expect(dienst.state.fehler).toMatch(/Zu viele Anrufe\./);
     expect(dienst.state.fehler).toMatch(/not logged|nicht protokolliert/);

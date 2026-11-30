@@ -618,6 +618,19 @@ msgstr ""
 #. module: wb_voip
 #. odoo-python
 #: code:addons/wb_voip/models/wb_voip_anruf.py:0
+msgid "Reopened by %(name)s: the result of the call log changed"
+msgstr ""
+
+#. module: wb_voip
+#. odoo-python
+#: code:addons/wb_voip/models/wb_voip_anruf.py:0
+#: model:ir.model.fields,field_description:wb_voip.field_wb_voip_anruf__uebergeben
+msgid "Transferred"
+msgstr ""
+
+#. module: wb_voip
+#. odoo-python
+#: code:addons/wb_voip/models/wb_voip_anruf.py:0
 msgid "Closed: %(text)s (call %(zeit)s)"
 msgstr ""
 
