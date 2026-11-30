@@ -38,3 +38,5 @@ from . import test_favorit
 from . import test_favorit_gruppe
 from . import test_kontaktkarte
 from . import test_tasten
+from . import test_feldrechte
+from . import test_verpasst_mindestdauer

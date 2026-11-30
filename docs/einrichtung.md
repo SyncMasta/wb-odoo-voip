@@ -271,7 +271,9 @@ Installation in die VoIP-Gruppe aufgenommen.
 | Eigenes SIP-Passwort setzen | ja | ja | nur mit VoIP-Gruppe |
 | SIP-Passwort anderer Benutzer setzen | nein | ja | nur mit VoIP-Gruppe |
 | SIP-Passwort lesen | nie | nie | nie (nur Chiffrat in der Datenbank) |
-| Telefonanlage und Nebenstelle am Benutzer setzen | nein (nur lesen) | ja | nur mit VoIP-Gruppe |
+| Telefonanlage und Nebenstelle am Benutzer lesen | ja (VoIP-Benutzer) | ja | ja |
+| Telefonanlage und Nebenstelle am Benutzer setzen | nein | ja | nur mit VoIP-Gruppe |
+| Persönliche Einstellungen (Fenster, Favoriten, Kürzel, Wartezeit) lesen und ändern | nur die eigenen | nur die eigenen | bei allen Benutzern |
 | Anlage lesen | ja | ja | ja |
 | Anlage: Name, Modus, Heranholen-Präfix ändern | nein | ja | ja |
 | Anlage anlegen, löschen; WebSocket-URL, SIP-Domain, ICE-Server, Land ändern | nein | nein (ohne Systemrecht) | ja |
@@ -327,6 +329,35 @@ Verzeichnis von Verarbeitungstätigkeiten (Art. 30 DSGVO).
 Buttons vom Typ „Webadresse“ geben Rufnummer und Kontakt-ID an den Betreiber der Adresse weiter: Bei externen Diensten
 einen Vertrag zur Auftragsverarbeitung (Art. 28 DSGVO) schließen und bei Anbietern außerhalb der EU/des EWR die
 Drittlandübermittlung prüfen.
+
+### Datenschutz am Benutzer (ab 19.0.9.0.0)
+
+Nebenstelle und Telefonanlage am Benutzer sehen nur VoIP-Benutzer und Systemadministratoren; wer nur das Recht
+„Zugriffsrechte“ hat, bekommt beim Lesen oder Schreiben per RPC einen Zugriffsfehler. Persönliche Einstellungen (Fenster,
+Favoriten, Tastenkürzel, Wartezeit) liest und ändert der Benutzer selbst; daneben nur Systemadministratoren (Gruppe
+„Administration: Einstellungen“), und zwar bei allen Benutzern. Setzen können Nebenstelle und Anlage weiter nur
+VoIP-Administratoren.
+
+### Grenzen bei gemeldeten Anrufen (ab 19.0.9.0.0)
+
+Anrufe, die der Browser meldet, kann der Server nicht gegen die Anlage prüfen (ohne `wb_voip_ansitel`). Deshalb gilt:
+
+- höchstens 30 gemeldete Anrufe je Benutzer und Minute (Konstante `ANRUFE_JE_MINUTE` in `wb_voip/models/wb_voip_anruf.py`;
+  der Abgleich mit der Anlage zählt nicht). Jeder eingehende Anruf, der im Browser klingelt, zählt mit: Eine Rufgruppe
+  „alle gleichzeitig“ mit mehr als 30 Anrufen pro Minute je Mitarbeiter kann die Grenze erreichen, darüber hinaus
+  gemeldete Anrufe werden nicht protokolliert;
+- Rufnummern nur mit Wählzeichen (`0-9 + * # ( ) / -`, Leerzeichen), Buchstaben und `. _ ~` für SIP-Benutzer wie `TelB`
+  (nicht reservierte Zeichen nach RFC 3261) oder `anonymous`; Werte mit Buchstaben werden keinem Kontakt zugeordnet;
+- Schließt ein Anruf „Verpasst“-Einträge von Kollegen, steht das im Eintrag und als Notiz mit dem Namen des Benutzers.
+  Dauerte der Anruf serverseitig gemessen unter 5 Sekunden, öffnen sich die Einträge mit neuer Rückruf-Aktivität und
+  Notiz wieder. Ausnahmen (ab 19.0.9.1.0): Das Gespräch endete mit einer gelungenen Übergabe (blind, mit Rückfrage oder
+  bei Annahme; das Softphone meldet das beim Beenden), oder dieselbe Nummer wurde danach in derselben Firma erneut
+  angenommen (dann entscheidet das Ende dieses Anrufs). Der Aufräumlauf für verwaiste Anrufe öffnet nichts wieder, weil
+  das Ende dort nur aus dem letzten Lebenszeichen geschätzt ist. Wurde die Annahme erst beim Beenden gemeldet, bleiben
+  Einträge von Kollegen offen; der Abgleich mit der Anlage kann sie in Rufgruppen später schließen. Ein von Hand gesetztes
+  Ergebnis „erreicht“ ohne solches Gespräch schließt nur eigene Einträge; wird „erreicht“ zurückgenommen, öffnen sich die
+  Einträge wieder, bei Kollegen mit Notiz;
+- 5 Sekunden und das Übergabe-Kennzeichen sind Hürden, kein Beweis. Sicher bestätigt nur der Abgleich mit der Anrufliste (Abschnitt 10).
 
 ## 9. CRM-Anbindung (`wb_voip_crm`)
 

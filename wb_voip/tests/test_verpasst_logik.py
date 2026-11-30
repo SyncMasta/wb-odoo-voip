@@ -310,8 +310,8 @@ class TestVerpasstLogik(WbVoipCase):
 
     def test_ohne_e164_nie_verknuepft(self):
         with freeze_time(START):
-            a = self._anruf(self.user_a, nummer='Unbekannt')
-            b = self._anruf(self.user_b, nummer='Unbekannt')
+            a = self._anruf(self.user_a, nummer='anonymous')
+            b = self._anruf(self.user_b, nummer='anonymous')
             self.assertFalse(a.sudo().nummer_e164)
             b.wb_voip_angenommen()
         self.assertEqual(a.sudo().zustand, 'klingelt')
@@ -410,9 +410,11 @@ class TestVerpasstLogik(WbVoipCase):
         self.assertTrue(self._verpasst_meldungen(self.user_b))
 
     def test_angenommen_per_beendet_erledigt(self):
-        # Annahme nur über wb_voip_beendet(angenommen=True) (wb_voip_angenommen verloren)
+        # Annahme nur über wb_voip_beendet(angenommen=True) (wb_voip_angenommen verloren).
+        # Dauer 0 s: nur der eigene Eintrag schließt (fremde erst ab MINDEST_DAUER_SEK, siehe
+        # test_verpasst_mindestdauer)
         with freeze_time(START) as zeit:
-            alt = self._verpasst(self.user_a)
+            alt = self._verpasst(self.user_b)
             zeit.tick(timedelta(minutes=5))
             neu = self._anruf(self.user_b)
             neu.wb_voip_beendet(False, False, angenommen=True)

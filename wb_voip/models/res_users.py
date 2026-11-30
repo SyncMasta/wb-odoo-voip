@@ -50,8 +50,10 @@ class ResUsers(models.Model):
     _inherit = 'res.users'
 
     wb_voip_anlage_id = fields.Many2one(
-        'wb.voip.anlage', string='PBX', ondelete='set null', copy=False)
-    wb_voip_sip_benutzer = fields.Char(string='SIP user', copy=False)
+        'wb.voip.anlage', string='PBX', ondelete='set null', copy=False,
+        groups='wb_voip.group_wb_voip_user,base.group_system')
+    wb_voip_sip_benutzer = fields.Char(
+        string='SIP user', copy=False, groups='wb_voip.group_wb_voip_user,base.group_system')
     # Nur schreibbar: liefert beim Lesen immer leer, gespeichert wird das Chiffrat
     wb_voip_sip_passwort = fields.Char(
         string='SIP password', compute='_compute_wb_voip_sip_passwort',
@@ -69,7 +71,8 @@ class ResUsers(models.Model):
     wb_voip_registriert = fields.Boolean(
         string='VoIP: registered on the PBX', copy=False, groups='base.group_system')
 
-    # Softphone-Fenster: Lage und Größe, nur die eigenen Werte les- und schreibbar.
+    # Softphone-Fenster: Lage und Größe, nur die eigenen Werte les- und schreibbar (Feldgruppe system,
+    # eigene Werte über SELF_READABLE_FIELDS/SELF_WRITEABLE_FIELDS; Audit N-3).
     # 0 bei Breite und Höhe heißt Standard (380 px, Höhe nach Inhalt).
     wb_voip_fenster_ecke = fields.Selection([
         ('unten_rechts', 'Bottom right'),
@@ -77,39 +80,44 @@ class ResUsers(models.Model):
         ('oben_rechts', 'Top right'),
         ('oben_links', 'Top left'),
         ('frei', 'Free'),
-    ], string='Softphone window: position', default='unten_rechts', required=True, copy=False)
-    wb_voip_fenster_x = fields.Integer(string='Softphone window: X', default=0, copy=False)
-    wb_voip_fenster_y = fields.Integer(string='Softphone window: Y', default=0, copy=False)
-    wb_voip_fenster_breite = fields.Integer(string='Softphone window: width', default=0, copy=False)
-    wb_voip_fenster_hoehe = fields.Integer(string='Softphone window: height', default=0, copy=False)
+    ], string='Softphone window: position', default='unten_rechts', required=True, copy=False,
+        groups='base.group_system')
+    wb_voip_fenster_x = fields.Integer(string='Softphone window: X', default=0, copy=False, groups='base.group_system')
+    wb_voip_fenster_y = fields.Integer(string='Softphone window: Y', default=0, copy=False, groups='base.group_system')
+    wb_voip_fenster_breite = fields.Integer(string='Softphone window: width', default=0, copy=False, groups='base.group_system')
+    wb_voip_fenster_hoehe = fields.Integer(string='Softphone window: height', default=0, copy=False, groups='base.group_system')
 
     # Favoriten-Fenster: standardmäßig zu und rechts am Softphone angedockt. 0 bei Breite und Höhe
     # heißt Standard (240 px breit); x und y gelten nur bei „frei“.
-    wb_voip_favoriten_offen = fields.Boolean(string='Favourites window: open', default=False, copy=False)
+    wb_voip_favoriten_offen = fields.Boolean(
+        string='Favourites window: open', default=False, copy=False, groups='base.group_system')
     wb_voip_favoriten_andock = fields.Selection([
         ('rechts', 'Right'),
         ('links', 'Left'),
         ('oben', 'Top'),
         ('unten', 'Bottom'),
         ('frei', 'Floating'),
-    ], string='Favourites window: docking', default='rechts', required=True, copy=False)
-    wb_voip_favoriten_x = fields.Integer(string='Favourites window: X', default=0, copy=False)
-    wb_voip_favoriten_y = fields.Integer(string='Favourites window: Y', default=0, copy=False)
-    wb_voip_favoriten_breite = fields.Integer(string='Favourites window: width', default=0, copy=False)
-    wb_voip_favoriten_hoehe = fields.Integer(string='Favourites window: height', default=0, copy=False)
+    ], string='Favourites window: docking', default='rechts', required=True, copy=False,
+        groups='base.group_system')
+    wb_voip_favoriten_x = fields.Integer(string='Favourites window: X', default=0, copy=False, groups='base.group_system')
+    wb_voip_favoriten_y = fields.Integer(string='Favourites window: Y', default=0, copy=False, groups='base.group_system')
+    wb_voip_favoriten_breite = fields.Integer(string='Favourites window: width', default=0, copy=False, groups='base.group_system')
+    wb_voip_favoriten_hoehe = fields.Integer(string='Favourites window: height', default=0, copy=False, groups='base.group_system')
 
     # Favoriten: Übergabe direkt oder mit Rückfrage, eigene Einstellung jedes Benutzers
     wb_voip_favorit_uebergabe = fields.Selection([
         ('blind', 'Direct'),
         ('rueckfrage', 'With consultation'),
         ('bei_annahme', 'Transfer on answer'),
-    ], string='Favourites: transfer', default='blind', required=True, copy=False)
+    ], string='Favourites: transfer', default='blind', required=True, copy=False,
+        groups='base.group_system')
     # Übergabe bei Annahme: so lange wartet das Telefon auf die zweite Person
     wb_voip_uebergabe_wartezeit = fields.Integer(
-        string='Transfer on answer: wait (seconds)', default=UEBERGABE_WARTEZEIT_STANDARD, copy=False)
+        string='Transfer on answer: wait (seconds)', default=UEBERGABE_WARTEZEIT_STANDARD, copy=False,
+        groups='base.group_system')
 
     # Tastenkürzel: nur die eigenen Abweichungen vom Standard {befehl: kuerzel}; leer = Standard
-    wb_voip_tasten = fields.Json(string='Softphone shortcuts', copy=False)
+    wb_voip_tasten = fields.Json(string='Softphone shortcuts', copy=False, groups='base.group_system')
 
     _wb_voip_nebenstelle_eindeutig = models.UniqueIndex(
         '(wb_voip_anlage_id, wb_voip_sip_benutzer) '

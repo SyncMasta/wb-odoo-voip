@@ -5,6 +5,8 @@ from odoo.exceptions import AccessError, UserError
 from odoo.tests import freeze_time, tagged
 from odoo.tools import mute_logger
 
+from odoo.addons.wb_voip.models.wb_voip_anruf import ANRUFE_JE_MINUTE
+
 from .common import WbVoipCase
 
 
@@ -168,3 +170,77 @@ class TestAnruf(WbVoipCase):
             anruf.write({'partner_id': partner.id})
         with self.assertRaises(UserError):
             anruf.write({'res_model': 'res.partner'})
+
+
+@tagged('wb_voip', 'post_install', '-at_install')
+class TestAnrufMenge(WbVoipCase):
+    """N-2: rate limit per user and dial-character check for reported calls."""
+
+    def setUp(self):
+        super().setUp()
+        self._lizenz_gueltig()
+
+    def _beginnen(self, user, i, nummer='+49 30 23125 100'):
+        return self.env['wb.voip.anruf'].with_user(user).wb_voip_beginnen(
+            'eingehend', nummer, f'menge-{i}', False, False)
+
+    def _anzahl(self, user):
+        return self.env['wb.voip.anruf'].sudo().search_count([('user_id', '=', user.id)])
+
+    def test_grenze_je_minute(self):
+        with freeze_time('2026-11-25 09:00:00') as zeit:
+            for i in range(ANRUFE_JE_MINUTE):
+                self._beginnen(self.user_a, i)
+            with self.assertRaises(UserError), self.cr.savepoint():
+                self._beginnen(self.user_a, 999)
+            self.assertEqual(self._anzahl(self.user_a), ANRUFE_JE_MINUTE)
+            # derselbe Anruf erneut (idempotent) bleibt erlaubt
+            self._beginnen(self.user_a, 0)
+            # ein anderer Benutzer ist nicht betroffen
+            self._beginnen(self.user_b, 1)
+            zeit.tick(timedelta(seconds=61))
+            self._beginnen(self.user_a, 1000)
+
+    def test_grenze_abgewiesen(self):
+        Anruf = self.env['wb.voip.anruf'].with_user(self.user_a)
+        with freeze_time('2026-11-25 09:00:00') as zeit:
+            for i in range(ANRUFE_JE_MINUTE):
+                Anruf.wb_voip_abgewiesen_melden('+49 30 23125 101', f'abg-{i}')
+            with self.assertRaises(UserError), self.cr.savepoint():
+                Anruf.wb_voip_abgewiesen_melden('+49 30 23125 101', 'abg-x')
+            zeit.tick(timedelta(seconds=61))
+            Anruf.wb_voip_abgewiesen_melden('+49 30 23125 101', 'abg-y')
+
+    def test_nummer_zeichen(self):
+        # Wählzeichen und SIP-Benutzer (nicht reservierte Zeichen nach RFC 3261)
+        for i, nummer in enumerate(['+49 30 23125 100', '030/23125-100', '(030) 23125100',
+                                    '*97', '#31#', '100', 'anonymous', 'TelB', 'tel20',
+                                    'tel.20_b~x', '030.123 ext 5', '0800-FLOWERS']):
+            self._beginnen(self.user_a, i, nummer)
+        for i, nummer in enumerate(['<script>', '<b>1</b>', '+49 30; DROP', '1\n2', 'a@b',
+                                    'sip:TelB', '"x"', "it's", 'a&b', 'ä', ' ', 'x' * 65]):
+            with self.assertRaises(UserError), self.cr.savepoint():
+                self._beginnen(self.user_a, 100 + i, nummer)
+            with self.assertRaises(UserError), self.cr.savepoint():
+                self.env['wb.voip.anruf'].with_user(self.user_a).wb_voip_abgewiesen_melden(
+                    nummer, f'x-{i}')
+
+    def test_sip_benutzer_protokolliert_ohne_kontakt(self):
+        # Favorit/Team zum Kollegen wählt dessen SIP-Benutzer: Anruf und Protokoll mit „TelB“
+        self.env['res.partner'].create({'name': 'Tasten Tel', 'phone': '+49 835 20'})
+        Anruf = self.env['wb.voip.anruf'].with_user(self.user_a)
+        for i, nummer in enumerate(['TelB', 'tel20']):
+            daten = Anruf.wb_voip_beginnen('ausgehend', nummer, f'sip-{i}', False, False)
+            anruf = Anruf.browse(daten['id']).sudo()
+            self.assertEqual(anruf.nummer, nummer)
+            # Buchstaben nie als Tastenwahl in Ziffern umsetzen und einem Kontakt zuordnen
+            self.assertFalse(anruf.nummer_e164)
+            self.assertFalse(anruf.partner_id)
+            Anruf.browse(daten['id']).wb_voip_angenommen()
+            ende = Anruf.browse(daten['id']).wb_voip_beendet(False, False)
+            self.assertTrue(ende['protokoll_id'])
+            self.assertEqual(ende['nummer'], nummer)
+        # numerische Nummern werden weiter zugeordnet
+        kontakt = self.env['res.partner'].create({'name': 'Zahl Kontakt', 'phone': '+49 30 23125 109'})
+        daten = Anruf.wb_voip_beginnen('ausgehend', '030 23125 109', 'sip-zahl', False, False)
+        self.assertEqual(Anruf.browse(daten['id']).sudo().partner_id, kontakt)

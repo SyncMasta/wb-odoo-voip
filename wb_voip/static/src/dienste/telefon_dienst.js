@@ -55,7 +55,16 @@ const MAX_HINWEIS = 200;
 const DTMF = /^[0-9*#]$/;
 
 /**
- * Wählbare Form einer Nummer nach dem Wählformat der Anlage.
+ * Zeichen einer Nummer für Server und Protokoll (wie ``NUMMER_ZEICHEN`` auf dem Server): Wählzeichen
+ * und die nicht reservierten Zeichen eines SIP-Benutzerteils (RFC 3261), z. B. „TelB“.
+ */
+const NICHT_NUMMER = /[^A-Za-z0-9._~+*#() /-]/g;
+/** SIP-Benutzer, der mit einem Buchstaben beginnt (keine Telefonnummer, keine Vanity-Nummer). */
+const SIP_BENUTZER = /^[A-Za-z][A-Za-z0-9._~-]*$/;
+
+/**
+ * Wählbare Form einer Nummer nach dem Wählformat der Anlage. Ein SIP-Benutzer, der mit einem
+ * Buchstaben beginnt (``SIP_BENUTZER``), bleibt in jedem Format unverändert.
  * - ``00`` (Standard): führendes „+“ wird „00“, sonst nur Ziffern, „*“ und „#“.
  * - ``e164``: führendes „+“ bleibt.
  * - ``national``: „+“ mit eigener Landesvorwahl → Amtsholung + „0“ + Rest, anderes „+“ →
@@ -64,6 +73,11 @@ const DTMF = /^[0-9*#]$/;
  */
 export function waehlbar(nummer, { format = "00", amtsholung = "", landesvorwahl = "" } = {}) {
     const roh = String(nummer ?? "").trim();
+    // „anonymous“ (unterdrückte Rufnummer) ist nie wählbar
+    if (SIP_BENUTZER.test(roh) && roh.length <= MAX_NUMMER && roh.toLowerCase() !== "anonymous") {
+        // SIP-Benutzer mit Buchstaben (z. B. Nebenstelle „TelB“ eines Kollegen): unverändert wählen
+        return roh;
+    }
     const ziffern = roh.replace(/[^0-9*#]/g, "");
     const plus = roh.startsWith("+");
     if (format === "e164") {
@@ -90,12 +104,36 @@ export function waehlbar(nummer, { format = "00", amtsholung = "", landesvorwahl
 const STEUERZEICHEN = /[\u0000-\u001f\u007f-\u009f\u200e\u200f\u202a-\u202e\u2066-\u2069]/g;
 
 /**
- * Anrufer-Kennung einer eingehenden Sitzung, bereinigt für Server und Anzeige: ohne
- * Steuerzeichen, höchstens ``MAX_NUMMER`` Zeichen, leer wird „anonymous“.
+ * Benutzerteil einer Nummer oder URI: ohne Steuerzeichen, ohne ``tel:``/``sip:``/``sips:``, ohne
+ * Host (ab ``@``) und Parameter (ab ``;``), nur erlaubte Zeichen (alles aus ``NICHT_NUMMER`` fällt
+ * weg), höchstens ``MAX_NUMMER`` Zeichen.
+ */
+function benutzerTeil(roh) {
+    let text = String(roh ?? "")
+        .replace(STEUERZEICHEN, "")
+        .trim()
+        .replace(/^(?:tel|sips?):/i, "");
+    text = text.replace(/[@;].*$/s, "");
+    text = text.replace(NICHT_NUMMER, "").replace(/ {2,}/g, " ").trim();
+    return text.slice(0, MAX_NUMMER).trim();
+}
+
+/**
+ * Anrufer-Kennung einer eingehenden Sitzung, bereinigt für Server und Anzeige: Benutzerteil
+ * (Wählzeichen oder SIP-Benutzer wie „TelB“, wie auf dem Server geprüft), höchstens
+ * ``MAX_NUMMER`` Zeichen, leer wird „anonymous“.
  */
 export function anruferKennung(roh) {
-    const text = String(roh ?? "").replace(STEUERZEICHEN, "").trim().slice(0, MAX_NUMMER).trim();
-    return text || "anonymous";
+    return benutzerTeil(roh) || "anonymous";
+}
+
+/**
+ * Nummer für Anruf-Datensatz und Protokoll: wie eingegeben, aber nur Wählzeichen und Zeichen
+ * eines SIP-Benutzers (der Server lehnt alles andere ab). ``tel:``/``sip:``, der Host-Teil und
+ * Parameter fallen weg; ist nichts übrig, gilt die gewählte Nummer ``ziel``.
+ */
+export function nummerFuerProtokoll(roh, ziel) {
+    return benutzerTeil(roh) || String(ziel ?? "").slice(0, MAX_NUMMER);
 }
 
 /** Fachlicher Fehler des Servers (UserError, AccessError …): neuer Versuch zwecklos. */
@@ -918,7 +956,13 @@ export class TelefonDienst {
             return false;
         }
         this.state.fehler = null;
-        this._anrufBeginnen(sitzung, "ausgehend", String(nummer).trim(), resModel, resId);
+        this._anrufBeginnen(
+            sitzung,
+            "ausgehend",
+            nummerFuerProtokoll(nummer, ziel),
+            resModel,
+            resId
+        );
         return true;
     }
 
@@ -1098,7 +1142,9 @@ export class TelefonDienst {
             })
             .catch(async (fehler) => {
                 if (this._leitungen().includes(kontext)) {
-                    this.state.fehler = fehlertext(fehler);
+                    this.state.fehler = istOdooFehler(fehler)
+                        ? fehlertext(fehler) + " " + _t("The call is not logged.")
+                        : fehlertext(fehler);
                 }
                 if (istOdooFehler(fehler)) {
                     await this._lizenzNachpruefen();
@@ -1284,8 +1330,14 @@ export class TelefonDienst {
             return;
         }
         const notiz = String(kontext.anruf.notiz || "").slice(0, MAX_NOTIZ) || false;
+        // Endet die Leitung durch eine Übergabe (REFER), erst deren Ausgang abwarten: Die Anlage
+        // legt oft schon vor der Bestätigung auf. Gelungen: Server öffnet nichts wieder.
+        const uebergeben = kontext.uebergabeErgebnis ? (await kontext.uebergabeErgebnis) === true : false;
         // angenommen mitschicken: wb_voip_angenommen kann noch unterwegs oder verloren sein
-        await this._beendetMelden(id, notiz, grund ? String(grund) : false, kontext.angenommen, kunde);
+        await this._beendetMelden(id, notiz, grund ? String(grund) : false, kontext.angenommen, {
+            kunde,
+            uebergeben,
+        });
     }
 
     /** True, wenn keine Leitung mehr belegt ist und kein „Verbinden“ läuft. */
@@ -1351,13 +1403,14 @@ export class TelefonDienst {
      * Meldet das Ende an den Server; bei Netz- oder Serverfehlern bis zu drei neue
      * Versuche, bei fachlichen Fehlern (UserError, AccessError …) keiner.
      */
-    async _beendetMelden(id, notiz, grund, angenommen, kunde = true, versuch = 0) {
+    async _beendetMelden(id, notiz, grund, angenommen, { kunde = true, uebergeben = false } = {}, versuch = 0) {
         try {
             const daten = await this.orm.call("wb.voip.anruf", "wb_voip_beendet", [
                 [id],
                 notiz,
                 grund,
                 Boolean(angenommen),
+                Boolean(uebergeben),
             ]);
             const protokollId = daten?.protokoll_id || false;
             let popup = false;
@@ -1379,7 +1432,8 @@ export class TelefonDienst {
         } catch (fehler) {
             if (!istOdooFehler(fehler) && versuch < BEENDET_WIEDERHOLUNG_MS.length) {
                 this.uhr.setTimeout(
-                    () => this._beendetMelden(id, notiz, grund, angenommen, kunde, versuch + 1),
+                    () =>
+                        this._beendetMelden(id, notiz, grund, angenommen, { kunde, uebergeben }, versuch + 1),
                     BEENDET_WIEDERHOLUNG_MS[versuch]
                 );
             } else {
@@ -1603,7 +1657,13 @@ export class TelefonDienst {
         this._gehalten = kontext;
         this.state.gehaltener = kontext.anruf;
         this._aktiv = null;
-        const neu = this._anrufBeginnen(sitzung, "ausgehend", String(nummer).trim(), false, false);
+        const neu = this._anrufBeginnen(
+            sitzung,
+            "ausgehend",
+            nummerFuerProtokoll(nummer, ziel),
+            false,
+            false
+        );
         neu.anruf.rueckfrage = true;
         return true;
     }
@@ -1809,9 +1869,29 @@ export class TelefonDienst {
      * Verbindet die gehaltene mit der aktiven Leitung: REFER der gehaltenen mit
      * ``Replaces`` auf die aktive (RFC 3891). Erfolg: beide enden lokal wie beim Auflegen.
      * Scheitert es, kommt die gehaltene Leitung zurück, falls die aktive inzwischen fehlt.
-     * Endet eine Leitung während des Wartens, endet nur diese.
+     * Endet eine Leitung während des Wartens, endet nur diese. Beide Leitungen melden ihr Ende
+     * erst mit dem Ausgang (``uebergabeErgebnis``): gelungen heißt „übergeben“ auf dem Server.
      */
     async verbinden() {
+        const aktiv = this._laufend();
+        const gehalten = this._gehalten;
+        if (!aktiv || !gehalten || this._verbindet || this._konferenz) {
+            return this._verbindenAblauf();
+        }
+        let melden;
+        const ergebnis = new Promise((resolve) => (melden = resolve));
+        aktiv.uebergabeErgebnis = ergebnis;
+        gehalten.uebergabeErgebnis = ergebnis;
+        let ok = false;
+        try {
+            ok = await this._verbindenAblauf();
+        } finally {
+            melden(ok === true);
+        }
+        return ok;
+    }
+
+    async _verbindenAblauf() {
         if (this.state.rueckfrageErlaubt === false) {
             this.state.fehler = _t("Attended transfer is switched off for this PBX.");
             return false;
@@ -2120,8 +2200,19 @@ export class TelefonDienst {
         if (!kontext || !ziel || this._verbindet || this._konferenz) {
             return false;
         }
+        let refer;
         try {
-            await kontext.sitzung.refer(ziel);
+            refer = Promise.resolve(kontext.sitzung.refer(ziel));
+        } catch (fehler) {
+            refer = Promise.reject(fehler);
+        }
+        // Ausgang für _beenden: Nach dem 202 legt die Sitzung selbst auf, das Ende ist die Übergabe
+        kontext.uebergabeErgebnis = refer.then(
+            () => true,
+            () => false
+        );
+        try {
+            await refer;
             return true;
         } catch (fehler) {
             this.state.fehler = fehlertext(fehler);

@@ -66,8 +66,9 @@ class WbVoipProtokoll(models.Model):
         """Follow-up of a changed result (after the user's own write succeeded).
 
         Away from ``erreicht``: the missed entries this log closed are open again (with a new
-        callback activity). To ``erreicht`` on an outgoing call: the open missed entries of the
-        number are closed (again). Runs with sudo, only on entries linked to this log or the
+        callback activity; entries of other users get an audit note). To ``erreicht`` on an outgoing call: the open missed entries of the
+        number are closed (again); those of other users only if the call lasted at least
+        ``MINDEST_DAUER_SEK`` by server time. Runs with sudo, only on entries linked to this log or the
         number of the user's own outgoing call; a failure never undoes the user's change.
         """
         for protokoll in self.sudo():
@@ -78,13 +79,19 @@ class WbVoipProtokoll(models.Model):
             try:
                 with self.env.cr.savepoint():
                     if vorher == 'erreicht':
-                        self.env['wb.voip.anruf'].sudo().search([
+                        offen = self.env['wb.voip.anruf'].sudo().search([
                             ('erledigt_durch_protokoll_id', '=', protokoll.id),
                             ('erledigt', '=', True)])._wb_voip_wieder_oeffnen()
+                        # Nachweis wie beim Wiederöffnen nach kurzem Anruf: Notiz für Kollegen
+                        fremd = offen.filtered(lambda e: e.user_id != protokoll.user_id)
+                        if fremd and anruf and anruf.user_id == protokoll.user_id:
+                            anruf._wb_voip_erledigung_notieren(fremd, ergebnis_geaendert=True)
                     elif protokoll.ergebnis == 'erreicht' and anruf \
                             and anruf.richtung == 'ausgehend' and anruf.user_id == protokoll.user_id \
                             and anruf.zustand in FINALE_ZUSTAENDE:
-                        anruf._wb_voip_nummer_erreicht(protokoll)
+                        # fremde Einträge nur mit einem Anruf von Mindestdauer (Serverzeit)
+                        anruf._wb_voip_nummer_erreicht(
+                            protokoll, fremde=anruf._wb_voip_mindestdauer())
             except Exception:  # noqa: BLE001 - die Änderung des Benutzers bleibt bestehen
                 _logger.exception("[wb_voip] Folgen des Ergebniswechsels (Protokoll %s) fehlgeschlagen",
                                   protokoll.id)

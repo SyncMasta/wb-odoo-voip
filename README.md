@@ -8,8 +8,9 @@ Notizen und findet später nicht mehr, wer wann mit wem gesprochen hat. WB VoIP 
 Klick aus jedem Telefonfeld, eingehende Anrufe mit Namen des Kontakts, und nach jedem Gespräch ein Protokolleintrag
 am richtigen Datensatz.
 
-> **Stand:** `wb_voip` 19.0.8.0.0, `wb_voip_crm` 19.0.2.1.1, `wb_voip_ansitel` 19.0.2.0.4, `wb_voip_hr`, `wb_voip_project`
-> und `wb_voip_headset` 19.0.1.0.0. Neu in 19.0.8.0.0: Tastenkürzel je Benutzer, Übergabe bei Annahme und das
+> **Stand:** `wb_voip` 19.0.9.1.0, `wb_voip_crm` 19.0.2.1.1, `wb_voip_ansitel` 19.0.2.0.4, `wb_voip_hr`, `wb_voip_project`
+> und `wb_voip_headset` 19.0.1.0.0. Neu in 19.0.9.0.0/19.0.9.1.0: Härtung nach einem Sicherheits-Audit (siehe „Datenschutz am Benutzer“ und „Grenzen bei
+> gemeldeten Anrufen“). Zuvor neu in 19.0.8.0.0: Tastenkürzel je Benutzer, Übergabe bei Annahme und das
 > kostenlose Zusatzmodul `wb_voip_headset` für Headset-Tasten (siehe unten; Headset-Tasten und Kürzel sind noch nicht
 > mit echten Geräten abgenommen). Zuvor neu in 19.0.7.0.0: Favoriten mit Favoriten-Fenster, Kontaktkarte, frei verschiebbares
 > und in der Größe änderbares Softphone-Fenster (siehe unten). Zuvor neu (19.0.6.0.0): Einstellungen je
@@ -141,7 +142,7 @@ am richtigen Datensatz.
 - Nach jedem Anruf genau ein Protokolleintrag (erreicht, nicht erreicht, Mailbox, besetzt, falsche Nummer) mit Dauer und Notiz
 - Breites Popup direkt nach dem Auflegen mit Kontakt, den letzten Anrufen und „Folgeaktivität planen“
 - Hinweis im Chatter des verknüpften Datensatzes bzw. des Kontakts
-- Kontakterkennung über die Rufnummer, unabhängig von der Schreibweise (`0170 1234567` = `+49 170 1234567`)
+- Kontakterkennung über die Rufnummer, unabhängig von der Schreibweise (`030 23125 100` = `+49 30 23125100`)
 
 **Verpasste Anrufe**
 - Zustände „verpasst“ (Anrufer legt vor der Annahme auf) und „anderswo angenommen“ (ein Kollege war schneller)
@@ -220,6 +221,36 @@ am richtigen Datensatz.
 - Einstellbare Löschfrist für Anrufdaten (Standard 12 Monate); Protokolle bleiben erhalten
 - Alle Serverfunktionen prüfen Gruppe, Eigentümer und Eingaben; geprüft gegen OWASP ASVS und die
   Odoo-Sicherheitsrichtlinien
+
+**Datenschutz am Benutzer (ab 19.0.9.0.0).** Die VoIP-Felder am Benutzer sind nach Zweck getrennt. Nebenstelle und
+Telefonanlage sehen nur VoIP-Benutzer und Systemadministratoren (nicht jeder, der nur Benutzerrechte hat). Die
+persönlichen Einstellungen (Fenster, Favoriten, Tastenkürzel, Wartezeit) liest und ändert der Benutzer selbst; andere Benutzer
+nur, wenn sie Systemadministratoren sind (Gruppe „Administration: Einstellungen“, sie sehen und ändern sie bei allen). Nebenstelle
+und Anlage setzen weiterhin nur VoIP-Administratoren. Wer nur das Recht „Zugriffsrechte“ hat, bekommt beim Lesen oder
+Schreiben dieser Felder per RPC einen Zugriffsfehler.
+
+**Grenzen bei gemeldeten Anrufen (ab 19.0.9.0.0).** Der Browser meldet Anrufe (Beginn, Annahme, Ende) an den Server; der
+Server kann sie nicht gegen die Telefonanlage prüfen, solange kein Abgleich mit deren Anrufliste läuft.
+- Je Benutzer werden höchstens 30 vom Browser gemeldete Anrufe pro Minute angenommen (Konstante `ANRUFE_JE_MINUTE` in
+  `wb_voip/models/wb_voip_anruf.py`; der Abgleich mit der Anlage zählt nicht mit). Jeder eingehende Anruf, der im Browser
+  klingelt, zählt mit: Eine Rufgruppe „alle gleichzeitig“ mit mehr als 30 Anrufen pro Minute je Mitarbeiter kann die
+  Grenze erreichen; darüber hinaus gemeldete Anrufe werden nicht protokolliert.
+- Rufnummern dürfen nur Wählzeichen enthalten (`0-9 + * # ( ) / -`, Leerzeichen), dazu Buchstaben und `. _ ~` für
+  SIP-Benutzer wie `TelB` (nicht reservierte Zeichen nach RFC 3261), oder `anonymous`; das Softphone bereinigt Nummern für
+  das Protokoll. Werte mit Buchstaben werden keinem Kontakt über die Nummer zugeordnet.
+- Schließt ein Anruf offene „Verpasst“-Einträge von Kollegen, wird das festgehalten (Feld und Chatter-Notiz mit dem Namen
+  des Benutzers). Dauerte der Anruf serverseitig gemessen weniger als 5 Sekunden, öffnen sich diese Einträge wieder, mit neuer
+  Rückruf-Aktivität und Notiz. Ausnahmen (ab 19.0.9.1.0): Endete das Gespräch mit einer gelungenen Übergabe (blind, mit
+  Rückfrage oder bei Annahme), meldet das Softphone das beim Beenden, und nichts öffnet sich wieder; ebenso nicht, wenn
+  dieselbe Nummer danach in derselben Firma erneut angenommen wurde (z. B. vom Kollegen, der den Kunden übernommen hat;
+  dann entscheidet das Ende dieses Anrufs). Beendet der Aufräumlauf einen verwaisten Anruf (Browser abgestürzt),
+  öffnet er nichts wieder, weil das Ende nur aus dem letzten Lebenszeichen geschätzt ist. Wurde die Annahme erst beim
+  Beenden gemeldet (Annahmemeldung verloren), schließt der Anruf keine Einträge von Kollegen; sie bleiben offen, der
+  Abgleich mit der Anlage kann sie in Rufgruppen später schließen. Ein von Hand gesetztes Ergebnis „erreicht“ ohne ein
+  solches Gespräch schließt nur eigene Einträge; wird „erreicht“ später zurückgenommen, öffnen sich die Einträge wieder,
+  bei Kollegen mit Notiz.
+- Die 5 Sekunden und das Übergabe-Kennzeichen sind Hürden, kein Beweis: Ein Insider kann Meldungen fälschen. Nachvollziehbar bleibt es über
+  die Notiz mit seinem Namen; sicher bestätigt nur der Abgleich mit der Anrufliste der Anlage (`wb_voip_ansitel`).
 
 ## Voraussetzungen
 

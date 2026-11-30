@@ -1200,3 +1200,22 @@ class TestSpracheGespeichert(AbgleichCase):
         self.assertEqual(anruf_b.company_id, firma_en)
         self.assertEqual(anruf_a.wb_voip_geraet, 'Weiterleitung')
         self.assertEqual(anruf_b.wb_voip_geraet, 'Call forwarding')
+
+
+@tagged('wb_voip', 'post_install', '-at_install')
+class TestAnrufMengeAbgleich(AnsitelCase):
+    """N-2: calls created by the PBX reconciliation do not count towards the rate limit."""
+
+    def test_importierte_zaehlen_nicht(self):
+        Anruf = self.env['wb.voip.anruf']
+        self._lizenz_gueltig()
+        with freeze_time('2026-11-25 09:00:00'):
+            for i in range(25):
+                Anruf.sudo().create({
+                    'user_id': self.user_a.id, 'richtung': 'eingehend', 'nummer': '100',
+                    'sip_call_id': f'imp-{i}', 'zustand': 'neu', 'beginn': fields.Datetime.now(),
+                    'wb_voip_herkunft': 'anlage', 'wb_voip_cdr_linkedid': f'lid-{i}',
+                    'company_id': self.env.company.id})
+            for i in range(10):
+                Anruf.with_user(self.user_a).wb_voip_beginnen(
+                    'eingehend', '+49 30 23125 100', f'gem-{i}', False, False)

@@ -401,6 +401,10 @@ class WbVoipAnruf(models.Model):
             'wb_voip_cdr_linkedid': lid,
         })
 
+    def _wb_voip_menge_domain(self, grenze):
+        """Do not count calls created by the PBX reconciliation."""
+        return super()._wb_voip_menge_domain(grenze) + [('wb_voip_herkunft', '!=', 'anlage')]
+
     def _wb_voip_cdr_ergebnis(self, user, geraet, geraet_name, dauer, kollegen_anruf, annahme, ende):
         """Apply the result of the call list to this call; True if something changed.
 
