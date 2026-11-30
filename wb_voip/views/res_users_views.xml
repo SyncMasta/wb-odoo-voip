@@ -21,12 +21,20 @@
                     </group>
                     <group string="Favourites" name="wb_voip_favoriten">
                         <field name="wb_voip_favorit_uebergabe" readonly="0" widget="radio"/>
+                        <field name="wb_voip_uebergabe_wartezeit" readonly="0"
+                               invisible="wb_voip_favorit_uebergabe != 'bei_annahme'"/>
                         <div colspan="2">
                             <button name="%(wb_voip.wb_voip_favorit_eigene_action)d" type="action"
                                     string="My favourites" class="btn-secondary" icon="fa-star"/>
                             <button name="%(wb_voip.wb_voip_favorit_gruppe_eigene_action)d" type="action"
                                     string="My favourite groups" class="btn-secondary ms-2" icon="fa-folder-o"/>
                         </div>
+                    </group>
+                    <group string="Keyboard shortcuts" name="wb_voip_tasten">
+                        <div colspan="2" class="text-muted">
+                            Shortcuts work in every Odoo tab while the phone is set up. In text fields only Answer and Hang up react. Letters and digits need Ctrl, Alt or Meta.
+                        </div>
+                        <field name="wb_voip_tasten" widget="wb_voip_tasten" readonly="0" nolabel="1" colspan="2"/>
                     </group>
                 </page>
             </xpath>

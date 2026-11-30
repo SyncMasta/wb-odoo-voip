@@ -213,6 +213,35 @@ page; the check takes about 15 seconds and shows four items:
   `wb_voip_crm` there is also the "Opportunities" block. Whoever may not read the contact sees "No access". The contact
   card has no maintainable server buttons: they belong to a call.
 
+### Keyboard shortcuts, transfer on answer and headset
+
+- **Keyboard shortcuts:** My Preferences › Telephony › "Keyboard shortcuts". Defaults: answer `Alt+Shift+Y`, hang up
+  `Alt+Shift+E`, hold `Alt+Shift+H`, mute `Alt+Shift+S`, transfer `Alt+Shift+R`, open softphone `Alt+Shift+P`, favourites
+  1 to 9 `Ctrl+Shift+1` to `9`. "Assign" records the next key combination (Escape cancels), "Reset" restores one row,
+  "Reset all" restores all. Reserved shortcuts (browser and Odoo), duplicates and `Ctrl+Alt` (AltGr) are rejected. In
+  input fields only answer and hang up work, and in the phone tab only while a call is ringing or the line is busy;
+  otherwise the key goes to the field. A secondary tab does not know the call state, so there the two shortcuts catch the
+  key even without a call (on a Mac `Option+Shift+Y`/`E` are lost while typing there; choose other shortcuts if needed).
+  A shortcut works in every Odoo tab; a secondary tab forwards it to the phone tab, except "transfer": the input for the
+  target number appears in the phone tab, so a secondary tab only says that the transfer is available there. Limits: Windows may use `Alt+Shift` or `Ctrl+Shift` to switch the keyboard layout (turn that off in the system
+  settings or choose another shortcut); on a Mac with a German keyboard `Alt+Shift+Y` may hit Z; shortcuts of Odoo
+  Enterprise or third-party modules are not known to WB VoIP.
+- **Transfer:** The same page chooses what a click on a favourite does during a call: "direct", "with consultation" or
+  "on answer". For "on answer" the wait time applies (5 to 120 s, default 20 s): the caller stays on hold with the
+  transferring user until the third party answers; if they do not answer (timeout, busy, rejected), the caller is back
+  with the transferring user. The third party's voicemail counts as answered. "Talk first" lets the transferring user speak
+  to the third party beforehand, "Cancel transfer" brings the caller back. It needs "Transfer with consultation" on the
+  PBX (section 5). **Note on "direct":** what happens if nobody answers is decided by the PBX dial plan, not by WB VoIP (on
+  an Asterisk test installation the caller was disconnected after the timeout, with no call back to the transferring
+  user). Use "on answer" to get the caller back.
+- **Headset (module `wb_voip_headset`, optional):** install the module and reload Odoo. Under My Preferences › Telephony ›
+  Headset click "Connect headset" and choose the headset in the browser dialog (the browser asks only after a click).
+  Requirements: Chrome or Edge (WebHID; Firefox and Safari do not offer it), Odoo over HTTPS, a headset of the HID class
+  "Telephony"; Bluetooth headsets only with their USB dongle. The self-test below the button shows every recognised key
+  press. After that the phone connects by itself; only the browser remembers the permission ("Disconnect" revokes it),
+  device data never goes to Odoo. It works in the phone tab only; a second tab says so. Without matching keys or LEDs the
+  phone works as before.
+
 ## 7. Rights
 
 Checked against the access rights (`ir.model.access.csv`), record rules and the checks in code. "VoIP administrator" is

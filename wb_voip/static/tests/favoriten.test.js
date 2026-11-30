@@ -284,7 +284,7 @@ test("Menü: Schwebend, Seite wählen, Pfeiltasten und Escape", async () => {
     const { gespeichert } = await oeffnen();
     await click(".o_wb_voip_fav_position");
     await animationFrame();
-    expect(".o_wb_voip_fav_menue [role^=menuitem]").toHaveCount(6);
+    expect(".o_wb_voip_fav_menue [role^=menuitem]").toHaveCount(7);
     // Tastatur: Pfeil runter wandert über die Einträge, Escape schließt und gibt den Fokus zurück
     await press("ArrowDown");
     await press("ArrowDown");
@@ -561,9 +561,76 @@ test("Übergabeart im Menü wird am Benutzer gespeichert und nur mit Rückfrage 
     const { gespeichert } = await oeffnen();
     await click(".o_wb_voip_fav_position");
     await animationFrame();
-    await click(".o_wb_voip_fav_menue [role=menuitemcheckbox]");
+    await click(".o_wb_voip_fav_uebergabe_rueckfrage");
     await advanceTime(500);
     expect(gespeichert.at(-1)[1].wb_voip_favorit_uebergabe).toBe("rueckfrage");
+});
+
+test("Das Menü stellt „Transfer on answer“ ein und wieder zurück auf direkt", async () => {
+    const { gespeichert } = await oeffnen();
+    await click(".o_wb_voip_fav_position");
+    await animationFrame();
+    await click(".o_wb_voip_fav_uebergabe_annahme");
+    await advanceTime(500);
+    expect(gespeichert.at(-1)[1].wb_voip_favorit_uebergabe).toBe("bei_annahme");
+    await click(".o_wb_voip_fav_position");
+    await animationFrame();
+    expect(".o_wb_voip_fav_uebergabe_annahme").toHaveAttribute("aria-checked", "true");
+    await click(".o_wb_voip_fav_uebergabe_annahme");
+    await advanceTime(500);
+    expect(gespeichert.at(-1)[1].wb_voip_favorit_uebergabe).toBe("blind");
+});
+
+test("Im Gespräch mit Übergabeart bei Annahme wartet der Klick nicht auf den Ausgang und meldet ihn", async () => {
+    const meldungen = [];
+    mockService("notification", { add: (text, o) => meldungen.push([text, o.type]) });
+    let fertig;
+    const tel = telefon({
+        anruf: IM_GESPRAECH,
+        extra: {
+            uebergabeBeiAnnahme: (nummer) => {
+                tel.aufrufe.push(["uebergabeBeiAnnahme", nummer]);
+                return new Promise((resolve) => (fertig = resolve));
+            },
+        },
+    });
+    await oeffnen({ tel, uebergabe: "bei_annahme" });
+    await click(".o_wb_voip_fav_eintrag:contains(Erika) .o_wb_voip_fav_knopf");
+    await animationFrame();
+    expect(tel.aufrufe).toEqual([["uebergabeBeiAnnahme", "+49 30 23125 101"]]);
+    expect(meldungen).toEqual([]);
+    fertig({ ok: false, hinweis: "+49 30 23125 101 did not answer, the call is back with you." });
+    await animationFrame();
+    expect(meldungen).toEqual([["+49 30 23125 101 did not answer, the call is back with you.", "warning"]]);
+});
+
+test("Übergabe bei Annahme: ein Fehler im Dienst wird gemeldet statt unbehandelt zu bleiben", async () => {
+    const meldungen = [];
+    mockService("notification", { add: (text, o) => meldungen.push([text, o.type]) });
+    const tel = telefon({
+        anruf: IM_GESPRAECH,
+        state: { fehler: "Boom" },
+        extra: { uebergabeBeiAnnahme: () => Promise.reject(new Error("kaputt")) },
+    });
+    await oeffnen({ tel, uebergabe: "bei_annahme" });
+    await click(".o_wb_voip_fav_eintrag:contains(Erika) .o_wb_voip_fav_knopf");
+    await animationFrame();
+    expect(meldungen).toEqual([["Boom", "danger"]]);
+});
+
+test("Übergabe bei Annahme ohne Rückfrage der Anlage: Hinweis und direkt übergeben", async () => {
+    const meldungen = [];
+    mockService("notification", { add: (text) => meldungen.push(text) });
+    const tel = telefon({
+        anruf: IM_GESPRAECH,
+        state: { rueckfrageErlaubt: false },
+        extra: { uebergabeBeiAnnahme: async () => ({ ok: false }) },
+    });
+    await oeffnen({ tel, uebergabe: "bei_annahme" });
+    await click(".o_wb_voip_fav_eintrag:contains(Erika) .o_wb_voip_fav_knopf");
+    await animationFrame();
+    expect(tel.aufrufe).toEqual([["weiterleiten", "+49 30 23125 101"]]);
+    expect(meldungen).toEqual(["Transfer on answer is not available for this PBX, transferred directly."]);
 });
 
 test("Das Menü bietet die Übergabeart nicht an, wenn die Anlage keine Rückfrage kennt", async () => {

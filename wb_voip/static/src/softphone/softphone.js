@@ -57,6 +57,8 @@ export const softphoneDienst = {
             anruferOffen: false,
             rect: null,
             schmal: false,
+            // Befehl „Übergabe“: die Anrufansicht öffnet die Übergabe-Eingabe und setzt es zurück
+            uebergabeAnfrage: false,
         });
         return {
             state,
@@ -71,6 +73,11 @@ export const softphoneDienst = {
             },
             umschalten() {
                 state.offen = !state.offen;
+            },
+            /** Öffnet das Softphone und darin die Übergabe-Eingabe des laufenden Gesprächs. */
+            uebergabeOeffnen() {
+                state.offen = true;
+                state.uebergabeAnfrage = true;
             },
         };
     },
@@ -102,6 +109,19 @@ export class Softphone extends Component {
         this.state = useState(this.telefon.state);
         this.ui = useState(this.softphone.state);
         this.lokal = useState({ erlaubnis: this.benachrichtigung?.erlaubnis || "unsupported" });
+    }
+
+    /**
+     * Text für Screenreader zur Übergabe bei Annahme: Beginn des Wartens und Ausgang, nicht der
+     * Countdown. Die Region liegt im Softphone und nicht in der Anrufansicht, weil diese bei einer
+     * gelungenen Übergabe (beide Leitungen enden) verschwindet, der Ausgang aber gehört gesagt.
+     */
+    get uebergabeAnsage() {
+        const warte = this.state.uebergabeWartet;
+        if (warte) {
+            return _t("Waiting for %s to answer.", warte.nummer);
+        }
+        return this.state.uebergabeHinweis || "";
     }
 
     get reiter() {

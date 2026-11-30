@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Mein Profil › Telefonie: Block „Headset“ unter den Tastenkürzeln -->
+    <record id="wb_voip_headset_res_users_view_form_simple" model="ir.ui.view">
+        <field name="name">res.users.preferences.form.wb_voip_headset</field>
+        <field name="model">res.users</field>
+        <field name="inherit_id" ref="wb_voip.wb_voip_res_users_view_form_simple"/>
+        <field name="arch" type="xml">
+            <xpath expr="//group[@name='wb_voip_tasten']" position="after">
+                <group string="Headset" name="wb_voip_headset">
+                    <div colspan="2" class="text-muted">
+                        Hook, mute and flash buttons of a USB headset control the phone in the Odoo tab that runs the phone. The headset LEDs show ringing, call and mute. Device data stays in this browser.
+                    </div>
+                    <widget name="wb_voip_headset" colspan="2"/>
+                </group>
+            </xpath>
+        </field>
+    </record>
+</odoo>

@@ -34,6 +34,12 @@ msgstr "%(art)s: %(fehler)s"
 
 #. module: wb_voip
 #. odoo-javascript
+#: code:addons/wb_voip/static/src/dienste/telefon_dienst.js:0
+msgid "%s did not answer, the call is back with you."
+msgstr "%s hat nicht abgenommen, das Gespräch ist wieder bei Ihnen."
+
+#. module: wb_voip
+#. odoo-javascript
 #: code:addons/wb_voip/static/src/softphone/systray.js:0
 msgid "%s, %s unseen missed calls"
 msgstr "%s, %s ungesehene verpasste Anrufe"
@@ -78,6 +84,12 @@ msgstr "Beendete Anrufe, die älter sind, löscht ein täglicher Lauf. 0 = nie l
 #: code:addons/wb_voip/models/wb_voip_layout.py:0
 msgid "A layout has at most one note block."
 msgstr "Ein Layout hat höchstens einen Notiz-Block."
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/dienste/telefon_dienst.js:0
+msgid "A transfer is already waiting for an answer."
+msgstr "Eine Übergabe wartet bereits auf Annahme."
 
 #. module: wb_voip
 #. odoo-javascript
@@ -526,6 +538,18 @@ msgid "Cancel"
 msgstr "Abbrechen"
 
 #. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/softphone/anrufansicht.xml:0
+msgid "Cancel the transfer and return to the caller"
+msgstr "Übergabe abbrechen und zum Anrufer zurückkehren"
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/softphone/anrufansicht.xml:0
+msgid "Cancel transfer"
+msgstr "Übergabe abbrechen"
+
+#. module: wb_voip
 #: model:ir.model.fields,field_description:wb_voip.field_wb_voip_aktion_assistent__wert_kategorie_id
 msgid "Category"
 msgstr "Kategorie"
@@ -730,6 +754,7 @@ msgstr "Rückfrage"
 #. module: wb_voip
 #. odoo-javascript
 #: code:addons/wb_voip/static/src/softphone/anrufansicht.js:0
+#: code:addons/wb_voip/static/src/dienste/telefon_dienst.js:0
 msgid "Consult call not possible."
 msgstr "Rückfrage nicht möglich."
 
@@ -2550,6 +2575,12 @@ msgid "Softphone window: Y"
 msgstr "Softphone-Fenster: Y"
 
 #. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/softphone/anrufansicht.xml:0
+msgid "Speak to the person yourself first, then connect manually"
+msgstr "Zuerst selbst mit der Person sprechen, dann von Hand verbinden"
+
+#. module: wb_voip
 #: model:ir.model.fields,field_description:wb_voip.field_wb_voip_anruf__beginn
 msgid "Start"
 msgstr "Beginn"
@@ -2603,6 +2634,12 @@ msgstr "Schritt 3: Welches Feld bekommt welchen Wert?"
 #: code:addons/wb_voip/static/src/designer/designer.xml:0
 msgid "Structure"
 msgstr "Aufbau"
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/softphone/anrufansicht.xml:0
+msgid "Talk first"
+msgstr "Erst selbst sprechen"
 
 #. module: wb_voip
 #: model:ir.model.fields,field_description:wb_voip.field_wb_voip_aktion_assistent__ziel
@@ -2728,6 +2765,7 @@ msgstr "Die WebSocket-URL muss mit wss:// beginnen, z. B. wss://anlage.example/w
 #. module: wb_voip
 #. odoo-javascript
 #: code:addons/wb_voip/static/src/team/team_liste.js:0
+#: code:addons/wb_voip/static/src/favoriten/favoriten_dienst.js:0
 msgid "The action could not be executed."
 msgstr "Aktion konnte nicht ausgeführt werden."
 
@@ -2775,6 +2813,12 @@ msgstr "Das Gespräch ist inzwischen beendet."
 #: code:addons/wb_voip/wizards/wb_voip_zuordnen.py:0
 msgid "The call is missing."
 msgstr "Der Anruf fehlt."
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/dienste/telefon_dienst.js:0
+msgid "The caller has hung up, the transfer was cancelled."
+msgstr "Der Anrufer hat aufgelegt, die Übergabe wurde abgebrochen."
 
 #. module: wb_voip
 #: model_terms:ir.ui.view,arch_db:wb_voip.wb_voip_aktion_assistent_view_form
@@ -2941,6 +2985,12 @@ msgstr "Der Wert ist zu lang."
 
 #. module: wb_voip
 #. odoo-python
+#: code:addons/wb_voip/models/res_users.py:0
+msgid "The wait for a transfer on answer must be between %(min)s and %(max)s seconds."
+msgstr "Die Wartezeit der Übergabe bei Annahme muss zwischen %(min)s und %(max)s Sekunden liegen."
+
+#. module: wb_voip
+#. odoo-python
 #: code:addons/wb_voip/models/wb_voip_aktion.py:0
 msgid "The web address must start with https://, be at most %(max)s characters long and may contain only {nummer}, {nummer_e164} and {partner_id} as placeholders."
 msgstr "Die Webadresse muss mit https:// beginnen, höchstens %(max)s Zeichen lang sein und darf nur {nummer}, {nummer_e164} und {partner_id} als Platzhalter enthalten."
@@ -3086,9 +3136,64 @@ msgstr "Übergeben"
 
 #. module: wb_voip
 #. odoo-javascript
+#: code:addons/wb_voip/static/src/dienste/telefon_dienst.js:0
+msgid "Transfer cancelled, the call is back with you."
+msgstr "Übergabe abgebrochen, das Gespräch ist wieder bei Ihnen."
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/dienste/telefon_dienst.js:0
+msgid "Transfer cancelled."
+msgstr "Übergabe abgebrochen."
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/dienste/telefon_befehle.js:0
+msgid "Transfer is available in the phone tab."
+msgstr "Die Übergabe ist im Telefon-Tab verfügbar."
+
+#. module: wb_voip
+#. odoo-javascript
+#: model:ir.model.fields.selection,name:wb_voip.selection__res_users__wb_voip_favorit_uebergabe__bei_annahme
+#: code:addons/wb_voip/static/src/favoriten/favoriten_fenster.xml:0
+msgid "Transfer on answer"
+msgstr "Übergabe bei Annahme"
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/favoriten/favoriten_dienst.js:0
+msgid "Transfer on answer is not available for this PBX, transferred directly."
+msgstr "Übergabe bei Annahme ist für diese Anlage nicht verfügbar, direkt übergeben."
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/dienste/telefon_dienst.js:0
+msgid "Transfer on answer is not available for this PBX."
+msgstr "Übergabe bei Annahme ist für diese Anlage nicht verfügbar."
+
+#. module: wb_voip
+#: model:ir.model.fields,field_description:wb_voip.field_res_users__wb_voip_uebergabe_wartezeit
+msgid "Transfer on answer: wait (seconds)"
+msgstr "Übergabe bei Annahme: Wartezeit (Sekunden)"
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/dienste/telefon_dienst.js:0
+msgid "Transfer to %s failed, the call is back with you."
+msgstr "Übergabe an %s fehlgeschlagen, das Gespräch ist wieder bei Ihnen."
+
+#. module: wb_voip
+#. odoo-javascript
 #: code:addons/wb_voip/static/src/team/team_liste.js:0
 msgid "Transfer: %s"
 msgstr "Übergeben: %s"
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/dienste/telefon_dienst.js:0
+#: code:addons/wb_voip/static/src/favoriten/favoriten_dienst.js:0
+msgid "Transferred."
+msgstr "Übergeben."
 
 #. module: wb_voip
 #: model:ir.model.fields,help:wb_voip.field_wb_voip_layout_block__spalte
@@ -3098,6 +3203,7 @@ msgstr "Zwei Spalten gibt es ab der Breite „Breit“."
 #. module: wb_voip
 #. odoo-javascript
 #: code:addons/wb_voip/static/src/dienste/telefon_dienst.js:0
+#: code:addons/wb_voip/static/src/favoriten/favoriten_dienst.js:0
 msgid "Two lines are already in use."
 msgstr "Es sind bereits zwei Leitungen belegt."
 
@@ -3294,6 +3400,13 @@ msgstr "WB VoIP: Benutzer"
 #: model:ir.model,name:wb_voip.model_wb_voip_layout
 msgid "WB VoIP: Window layout"
 msgstr "WB VoIP: Fenster-Layout"
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/softphone/anrufansicht.js:0
+#: code:addons/wb_voip/static/src/softphone/softphone.js:0
+msgid "Waiting for %s to answer."
+msgstr "Warte auf Annahme durch %s."
 
 #. module: wb_voip
 #: model:ir.model.fields,field_description:wb_voip.field_wb_voip_aktion__url_vorlage
@@ -4592,3 +4705,228 @@ msgstr "%(nummer)s anrufen (%(label)s)"
 #: code:addons/wb_voip/static/src/favoriten/favoriten_fenster.js:0
 msgid "Contact card: %s"
 msgstr "Kontaktkarte: %s"
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/dienste/telefon_dienst.js:0
+msgid "The phone is not running in any Odoo tab."
+msgstr "Das Telefon läuft in keinem Odoo-Tab."
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/dienste/telefon_dienst.js:0
+msgid "The phone tab did not answer."
+msgstr "Der Telefon-Tab hat nicht geantwortet."
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/dienste/telefon_befehle.js:0
+msgid "There is no incoming call."
+msgstr "Es gibt keinen eingehenden Anruf."
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/dienste/telefon_befehle.js:0
+msgid "There is no call."
+msgstr "Es gibt keinen Anruf."
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/dienste/telefon_befehle.js:0
+msgid "There is no active call."
+msgstr "Es gibt kein laufendes Gespräch."
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/dienste/telefon_befehle.js:0
+msgid "There is no favourite at position %s."
+msgstr "Auf Platz %s gibt es keinen Favoriten."
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/dienste/telefon_befehle.js:0
+msgid "This favourite cannot be called."
+msgstr "Dieser Favorit lässt sich nicht anrufen."
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/tasten/tasten_editor.js:0
+msgid "%(befehl)s: %(kuerzel)s saved."
+msgstr "%(befehl)s: %(kuerzel)s gespeichert."
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/tasten/tasten_editor.js:0
+msgid "%(befehl)s: back to the default %(kuerzel)s."
+msgstr "%(befehl)s: zurück auf den Standard %(kuerzel)s."
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/tasten/tastenkuerzel.js:0
+msgid "%(kuerzel)s is already used for %(befehl)s."
+msgstr "%(kuerzel)s ist schon für %(befehl)s vergeben."
+
+#. module: wb_voip
+#. odoo-python
+#: code:addons/wb_voip/models/res_users.py:0
+msgid "%(kuerzel)s is not a valid shortcut for %(befehl)s. Write it like Alt+Shift+A (Ctrl, Alt, Shift, Meta, then a letter, digit or F1 to F12; letters and digits need Ctrl, Alt or Meta)."
+msgstr "%(kuerzel)s ist kein gültiges Tastenkürzel für %(befehl)s. Schreibweise wie Alt+Shift+A (Ctrl, Alt, Shift, Meta, dann Buchstabe, Ziffer oder F1 bis F12; Buchstaben und Ziffern brauchen Ctrl, Alt oder Meta)."
+
+#. module: wb_voip
+#. odoo-javascript
+#. odoo-python
+#: code:addons/wb_voip/models/res_users.py:0
+#: code:addons/wb_voip/static/src/tasten/tastenkuerzel.js:0
+msgid "%(kuerzel)s is reserved by the browser or by Odoo and cannot be used for %(befehl)s."
+msgstr "%(kuerzel)s ist vom Browser oder von Odoo belegt und kann nicht für %(befehl)s verwendet werden."
+
+#. module: wb_voip
+#. odoo-python
+#: code:addons/wb_voip/models/res_users.py:0
+msgid "%(kuerzel)s is used for %(erst)s and for %(zweit)s."
+msgstr "%(kuerzel)s ist für %(erst)s und für %(zweit)s vergeben."
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/tasten/tastenkuerzel.js:0
+msgid "%s needs Ctrl, Alt or Meta together with a letter or digit."
+msgstr "%s braucht Ctrl, Alt oder Meta zusammen mit einem Buchstaben oder einer Ziffer."
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/tasten/tasten_editor.xml:0
+msgid "(custom)"
+msgstr "(eigen)"
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/tasten/tasten_editor.xml:0
+msgid "Actions"
+msgstr "Aktionen"
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/tasten/tasten_editor.js:0
+msgid "All shortcuts are back to the defaults."
+msgstr "Alle Tastenkürzel sind wieder auf dem Standard."
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/tasten/tasten_editor.js:0
+msgid "Assign shortcut for %s"
+msgstr "Tastenkürzel für %s belegen"
+
+#. module: wb_voip
+#. odoo-python
+#: code:addons/wb_voip/models/res_users.py:0
+msgid "At most %s shortcuts can be set."
+msgstr "Es können höchstens %s Tastenkürzel gesetzt werden."
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/tasten/tasten_editor.xml:0
+msgid "Command"
+msgstr "Befehl"
+
+#. module: wb_voip
+#. odoo-javascript
+#. odoo-python
+#: code:addons/wb_voip/models/res_users.py:0
+#: code:addons/wb_voip/static/src/tasten/tastenkuerzel.js:0
+msgid "Favourite %s"
+msgstr "Favorit %s"
+
+#. module: wb_voip
+#: model_terms:ir.ui.view,arch_db:wb_voip.wb_voip_res_users_view_form_simple
+msgid "Keyboard shortcuts"
+msgstr "Tastenkürzel"
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/tasten/tasten_editor.xml:0
+msgid "Press a key…"
+msgstr "Taste drücken …"
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/tasten/tasten_editor.js:0
+msgid "Press the new shortcut for %s, or Escape to cancel."
+msgstr "Neues Tastenkürzel für %s drücken oder mit Escape abbrechen."
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/tasten/tasten_editor.js:0
+msgid "Recording cancelled."
+msgstr "Aufnahme abgebrochen."
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/tasten/tasten_editor.js:0
+msgid "Recording, press the new shortcut"
+msgstr "Aufnahme läuft, neues Tastenkürzel drücken"
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/tasten/tasten_editor.xml:0
+msgid "Reset"
+msgstr "Zurücksetzen"
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/tasten/tasten_editor.xml:0
+msgid "Reset all"
+msgstr "Alle zurücksetzen"
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/tasten/tasten_editor.js:0
+msgid "Reset shortcut for %s"
+msgstr "Tastenkürzel für %s zurücksetzen"
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/tasten/tasten_editor.xml:0
+msgid "Shortcut"
+msgstr "Tastenkürzel"
+
+#. module: wb_voip
+#: model_terms:ir.ui.view,arch_db:wb_voip.wb_voip_res_users_view_form_simple
+msgid "Shortcuts work in every Odoo tab while the phone is set up. In text fields only Answer and Hang up react. Letters and digits need Ctrl, Alt or Meta."
+msgstr "Tastenkürzel gelten in jedem Odoo-Tab, solange das Telefon eingerichtet ist. In Textfeldern reagieren nur Annehmen und Auflegen. Buchstaben und Ziffern brauchen Ctrl, Alt oder Meta."
+
+#. module: wb_voip
+#. odoo-javascript
+#. odoo-python
+#: code:addons/wb_voip/models/res_users.py:0
+#: code:addons/wb_voip/static/src/tasten/tastenkuerzel.js:0
+msgid "Show or hide the softphone"
+msgstr "Softphone ein- oder ausblenden"
+
+#. module: wb_voip
+#: model:ir.model.fields,field_description:wb_voip.field_res_users__wb_voip_tasten
+msgid "Softphone shortcuts"
+msgstr "Softphone-Tastenkürzel"
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/tasten/tasten_editor.js:0
+msgid "The shortcuts could not be saved."
+msgstr "Die Tastenkürzel konnten nicht gespeichert werden."
+
+#. module: wb_voip
+#. odoo-python
+#: code:addons/wb_voip/models/res_users.py:0
+msgid "The shortcuts must be a list of commands with keys."
+msgstr "Die Tastenkürzel müssen eine Zuordnung von Befehlen zu Tasten sein."
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/tasten/tastenkuerzel.js:0
+msgid "This key cannot be used. Use a letter, a digit or F1 to F12."
+msgstr "Diese Taste ist nicht möglich. Verwenden Sie einen Buchstaben, eine Ziffer oder F1 bis F12."
+
+#. module: wb_voip
+#. odoo-python
+#: code:addons/wb_voip/models/res_users.py:0
+msgid "Unknown command: %s."
+msgstr "Unbekannter Befehl: %s."

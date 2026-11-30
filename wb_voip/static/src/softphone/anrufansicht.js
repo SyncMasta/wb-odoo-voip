@@ -1,4 +1,4 @@
-import { Component, onMounted, onWillUnmount, useEffect, useState } from "@odoo/owl";
+import { Component, onMounted, onWillUnmount, useEffect, useRef, useState } from "@odoo/owl";
 import { browser } from "@web/core/browser/browser";
 import { _t } from "@web/core/l10n/translation";
 import { useBus, useService } from "@web/core/utils/hooks";
@@ -40,6 +40,35 @@ export class Anrufansicht extends Component {
             aktionen: [],
         });
         this._aktionenNr = 0;
+        // Befehl „Übergabe“ (Tastenkürzel, Headset): Eingabe öffnen und den Cursor hineinsetzen
+        this.zielFeld = useRef("zielFeld");
+        this._zielFokus = false;
+        useEffect(
+            (anfrage, gesperrt) => {
+                if (!anfrage) {
+                    return;
+                }
+                // Anfrage immer verbrauchen: sie gilt nur für diesen Augenblick, nie für einen späteren Anruf
+                this.softphoneUi.uebergabeAnfrage = false;
+                if (!gesperrt) {
+                    this._zielFokus = true;
+                    this.lokal.weiterleiten = true;
+                    this.lokal.tastatur = false;
+                    this.lokal.team = false;
+                    this.lokal.favoriten = false;
+                }
+            },
+            () => [this.softphoneUi.uebergabeAnfrage, this.bedienungGesperrt]
+        );
+        useEffect(
+            (feld) => {
+                if (feld && this._zielFokus) {
+                    this._zielFokus = false;
+                    feld.focus();
+                }
+            },
+            () => [this.zielFeld.el]
+        );
         // Buttons einmal je Anruf laden (kein Polling) und nach der Annahme noch einmal,
         // weil manche nur „während des Gesprächs“ gelten
         useEffect(
@@ -65,6 +94,30 @@ export class Anrufansicht extends Component {
     /** Aktive Leitung; endet sie während „Verbinden“, bleibt das gehaltene Gespräch sichtbar. */
     get anruf() {
         return this.state.anruf || this.state.gehaltener;
+    }
+
+    /** Übergabe bei Annahme wartet auf die zweite Person: ``{nummer, bis}`` oder null. */
+    get uebergabeWartet() {
+        return this.state.uebergabeWartet;
+    }
+
+    /** Restsekunden der Wartezeit (nur zum Ansehen, nicht zum Vorlesen). */
+    get uebergabeRest() {
+        const warte = this.state.uebergabeWartet;
+        return warte ? Math.max(0, Math.ceil((warte.bis - this.lokal.jetzt) / 1000)) : 0;
+    }
+
+    /** Sichtbarer Wartetext (die Ansage für Screenreader steht im Softphone, siehe dort). */
+    get uebergabeText() {
+        return _t("Waiting for %s to answer.", this.state.uebergabeWartet.nummer);
+    }
+
+    uebergabeAbbrechen() {
+        return this.telefon.uebergabeAbbrechen();
+    }
+
+    uebergabeSelbstSprechen() {
+        return this.telefon.uebergabeSelbstSprechen();
     }
 
     get verbindet() {

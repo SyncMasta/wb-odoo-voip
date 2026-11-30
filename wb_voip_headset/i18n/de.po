@@ -1,0 +1,209 @@
+# Translation of Odoo Server.
+# This file contains the translation of the following modules:
+# 	* wb_voip_headset
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo Server 19.0-20261123\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-11-29 22:34+0000\n"
+"PO-Revision-Date: 2026-11-29 22:34+0000\n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"Language: de\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: \n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#. module: wb_voip_headset
+#. odoo-javascript
+#: code:addons/wb_voip_headset/static/src/headset_dienst.js:0
+msgid "%s (echo ignored)"
+msgstr "%s (Echo ignoriert)"
+
+#. module: wb_voip_headset
+#. odoo-javascript
+#: code:addons/wb_voip_headset/static/src/headset_einstellung.xml:0
+msgid "Clear"
+msgstr "Leeren"
+
+#. module: wb_voip_headset
+#. odoo-javascript
+#: code:addons/wb_voip_headset/static/src/headset_einstellung.xml:0
+msgid "Connect headset"
+msgstr "Headset verbinden"
+
+#. module: wb_voip_headset
+#. odoo-javascript
+#: code:addons/wb_voip_headset/static/src/headset_einstellung.xml:0
+msgid "Connected"
+msgstr "Verbunden"
+
+#. module: wb_voip_headset
+#. odoo-javascript
+#: code:addons/wb_voip_headset/static/src/headset_einstellung.xml:0
+msgid "Disconnect"
+msgstr "Trennen"
+
+#. module: wb_voip_headset
+#. odoo-javascript
+#: code:addons/wb_voip_headset/static/src/headset_dienst.js:0
+msgid "Flash button"
+msgstr "Flash-Taste"
+
+#. module: wb_voip_headset
+#: model_terms:ir.ui.view,arch_db:wb_voip_headset.wb_voip_headset_res_users_view_form_simple
+msgid "Headset"
+msgstr "Headset"
+
+#. module: wb_voip_headset
+#. odoo-javascript
+#: code:addons/wb_voip_headset/static/src/headset_dienst.js:0
+msgid "Headset connected (%s HID parts)."
+msgstr "Headset verbunden (%s HID-Teile)."
+
+#. module: wb_voip_headset
+#. odoo-javascript
+#: code:addons/wb_voip_headset/static/src/headset_dienst.js:0
+msgid "Headset connected."
+msgstr "Headset verbunden."
+
+#. module: wb_voip_headset
+#. odoo-javascript
+#: code:addons/wb_voip_headset/static/src/headset_dienst.js:0
+#: code:addons/wb_voip_headset/static/src/headset_einstellung.xml:0
+msgid "Headset disconnected."
+msgstr "Headset getrennt."
+
+#. module: wb_voip_headset
+#. odoo-javascript
+#: code:addons/wb_voip_headset/static/src/headset_dienst.js:0
+msgid "Headset part connected."
+msgstr "Headset-Teil verbunden."
+
+#. module: wb_voip_headset
+#. odoo-javascript
+#: code:addons/wb_voip_headset/static/src/headset_dienst.js:0
+msgid "Headset part disconnected."
+msgstr "Headset-Teil getrennt."
+
+#. module: wb_voip_headset
+#. odoo-javascript
+#: code:addons/wb_voip_headset/static/src/headset_dienst.js:0
+msgid "Hook button"
+msgstr "Hörer-Taste"
+
+#. module: wb_voip_headset
+#: model_terms:ir.ui.view,arch_db:wb_voip_headset.wb_voip_headset_res_users_view_form_simple
+msgid ""
+"Hook, mute and flash buttons of a USB headset control the phone in the Odoo "
+"tab that runs the phone. The headset LEDs show ringing, call and mute. "
+"Device data stays in this browser."
+msgstr "Hörer-, Stumm- und Flash-Taste eines USB-Headsets steuern das Telefon im Odoo-Tab, in dem das Telefon läuft. Die LEDs am Headset zeigen Klingeln, Gespräch und Stumm. Gerätedaten bleiben in diesem Browser."
+
+#. module: wb_voip_headset
+#. odoo-javascript
+#: code:addons/wb_voip_headset/static/src/headset_dienst.js:0
+msgid "Hook: off-hook"
+msgstr "Hörer: abgehoben"
+
+#. module: wb_voip_headset
+#. odoo-javascript
+#: code:addons/wb_voip_headset/static/src/headset_dienst.js:0
+msgid "Hook: on-hook"
+msgstr "Hörer: aufgelegt"
+
+#. module: wb_voip_headset
+#. odoo-javascript
+#: code:addons/wb_voip_headset/static/src/headset_dienst.js:0
+msgid "Mute button"
+msgstr "Stumm-Taste"
+
+#. module: wb_voip_headset
+#. odoo-javascript
+#: code:addons/wb_voip_headset/static/src/headset_dienst.js:0
+msgid "Mute button holds its state."
+msgstr "Stumm-Taste ist ein Schalter (hält den Zustand)."
+
+#. module: wb_voip_headset
+#. odoo-javascript
+#: code:addons/wb_voip_headset/static/src/headset_dienst.js:0
+msgid "Mute button is momentary."
+msgstr "Stumm-Taste ist ein Taster."
+
+#. module: wb_voip_headset
+#. odoo-javascript
+#: code:addons/wb_voip_headset/static/src/headset_einstellung.xml:0
+msgid "Press a button on the headset. Every recognised event appears here."
+msgstr "Drücken Sie eine Taste am Headset. Jedes erkannte Ereignis erscheint hier."
+
+#. module: wb_voip_headset
+#. odoo-javascript
+#: code:addons/wb_voip_headset/static/src/headset_dienst.js:0
+msgid "Report %(id)s not recognised (%(bytes)s bytes)"
+msgstr "Report %(id)s nicht erkannt (%(bytes)s Byte)"
+
+#. module: wb_voip_headset
+#. odoo-javascript
+#: code:addons/wb_voip_headset/static/src/headset_einstellung.xml:0
+msgid "Self-test"
+msgstr "Selbsttest"
+
+#. module: wb_voip_headset
+#. odoo-javascript
+#: code:addons/wb_voip_headset/static/src/headset_dienst.js:0
+msgid "The action could not be executed."
+msgstr "Die Aktion konnte nicht ausgeführt werden."
+
+#. module: wb_voip_headset
+#. odoo-javascript
+#: code:addons/wb_voip_headset/static/src/headset_dienst.js:0
+msgid "The headset could not be connected."
+msgstr "Das Headset konnte nicht verbunden werden."
+
+#. module: wb_voip_headset
+#. odoo-javascript
+#: code:addons/wb_voip_headset/static/src/headset_dienst.js:0
+msgid "The headset could not be opened."
+msgstr "Das Headset konnte nicht geöffnet werden."
+
+#. module: wb_voip_headset
+#. odoo-javascript
+#: code:addons/wb_voip_headset/static/src/headset_einstellung.xml:0
+msgid "The headset is used as soon as the phone is running."
+msgstr "Das Headset wird genutzt, sobald das Telefon läuft."
+
+#. module: wb_voip_headset
+#. odoo-javascript
+#: code:addons/wb_voip_headset/static/src/headset_einstellung.xml:0
+msgid "The phone runs in another Odoo tab; the headset is used there."
+msgstr "Das Telefon läuft in einem anderen Odoo-Tab; dort wird das Headset genutzt."
+
+#. module: wb_voip_headset
+#. odoo-javascript
+#: code:addons/wb_voip_headset/static/src/headset_einstellung.xml:0
+msgid ""
+"The self-test shows button presses in the Odoo tab that runs the phone. Open"
+" My Profile there."
+msgstr "Der Selbsttest zeigt Tastendrücke im Odoo-Tab, in dem das Telefon läuft. Öffnen Sie dort „Mein Profil“."
+
+#. module: wb_voip_headset
+#. odoo-javascript
+#: code:addons/wb_voip_headset/static/src/headset_einstellung.xml:0
+msgid ""
+"This browser cannot use headset buttons (WebHID). Use a current Chrome or "
+"Edge; calls work as before."
+msgstr "Dieser Browser kann Headset-Tasten nicht nutzen (WebHID). Nutzen Sie einen aktuellen Chrome oder Edge; Telefonieren funktioniert wie bisher."
+
+#. module: wb_voip_headset
+#. odoo-javascript
+#: code:addons/wb_voip_headset/static/src/headset_dienst.js:0
+msgid "Unnamed headset"
+msgstr "Headset ohne Namen"
+
+#. module: wb_voip_headset
+#. odoo-javascript
+#: code:addons/wb_voip_headset/static/src/headset_einstellung.js:0
+msgid "Vendor ID %(vendor)s, product ID %(product)s, profile %(profil)s"
+msgstr "Hersteller-ID %(vendor)s, Produkt-ID %(product)s, Profil %(profil)s"

@@ -331,3 +331,25 @@ class TestFavoritUebergabe(FavoritCase):
         self.assertEqual(a.read(['wb_voip_favorit_uebergabe'])[0]['wb_voip_favorit_uebergabe'], 'rueckfrage')
         with self.assertRaises(AccessError):
             self.user_a.with_user(self.user_b).write({'wb_voip_favorit_uebergabe': 'blind'})
+
+    def test_bei_annahme_waehlbar_standard_bleibt_blind(self):
+        a = self.user_a.with_user(self.user_a)
+        a.write({'wb_voip_favorit_uebergabe': 'bei_annahme'})
+        self.assertEqual(a.wb_voip_favorit_uebergabe, 'bei_annahme')
+        self.assertEqual(self.user_b.wb_voip_favorit_uebergabe, 'blind')
+        with self.assertRaises(Exception):
+            self.user_a.write({'wb_voip_favorit_uebergabe': 'unbekannt'})
+
+    def test_wartezeit_standard_und_grenzen(self):
+        self.assertEqual(self.user_a.wb_voip_uebergabe_wartezeit, 20)
+        a = self.user_a.with_user(self.user_a)
+        for gut in (5, 120):
+            a.write({'wb_voip_uebergabe_wartezeit': gut})
+            self.assertEqual(a.wb_voip_uebergabe_wartezeit, gut)
+        for schlecht in (4, 121, 0, -1):
+            with self.assertRaises(ValidationError), self.cr.savepoint():
+                a.write({'wb_voip_uebergabe_wartezeit': schlecht})
+
+    def test_wartezeit_nur_selbst_schreibbar(self):
+        with self.assertRaises(AccessError):
+            self.user_a.with_user(self.user_b).write({'wb_voip_uebergabe_wartezeit': 30})

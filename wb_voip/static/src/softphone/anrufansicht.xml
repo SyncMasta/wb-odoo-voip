@@ -34,6 +34,22 @@
                         aria-label="Three-way conference with both calls"
                         t-on-click="konferenzStarten">Conference</button>
             </div>
+            <div t-if="uebergabeWartet" class="o_wb_voip_uebergabe_wartet alert alert-info py-2 mb-3">
+                <div class="mb-2">
+                    <i class="fa fa-hourglass-half me-1" aria-hidden="true"/>
+                    <span class="o_wb_voip_uebergabe_text" aria-hidden="true"><t t-esc="uebergabeText"/> <span class="o_wb_voip_uebergabe_rest font-monospace" t-esc="uebergabeRest + ' s'"/></span>
+                </div>
+                <div class="d-flex gap-2">
+                    <button type="button" class="o_wb_voip_uebergabe_selbst btn btn-sm btn-outline-primary flex-grow-1"
+                            title="Speak to the person yourself first, then connect manually"
+                            aria-label="Talk first"
+                            t-on-click="uebergabeSelbstSprechen">Talk first</button>
+                    <button type="button" class="o_wb_voip_uebergabe_abbrechen btn btn-sm btn-outline-danger flex-grow-1"
+                            title="Cancel the transfer and return to the caller"
+                            aria-label="Cancel transfer"
+                            t-on-click="uebergabeAbbrechen">Cancel transfer</button>
+                </div>
+            </div>
             <div t-if="klopfend" class="o_wb_voip_klopfend alert alert-warning py-2 mb-3" role="alert">
                 <div class="text-truncate mb-2">
                     <i class="fa fa-phone me-1" aria-hidden="true"/>Second call: <t t-esc="nameVon(klopfend)"/>
@@ -118,7 +134,7 @@
                 </div>
                 <Tastenfeld t-if="lokal.tastatur and !bedienungGesperrt" onTaste.bind="dtmf"/>
                 <div t-if="lokal.weiterleiten and !bedienungGesperrt" class="input-group mb-3">
-                    <input type="tel" class="o_wb_voip_weiterleiten_ziel form-control" maxlength="64"
+                    <input type="tel" class="o_wb_voip_weiterleiten_ziel form-control" maxlength="64" t-ref="zielFeld"
                            placeholder="Forward to" aria-label="Forward to"
                            t-model="lokal.ziel" t-on-keydown="onZielKeydown"/>
                     <button type="button" class="o_wb_voip_weiterleiten btn btn-primary"
