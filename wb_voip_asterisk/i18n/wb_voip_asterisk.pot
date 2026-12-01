@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 19.0-20261123\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-01 21:39+0000\n"
-"PO-Revision-Date: 2026-12-01 21:39+0000\n"
+"POT-Creation-Date: 2026-12-01 21:49+0000\n"
+"PO-Revision-Date: 2026-12-01 21:49+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "MIME-Version: 1.0\n"
@@ -400,6 +400,12 @@ msgstr ""
 #. odoo-python
 #: code:addons/wb_voip_asterisk/models/asterisk_adapter.py:0
 msgid "The CDR database address is not allowed."
+msgstr ""
+
+#. module: wb_voip_asterisk
+#. odoo-python
+#: code:addons/wb_voip_asterisk/models/asterisk_adapter.py:0
+msgid "The CDR database does not offer TLS."
 msgstr ""
 
 #. module: wb_voip_asterisk

@@ -404,6 +404,12 @@ msgstr "Die Adresse der CDR-Datenbank ist nicht erlaubt."
 #. module: wb_voip_asterisk
 #. odoo-python
 #: code:addons/wb_voip_asterisk/models/asterisk_adapter.py:0
+msgid "The CDR database does not offer TLS."
+msgstr "Die CDR-Datenbank bietet kein TLS an."
+
+#. module: wb_voip_asterisk
+#. odoo-python
+#: code:addons/wb_voip_asterisk/models/asterisk_adapter.py:0
 msgid "The CDR database driver reports an error."
 msgstr "Der Treiber der CDR-Datenbank meldet einen Fehler."
 

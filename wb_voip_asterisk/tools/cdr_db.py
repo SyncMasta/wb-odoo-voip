@@ -33,7 +33,7 @@ CDR_MAX_ZEILEN = 50_000
 CDR_TIMEOUT = 15
 VERBINDEN_TIMEOUT = 5
 TYPEN = ('mysql', 'postgresql')
-ARTEN = frozenset({'netz', 'anmeldung', 'abfrage', 'treiber', 'zu_viele'})
+ARTEN = frozenset({'netz', 'anmeldung', 'abfrage', 'treiber', 'zu_viele', 'tls'})
 # Tabelle, höchstens mit einem Schema bzw. einer Datenbank davor
 BEZEICHNER = re.compile(r'^[A-Za-z_][A-Za-z0-9_]{0,62}(\.[A-Za-z_][A-Za-z0-9_]{0,62})?$')
 # Zeitpunkt für die Prüfabfrage (LIMIT 0): liefert nie Zeilen, prüft nur Recht und Spalten
@@ -41,13 +41,27 @@ PRUEF_ZEIT = datetime(2000, 1, 1)
 # MySQL-Fehlernummern: Anmeldung (Zugriff, Datenbank, Plugin) und Abfrage (Recht, Tabelle, Spalte, Syntax)
 MYSQL_ANMELDUNG = frozenset({1044, 1045, 1049, 1251, 1698})
 MYSQL_ABFRAGE = frozenset({1054, 1064, 1142, 1143, 1146})
+# Abfrage vom Server abgebrochen: MariaDB max_statement_time (1969), MySQL max_execution_time (3024)
+MYSQL_ZEITLIMIT = frozenset({1969, 3024})
+# Unbekannte Systemvariable (anderer Server oder alte Version): Zeitlimit dann nur über read_timeout
+MYSQL_UNBEKANNTE_VARIABLE = 1193
+# SQLSTATE von PostgreSQL, Vorrang vor den Wörtern der Meldung
+PG_SQLSTATE = {
+    '28P01': 'anmeldung', '28000': 'anmeldung', '3D000': 'anmeldung',  # Passwort, Berechtigung, Datenbank fehlt
+    '57P03': 'netz', '53300': 'netz', '57P01': 'netz',  # startet gerade, zu viele Verbindungen, beendet
+    '57014': 'zu_viele',  # statement_timeout: der Kern halbiert das Fenster
+    '42501': 'abfrage', '42P01': 'abfrage', '42703': 'abfrage',  # Recht, Tabelle, Spalte
+}
+# TCP-Grenzen der PostgreSQL-Verbindung: hängende Verbindung nach höchstens 15 s erkannt
+PG_TCP = {'tcp_user_timeout': CDR_TIMEOUT * 1000, 'keepalives': 1, 'keepalives_idle': 5,
+          'keepalives_interval': 5, 'keepalives_count': 2}
 # Wörter einer libpq-Meldung beim Verbinden, die auf die Anmeldung (nicht das Netz) zeigen; Englisch und Deutsch
 PG_ANMELDUNG = ('authentication', 'authentifizierung', 'password', 'passwort', 'pg_hba', 'role ', 'rolle ',
                 'database ', 'datenbank ')
 
 
 class CdrFehler(Exception):
-    """CDR database error of kind ``art`` (``netz``, ``anmeldung``, ``abfrage``, ``treiber``, ``zu_viele``).
+    """CDR database error of kind ``art`` (``netz``, ``anmeldung``, ``abfrage``, ``treiber``, ``zu_viele``, ``tls``).
 
     Carries no driver text.
     """
@@ -158,7 +172,10 @@ def _art(typ, exc, beim_verbinden):
     """Kind of a driver exception; reads its text only to tell login from network (libpq), never outputs it."""
     if typ == 'postgresql':
         if isinstance(exc, psycopg2.errors.QueryCanceled):
-            return 'netz'  # statement_timeout
+            return 'zu_viele'  # statement_timeout: kleineres Fenster
+        art = PG_SQLSTATE.get(getattr(exc, 'pgcode', None) or '')
+        if art:
+            return art
         if isinstance(exc, psycopg2.OperationalError):
             if beim_verbinden and any(wort in str(exc).lower() for wort in PG_ANMELDUNG):
                 return 'anmeldung'
@@ -172,6 +189,8 @@ def _art(typ, exc, beim_verbinden):
         return 'anmeldung'
     if nummer in MYSQL_ABFRAGE:
         return 'abfrage'
+    if nummer in MYSQL_ZEITLIMIT:
+        return 'zu_viele'
     if isinstance(exc, OSError):
         return 'netz'
     modul = sys.modules.get('pymysql')
@@ -221,13 +240,46 @@ def _pg_verbinden(adresse, host_name, port, datenbank, benutzer, passwort, tls, 
         'password': passwort, 'connect_timeout': VERBINDEN_TIMEOUT, 'options': optionen,
         'application_name': 'wb_voip_asterisk',
     }
+    werte.update(PG_TCP)
     if not tls:
-        verbindung = psycopg2.connect(sslmode='disable', **werte)
+        verbindung = _pg_connect(sslmode='disable', **werte)
     else:
         with _ca_datei(tls_ca) as ca:
-            verbindung = psycopg2.connect(sslmode='verify-full', sslrootcert=ca, **werte)
-    verbindung.set_session(readonly=True)
+            verbindung = _pg_connect(sslmode='verify-full', sslrootcert=ca, **werte)
+    try:
+        verbindung.set_session(readonly=True)
+    except BaseException:
+        schliessen(verbindung)
+        raise
     return verbindung
+
+
+def _pg_connect(**werte):
+    """``psycopg2.connect`` of this module (tests replace only this, never ``psycopg2.connect``)."""
+    return psycopg2.connect(**werte)
+
+
+class _KeinTls(Exception):
+    """The MySQL server does not offer TLS although TLS is required (nothing was sent)."""
+
+
+def _tls_pflicht_klasse(pymysql):
+    """Return a ``pymysql`` connection class that refuses to log in without TLS.
+
+    PyMySQL switches to TLS only ``if self.ssl and self.server_capabilities & CLIENT.SSL``
+    (``Connection._request_authentication``): a man in the middle could strip ``CLIENT.SSL``
+    from the greeting and get the login in clear (with caching_sha2 even the password over a
+    fetched RSA key). This class stops before any authentication data is sent.
+    """
+    basis = pymysql.connections.Connection
+    ssl_bit = pymysql.constants.CLIENT.SSL
+
+    class TlsPflicht(basis):
+        def _request_authentication(self):
+            if self.ssl and not (self.server_capabilities & ssl_bit):
+                raise _KeinTls()
+            return super()._request_authentication()
+    return TlsPflicht
 
 
 def _mysql_verbinden(adresse, host_name, port, datenbank, benutzer, passwort, tls, tls_ca):
@@ -243,14 +295,55 @@ def _mysql_verbinden(adresse, host_name, port, datenbank, benutzer, passwort, tl
         'connect_timeout': VERBINDEN_TIMEOUT, 'read_timeout': CDR_TIMEOUT, 'write_timeout': VERBINDEN_TIMEOUT,
         'autocommit': True, 'charset': 'utf8mb4', 'init_command': 'SET SESSION TRANSACTION READ ONLY',
     }
-    if not tls:
-        # ohne TLS mit der geprüften IP verbinden (kein zweites DNS)
-        return pymysql.connect(host=adresse, ssl=None, **werte)
-    # PyMySQL prüft den Namen nur gegen ``host``: hier wird der Name erneut aufgelöst (Rebinding-Fenster,
-    # bekannte Grenze). ``verify_mode`` ausdrücklich, damit das Zertifikat immer geprüft wird
-    with _ca_datei(tls_ca) as ca:
-        return pymysql.connect(host=host_name, ssl={'ca': ca, 'check_hostname': True,
-                                                    'verify_mode': True}, **werte)
+    try:
+        klasse = _tls_pflicht_klasse(pymysql)
+    except AttributeError:
+        klasse = None
+    if klasse is None:
+        _logger.warning("[wb_voip_asterisk] CDR: PyMySQL ohne erwartete Klassen")
+        raise CdrFehler('treiber')
+    try:
+        if not tls:
+            # ohne TLS mit der geprüften IP verbinden (kein zweites DNS)
+            verbindung = klasse(host=adresse, ssl=None, **werte)
+        else:
+            # PyMySQL prüft den Namen nur gegen ``host``: hier wird der Name erneut aufgelöst
+            # (Rebinding-Fenster, bekannte Grenze). ``verify_mode`` ausdrücklich: immer prüfen
+            with _ca_datei(tls_ca) as ca:
+                verbindung = klasse(host=host_name, ssl={'ca': ca, 'check_hostname': True, 'verify_mode': True},
+                                    **werte)
+    except _KeinTls:
+        verbindung = None
+    if verbindung is None:
+        _logger.warning("[wb_voip_asterisk] CDR: Server bietet kein TLS an, Anmeldung nicht gesendet")
+        raise CdrFehler('tls')
+    try:
+        _mysql_zeitlimit(verbindung, pymysql)
+    except BaseException:
+        schliessen(verbindung)
+        raise
+    return verbindung
+
+
+def _mysql_zeitlimit(verbindung, pymysql):
+    """Limit every statement on the server to ``CDR_TIMEOUT`` (MariaDB seconds, MySQL milliseconds).
+
+    An unknown variable (other server, old version) is ignored: ``read_timeout`` still applies.
+    """
+    version = str(getattr(verbindung, 'server_version', '') or '')
+    if 'mariadb' in version.lower():
+        befehl = f'SET SESSION max_statement_time = {CDR_TIMEOUT}'
+    else:
+        befehl = f'SET SESSION max_execution_time = {CDR_TIMEOUT * 1000}'
+    cursor = verbindung.cursor()
+    try:
+        cursor.execute(befehl)
+    except pymysql.MySQLError as exc:
+        if not (exc.args and exc.args[0] == MYSQL_UNBEKANNTE_VARIABLE):
+            raise
+        _logger.info("[wb_voip_asterisk] CDR: Server kennt kein Zeitlimit je Abfrage")
+    finally:
+        cursor.close()
 
 
 def schliessen(verbindung):

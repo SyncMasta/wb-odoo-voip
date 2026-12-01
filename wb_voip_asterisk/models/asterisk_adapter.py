@@ -197,6 +197,7 @@ class WbVoipAsterisk(models.AbstractModel):
             'gesperrt': _("The CDR database address is not allowed."),
             'pymysql': _("Python package PyMySQL is missing on the server."),
             'zeitzone': _("The CDR time zone is unknown on the server."),
+            'tls': _("The CDR database does not offer TLS."),
         }
 
     @staticmethod
@@ -263,6 +264,10 @@ class WbVoipAsterisk(models.AbstractModel):
             return arbeit(verbindung)
         except cdr_db.CdrFehler as exc:
             art = exc.art
+        except ValueError as exc:
+            # ungültige Tabelle, Spalten oder Zeitzone (die Felder prüfen das schon): nur der Typ ins Log
+            _logger.warning("[wb_voip_asterisk] CDR: Einrichtung ungültig (%s)", type(exc).__name__)
+            art = 'eingerichtet'
         finally:
             if verbindung is not None:
                 cdr_db.schliessen(verbindung)
@@ -279,7 +284,8 @@ class WbVoipAsterisk(models.AbstractModel):
         """Return ``(zeit_utc, zeit_utc_alt)`` (naive UTC) of a ``calldate`` value, ``None`` if unreadable.
 
         A value with zone (``timestamptz``) is converted; a naive value counts as local time of
-        ``zone``. In the doubled autumn hour the first occurrence wins, the second is ``zeit_utc_alt``.
+        ``zone``. In the doubled autumn hour the first occurrence wins, the second (later) is
+        ``zeit_utc_alt``; a time in the spring gap has no second occurrence.
         """
         if isinstance(wert, str):
             try:
@@ -293,7 +299,8 @@ class WbVoipAsterisk(models.AbstractModel):
         ortszeit = wert.replace(tzinfo=zone)
         erst = ortszeit.astimezone(timezone.utc).replace(tzinfo=None)
         alt = ortszeit.replace(fold=1).astimezone(timezone.utc).replace(tzinfo=None)
-        return erst, (alt if alt != erst else None)
+        # Frühjahrslücke: fold=1 liefert eine frühere Zeit, das ist kein zweites Vorkommen
+        return erst, (alt if alt > erst else None)
 
     @staticmethod
     def _cdr_grenzen(zone, von_utc, bis_utc):
