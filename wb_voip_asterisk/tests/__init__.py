@@ -5,3 +5,5 @@ from . import test_ami
 from . import test_vertrag
 from . import test_tasten
 from . import test_cdr_db
+from . import test_anrufgruppen
+from . import test_abgleich

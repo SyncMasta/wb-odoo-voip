@@ -5,6 +5,8 @@ of the FreePBX feature codes (``CF/<ext>`` immediate forwarding, ``DND/<ext>`` d
 so the quick key, the feature code on the desk phone and the dial plan agree. Messages of the
 errors never contain host, user or secret; the log names only action, kind and exception type.
 ``_cdr_verbinden`` is the only place that opens a connection to the CDR database (read-only).
+``_anrufgruppen`` interprets the CDR rows; the direction comes from the trunk list of the PBX
+(Asterisk has no ``direction`` column).
 """
 import hashlib
 import logging
@@ -15,7 +17,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from odoo import models
 
 from odoo.addons.wb_voip_anlagen.tools.adapter import (
-    AdapterFehler, AdapterNichtErreichbar, AdapterZuVieleAnfragen)
+    WEITERLEITUNG, WIEDERHOLBAR, AdapterFehler, AdapterNichtErreichbar, AdapterZuVieleAnfragen)
 from odoo.addons.wb_voip_anlagen.tools.cache import cache_setzen, peer_cache_holen
 
 from ..tools import cdr_db
@@ -41,6 +43,21 @@ LAMPE_KENNUNG = re.compile(r'[0-9]{1,20}')
 # (Datenbank, Anlagen-ID), für die eine abgelehnte Lampe schon gemeldet ist (je Worker)
 _LAMPE_GEWARNT = set()
 
+# --- Deutung der Anrufliste (CDR) ---
+# Nur diese Kanaltechniken sind Geräte (Telefone) oder eingetragene Amtsleitungen
+GERAETE_TECHNIK = ('PJSIP', 'SIP')
+# Kanäle dieser Techniken sind immer Amt (ISDN/analog über DAHDI, IAX2-Trunks)
+AMT_TECHNIK = ('DAHDI', 'IAX2')
+# Anwendungen, mit denen ein Gerät einen Anruf annimmt: direkt (Dial) oder als Mitglied einer
+# Warteschlange (Queue); der Antwortzweig der Warteschlange selbst hat keinen Gerätekanal
+ANNAHME_APPS = ('Dial', 'Queue')
+# Unterdrückte Rufnummer in der Anrufliste
+OHNE_NUMMER = ('anonymous', 'unknown', 'restricted')
+# Höchstlänge der ``linkedid`` (fremde Daten)
+MAX_LINKEDID = 128
+# Ziel ``s`` ist die Start-Extension eines Kontexts (FreePBX: eingehende Route), keine Rufnummer
+ZIEL_START = 's'
+
 
 class AsteriskFehler(AdapterFehler):
     """PBX not reachable or refuses; the message is safe to show (no host, user or secret)."""
@@ -59,6 +76,34 @@ def _anlage_hash(anlage):
     anlage = anlage.sudo()
     roh = f'{anlage.asterisk_ami_secret_enc or ""}|{anlage.write_date or ""}'
     return hashlib.sha256(roh.encode()).hexdigest()[:16]
+
+
+def _ganzzahl(wert):
+    """Return a non-negative number of a CDR column; unreadable counts as 0."""
+    try:
+        return max(int(wert or 0), 0)
+    except (TypeError, ValueError):
+        return 0
+
+
+def _text(wert):
+    """Return a CDR column as stripped text (``None`` gives ``''``)."""
+    return str(wert if wert is not None else '').strip()
+
+
+def _zweig_ende(zweig):
+    """End of a CDR leg (UTC): start plus total duration (Asterisk writes a leg when it hangs up)."""
+    return zweig['zeit_utc'] + timedelta(seconds=_ganzzahl(zweig.get('duration')))
+
+
+def _annahmezeit(zweig):
+    """Answer time of a leg (UTC): start plus ringing time (``duration`` − ``billsec``)."""
+    klingeln = max(_ganzzahl(zweig.get('duration')) - _ganzzahl(zweig.get('billsec')), 0)
+    return zweig['zeit_utc'] + timedelta(seconds=klingeln)
+
+
+def _angenommen(zweig):
+    return _text(zweig.get('disposition')).upper() == 'ANSWERED'
 
 
 class WbVoipAsterisk(models.AbstractModel):
@@ -531,5 +576,136 @@ class WbVoipAsterisk(models.AbstractModel):
                 for name in self._endpunkte_abrufen(anlage) if name not in amt]
 
     def _anrufgruppen(self, anlage, von_utc, bis_utc):
-        """Call list from the CDR database: the grouping of the rows (``_cdr_lesen``) is still missing."""
-        raise AsteriskFehler(self._ami_texte()['eingerichtet'])
+        """Return the call groups (one per ``linkedid``) of the CDR rows in the window.
+
+        An unexpected error in one group skips only that group (the log names only the
+        exception type, the rows contain numbers); contract errors and retryable database
+        errors propagate.
+        """
+        gruppen = {}
+        for zeile in self._cdr_lesen(anlage, von_utc, bis_utc):
+            lid = _text(zeile.get('linkedid'))[:MAX_LINKEDID]
+            if lid:
+                gruppen.setdefault(lid, []).append(zeile)
+        ergebnis = []
+        for lid, zweige in gruppen.items():
+            try:
+                ergebnis.append(self._anrufgruppe(anlage, lid, zweige))
+            except (*WIEDERHOLBAR, AdapterFehler):
+                raise
+            except Exception as fehler:  # noqa: BLE001 - eine Gruppe hält den Abgleich nicht auf
+                # nur der Typ: Zeilen und Fehlertext können Rufnummern enthalten
+                _logger.warning("[wb_voip_asterisk] Anrufliste: Anruf der Anlage %s nicht gedeutet (%s)",
+                                anlage.id, type(fehler).__name__)
+        return ergebnis
+
+    @staticmethod
+    def _kanal_endpunkt(kanal):
+        """Return ``(technique, endpoint name)`` of a channel: ``PJSIP/1001-0000001a`` -> ``('PJSIP', '1001')``.
+
+        The name is the part before the last ``-`` (the channel counter); ``Local/...`` and an
+        empty channel have no name (``None``).
+        """
+        kanal = _text(kanal)
+        if not kanal:
+            return '', None
+        technik, _trenner, rest = kanal.partition('/')
+        technik = technik.strip()
+        if technik == 'Local':
+            return technik, None
+        name = rest.rsplit('-', 1)[0] if '-' in rest else rest
+        return technik, name.strip() or None
+
+    def _ist_amt(self, anlage, kanal):
+        """True if the channel is a trunk: endpoint in the trunk list or technique in ``AMT_TECHNIK``."""
+        technik, name = self._kanal_endpunkt(kanal)
+        return technik in AMT_TECHNIK or (name is not None and name in anlage._asterisk_amt())
+
+    def _kanal_geraet(self, anlage, kanal):
+        """Return the device (endpoint name) of a channel.
+
+        ``Local/...`` gives ``WEITERLEITUNG``. Trunks, ``AMT_TECHNIK``, empty channels, other
+        techniques and names that are no plain endpoint name give ``None``.
+        """
+        technik, name = self._kanal_endpunkt(kanal)
+        if technik == 'Local':
+            return WEITERLEITUNG
+        if technik not in GERAETE_TECHNIK or not name or not ENDPUNKT_NAME.fullmatch(name):
+            return None
+        if name in anlage._asterisk_amt():
+            return None
+        return name
+
+    def _anrufgruppe(self, anlage, lid, zweige):
+        """Interpret the legs of one ``linkedid`` as call group of the contract.
+
+        A leg is incoming if its ``channel`` is a trunk; the group is ``'eingehend'`` if one leg
+        is, else ``'ausgehend'`` (internal calls included; the core reconciles only incoming
+        groups). Start: first leg by time and ``sequence``. Caller: ``src`` of the first incoming
+        leg (suppressed numbers count as none). Called number: in profile ``freepbx`` the ``did``
+        of that leg if set, else its ``dst``. Who answered: ``_annahme``.
+        """
+        zweige = sorted(zweige, key=lambda z: (z['zeit_utc'], _ganzzahl(z.get('sequence'))))
+        erster = zweige[0]
+        # eingehende Zweige zuerst, sonst zeitlich (stabil sortiert)
+        eingehend_je_zweig = [self._ist_amt(anlage, z.get('channel')) for z in zweige]
+        eingehend = any(eingehend_je_zweig)
+        zweige = [z for _ein, z in sorted(zip(eingehend_je_zweig, zweige), key=lambda p: not p[0])]
+        kopf = zweige[0]
+        src = _text(kopf.get('src'))
+        if src.lower() in OHNE_NUMMER:
+            src = ''
+        an = _text(kopf.get('dst'))
+        if anlage.sudo().asterisk_profil == 'freepbx' and _text(kopf.get('did')):
+            an = _text(kopf.get('did'))
+        # Nur eingehende Gruppen gleicht der Kern ab: die Annahme sonst nicht deuten
+        geraet, dauer, zeit = self._annahme(anlage, zweige) if eingehend else (None, 0, None)
+        return {
+            'gruppe': lid,
+            'beginn': erster['zeit_utc'],
+            'beginn_alt': erster.get('zeit_utc_alt') or None,
+            'ende': max(_zweig_ende(z) for z in zweige),
+            'richtung': 'eingehend' if eingehend else 'ausgehend',
+            'von': src,
+            'an': an,
+            'ziele': sorted({_text(z.get('dst')) for z in zweige} - {'', ZIEL_START}),
+            'geraete': sorted({self._kanal_geraet(anlage, z.get('dstchannel')) for z in zweige}
+                              - {None, WEITERLEITUNG}),
+            'annahmen': [{'geraet': geraet, 'dauer_s': dauer, 'zeit': zeit}] if geraet else [],
+            'weiterleitung': geraet == WEITERLEITUNG,
+        }
+
+    def _annahme(self, anlage, zweige):
+        """Return ``(device, talk seconds, answer time)``; device ``WEITERLEITUNG`` or ``None``.
+
+        Answer time (UTC) = start + (``duration`` − ``billsec``) of the answering leg.
+        ``zweige``: incoming legs first.
+
+        * Answered on a device: leg with ``ANSWERED``, ``lastapp`` in ``ANNAHME_APPS`` and a
+          device as ``dstchannel`` (no trunk, no ``Local``). This covers FreePBX queues and ring
+          groups that ring the members via ``Local/...;2`` -> ``PJSIP/<ext>``.
+        * Forwarding: a ``Local/...`` leg or an incoming leg with a trunk as ``dstchannel``, and
+          a leg to a trunk with ``ANSWERED`` and ``billsec`` > 0 in the same group.
+        * Otherwise (voicemail, queue nobody answered, ``Local`` without answered trunk leg):
+          not answered. Known limit: a mobile mailbox behind a forwarding answers from the
+          PBX's point of view and counts as forwarding.
+        """
+        for zweig in zweige:
+            geraet = self._kanal_geraet(anlage, zweig.get('dstchannel'))
+            if geraet and geraet != WEITERLEITUNG and _angenommen(zweig) \
+                    and _text(zweig.get('lastapp')) in ANNAHME_APPS:
+                return geraet, _ganzzahl(zweig.get('billsec')), _annahmezeit(zweig)
+
+        def ist_local(kanal):
+            return self._kanal_endpunkt(kanal)[0] == 'Local'
+
+        umgeleitet = any(
+            ist_local(z.get('channel')) or ist_local(z.get('dstchannel'))
+            or (self._ist_amt(anlage, z.get('channel')) and self._ist_amt(anlage, z.get('dstchannel')))
+            for z in zweige)
+        if umgeleitet:
+            for zweig in zweige:
+                if self._ist_amt(anlage, zweig.get('dstchannel')) and _angenommen(zweig) \
+                        and _ganzzahl(zweig.get('billsec')) > 0:
+                    return WEITERLEITUNG, _ganzzahl(zweig.get('billsec')), _annahmezeit(zweig)
+        return None, 0, None
