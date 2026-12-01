@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 19.0-20261123\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-01 21:16+0000\n"
-"PO-Revision-Date: 2026-12-01 21:16+0000\n"
+"POT-Creation-Date: 2026-12-01 21:39+0000\n"
+"PO-Revision-Date: 2026-12-01 21:39+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "MIME-Version: 1.0\n"
@@ -42,6 +42,18 @@ msgstr ""
 #. odoo-python
 #: code:addons/wb_voip_asterisk/models/wb_voip_anlage.py:0
 msgid "\"%s\" must be between 1 and 65535."
+msgstr ""
+
+#. module: wb_voip_asterisk
+#. odoo-python
+#: code:addons/wb_voip_asterisk/models/asterisk_adapter.py:0
+msgid "%(ami)s Call list not readable: %(cdr)s"
+msgstr ""
+
+#. module: wb_voip_asterisk
+#. odoo-python
+#: code:addons/wb_voip_asterisk/models/asterisk_adapter.py:0
+msgid "%s Call list readable."
 msgstr ""
 
 #. module: wb_voip_asterisk
@@ -334,6 +346,12 @@ msgid "PostgreSQL"
 msgstr ""
 
 #. module: wb_voip_asterisk
+#. odoo-python
+#: code:addons/wb_voip_asterisk/models/asterisk_adapter.py:0
+msgid "Python package PyMySQL is missing on the server."
+msgstr ""
+
+#. module: wb_voip_asterisk
 #: model:ir.model.fields,help:wb_voip_asterisk.field_wb_voip_anlage__asterisk_cdr_benutzer
 msgid "Read-only user (SELECT on the CDR table only)."
 msgstr ""
@@ -376,6 +394,54 @@ msgstr ""
 msgid ""
 "The AMI user may only contain letters, digits and . _ @ - (at most 80 "
 "characters)."
+msgstr ""
+
+#. module: wb_voip_asterisk
+#. odoo-python
+#: code:addons/wb_voip_asterisk/models/asterisk_adapter.py:0
+msgid "The CDR database address is not allowed."
+msgstr ""
+
+#. module: wb_voip_asterisk
+#. odoo-python
+#: code:addons/wb_voip_asterisk/models/asterisk_adapter.py:0
+msgid "The CDR database driver reports an error."
+msgstr ""
+
+#. module: wb_voip_asterisk
+#. odoo-python
+#: code:addons/wb_voip_asterisk/models/asterisk_adapter.py:0
+msgid "The CDR database is not set up."
+msgstr ""
+
+#. module: wb_voip_asterisk
+#. odoo-python
+#: code:addons/wb_voip_asterisk/models/asterisk_adapter.py:0
+msgid "The CDR database is unreachable."
+msgstr ""
+
+#. module: wb_voip_asterisk
+#. odoo-python
+#: code:addons/wb_voip_asterisk/models/asterisk_adapter.py:0
+msgid "The CDR database rejects the login."
+msgstr ""
+
+#. module: wb_voip_asterisk
+#. odoo-python
+#: code:addons/wb_voip_asterisk/models/asterisk_adapter.py:0
+msgid "The CDR database returns too many calls at once."
+msgstr ""
+
+#. module: wb_voip_asterisk
+#. odoo-python
+#: code:addons/wb_voip_asterisk/models/asterisk_adapter.py:0
+msgid "The CDR table cannot be read (table, columns or SELECT permission)."
+msgstr ""
+
+#. module: wb_voip_asterisk
+#. odoo-python
+#: code:addons/wb_voip_asterisk/models/asterisk_adapter.py:0
+msgid "The CDR time zone is unknown on the server."
 msgstr ""
 
 #. module: wb_voip_asterisk

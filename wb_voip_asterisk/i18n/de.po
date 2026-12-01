@@ -46,6 +46,24 @@ msgid "\"%s\" must be between 1 and 65535."
 msgstr "„%s“ muss zwischen 1 und 65535 liegen."
 
 #. module: wb_voip_asterisk
+#. odoo-python
+#: code:addons/wb_voip_asterisk/models/asterisk_adapter.py:0
+msgid "%(ami)s Call list not readable: %(cdr)s"
+msgstr "%(ami)s Anrufliste nicht lesbar: %(cdr)s"
+
+#. module: wb_voip_asterisk
+#. odoo-python
+#: code:addons/wb_voip_asterisk/models/asterisk_adapter.py:0
+msgid "%s Call list readable."
+msgstr "%s Anrufliste lesbar."
+
+#. module: wb_voip_asterisk
+#. odoo-python
+#: code:addons/wb_voip_asterisk/models/wb_voip_anlage.py:0
+msgid "%s new devices created."
+msgstr "%s neue Geräte angelegt."
+
+#. module: wb_voip_asterisk
 #: model_terms:ir.ui.view,arch_db:wb_voip_asterisk.wb_voip_anlage_view_form_asterisk
 msgid "-----BEGIN CERTIFICATE-----"
 msgstr "-----BEGIN CERTIFICATE-----"
@@ -54,6 +72,12 @@ msgstr "-----BEGIN CERTIFICATE-----"
 #: model:ir.model.fields,field_description:wb_voip_asterisk.field_wb_voip_anlage__asterisk_ami_tls_ca
 msgid "AMI CA certificate"
 msgstr "AMI-CA-Zertifikat"
+
+#. module: wb_voip_asterisk
+#. odoo-python
+#: code:addons/wb_voip_asterisk/models/asterisk_adapter.py:0
+msgid "AMI connected, %s endpoints."
+msgstr "AMI verbunden, %s Endpunkte."
 
 #. module: wb_voip_asterisk
 #: model:ir.model.fields,field_description:wb_voip_asterisk.field_wb_voip_anlage__asterisk_ami_host
@@ -107,9 +131,33 @@ msgid "Asterisk / FreePBX adapter"
 msgstr "Adapter Asterisk / FreePBX"
 
 #. module: wb_voip_asterisk
+#. odoo-python
+#: code:addons/wb_voip_asterisk/models/asterisk_adapter.py:0
+msgid "Asterisk is not set up."
+msgstr "Asterisk ist nicht eingerichtet."
+
+#. module: wb_voip_asterisk
+#. odoo-python
+#: code:addons/wb_voip_asterisk/models/asterisk_adapter.py:0
+msgid "Asterisk is unreachable."
+msgstr "Asterisk ist nicht erreichbar."
+
+#. module: wb_voip_asterisk
 #: model:ir.model.fields,field_description:wb_voip_asterisk.field_wb_voip_anlage__asterisk_profil
 msgid "Asterisk profile"
 msgstr "Asterisk-Profil"
+
+#. module: wb_voip_asterisk
+#. odoo-python
+#: code:addons/wb_voip_asterisk/models/asterisk_adapter.py:0
+msgid "Asterisk rejects the AMI login."
+msgstr "Asterisk lehnt die AMI-Anmeldung ab."
+
+#. module: wb_voip_asterisk
+#. odoo-python
+#: code:addons/wb_voip_asterisk/models/asterisk_adapter.py:0
+msgid "Asterisk sent an unintelligible response."
+msgstr "Asterisk hat unverständlich geantwortet."
 
 #. module: wb_voip_asterisk
 #: model:ir.model.fields,field_description:wb_voip_asterisk.field_wb_voip_anlage__asterisk_cdr_datenbank
@@ -237,6 +285,11 @@ msgstr "ID"
 
 #. module: wb_voip_asterisk
 #: model_terms:ir.ui.view,arch_db:wb_voip_asterisk.wb_voip_anlage_view_form_asterisk
+msgid "Load devices from PBX"
+msgstr "Geräte aus der Anlage laden"
+
+#. module: wb_voip_asterisk
+#: model_terms:ir.ui.view,arch_db:wb_voip_asterisk.wb_voip_anlage_view_form_asterisk
 msgid "Manager Interface (AMI)"
 msgstr "Manager Interface (AMI)"
 
@@ -256,6 +309,12 @@ msgstr "Namen der PJSIP-Endpunkte der Amtsleitungen (Trunks), einer je Zeile. Oh
 #: model:ir.model.fields,help:wb_voip_asterisk.field_wb_voip_anlage__asterisk_geraetestatus
 msgid "Needs write=call for the AMI user."
 msgstr "Braucht write=call für den AMI-Benutzer."
+
+#. module: wb_voip_asterisk
+#. odoo-python
+#: code:addons/wb_voip_asterisk/models/wb_voip_anlage.py:0
+msgid "Only system administrators may load devices."
+msgstr "Nur Systemadministratoren dürfen Geräte laden."
 
 #. module: wb_voip_asterisk
 #: model:ir.model.fields,help:wb_voip_asterisk.field_wb_voip_anlage__asterisk_ami_tls_ca
@@ -286,6 +345,12 @@ msgid "PostgreSQL"
 msgstr "PostgreSQL"
 
 #. module: wb_voip_asterisk
+#. odoo-python
+#: code:addons/wb_voip_asterisk/models/asterisk_adapter.py:0
+msgid "Python package PyMySQL is missing on the server."
+msgstr "Python-Paket PyMySQL fehlt auf dem Server."
+
+#. module: wb_voip_asterisk
 #: model:ir.model.fields,help:wb_voip_asterisk.field_wb_voip_anlage__asterisk_cdr_benutzer
 msgid "Read-only user (SELECT on the CDR table only)."
 msgstr "Benutzer nur mit Leserecht (nur SELECT auf die CDR-Tabelle)."
@@ -312,12 +377,95 @@ msgid "Table name, optionally with schema (e.g. public.cdr)."
 msgstr "Tabellenname, wahlweise mit Schema (z. B. public.cdr)."
 
 #. module: wb_voip_asterisk
+#: model_terms:ir.ui.view,arch_db:wb_voip_asterisk.wb_voip_anlage_view_form_asterisk
+msgid "Test connection"
+msgstr "Verbindung testen"
+
+#. module: wb_voip_asterisk
+#. odoo-python
+#: code:addons/wb_voip_asterisk/models/asterisk_adapter.py:0
+msgid "The AMI user lacks the permission class system (and call for lamps)."
+msgstr "Dem AMI-Benutzer fehlt die Rechteklasse system (und call für die Lampen)."
+
+#. module: wb_voip_asterisk
 #. odoo-python
 #: code:addons/wb_voip_asterisk/models/wb_voip_anlage.py:0
 msgid ""
 "The AMI user may only contain letters, digits and . _ @ - (at most 80 "
 "characters)."
 msgstr "Der AMI-Benutzer darf nur Buchstaben, Ziffern und . _ @ - enthalten (höchstens 80 Zeichen)."
+
+#. module: wb_voip_asterisk
+#. odoo-python
+#: code:addons/wb_voip_asterisk/models/asterisk_adapter.py:0
+msgid "The CDR database address is not allowed."
+msgstr "Die Adresse der CDR-Datenbank ist nicht erlaubt."
+
+#. module: wb_voip_asterisk
+#. odoo-python
+#: code:addons/wb_voip_asterisk/models/asterisk_adapter.py:0
+msgid "The CDR database driver reports an error."
+msgstr "Der Treiber der CDR-Datenbank meldet einen Fehler."
+
+#. module: wb_voip_asterisk
+#. odoo-python
+#: code:addons/wb_voip_asterisk/models/asterisk_adapter.py:0
+msgid "The CDR database is not set up."
+msgstr "Die CDR-Datenbank ist nicht eingerichtet."
+
+#. module: wb_voip_asterisk
+#. odoo-python
+#: code:addons/wb_voip_asterisk/models/asterisk_adapter.py:0
+msgid "The CDR database is unreachable."
+msgstr "Die CDR-Datenbank ist nicht erreichbar."
+
+#. module: wb_voip_asterisk
+#. odoo-python
+#: code:addons/wb_voip_asterisk/models/asterisk_adapter.py:0
+msgid "The CDR database rejects the login."
+msgstr "Die CDR-Datenbank lehnt die Anmeldung ab."
+
+#. module: wb_voip_asterisk
+#. odoo-python
+#: code:addons/wb_voip_asterisk/models/asterisk_adapter.py:0
+msgid "The CDR database returns too many calls at once."
+msgstr "Die CDR-Datenbank liefert zu viele Anrufe auf einmal."
+
+#. module: wb_voip_asterisk
+#. odoo-python
+#: code:addons/wb_voip_asterisk/models/asterisk_adapter.py:0
+msgid "The CDR table cannot be read (table, columns or SELECT permission)."
+msgstr "Die CDR-Tabelle lässt sich nicht lesen (Tabelle, Spalten oder SELECT-Recht)."
+
+#. module: wb_voip_asterisk
+#. odoo-python
+#: code:addons/wb_voip_asterisk/models/asterisk_adapter.py:0
+msgid "The CDR time zone is unknown on the server."
+msgstr "Die CDR-Zeitzone ist auf dem Server unbekannt."
+
+#. module: wb_voip_asterisk
+#. odoo-python
+#: code:addons/wb_voip_asterisk/models/asterisk_adapter.py:0
+msgid "The PBX address is not allowed."
+msgstr "Die Adresse der Anlage ist nicht erlaubt."
+
+#. module: wb_voip_asterisk
+#. odoo-python
+#: code:addons/wb_voip_asterisk/models/asterisk_adapter.py:0
+msgid "The answering machine cannot be switched on Asterisk."
+msgstr "Der Anrufbeantworter lässt sich bei Asterisk nicht schalten."
+
+#. module: wb_voip_asterisk
+#. odoo-python
+#: code:addons/wb_voip_asterisk/models/asterisk_adapter.py:0
+msgid "The call forwarding target is not valid for Asterisk."
+msgstr "Das Ziel der Rufumleitung ist für Asterisk nicht gültig."
+
+#. module: wb_voip_asterisk
+#. odoo-python
+#: code:addons/wb_voip_asterisk/models/asterisk_adapter.py:0
+msgid "The extension does not exist on the PBX."
+msgstr "Die Nebenstelle gibt es in der Anlage nicht."
 
 #. module: wb_voip_asterisk
 #: model:ir.model.fields,help:wb_voip_asterisk.field_wb_voip_anlage__asterisk_tz
@@ -365,85 +513,3 @@ msgstr "z. B. trunk-provider (einer je Zeile)"
 #: model_terms:ir.ui.view,arch_db:wb_voip_asterisk.wb_voip_anlage_view_form_asterisk
 msgid "pbx.example.com"
 msgstr "pbx.example.com"
-
-#. module: wb_voip_asterisk
-#. odoo-python
-#: code:addons/wb_voip_asterisk/models/wb_voip_anlage.py:0
-msgid "%s new devices created."
-msgstr "%s neue Geräte angelegt."
-
-#. module: wb_voip_asterisk
-#. odoo-python
-#: code:addons/wb_voip_asterisk/models/asterisk_adapter.py:0
-msgid "AMI connected, %s endpoints."
-msgstr "AMI verbunden, %s Endpunkte."
-
-#. module: wb_voip_asterisk
-#. odoo-python
-#: code:addons/wb_voip_asterisk/models/asterisk_adapter.py:0
-msgid "Asterisk is not set up."
-msgstr "Asterisk ist nicht eingerichtet."
-
-#. module: wb_voip_asterisk
-#. odoo-python
-#: code:addons/wb_voip_asterisk/models/asterisk_adapter.py:0
-msgid "Asterisk is unreachable."
-msgstr "Asterisk ist nicht erreichbar."
-
-#. module: wb_voip_asterisk
-#. odoo-python
-#: code:addons/wb_voip_asterisk/models/asterisk_adapter.py:0
-msgid "Asterisk rejects the AMI login."
-msgstr "Asterisk lehnt die AMI-Anmeldung ab."
-
-#. module: wb_voip_asterisk
-#. odoo-python
-#: code:addons/wb_voip_asterisk/models/asterisk_adapter.py:0
-msgid "Asterisk sent an unintelligible response."
-msgstr "Asterisk hat unverständlich geantwortet."
-
-#. module: wb_voip_asterisk
-#: model_terms:ir.ui.view,arch_db:wb_voip_asterisk.wb_voip_anlage_view_form_asterisk
-msgid "Load devices from PBX"
-msgstr "Geräte aus der Anlage laden"
-
-#. module: wb_voip_asterisk
-#. odoo-python
-#: code:addons/wb_voip_asterisk/models/wb_voip_anlage.py:0
-msgid "Only system administrators may load devices."
-msgstr "Nur Systemadministratoren dürfen Geräte laden."
-
-#. module: wb_voip_asterisk
-#: model_terms:ir.ui.view,arch_db:wb_voip_asterisk.wb_voip_anlage_view_form_asterisk
-msgid "Test connection"
-msgstr "Verbindung testen"
-
-#. module: wb_voip_asterisk
-#. odoo-python
-#: code:addons/wb_voip_asterisk/models/asterisk_adapter.py:0
-msgid "The AMI user lacks the permission class system (and call for lamps)."
-msgstr "Dem AMI-Benutzer fehlt die Rechteklasse system (und call für die Lampen)."
-
-#. module: wb_voip_asterisk
-#. odoo-python
-#: code:addons/wb_voip_asterisk/models/asterisk_adapter.py:0
-msgid "The PBX address is not allowed."
-msgstr "Die Adresse der Anlage ist nicht erlaubt."
-
-#. module: wb_voip_asterisk
-#. odoo-python
-#: code:addons/wb_voip_asterisk/models/asterisk_adapter.py:0
-msgid "The answering machine cannot be switched on Asterisk."
-msgstr "Der Anrufbeantworter lässt sich bei Asterisk nicht schalten."
-
-#. module: wb_voip_asterisk
-#. odoo-python
-#: code:addons/wb_voip_asterisk/models/asterisk_adapter.py:0
-msgid "The call forwarding target is not valid for Asterisk."
-msgstr "Das Ziel der Rufumleitung ist für Asterisk nicht gültig."
-
-#. module: wb_voip_asterisk
-#. odoo-python
-#: code:addons/wb_voip_asterisk/models/asterisk_adapter.py:0
-msgid "The extension does not exist on the PBX."
-msgstr "Die Nebenstelle gibt es in der Anlage nicht."

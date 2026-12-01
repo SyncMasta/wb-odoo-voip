@@ -31,6 +31,8 @@ class TestVertrag(AsteriskCase):
                 self.assertIn(name, vars(WbVoipAsterisk))
 
     def test_faehigkeiten(self):
+        # nur AMI: die Anrufliste (CDR-Datenbank) prüft test_cdr_db
+        self.anlage.write({'asterisk_cdr_host': False})
         erwartet = {'weiterleitung', 'anrufschutz', 'geraete', 'intern'}
         faehig = self.api._faehigkeiten(self.anlage)
         self.assertEqual(faehig, erwartet)
@@ -121,6 +123,8 @@ class TestVertrag(AsteriskCase):
         self.assertEqual(self.aktionen(), ['Challenge', 'Login', 'DBPut', 'Setvar', 'Logoff'])
 
     def test_nur_erlaubte_aktionen_gesendet(self):
+        # nur AMI: die Anrufliste (CDR-Datenbank) prüft test_cdr_db
+        self.anlage.write({'asterisk_cdr_host': False})
         api, anlage = self.api, self.anlage
         api._faehigkeiten(anlage)
         api._verbindung_testen(anlage)
@@ -231,6 +235,8 @@ class TestVertrag(AsteriskCase):
             self.anlage.with_user(self.user_manager).action_wb_voip_asterisk_geraete_laden()
 
     def test_verbindung_testen(self):
+        # nur AMI: die Anrufliste (CDR-Datenbank) prüft test_cdr_db
+        self.anlage.write({'asterisk_cdr_host': False})
         ergebnis = self.anlage.with_user(self.user_manager).action_asterisk_testen()
         params = ergebnis['params']
         self.assertEqual(params['type'], 'success')

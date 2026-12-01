@@ -1,0 +1,462 @@
+import ast
+import importlib.machinery
+import importlib.util
+import os
+import socket
+import stat
+import sys
+import types
+from datetime import datetime
+from unittest.mock import patch
+
+import psycopg2
+import psycopg2.errors
+from psycopg2 import sql
+
+import odoo
+from odoo.exceptions import UserError
+from odoo.tests import tagged
+
+from odoo.addons.wb_voip_anlagen.tools.adapter import AdapterNichtErreichbar, AdapterZuVieleAnfragen
+from odoo.addons.wb_voip_asterisk.models.asterisk_adapter import (
+    AsteriskFehler, AsteriskZuVieleAnrufe, WbVoipAsterisk)
+from odoo.addons.wb_voip_asterisk.tools import cdr_db
+
+from .common import CDR_PASSWORT, AsteriskCase
+
+LOGGER_MODUL = 'odoo.addons.wb_voip_asterisk'
+MYSQL_TEXT = (
+    'SELECT `calldate`, `src`, `dst`, `dcontext`, `channel`, `dstchannel`, `lastapp`, `disposition`, '
+    '`duration`, `billsec`, `uniqueid`, `linkedid`, `sequence` FROM `asteriskcdrdb`.`cdr` '
+    'WHERE `calldate` >= %s AND `calldate` <= %s ORDER BY `calldate`, `sequence` LIMIT %s')
+PG_TEXT = (
+    'SELECT "calldate", "src", "dst", "dcontext", "channel", "dstchannel", "lastapp", "disposition", '
+    '"duration", "billsec", "uniqueid", "linkedid", "sequence" FROM "public"."cdr" '
+    'WHERE "calldate" >= %s AND "calldate" <= %s ORDER BY "calldate", "sequence" LIMIT %s')
+# Erfundene Zugangsdaten aus einer MySQL-Fehlermeldung: dürfen nie in Meldung oder Log landen
+FREMD_BENUTZER = 'cdrleser'
+FREMD_IP = '10.1.2.3'
+ZUGRIFF_VERWEIGERT = f"Access denied for user '{FREMD_BENUTZER}'@'{FREMD_IP}' (using password: YES)"
+PEM = '-----BEGIN CERTIFICATE-----\nAAAA\n-----END CERTIFICATE-----\n'
+PG_SPALTEN = (
+    'src varchar, dst varchar, dcontext varchar, channel varchar, dstchannel varchar, lastapp varchar, '
+    'disposition varchar, duration int, billsec int, uniqueid varchar, linkedid varchar, sequence int, did varchar')
+
+
+def zeile(calldate, **werte):
+    """One CDR row as the driver returns it (tuple in column order of the FreePBX profile)."""
+    return tuple(calldate if spalte == 'calldate' else werte.get(spalte, '') for spalte in cdr_db.SPALTEN_FREEPBX)
+
+
+class FakeCursor:
+    def __init__(self, verbindung):
+        self.verbindung = verbindung
+
+    def execute(self, text, parameter=None):
+        self.verbindung.ausfuehrungen.append((text, parameter))
+        if self.verbindung.fehler_bei_abfrage:
+            raise self.verbindung.fehler_bei_abfrage
+
+    def fetchall(self):
+        return list(self.verbindung.zeilen)
+
+    def close(self):
+        pass
+
+
+class FakeVerbindung:
+    """DB-API connection with fixed rows; records queries and ``close``."""
+
+    def __init__(self, zeilen=(), fehler_bei_abfrage=None):
+        self.zeilen = list(zeilen)
+        self.fehler_bei_abfrage = fehler_bei_abfrage
+        self.ausfuehrungen = []
+        self.cursor_aufrufe = 0
+        self.geschlossen = 0
+
+    def cursor(self):
+        self.cursor_aufrufe += 1
+        return FakeCursor(self)
+
+    def close(self):
+        self.geschlossen += 1
+
+
+class OhneSchliessen:
+    """Real psycopg2 connection whose ``close`` only counts (the test closes it itself)."""
+
+    def __init__(self, verbindung):
+        self.verbindung = verbindung
+        self.geschlossen = 0
+
+    def cursor(self):
+        return self.verbindung.cursor()
+
+    def close(self):
+        self.geschlossen += 1
+
+
+def fake_pymysql(verbindung=None, fehler=None):
+    """Fake ``pymysql`` module: ``connect`` records its arguments (and the CA file mode)."""
+    modul = types.ModuleType('pymysql')
+    modul.__spec__ = importlib.machinery.ModuleSpec('pymysql', None)
+
+    class MySQLError(Exception):
+        pass
+
+    for name in ('OperationalError', 'ProgrammingError', 'InterfaceError', 'InternalError', 'DataError',
+                 'IntegrityError', 'NotSupportedError'):
+        setattr(modul, name, type(name, (MySQLError,), {}))
+    modul.MySQLError = MySQLError
+    modul.aufrufe = []
+
+    def connect(**kwargs):
+        ca = (kwargs.get('ssl') or {}).get('ca')
+        modus = stat.S_IMODE(os.stat(ca).st_mode) if ca and os.path.exists(ca) else None
+        modul.aufrufe.append((kwargs, ca, modus))
+        if fehler:
+            raise fehler(modul)
+        return verbindung or FakeVerbindung()
+    modul.connect = connect
+    return modul
+
+
+@tagged('wb_voip_asterisk', 'post_install', '-at_install')
+class TestCdrDb(AsteriskCase):
+    """Call list from the CDR database: query text, read-only session, times, limits, secrets in errors."""
+
+    def setUp(self):
+        super().setUp()
+        self.anlage.write({'asterisk_cdr_host': 'localhost', 'asterisk_tz': 'Europe/Berlin'})
+
+    # --- Hilfen ---
+
+    def _pg_test_verbindung(self, zeitzone):
+        """Own psycopg2 connection to the test server (never the test cursor), closed after the test."""
+        info = odoo.sql_db.connection_info_for(self.env.cr.dbname)[1]
+        verbindung = psycopg2.connect(**info)
+        self.addCleanup(verbindung.close)
+        self.addCleanup(verbindung.rollback)
+        with verbindung.cursor() as cursor:
+            # wie ``cdr_db.verbinden``: Sitzung in der Zeitzone der Anlage
+            cursor.execute('SET TimeZone = %s', (zeitzone,))
+        return verbindung
+
+    def _verbinden_durch(self, verbindung):
+        return patch.object(WbVoipAsterisk, '_cdr_verbinden', autospec=True, return_value=verbindung)
+
+    def _lesen(self, verbindung, von, bis):
+        with self._verbinden_durch(verbindung):
+            return self.api._cdr_lesen(self.anlage, von, bis)
+
+    # --- Abfrage ---
+
+    def test_abfrage_text(self):
+        self.assertEqual(cdr_db.abfrage('mysql', 'asteriskcdrdb.cdr', cdr_db.SPALTEN), MYSQL_TEXT)
+        pg = cdr_db.abfrage('postgresql', 'public.cdr', cdr_db.SPALTEN)
+        self.assertIsInstance(pg, sql.Composed)
+        verbindung = self._pg_test_verbindung('UTC')
+        self.assertEqual(pg.as_string(verbindung), PG_TEXT)
+        self.assertEqual(cdr_db.SPALTEN_FREEPBX, cdr_db.SPALTEN + ('did',))
+        self.assertEqual(cdr_db.spalten_fuer('freepbx'), cdr_db.SPALTEN_FREEPBX)
+        self.assertEqual(cdr_db.spalten_fuer('asterisk'), cdr_db.SPALTEN)
+        self.assertEqual((cdr_db.CDR_MAX_ZEILEN, cdr_db.CDR_TIMEOUT, cdr_db.VERBINDEN_TIMEOUT), (50_000, 15, 5))
+
+    def test_bezeichner_abgelehnt(self):
+        verbindung = FakeVerbindung()
+        for tabelle in ('cdr`; drop', 'a.b.c', 'cdr\n', 'cdr"', '1cdr', '', None, 'a' * 64):
+            for typ in ('mysql', 'postgresql'):
+                with self.subTest(tabelle=tabelle, typ=typ):
+                    with self.assertRaises(ValueError):
+                        cdr_db.abfrage(typ, tabelle, cdr_db.SPALTEN)
+                    with self.assertRaises(ValueError):
+                        cdr_db.zeilen_lesen(verbindung, typ, tabelle, cdr_db.SPALTEN,
+                                            datetime(2026, 7, 1), datetime(2026, 7, 2))
+                    with self.assertRaises(ValueError):
+                        cdr_db.pruefen(verbindung, typ, tabelle, cdr_db.SPALTEN)
+        # Spalten nur aus der Positivliste, Typ nur mysql/postgresql
+        with self.assertRaises(ValueError):
+            cdr_db.abfrage('mysql', 'cdr', ('calldate', 'password'))
+        with self.assertRaises(ValueError):
+            cdr_db.abfrage('sqlite', 'cdr', cdr_db.SPALTEN)
+        self.assertEqual(verbindung.cursor_aufrufe, 0)
+        # Zeitzone nur aus der Liste: vor jeder Verbindung abgelehnt
+        with patch.object(psycopg2, 'connect', side_effect=AssertionError('keine Verbindung')):
+            with self.assertRaises(ValueError):
+                cdr_db.verbinden('postgresql', '127.0.0.1', 'localhost', 5432, 'cdr', 'x', 'y', False, None,
+                                 'UTC -c default_transaction_read_only=off')
+
+    # --- PostgreSQL echt (TEMP TABLE in eigener Verbindung) ---
+
+    def test_pg_echt_mit_temp_table(self):
+        self.anlage.write({'asterisk_cdr_typ': 'postgresql', 'asterisk_cdr_port': 5432})
+        verbindung = self._pg_test_verbindung('Europe/Berlin')
+        with verbindung.cursor() as cursor:
+            cursor.execute(f'CREATE TEMP TABLE cdr (calldate timestamp, {PG_SPALTEN})')
+            # Ortszeit Berlin (Sommer, +2 h), absichtlich unsortiert eingefügt
+            for calldate, src, sequence in (('2026-07-01 10:30:00', '1002', 2), ('2026-07-01 11:30:00', '1003', 3),
+                                            ('2026-07-01 10:00:00', '1001', 1)):
+                cursor.execute('INSERT INTO cdr (calldate, src, linkedid, sequence, duration) VALUES (%s, %s, %s, %s, 5)',
+                               (calldate, src, f'l{sequence}', sequence))
+        huelle = OhneSchliessen(verbindung)
+        zeilen = self._lesen(huelle, datetime(2026, 7, 1, 8, 0), datetime(2026, 7, 1, 9, 0))
+        self.assertEqual([z['src'] for z in zeilen], ['1001', '1002'])
+        self.assertEqual([z['zeit_utc'] for z in zeilen], [datetime(2026, 7, 1, 8, 0), datetime(2026, 7, 1, 8, 30)])
+        self.assertEqual([z['zeit_utc_alt'] for z in zeilen], [None, None])
+        self.assertEqual(zeilen[0]['duration'], 5)
+        self.assertIn('did', zeilen[0])
+        self.assertEqual(huelle.geschlossen, 1)
+
+    def test_pg_timestamptz(self):
+        """``timestamptz`` comes back with its zone: converted to UTC, neither shifted nor doubled."""
+        self.anlage.write({'asterisk_cdr_typ': 'postgresql', 'asterisk_cdr_port': 5432})
+        verbindung = self._pg_test_verbindung('Europe/Berlin')
+        with verbindung.cursor() as cursor:
+            cursor.execute(f'CREATE TEMP TABLE cdr (calldate timestamptz, {PG_SPALTEN})')
+            for calldate, sequence in (('2026-07-01 10:00:00+02', 1), ('2026-07-01 09:59:59+02', 2),
+                                       ('2026-07-01 11:00:01+02', 3)):
+                cursor.execute('INSERT INTO cdr (calldate, sequence) VALUES (%s, %s)', (calldate, sequence))
+        zeilen = self._lesen(OhneSchliessen(verbindung), datetime(2026, 7, 1, 8, 0), datetime(2026, 7, 1, 9, 0))
+        self.assertEqual(len(zeilen), 1)
+        self.assertEqual(zeilen[0]['zeit_utc'], datetime(2026, 7, 1, 8, 0))
+        self.assertIsNone(zeilen[0]['zeit_utc_alt'])
+
+    def test_pg_sitzung_nur_lesend(self):
+        info = odoo.sql_db.connection_info_for(self.env.cr.dbname)[1]
+        if not info.get('host'):
+            self.skipTest("Test-Datenbank ohne TCP-Host")
+        port = int(info.get('port') or 5432)
+        adresse = socket.getaddrinfo(info['host'], port, type=socket.SOCK_STREAM)[0][4][0]
+        verbindung = cdr_db.verbinden('postgresql', adresse, info['host'], port, info['database'], info['user'],
+                                      info.get('password') or '', False, None, 'Europe/Berlin')
+        self.addCleanup(cdr_db.schliessen, verbindung)
+        with verbindung.cursor() as cursor:
+            cursor.execute('SELECT 1')
+            self.assertEqual(cursor.fetchone(), (1,))
+            cursor.execute('SHOW TimeZone')
+            self.assertEqual(cursor.fetchone(), ('Europe/Berlin',))
+            cursor.execute('SHOW statement_timeout')
+            self.assertEqual(cursor.fetchone(), ('15s',))
+            cursor.execute('SHOW application_name')
+            self.assertEqual(cursor.fetchone(), ('wb_voip_asterisk',))
+            with self.assertRaises(psycopg2.errors.ReadOnlySqlTransaction):
+                cursor.execute('CREATE TEMP TABLE x (a int)')
+
+    # --- Zeit ---
+
+    def test_naive_ortszeit(self):
+        roh = [zeile(datetime(2026, 7, 1, 10, 0), src='1001')]
+        zeilen = self._lesen(FakeVerbindung(roh), datetime(2026, 7, 1, 7, 0), datetime(2026, 7, 1, 11, 0))
+        self.assertEqual(zeilen[0]['zeit_utc'], datetime(2026, 7, 1, 8, 0))
+        self.assertIsNone(zeilen[0]['zeit_utc_alt'])
+        self.anlage.write({'asterisk_tz': 'UTC'})
+        verbindung = FakeVerbindung(roh)
+        zeilen = self._lesen(verbindung, datetime(2026, 7, 1, 7, 0), datetime(2026, 7, 1, 11, 0))
+        self.assertEqual(zeilen[0]['zeit_utc'], datetime(2026, 7, 1, 10, 0))
+        # Fenstergrenzen gehen als naive Ortszeit hinein
+        self.assertEqual(verbindung.ausfuehrungen[0][1][:2], (datetime(2026, 7, 1, 7, 0), datetime(2026, 7, 1, 11, 0)))
+        self.anlage.write({'asterisk_tz': 'Europe/Berlin'})
+        verbindung = FakeVerbindung(roh)
+        self._lesen(verbindung, datetime(2026, 7, 1, 7, 0), datetime(2026, 7, 1, 11, 0))
+        self.assertEqual(verbindung.ausfuehrungen[0][1][:2], (datetime(2026, 7, 1, 9, 0), datetime(2026, 7, 1, 13, 0)))
+        # Zeilen außerhalb des UTC-Fensters fallen weg
+        self.assertEqual(self._lesen(FakeVerbindung(roh), datetime(2026, 7, 1, 8, 0, 1), datetime(2026, 7, 1, 9)), [])
+
+    def test_rueckstellstunde(self):
+        roh = [zeile(datetime(2026, 10, 25, 2, 30, 10), src='1001')]
+        verbindung = FakeVerbindung(roh)
+        zeilen = self._lesen(verbindung, datetime(2026, 10, 25, 0, 0), datetime(2026, 10, 25, 2, 0))
+        self.assertEqual(zeilen[0]['zeit_utc'], datetime(2026, 10, 25, 0, 30, 10))
+        self.assertEqual(zeilen[0]['zeit_utc_alt'], datetime(2026, 10, 25, 1, 30, 10))
+        von, bis = verbindung.ausfuehrungen[0][1][:2]
+        self.assertLessEqual(von, datetime(2026, 10, 25, 2, 30, 10))
+        self.assertGreaterEqual(bis, datetime(2026, 10, 25, 2, 30, 10))
+        # Fenster ganz in der doppelten Stunde (02:45 Sommerzeit bis 02:15 Winterzeit): die Ortszeit-Grenzen
+        # kehren sich nicht um, die Zeile aus dem zweiten Durchlauf kommt über ``zeit_utc_alt``
+        roh = [zeile(datetime(2026, 10, 25, 2, 5), src='zweiter'), zeile(datetime(2026, 10, 25, 2, 50), src='erster')]
+        verbindung = FakeVerbindung(roh)
+        zeilen = self._lesen(verbindung, datetime(2026, 10, 25, 0, 45), datetime(2026, 10, 25, 1, 15))
+        von, bis = verbindung.ausfuehrungen[0][1][:2]
+        self.assertLessEqual(von, datetime(2026, 10, 25, 2, 0))
+        self.assertGreaterEqual(bis, datetime(2026, 10, 25, 2, 59, 59))
+        self.assertEqual({z['src'] for z in zeilen}, {'zweiter', 'erster'})
+        zweiter = next(z for z in zeilen if z['src'] == 'zweiter')
+        self.assertEqual(zweiter['zeit_utc_alt'], datetime(2026, 10, 25, 1, 5))
+
+    # --- Grenzen und Fehler ---
+
+    def test_zu_viele(self):
+        roh = [zeile(datetime(2026, 7, 1, 10, 0))] * (cdr_db.CDR_MAX_ZEILEN + 1)
+        verbindung = FakeVerbindung(roh)
+        with self.assertRaises(AsteriskZuVieleAnrufe) as fehler:
+            self._lesen(verbindung, datetime(2026, 7, 1, 7, 0), datetime(2026, 7, 1, 11, 0))
+        self.assertIsInstance(fehler.exception, AdapterZuVieleAnfragen)
+        self.assertEqual(verbindung.ausfuehrungen[0][1][2], cdr_db.CDR_MAX_ZEILEN + 1)
+        self.assertEqual(verbindung.geschlossen, 1)
+        # genau die Grenze geht
+        verbindung = FakeVerbindung(roh[:cdr_db.CDR_MAX_ZEILEN])
+        self.assertEqual(len(self._lesen(verbindung, datetime(2026, 7, 1, 7), datetime(2026, 7, 1, 11))),
+                         cdr_db.CDR_MAX_ZEILEN)
+
+    def test_ohne_pymysql(self):
+        """PyMySQL missing: module loads, keys work, no call list, the connection test names the package."""
+        with patch.object(cdr_db, 'find_spec', return_value=None), patch.dict(sys.modules, {'pymysql': None}):
+            self.assertFalse(cdr_db.treiber_vorhanden('mysql'))
+            self.assertTrue(cdr_db.treiber_vorhanden('postgresql'))
+            faehig = self.api._faehigkeiten(self.anlage)
+            self.assertNotIn('anrufliste', faehig)
+            self.assertIn('weiterleitung', faehig)
+            with self.assertRaises(AsteriskFehler) as fehler:
+                self.api._verbindung_testen(self.anlage)
+            self.assertIn('PyMySQL', str(fehler.exception))
+            self.assertTrue(str(fehler.exception).startswith('AMI connected, 4 endpoints.'))
+            with self.assertRaises(AsteriskFehler) as fehler:
+                self.api._cdr_lesen(self.anlage, datetime(2026, 7, 1, 7), datetime(2026, 7, 1, 11))
+            self.assertIn('PyMySQL', str(fehler.exception))
+            # das Modul lädt ohne PyMySQL (eigene Kopie, ``import pymysql`` würde hier scheitern)
+            spec = importlib.util.spec_from_file_location('wb_voip_asterisk_cdr_db_kopie', cdr_db.__file__)
+            kopie = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(kopie)
+            self.assertEqual(kopie.SPALTEN, cdr_db.SPALTEN)
+        # kein Import von pymysql auf Modulebene
+        with open(cdr_db.__file__, encoding='utf-8') as datei:
+            baum = ast.parse(datei.read())
+        for knoten in baum.body:
+            if isinstance(knoten, ast.Import):
+                self.assertNotIn('pymysql', [n.name for n in knoten.names])
+            if isinstance(knoten, ast.ImportFrom):
+                self.assertNotEqual(knoten.module, 'pymysql')
+        # Fähigkeit nur mit Treiber, Konfiguration und Amtsleitungen
+        self.anlage.write({'asterisk_cdr_typ': 'postgresql', 'asterisk_cdr_port': 5432,
+                           'asterisk_cdr_passwort': CDR_PASSWORT})
+        self.assertIn('anrufliste', self.api._faehigkeiten(self.anlage))
+        self.anlage.write({'asterisk_amtsleitungen': False})
+        self.assertNotIn('anrufliste', self.api._faehigkeiten(self.anlage))
+        self.anlage.write({'asterisk_amtsleitungen': 'amt1', 'asterisk_cdr_passwort': False})
+        self.assertNotIn('anrufliste', self.api._faehigkeiten(self.anlage))
+
+    def test_mysql_parameter(self):
+        self.anlage.write({'asterisk_cdr_tls': True, 'asterisk_cdr_tls_ca': PEM,
+                           'asterisk_cdr_passwort': CDR_PASSWORT})
+        roh = [zeile(datetime(2026, 7, 1, 10, 0), src='1001')]
+        verbindung = FakeVerbindung(roh)
+        modul = fake_pymysql(verbindung)
+        with patch.dict(sys.modules, {'pymysql': modul}):
+            self.assertIn('anrufliste', self.api._faehigkeiten(self.anlage))
+            zeilen = self.api._cdr_lesen(self.anlage, datetime(2026, 7, 1, 7), datetime(2026, 7, 1, 11))
+        self.assertEqual([z['src'] for z in zeilen], ['1001'])
+        kwargs, ca, modus = modul.aufrufe[0]
+        self.assertEqual(kwargs['init_command'], 'SET SESSION TRANSACTION READ ONLY')
+        self.assertEqual((kwargs['connect_timeout'], kwargs['read_timeout'], kwargs['write_timeout']), (5, 15, 5))
+        self.assertIs(kwargs['autocommit'], True)
+        self.assertEqual(kwargs['charset'], 'utf8mb4')
+        self.assertEqual(kwargs['database'], 'asteriskcdrdb')
+        self.assertEqual(kwargs['password'], CDR_PASSWORT)
+        self.assertIs(kwargs['ssl']['check_hostname'], True)
+        # TLS prüft den Namen: verbunden wird über den Namen (bekannte Grenze: Rebinding-Fenster)
+        self.assertEqual(kwargs['host'], 'localhost')
+        # CA in einer Temp-Datei 0600, danach gelöscht
+        self.assertEqual(modus, 0o600)
+        self.assertFalse(os.path.exists(ca))
+        text, parameter = verbindung.ausfuehrungen[0]
+        self.assertIsInstance(parameter, tuple)
+        self.assertEqual(text.count('%s'), 3)
+        self.assertNotIn('2026', text)
+        self.assertIn('FROM `cdr` WHERE', text)
+        self.assertTrue(text.endswith('ORDER BY `calldate`, `sequence` LIMIT %s'))
+        self.assertIn('`did`', text)
+        self.assertEqual(parameter, (datetime(2026, 7, 1, 9), datetime(2026, 7, 1, 13), cdr_db.CDR_MAX_ZEILEN + 1))
+        self.assertEqual(verbindung.geschlossen, 1)
+        # ohne TLS: kein ssl, verbunden wird mit der geprüften IP
+        self.anlage.write({'asterisk_cdr_tls': False, 'asterisk_cdr_tls_ca': False,
+                           'asterisk_cdr_passwort': CDR_PASSWORT})
+        modul = fake_pymysql(FakeVerbindung())
+        with patch.dict(sys.modules, {'pymysql': modul}):
+            meldung = self.api._verbindung_testen(self.anlage)
+        self.assertEqual(meldung, 'AMI connected, 4 endpoints. Call list readable.')
+        kwargs = modul.aufrufe[0][0]
+        self.assertIsNone(kwargs['ssl'])
+        self.assertIn(kwargs['host'], ('127.0.0.1', '::1'))
+
+    def test_pruefen(self):
+        verbindung = FakeVerbindung()
+        self.assertIsNone(cdr_db.pruefen(verbindung, 'mysql', 'cdr', cdr_db.SPALTEN))
+        text, parameter = verbindung.ausfuehrungen[0]
+        self.assertTrue(text.startswith('SELECT `calldate`'))
+        self.assertEqual(parameter[2], 0)
+        # Prüfung über die echte PostgreSQL-Verbindung: fehlende Spalte ist ein Abfragefehler
+        self.anlage.write({'asterisk_cdr_typ': 'postgresql', 'asterisk_cdr_port': 5432})
+        pg = self._pg_test_verbindung('Europe/Berlin')
+        with pg.cursor() as cursor:
+            cursor.execute('CREATE TEMP TABLE cdr (calldate timestamp, src varchar)')
+        with self.assertRaises(cdr_db.CdrFehler) as fehler:
+            cdr_db.pruefen(pg, 'postgresql', 'cdr', cdr_db.SPALTEN)
+        self.assertEqual(fehler.exception.art, 'abfrage')
+        self.assertIsNone(fehler.exception.__context__)
+
+    def test_db_fehler_ohne_geheimnis(self):
+        """Driver texts name user and host: neither reaches the message nor the log."""
+        self.anlage.write({'asterisk_cdr_benutzer': FREMD_BENUTZER, 'asterisk_cdr_passwort': CDR_PASSWORT})
+        verboten = (FREMD_BENUTZER, FREMD_IP, CDR_PASSWORT, 'Access denied')
+
+        def pruefe(fehler, protokoll, text):
+            self.assertIsInstance(fehler, UserError)
+            self.assertEqual(str(fehler), text)
+            self.assertIsNone(fehler.__context__)
+            self.assertIsNone(fehler.__cause__)
+            for wert in verboten:
+                self.assertNotIn(wert, str(fehler))
+                self.assertNotIn(wert, '\n'.join(protokoll.output))
+
+        # Anmeldung abgelehnt (MySQL 1045)
+        modul = fake_pymysql(fehler=lambda m: m.OperationalError(1045, ZUGRIFF_VERWEIGERT))
+        with patch.dict(sys.modules, {'pymysql': modul}), self.assertLogs(LOGGER_MODUL, 'WARNING') as protokoll, \
+                self.assertRaises(AsteriskFehler) as fehler:
+            self.api._cdr_lesen(self.anlage, datetime(2026, 7, 1, 7), datetime(2026, 7, 1, 11))
+        pruefe(fehler.exception, protokoll, 'The CDR database rejects the login.')
+        self.assertNotIsInstance(fehler.exception, AdapterNichtErreichbar)
+        # Netz (MySQL 2003): nicht erreichbar
+        modul = fake_pymysql(fehler=lambda m: m.OperationalError(
+            2003, f"Can't connect to MySQL server on '{FREMD_IP}' ([Errno 111] Connection refused)"))
+        with patch.dict(sys.modules, {'pymysql': modul}), self.assertLogs(LOGGER_MODUL, 'WARNING') as protokoll, \
+                self.assertRaises(AdapterNichtErreichbar) as fehler:
+            self.api._cdr_lesen(self.anlage, datetime(2026, 7, 1, 7), datetime(2026, 7, 1, 11))
+        pruefe(fehler.exception, protokoll, 'The CDR database is unreachable.')
+        # Abfrage abgelehnt (SELECT-Recht fehlt), Verbindung trotzdem geschlossen
+        verbindung = FakeVerbindung()
+        modul = fake_pymysql(verbindung)
+        verbindung.fehler_bei_abfrage = modul.OperationalError(
+            1142, f"SELECT command denied to user '{FREMD_BENUTZER}'@'{FREMD_IP}' for table 'cdr'")
+        with patch.dict(sys.modules, {'pymysql': modul}), self.assertLogs(LOGGER_MODUL, 'WARNING') as protokoll, \
+                self.assertRaises(AsteriskFehler) as fehler:
+            self.api._cdr_lesen(self.anlage, datetime(2026, 7, 1, 7), datetime(2026, 7, 1, 11))
+        pruefe(fehler.exception, protokoll,
+               'The CDR table cannot be read (table, columns or SELECT permission).')
+        self.assertEqual(verbindung.geschlossen, 1)
+        # über „Verbindung testen“: Meldung ohne Benutzer, Host und Passwort
+        modul = fake_pymysql(fehler=lambda m: m.OperationalError(1045, ZUGRIFF_VERWEIGERT))
+        with patch.dict(sys.modules, {'pymysql': modul}), self.assertLogs(LOGGER_MODUL, 'WARNING') as protokoll:
+            params = self.anlage.with_user(self.user_manager).action_asterisk_testen()['params']
+        self.assertEqual(params['type'], 'danger')
+        self.assertEqual(params['message'],
+                         'AMI connected, 4 endpoints. Call list not readable: The CDR database rejects the login.')
+        # PostgreSQL: Anmeldefehler aus libpq
+        self.anlage.write({'asterisk_cdr_typ': 'postgresql', 'asterisk_cdr_port': 5432,
+                           'asterisk_cdr_passwort': CDR_PASSWORT})
+        pg_fehler = psycopg2.OperationalError(
+            f'connection to server at "localhost" ({FREMD_IP}), port 5432 failed: FATAL:  password authentication '
+            f'failed for user "{FREMD_BENUTZER}"')
+        with patch.object(psycopg2, 'connect', side_effect=pg_fehler), \
+                self.assertLogs(LOGGER_MODUL, 'WARNING') as protokoll, self.assertRaises(AsteriskFehler) as fehler:
+            self.api._cdr_lesen(self.anlage, datetime(2026, 7, 1, 7), datetime(2026, 7, 1, 11))
+        verboten = (FREMD_BENUTZER, FREMD_IP, CDR_PASSWORT, 'password authentication')
+        pruefe(fehler.exception, protokoll, 'The CDR database rejects the login.')
+
+    def test_cdr_ziel_gesperrt(self):
+        self.anlage.write({'asterisk_cdr_typ': 'postgresql', 'asterisk_cdr_host': '169.254.169.254',
+                           'asterisk_cdr_passwort': CDR_PASSWORT})
+        with patch.object(psycopg2, 'connect', side_effect=AssertionError('keine Verbindung')), \
+                self.assertRaises(AsteriskFehler) as fehler:
+            self.api._cdr_lesen(self.anlage, datetime(2026, 7, 1, 7), datetime(2026, 7, 1, 11))
+        self.assertEqual(str(fehler.exception), 'The CDR database address is not allowed.')
+        self.assertNotIsInstance(fehler.exception, AdapterNichtErreichbar)
