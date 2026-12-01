@@ -1,0 +1,80 @@
+<style>
+.wbv{font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:#1f2937;line-height:1.6;font-size:16px}
+.wbv h1{font-size:2.1rem;margin:0 0 .3em;color:#1c3a6b}
+.wbv h2{font-size:1.5rem;margin:1.6em 0 .5em;color:#1c3a6b;border-bottom:2px solid #e5e7eb;padding-bottom:.25em}
+.wbv h3{font-size:1.15rem;margin:1.2em 0 .3em}
+.wbv .lead{font-size:1.15rem;color:#374151}
+.wbv ul{padding-left:1.3em}
+.wbv li{margin:.25em 0}
+.wbv .hinweis{background:#fff7ed;border-left:4px solid #f59e0b;padding:.7em 1em;margin:1em 0}
+.wbv .en{background:#f3f4f6;padding:1em 1.3em;border-radius:6px;margin-top:2em}
+.wbv table{border-collapse:collapse;margin:.8em 0}
+.wbv td,.wbv th{border:1px solid #d1d5db;padding:.35em .7em;text-align:left}
+.wbv a{color:#1c3a6b}
+</style>
+
+<section class="wbv"><div class="oe_container"><div class="oe_row">
+<h1>WB VoIP Anlagen-Anbindung</h1>
+<p class="lead">Schnelltasten und Anrufabgleich, unabhängig vom Anlagentyp</p>
+
+<h2>Ihr Nutzen</h2>
+<ul>
+<li>Weiterleitung, Nicht stören und Anrufbeantworter mit einem Klick im Softphone schalten, ohne die Weboberfläche der Anlage.</li>
+<li>Eine gemeinsame Grundlage für alle Anlagen: Wer keine Schnittstelle hat, nutzt den eingebauten Adapter „Kennziffern“; wer eine hat, ergänzt ein Adaptermodul.</li>
+<li>Anrufe, die auf einem anderen Gerät oder beim Kollegen angenommen wurden, stehen korrekt im Anrufprotokoll (mit Adapter, der die Anrufliste lesen kann).</li>
+</ul>
+
+<h2>Funktionen</h2>
+<ul>
+<li><strong>Schnelltasten</strong> „→ Handy“, „Nicht stören“ und „AB“ im Softphone und/oder als schmale Rand-Leiste (je Benutzer wählbar); eigene Tasten mit Art, Ziel und Reihenfolge.</li>
+<li><strong>Adapter „Kennziffern“</strong> für Anlagen ohne Schnittstelle: Das Softphone wählt die Kennziffern der Anlage (Sterncodes) als kurzen Anruf ohne Protokoll. Vorlagen für Asterisk / FreePBX, Auerswald COMpact und AVM FRITZ!Box (je mit Herstellerquelle; die FRITZ!Box nur für die Weiterleitung), eigene Codes frei eintragbar.</li>
+<li><strong>Grenze der Kennziffern:</strong> Den Zustand kann Odoo bei dieser Anbindung nicht von der Anlage lesen. Die Tasten zeigen den zuletzt über Odoo geschalteten Zustand, gekennzeichnet mit „Nicht von der Anlage bestätigt“.</li>
+<li><strong>Adapter-Vertrag</strong> <code>wb.voip.adapter</code>: Weitere Anlagen binden Adaptermodule an (mitgeliefert für Ansitel: <code>wb_voip_ansitel</code>).</li>
+<li><strong>Abgleich mit der Anrufliste</strong> alle 5 Minuten (nur mit Adapter, der die Anrufliste liefert): verpasste und anderswo angenommene Anrufe, mit Gerät und Dauer.</li>
+<li><strong>Geräte-Tabelle</strong> mit Zuordnung der Geräte zu Benutzern.</li>
+<li><strong>Schutz vor Gebührenbetrug:</strong> Weiterleitungsziele werden bei jedem Schalten geprüft (keine Notruf-, Auskunfts-, Sonder- und Mehrwertnummern, Ausland standardmäßig gesperrt); Kennziffern bestehen nur aus Ziffern, <code>*</code> und <code>#</code>. <strong>Grenze:</strong> Odoo sichert das Schalten über seine Tasten, nicht die Anlage; wer eine Kennziffer von Hand im Wählfeld oder am Tischtelefon wählt, wird nicht geprüft. Weiterleitungsziele und Kennziffern müssen Administratoren zusätzlich je Nebenstelle an der Anlage einschränken (Mehrwert- und Auslandsziele sperren).</li>
+<li><strong>Gegenseitiger Ausschluss:</strong> Das Einschalten von Weiterleitung, Anrufschutz oder AB schaltet die jeweils anderen aus.</li>
+</ul>
+
+<h2>Voraussetzungen</h2>
+<ul>
+<li>Odoo 19, Community oder Enterprise, und das Modul <strong>WB VoIP</strong> ab 19.0.9.2.0 (das Softphone muss ein <code>#</code> in Kennziffern als <code>%23</code> senden; Odoo prüft Modulversionen nicht, bitte beide Module zusammen aktualisieren).</li>
+<li>Eine Anlage mit WebRTC über WSS für das Softphone. Für „Kennziffern“ zusätzlich Kennziffern für Weiterleitung, Nicht stören oder Anrufbeantworter an der Anlage.</li>
+<li>Einrichtung durch einen Systemadministrator: Schnittstelle an der Anlage wählen, Codes eintragen oder Vorlage übernehmen.</li>
+<li>Lizenz: gilt über den Lizenzschlüssel von WB VoIP.</li>
+</ul>
+
+<div class="hinweis"><strong>Update von <code>wb_voip_ansitel</code> 19.0.2.x:</strong> Beim ersten Installieren dieses Moduls übernimmt es den vorhandenen Bestand (Tasten, Geräte, Nebenstellen, Stand des Abgleichs) automatisch; Felder wurden umbenannt, die alten Namen leiten bis 19.0.4.0.0 weiter. Während des Updates Odoo-Server und Crons anhalten und den Server sofort danach neu starten.</div>
+
+<h2>Datenschutz-Hinweise</h2>
+<p>Vor dem Produktiveinsatz bitte lesen. Dieser Abschnitt ersetzt keine Rechtsberatung; der Betreiber ist für die datenschutzgerechte Nutzung verantwortlich.</p>
+<ul>
+<li>Mit einem Adapter, der die Anrufliste liest, importiert der Abgleich Zeitpunkt, Dauer, Gerät und Gegennummer; Nummern ohne Kontakt werden ebenfalls gespeichert (ohne Zuordnung). Jeder Benutzer sieht nur eigene Anrufe; ein Kollege, an den ein Anruf ging, sieht nur Name, Gerät und Dauer.</li>
+<li>Der Betreiber muss Beschäftigte über die Auswertung informieren (Art. 13 DSGVO) und bei vorhandenem Betriebsrat dessen Mitbestimmung beachten (§ 87 Abs. 1 Nr. 6 BetrVG). Es gilt die Löschfrist von WB VoIP (Standard 12 Monate, Protokolle bleiben erhalten).</li>
+<li>Der Adapter „Kennziffern“ ruft die Anlage nur über das Softphone des Benutzers an; Daten gehen nur an die eigene Telefonanlage.</li>
+</ul>
+
+<h2>Lizenz und Kontakt</h2>
+<p>Lizenz: OPL-1 (Odoo Proprietary License v1.0). Die Nutzung setzt einen Lizenzschlüssel von
+WISSEN BERATUNG voraus; der Schlüssel wird über das Modul <code>wb_license_client</code> hinterlegt.
+Ohne gültige Lizenz sind Anrufen und Anmelden gesperrt, vorhandene Protokolle bleiben les- und bearbeitbar.</p>
+<p>Anfragen, Lizenzen und Support: <a href="https://www.wissen-beratung.de">https://www.wissen-beratung.de</a>
+(WISSEN BERATUNG, Tobias Wissen).</p>
+
+<div class="en">
+<h2>In English</h2>
+<p>PBX-neutral quick keys (forwarding, do-not-disturb, answering machine) and call-list reconciliation for WB VoIP, built on an adapter contract.</p>
+<ul>
+<li>Built-in adapter "Feature codes" for PBXs without an interface: the softphone dials the star codes as short calls; templates for Asterisk / FreePBX, Auerswald COMpact and AVM FRITZ!Box (forwarding only), each with its manufacturer source.</li>
+<li>Limit: the state is not readable from the PBX. Keys show the last state switched through Odoo, marked "Not confirmed by the PBX".</li>
+<li>Further PBXs plug in as adapter modules (Ansitel is provided by <code>wb_voip_ansitel</code>).</li>
+<li>Toll-fraud checks on every switching; codes contain only digits, <code>*</code> and <code>#</code>. <strong>Limit:</strong> Odoo secures switching through its keys, not the PBX; dialling a feature code by hand (dial field, desk phone) is not checked. Administrators must also restrict forwarding targets and feature codes per extension at the PBX (block premium and foreign destinations).</li>
+</ul>
+<p><strong>Requirements:</strong> Odoo 19 Community or Enterprise, WB VoIP 19.0.9.2.0 or later, a PBX with WebRTC over WSS. Covered by the WB VoIP licence key from WISSEN BERATUNG. User interface: English and German.</p>
+<p><strong>Update from <code>wb_voip_ansitel</code> 19.0.2.x:</strong> existing keys, devices, extensions and reconciliation state are taken over on first install; stop the server and crons during the update and restart immediately.</p>
+<p><strong>Data protection:</strong> with an adapter that reads the call list, phone numbers and device names are processed; inform employees (Art. 13 GDPR) and respect co-determination rights. Retention notes of WB VoIP apply.</p>
+<p><strong>Licence:</strong> OPL-1 (Odoo Proprietary License v1.0). A licence key from WISSEN BERATUNG is required
+(entered through the <code>wb_license_client</code> module). <strong>Contact:</strong>
+<a href="https://www.wissen-beratung.de">https://www.wissen-beratung.de</a>.</p>
+</div>
+</div></div></div></section>

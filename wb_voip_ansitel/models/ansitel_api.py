@@ -3,28 +3,30 @@
 ``_aufruf`` is the only place that talks to the network. The token and the
 URL stay on the server; error messages and logs never contain them.
 """
-import copy
 import functools
 import hashlib
 import logging
-import time
-from datetime import datetime
+import time  # noqa: F401 - Tests ersetzen ``ansitel_api.time.monotonic``
+from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
 import requests
 from cryptography.fernet import InvalidToken
 
 from odoo import models
-from odoo.exceptions import UserError
 
 from odoo.addons.wb_voip.tools import geheimnis
+from odoo.addons.wb_voip_anlagen.tools.adapter import (
+    WEITERLEITUNG, WIEDERHOLBAR, AdapterFehler, AdapterNichtErreichbar, AdapterZuVieleAnfragen)
+# Gemeinsame Zwischenspeicher der Adapter; unter den bisherigen Namen weiter erreichbar
+from odoo.addons.wb_voip_anlagen.tools.cache import (  # noqa: F401
+    _PEER_CACHE, PEER_CACHE_SEKUNDEN, cache_leeren, cache_setzen, peer_cache_holen)
 
 from ..tools.adresse import url_ist_https
 
 _logger = logging.getLogger(__name__)
 
 TIMEOUT = 10  # seconds
-PEER_CACHE_SEKUNDEN = 600
 # Anrufliste (getcdr): höchstens so viele Zeilen je Abruf (Obergrenze der Anlage), geblättert wird
 # über ``linepos``; mehr als CDR_MAX_SEITEN Seiten je Fenster gelten als Fehler (Endlosschleife)
 CDR_SEITE = 1000
@@ -32,20 +34,21 @@ CDR_MAX_SEITEN = 50
 CDR_FORMAT = '%Y-%m-%d %H:%M:%S'
 # Nur diese Kanaltechniken sind Geräte (Telefone); andere (IAX2, DAHDI …) nennen kein Gerät
 GERAETE_TECHNIK = ('PJSIP', 'SIP')
-# Gerät eines ``Local/…``-Kanals: über eine Weiterleitung nach außen (kein Peer-Name, enthält ':')
-WEITERLEITUNG = ':weiterleitung'
-# Per worker process. Every key carries a hash of the encrypted token and the
-# write date of the PBX, so a token change invalidates entries in all workers.
-# Neither keys nor values ever hold the token.
-# (database, 'getpeer', PBX id, URL, hash) -> (monotonic time, peers as tuples of id/name/internal number)
-_PEER_CACHE = {}
-# Zustand der Tasten je Benutzer, kurz zwischengespeichert (Abfrage alle 60 s je Tab, mehrere Tabs):
-# (database, user id, PBX id, write date of the PBX) -> (monotonic time, state without secrets)
-TASTEN_CACHE_SEKUNDEN = 10
-_TASTEN_CACHE = {}
+# Unterdrückte Rufnummer in der Anrufliste
+OHNE_NUMMER = ('anonymous', 'unknown', 'restricted')
+# Anwendungen, mit denen ein Gerät einen Anruf annimmt: direkt (Dial) oder als Mitglied einer
+# Warteschlange (Queue); der Antwortzweig der Warteschlange selbst hat keinen Zielkanal
+ANNAHME_APPS = ('Dial', 'Queue')
+# Höchstlänge der ``linkedid`` (fremde Daten)
+MAX_LINKEDID = 128
+# Alle Fähigkeiten der Ansitel-Schnittstelle (Vertrag ``wb.voip.adapter``)
+FAEHIGKEITEN = frozenset({'weiterleitung', 'anrufschutz', 'anrufbeantworter', 'geraete', 'anrufliste', 'intern'})
+# Schlüssel des Peer-Caches: (database, 'getpeer', PBX id, URL, hash) -> peers als Tupel aus
+# Kennung, Name und interner Nummer; der Hash aus Token-Chiffrat und Schreibdatum macht einen
+# Tokenwechsel in allen Workern wirksam. Weder Schlüssel noch Werte enthalten den Token.
 
 
-class AnsitelFehler(UserError):
+class AnsitelFehler(AdapterFehler):
     """PBX not reachable or refuses; the message is safe to show (no token, no URL)."""
 
 
@@ -53,11 +56,11 @@ class AntwortFormFehler(Exception):
     """The PBX answered with an unexpected shape (internal, becomes ``AnsitelFehler``)."""
 
 
-class AnsitelZuVieleAnrufe(AnsitelFehler):
+class AnsitelZuVieleAnrufe(AnsitelFehler, AdapterZuVieleAnfragen):
     """``getcdr`` needs more than ``CDR_MAX_SEITEN`` pages for the window (caller may shrink it)."""
 
 
-class AnsitelNichtErreichbar(AnsitelFehler):
+class AnsitelNichtErreichbar(AnsitelFehler, AdapterNichtErreichbar):
     """PBX not reachable (network error, time-out, server error): further calls would only wait."""
 
 
@@ -79,44 +82,6 @@ def _robust(methode):
     return huelle
 
 
-def cache_leeren():
-    """Drop all cached peer ids and key states of this worker."""
-    _PEER_CACHE.clear()
-    _TASTEN_CACHE.clear()
-
-
-def tasten_cache_holen(schluessel):
-    """Return a copy of the cached key state or ``None`` (missing or older than the lifetime)."""
-    treffer = _TASTEN_CACHE.get(schluessel)
-    if treffer and time.monotonic() - treffer[0] < TASTEN_CACHE_SEKUNDEN:
-        return copy.deepcopy(treffer[1])
-    return None
-
-
-def tasten_cache_setzen(schluessel, zustand):
-    """Store a key state and drop expired entries (the cache would grow without bound)."""
-    if TASTEN_CACHE_SEKUNDEN <= 0:
-        return
-    jetzt = time.monotonic()
-    for alt in [k for k, (zeit, _wert) in _TASTEN_CACHE.items() if jetzt - zeit >= TASTEN_CACHE_SEKUNDEN]:
-        del _TASTEN_CACHE[alt]
-    _TASTEN_CACHE[schluessel] = (jetzt, copy.deepcopy(zustand))
-
-
-def tasten_cache_leeren(datenbank, benutzer_id):
-    """Drop the cached key states of one user (after switching)."""
-    for alt in [k for k in _TASTEN_CACHE if k[0] == datenbank and k[1] == benutzer_id]:
-        del _TASTEN_CACHE[alt]
-
-
-def _cache_setzen(schluessel, wert):
-    """Store an entry and drop expired ones (the cache would grow without bound)."""
-    jetzt = time.monotonic()
-    for alt in [k for k, (zeit, _wert) in _PEER_CACHE.items() if jetzt - zeit >= PEER_CACHE_SEKUNDEN]:
-        del _PEER_CACHE[alt]
-    _PEER_CACHE[schluessel] = (jetzt, wert)
-
-
 def _anlage_hash(anlage):
     """Short hash of the token ciphertext and the write date (never the plain token)."""
     anlage = anlage.sudo()
@@ -124,8 +89,34 @@ def _anlage_hash(anlage):
     return hashlib.sha256(roh.encode()).hexdigest()[:16]
 
 
+def _ganzzahl(wert):
+    """Return a number of the call list (the PBX sends text); unreadable counts as 0."""
+    try:
+        return max(int(wert or 0), 0)
+    except (TypeError, ValueError):
+        return 0
+
+
+def zweig_ende(zweig):
+    """End of a CDR leg (UTC): start plus total duration.
+
+    The PBX writes a leg only when it hangs up, so "group finished" depends on this end,
+    not on ``calldate``.
+    """
+    return zweig['zeit_utc'] + timedelta(seconds=_ganzzahl(zweig.get('duration')))
+
+
+def _annahmezeit(zweig):
+    """Answer time of a leg (UTC): start plus ringing time (``duration`` − ``billsec``)."""
+    klingeln = max(_ganzzahl(zweig.get('duration')) - _ganzzahl(zweig.get('billsec')), 0)
+    return zweig['zeit_utc'] + timedelta(seconds=klingeln)
+
+
 class WbVoipAnsitel(models.AbstractModel):
+    """Ansitel REST client; implements the adapter contract ``wb.voip.adapter``."""
+
     _name = 'wb.voip.ansitel'
+    _inherit = ['wb.voip.adapter']
     _description = 'Ansitel REST client'
 
     def _token_lesen(self, anlage):
@@ -151,7 +142,7 @@ class WbVoipAnsitel(models.AbstractModel):
         """
         anlage = anlage.sudo()
         url = (anlage.ansitel_api_url or '').strip()
-        if not (anlage.ansitel_aktiv and url):
+        if not (anlage._ansitel_aktiv() and url):
             raise AnsitelFehler(self.env._("Ansitel is not set up."))
         # Nur https: auch Bestandsdaten, die am Feld vorbei geschrieben wurden
         if not url_ist_https(url):
@@ -212,9 +203,9 @@ class WbVoipAnsitel(models.AbstractModel):
         """
         anlage = anlage.sudo()
         schluessel = (self.env.cr.dbname, 'getpeer', anlage.id, anlage.ansitel_api_url, _anlage_hash(anlage))
-        treffer = _PEER_CACHE.get(schluessel)
-        if treffer and time.monotonic() - treffer[0] < PEER_CACHE_SEKUNDEN:
-            return treffer[1]
+        treffer = peer_cache_holen(schluessel)
+        if treffer is not None:
+            return treffer
         try:
             liste = self._aufruf(anlage, 'getpeer').get('data') or []
         except AttributeError:
@@ -237,7 +228,7 @@ class WbVoipAnsitel(models.AbstractModel):
             # nur die Anzahl, keine Werte (Nummern, Namen)
             _logger.warning("[wb_voip_ansitel] getpeer: %s unverständliche Einträge übersprungen", kaputt)
         peers = tuple(peers)
-        _cache_setzen(schluessel, peers)
+        cache_setzen(schluessel, peers)
         return peers
 
     def _peer_id(self, anlage, nebenstelle):
@@ -319,19 +310,17 @@ class WbVoipAnsitel(models.AbstractModel):
         if persoenlich:
             return persoenlich
         anlage = benutzer.wb_voip_anlage_id
-        nebenstelle = (benutzer.wb_voip_ansitel_nebenstelle or '').strip()
+        nebenstelle = (benutzer.wb_voip_nebenstelle or '').strip()
         if not (anlage and nebenstelle and anlage.ansitel_token_enc):
             return None
         genau_eine = not benutzer.wb_voip_ansitel_ab_zentral
         # Je Benutzer und dessen Schreibdatum: eine entfernte oder umgehängte Nebenstelle erbt kein „passt“
         schluessel = (self.env.cr.dbname, 'ab', anlage.id, anlage.ansitel_api_url, _anlage_hash(anlage),
                       benutzer.id, str(benutzer.write_date or ''), nebenstelle, genau_eine)
-        treffer = _PEER_CACHE.get(schluessel)
-        if treffer and time.monotonic() - treffer[0] < PEER_CACHE_SEKUNDEN:
-            passt = treffer[1]
-        else:
+        passt = peer_cache_holen(schluessel)
+        if passt is None:
             passt = self._zentraler_token_passt(anlage, nebenstelle, genau_eine)
-            _cache_setzen(schluessel, passt)
+            cache_setzen(schluessel, passt)
         return self._token_lesen(anlage) if passt else None
 
     @_robust
@@ -357,21 +346,35 @@ class WbVoipAnsitel(models.AbstractModel):
             for peer in peers.values())
 
     @_robust
-    def _ab_lesen(self, anlage, token):
-        """Return the voicemail settings (dict) of the Ansitel user of ``token``."""
+    def _ab_roh(self, anlage, token):
+        """Return the voicemail settings (dict as Ansitel sends them) of the Ansitel user of ``token``."""
         daten = self._aufruf(anlage, 'getvoicemailoncuserbytoken', token=token).get('data') or {}
         if not isinstance(daten, dict):
             raise AntwortFormFehler('getvoicemailoncuserbytoken')
         return daten
+
+    def _ab_lesen(self, anlage, zugang):
+        """Return the answering machine state of the contract; ``roh`` keeps the Ansitel settings."""
+        roh = self._ab_roh(anlage, zugang)
+        return {
+            'an': str(roh.get('active')) == '1',
+            'sofort': str(roh.get('option_immediately_check')) == '1',
+            'nach_rufzeit': str(roh.get('option_ringtime_check')) == '1',
+            'sekunden': roh.get('option_ringtime_seconds'),
+            'roh': roh,
+        }
 
     @_robust
     def _ab_setzen(self, anlage, token, an, modus='sofort', sekunden=20, daten=None):
         """Switch the answering machine on or off.
 
         Only the known fields (``active``, ``option_*``) of ``daten`` (else read fresh) go back,
-        so the other options stay as they are and ids like ``id``/``user`` stay out.
+        so the other options stay as they are and ids like ``id``/``user`` stay out. ``daten``
+        is the state from ``_ab_lesen`` (its ``roh`` part) or the Ansitel settings themselves.
         """
-        quelle = daten if daten is not None else self._ab_lesen(anlage, token)
+        if isinstance(daten, dict) and isinstance(daten.get('roh'), dict):
+            daten = daten['roh']
+        quelle = daten if daten is not None else self._ab_roh(anlage, token)
         werte = {k: v for k, v in quelle.items() if k == 'active' or str(k).startswith('option_')}
         werte['active'] = '1' if an else '0'
         if an:
@@ -447,3 +450,155 @@ class WbVoipAnsitel(models.AbstractModel):
             return None
         name = rest.rsplit('-', 1)[0] if '-' in rest else rest
         return name.strip() or None
+
+    # --- Vertrag ``wb.voip.adapter`` ---
+
+    def _faehigkeiten(self, anlage):
+        """All capabilities once the interface is switched on with URL and central token, else none."""
+        anlage = anlage.sudo()
+        if anlage._ansitel_aktiv() and anlage.ansitel_api_url and anlage.ansitel_token_enc:
+            return set(FAEHIGKEITEN)
+        return set()
+
+    def _verbindung_testen(self, anlage):
+        """Read the peer list as a harmless call; raises ``AnsitelFehler`` on failure."""
+        self._aufruf(anlage, 'getpeer')
+        return self.env._("Connection to the PBX established.")
+
+    def _nebenstelle_kennung(self, anlage, nebenstelle):
+        return self._peer_id(anlage, nebenstelle)
+
+    def _interne_nummer(self, anlage, kennung):
+        return self._peer_interne_nummer(anlage, kennung)
+
+    def _ist_intern(self, anlage, nummer):
+        """Return the internal number if a peer has it as ``peerInternalCallerId``, else ``None``."""
+        if self._peer_intern(anlage, nummer) is None:
+            return None
+        return nummer.strip()
+
+    def _anrufschutz_lesen(self, anlage, kennung):
+        return self._dnd_lesen(anlage, kennung)
+
+    def _anrufschutz_setzen(self, anlage, kennung, an):
+        self._dnd_setzen(anlage, kennung, an)
+
+    def _ab_zugang(self, user):
+        # Der Token bleibt im Speicher dieses Aufrufs: nie in Bus, Log oder Zwischenspeicher
+        return self._ab_token(user)
+
+    def _geraete(self, anlage):
+        """Return the peers of the PBX as devices (``getpeer``, not cached)."""
+        liste = self._aufruf(anlage, 'getpeer').get('data') or []
+        if not isinstance(liste, list):
+            raise AnsitelFehler(self.env._("Ansitel sent an unintelligible response."))
+        geraete = []
+        for peer in liste:
+            if not isinstance(peer, dict):
+                continue
+            peer_name = str(peer.get('peerName') or '').strip()[:128]
+            if not peer_name:
+                continue
+            intern = str(peer.get('peerInternalCallerId') or '').strip()[:64]
+            geraete.append({'peer_name': peer_name, 'nebenstelle': intern or False,
+                            'name': str(peer.get('peerDisplayName') or '').strip()[:128] or peer_name})
+        return geraete
+
+    def _anrufgruppen(self, anlage, von_utc, bis_utc):
+        """Return the call groups (one per ``linkedid``) of the CDR legs in the window."""
+        gruppen = {}
+        for zeile in self._cdr_lesen(anlage, von_utc, bis_utc):
+            lid = str(zeile.get('linkedid') or '').strip()[:MAX_LINKEDID]
+            if lid:
+                gruppen.setdefault(lid, []).append(zeile)
+        ergebnis = []
+        for lid, zweige in gruppen.items():
+            try:
+                ergebnis.append(self._anrufgruppe(anlage, lid, zweige))
+            except (*WIEDERHOLBAR, AdapterFehler):
+                raise
+            except Exception as fehler:  # noqa: BLE001 - eine Gruppe hält den Abgleich nicht auf
+                # nur der Typ: Zeilen enthalten Rufnummern
+                _logger.warning("[wb_voip_ansitel] Anrufliste: Anruf der Anlage %s nicht gedeutet (%s)",
+                                anlage.id, type(fehler).__name__)
+        return ergebnis
+
+    def _anrufgruppe(self, anlage, lid, zweige):
+        """Interpret the legs of one ``linkedid`` as call group of the contract.
+
+        Start: first leg by time and ``sequence``; caller: ``src`` of the first incoming leg
+        (suppressed numbers count as none); who answered: ``_annahme``.
+        """
+        zweige = sorted(zweige, key=lambda z: (z['zeit_utc'], _ganzzahl(z.get('sequence'))))
+        erster = zweige[0]
+        # eingehende Zweige zuerst, sonst in der Reihenfolge der Anlage (stabil sortiert)
+        zweige = sorted(zweige, key=lambda z: z.get('direction') != 'incoming')
+        src = str(zweige[0].get('src') or '').strip()
+        if src.lower() in OHNE_NUMMER:
+            src = ''
+        eingehend = any(z.get('direction') == 'incoming' for z in zweige)
+        # Nur eingehende Gruppen gleicht der Kern ab: Annahme sonst nicht deuten (wie bisher)
+        geraet, dauer, zeit = self._annahme(anlage, zweige) if eingehend else (None, 0, None)
+        weiterleitung = geraet == WEITERLEITUNG
+        return {
+            'gruppe': lid,
+            'beginn': erster['zeit_utc'],
+            'beginn_alt': erster.get('zeit_utc_alt') or None,
+            'ende': max(zweig_ende(z) for z in zweige),
+            'richtung': 'eingehend' if eingehend else 'ausgehend',
+            'von': src,
+            'an': str(zweige[0].get('dst') or '').strip(),
+            'ziele': sorted({str(z.get('dst') or '').strip() for z in zweige} - {''}),
+            'geraete': sorted({self._kanal_geraet(z.get('dstchannel')) for z in zweige} - {None, WEITERLEITUNG}),
+            'annahmen': [{'geraet': geraet, 'dauer_s': dauer, 'zeit': zeit}] if geraet else [],
+            'weiterleitung': weiterleitung,
+        }
+
+    def _annahme(self, anlage, zweige):
+        """Return ``(device, talk seconds, answer time)``; device ``WEITERLEITUNG`` or ``None``.
+
+        Answer time (UTC) = ``calldate`` + (``duration`` − ``billsec``) of the answering leg.
+
+        ``zweige``: incoming legs first.
+
+        * Answered on a device: leg with ``ANSWERED`` and ``lastapp`` ``Dial`` or ``Queue`` on a
+          device that is not the trunk (the queue's own answer leg has no ``dstchannel`` and
+          therefore no device).
+        * Forwarding: a ``Local/...`` leg or an incoming leg on the trunk, and an outgoing leg
+          on the trunk with ``ANSWERED`` and ``billsec`` > 0 in the same group.
+        * Otherwise (voicemail, queue nobody answered, ``Local`` without answered trunk leg):
+          not answered.
+
+        Trunk = device of an outgoing leg that is neither in the device table nor a SIP user of
+        the PBX. Known limit: a mobile mailbox behind a forwarding answers from the PBX's point
+        of view and counts as forwarding.
+        """
+        def geraet_von(zweig):
+            return self._kanal_geraet(zweig.get('dstchannel'))
+
+        geraete = {geraet_von(z) for z in zweige} - {None, WEITERLEITUNG}
+        # Nur lesen, um Geräte von der Amtsleitung zu unterscheiden (Cron, keine Ausgabe an Benutzer)
+        bekannt = set(self.env['wb.voip.geraet'].sudo().with_context(active_test=False).search([
+            ('anlage_id', '=', anlage.id), ('peer_name', 'in', list(geraete)),
+        ]).mapped('peer_name')) | set(self.env['res.users'].sudo().with_context(active_test=False).search([
+            ('wb_voip_anlage_id', '=', anlage.id), ('wb_voip_sip_benutzer', 'in', list(geraete)),
+        ]).mapped('wb_voip_sip_benutzer'))
+        amt = {geraet_von(z) for z in zweige if z.get('direction') != 'incoming'} \
+            - {None, WEITERLEITUNG} - bekannt
+        for zweig in zweige:
+            geraet = geraet_von(zweig)
+            if geraet and geraet != WEITERLEITUNG and geraet not in amt \
+                    and zweig.get('disposition') == 'ANSWERED' \
+                    and zweig.get('lastapp') in ANNAHME_APPS:
+                return geraet, _ganzzahl(zweig.get('billsec')), _annahmezeit(zweig)
+        umgeleitet = any(
+            geraet_von(z) == WEITERLEITUNG
+            or (z.get('direction') == 'incoming' and geraet_von(z) in amt)
+            for z in zweige)
+        if umgeleitet:
+            for zweig in zweige:
+                if zweig.get('direction') != 'incoming' and geraet_von(zweig) in amt \
+                        and zweig.get('disposition') == 'ANSWERED' \
+                        and _ganzzahl(zweig.get('billsec')) > 0:
+                    return WEITERLEITUNG, _ganzzahl(zweig.get('billsec')), _annahmezeit(zweig)
+        return None, 0, None

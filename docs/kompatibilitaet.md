@@ -7,6 +7,29 @@ Odoo (Einstellungen › Technisch › WB VoIP › Telefonanlagen) und was dabei 
 *English: list of PBXs tested with the WB VoIP browser softphone, the PBX settings used in Odoo and notes. Field
 descriptions: [setup.md](setup.md), section 5.*
 
+Die Softphone-Anbindung (Registrierung, Anrufe, Übergabe) gilt für jede Anlage mit WebRTC über WSS. **Schnelltasten und
+Anrufabgleich** hängen zusätzlich vom Adapter ab (Einrichtung: [einrichtung.md](einrichtung.md), Abschnitt 10):
+
+| Anlage | Adapter (Modul) | Schnelltasten | Zustand lesen | Anrufabgleich | Stand der Prüfung |
+|---|---|---|---|---|---|
+| Ansitel | Ansitel (`wb_voip_ansitel`) | Weiterleitung, Nicht stören, Anrufbeantworter | ja | ja | nur mit simulierter Anlage |
+| Asterisk / FreePBX | Kennziffern (`wb_voip_anlagen`), Vorlage „Asterisk / FreePBX“ | Weiterleitung `*72{ziel}`/`*73`, Nicht stören `*78`/`*79` | nein („Nicht von der Anlage bestätigt“) | nein | Codes gegen Herstellerdoku; Wählen im Labor gegen Asterisk 22 mit eigenem Wählplan |
+| Auerswald COMpact | Kennziffern, Vorlage „Auerswald COMpact“ | Weiterleitung `*21*{ziel}#`/`#21#`, Nicht stören `##8*211#`/`##8*210#` | nein | nein | nur nach Herstellerdoku, nicht an einer echten Anlage |
+| AVM FRITZ!Box | Kennziffern, Vorlage „AVM FRITZ!Box“ | nur Weiterleitung `*21*{ziel}*#`/`*21**#` | nein | nein | nur nach Herstellerdoku, nicht an einer echten Anlage |
+| andere Anlage mit Kennziffern | Kennziffern, eigene Codes | je nach eingetragenen Codes | nein | nein | Codes selbst prüfen |
+| andere Anlage mit Schnittstelle | Adaptermodul (Vertrag `wb.voip.adapter`), falls vorhanden | je Adapter | je Adapter | je Adapter | |
+
+Der Adapter „Kennziffern“ wählt die Codes aus dem Softphone: Er braucht keine Schnittstelle, kann aber den Zustand nicht von
+der Anlage lesen (die Tasten zeigen den zuletzt über Odoo geschalteten Zustand, „Nicht von der Anlage bestätigt“), kennt
+keine Klingelzeit, keine internen Weiterleitungsziele und keine Anrufliste. Die Vorlagen stammen aus der verlinkten
+Herstellerdokumentation und müssen an der eigenen Anlage getestet werden.
+
+*English: the softphone works with any PBX offering SIP over WSS with WebRTC. Quick keys and call-list sync depend on the
+adapter: Ansitel (REST interface, state readable, call list) via `wb_voip_ansitel`; "Feature codes" (no interface, state
+not readable, shown as "Not confirmed by the PBX") via `wb_voip_anlagen` with templates for Asterisk / FreePBX, Auerswald
+COMpact and AVM FRITZ!Box (forwarding only), taken from manufacturer documentation and not tried on real Auerswald or
+FRITZ!Box PBXs. Details: [setup.md](setup.md), section 10.*
+
 Eine Anlage, die hier nicht steht, kann trotzdem funktionieren, wenn sie SIP über WebSocket mit TLS (`wss://`,
 RFC 7118) und WebRTC-Nebenstellen (DTLS-SRTP, ICE) anbietet. Vor dem Produktiveinsatz „Anlage prüfen“ laufen lassen
 und die Punkte unten mit echten Gesprächen nachstellen.

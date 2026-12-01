@@ -10,6 +10,14 @@ AUSLIEFERUNG = [
     ('ir_act_server', 'ir.actions.server', 'ir_cron_ansitel_abgleich_ir_actions_server', 'name',
      'WB VoIP Ansitel: Abgleich mit der Anrufliste', 'WB VoIP Ansitel: Call list reconciliation'),
 ]
+# Seit 19.0.3.0.0 liegen die Daten in wb_voip_anlagen (Umzug per pre_init_hook, der vor dieser Migration
+# läuft): alte XML-ID -> neue XML-ID. Gesucht wird die alte, sonst die neue.
+UMGEZOGEN = {
+    'taste_ab': 'taste_ab',
+    'taste_handy': 'taste_handy',
+    'taste_dnd': 'taste_dnd',
+    'ir_cron_ansitel_abgleich_ir_actions_server': 'ir_cron_abgleich_ir_actions_server',
+}
 
 
 def auslieferungstexte_umstellen(cr):
@@ -25,8 +33,11 @@ def auslieferungstexte_umstellen(cr):
             SELECT t.id, t."{feld}"
               FROM "{tabelle}" t
               JOIN ir_model_data d ON d.res_id = t.id
-             WHERE d.module = 'wb_voip_ansitel' AND d.name = %s AND d.model = %s
-        ''', [xmlid, modell])
+             WHERE d.model = %s
+               AND ((d.module = 'wb_voip_ansitel' AND d.name = %s) OR (d.module = 'wb_voip_anlagen' AND d.name = %s))
+             ORDER BY d.module = 'wb_voip_ansitel' DESC
+             LIMIT 1
+        ''', [modell, xmlid, UMGEZOGEN.get(xmlid, xmlid)])
         zeile = cr.fetchone()
         if not zeile or not zeile[1]:
             continue

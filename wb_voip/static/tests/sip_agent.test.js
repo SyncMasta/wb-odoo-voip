@@ -410,6 +410,19 @@ test("SipJsAgent liest reason_anderswo und dtmf_modus aus dem Zugang", () => {
     expect(anders._dtmfModus).toBe("info");
 });
 
+test("SipJsAgent: # im Ziel geht als %23 in die URI (Kennziffern wie *21*…#)", () => {
+    const uris = [];
+    const SIP = { UserAgent: class { constructor() {} } };
+    SIP.UserAgent.makeURI = (text) => {
+        uris.push(text);
+        return {};
+    };
+    const agent = new SipJsAgent({ sip_domain: "a.test", sip_benutzer: "100", ws_url: "wss://a.test" }, SIP);
+    agent._uri("*21*004930231251#");
+    agent._uri("*72");
+    expect(uris.slice(-2)).toEqual(["sip:*21*004930231251%23@a.test", "sip:*72@a.test"]);
+});
+
 // --- ICE/TURN -------------------------------------------------------------------------
 
 test("iceServer: ice_servers mit TURN wird unverändert übernommen", () => {

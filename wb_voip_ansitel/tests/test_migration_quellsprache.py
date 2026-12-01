@@ -20,7 +20,8 @@ class TestMigrationAuslieferung(TransactionCase):
     """Migration 19.0.2.0.0: delivered noupdate texts move to English, German to de_DE."""
 
     def _setzen(self, tabelle, xmlid, feld, werte):
-        datensatz = self.env.ref(f'wb_voip_ansitel.{xmlid}')
+        # seit 19.0.3.0.0 in wb_voip_anlagen (die Migration sucht alte und neue XML-ID)
+        datensatz = self.env.ref(f'wb_voip_anlagen.{xmlid}')
         self.env.flush_all()
         self.env.cr.execute(f'UPDATE "{tabelle}" SET "{feld}" = %s WHERE id = %s',
                             [Json(werte), datensatz.id])
@@ -35,7 +36,7 @@ class TestMigrationAuslieferung(TransactionCase):
         handy = self._setzen('wb_voip_taste', 'taste_handy', 'name',
                              {'en_US': '→ Handy', 'de_DE': '→ Mobil'})
         dnd = self._setzen('wb_voip_taste', 'taste_dnd', 'name', {'en_US': 'Ruhe bitte'})
-        cron = self._setzen('ir_act_server', 'ir_cron_ansitel_abgleich_ir_actions_server', 'name',
+        cron = self._setzen('ir_act_server', 'ir_cron_abgleich_ir_actions_server', 'name',
                             {'en_US': 'WB VoIP Ansitel: Abgleich mit der Anrufliste'})
         self.env.cr.execute('UPDATE ir_cron SET cron_name = %s WHERE ir_actions_server_id = %s',
                             ['WB VoIP Ansitel: Abgleich mit der Anrufliste', cron])
@@ -73,7 +74,8 @@ class TestMigrationCronNamen(TransactionCase):
     """Migration 19.0.2.0.1: the stored ``ir_cron.cron_name`` follows the English source."""
 
     def _cron(self, xmlid):
-        return self.env.ref('wb_voip_ansitel.' + xmlid).ir_actions_server_id.id
+        # seit 19.0.3.0.0 in wb_voip_anlagen (die Migration sucht alte und neue XML-ID)
+        return self.env.ref('wb_voip_anlagen.' + xmlid).ir_actions_server_id.id
 
     def _name(self, cron_id, name=None):
         if name is not None:
@@ -84,7 +86,7 @@ class TestMigrationCronNamen(TransactionCase):
         return self.env.cr.fetchone()[0]
 
     def test_alter_stand(self):
-        cron = self._cron('ir_cron_ansitel_abgleich')
+        cron = self._cron('ir_cron_abgleich')
         self._name(cron, 'WB VoIP Ansitel: Abgleich mit der Anrufliste')
         migration = _migration_nachzug()
         self.assertEqual(migration.cron_namen_nachziehen(self.env.cr), 1)
@@ -93,7 +95,7 @@ class TestMigrationCronNamen(TransactionCase):
         self.assertEqual(migration.cron_namen_nachziehen(self.env.cr), 0)
 
     def test_vom_kunden_geaendert(self):
-        cron = self._cron('ir_cron_ansitel_abgleich')
+        cron = self._cron('ir_cron_abgleich')
         self._name(cron, 'Mein eigener Name')
         self.assertEqual(_migration_nachzug().cron_namen_nachziehen(self.env.cr), 0)
         self.assertEqual(self._name(cron), 'Mein eigener Name')

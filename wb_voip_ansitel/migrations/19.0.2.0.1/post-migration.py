@@ -5,6 +5,8 @@ CRONS = [
     ('ir_cron_ansitel_abgleich_ir_actions_server',
      'WB VoIP Ansitel: Abgleich mit der Anrufliste', 'WB VoIP Ansitel: Call list reconciliation'),
 ]
+# Seit 19.0.3.0.0 liegt der Cron in wb_voip_anlagen (Umzug per pre_init_hook vor dieser Migration)
+UMGEZOGEN = {'ir_cron_ansitel_abgleich_ir_actions_server': 'ir_cron_abgleich_ir_actions_server'}
 
 
 def cron_namen_nachziehen(cr):
@@ -17,9 +19,10 @@ def cron_namen_nachziehen(cr):
         cr.execute('''
             UPDATE ir_cron c SET cron_name = %s
               FROM ir_model_data d
-             WHERE d.module = 'wb_voip_ansitel' AND d.name = %s AND d.model = 'ir.actions.server'
+             WHERE d.model = 'ir.actions.server'
+               AND ((d.module = 'wb_voip_ansitel' AND d.name = %s) OR (d.module = 'wb_voip_anlagen' AND d.name = %s))
                AND c.ir_actions_server_id = d.res_id AND c.cron_name = %s
-        ''', [neu, xmlid, alt])
+        ''', [neu, xmlid, UMGEZOGEN.get(xmlid, xmlid), alt])
         geaendert += cr.rowcount
     return geaendert
 

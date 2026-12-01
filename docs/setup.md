@@ -1,6 +1,6 @@
 # Setting up WB VoIP
 
-This guide covers the setup of `wb_voip`, `wb_voip_crm` and `wb_voip_ansitel` in Odoo 19. It is written for the person who
+This guide covers the setup of `wb_voip`, `wb_voip_crm` and the PBX adapters (`wb_voip_anlagen`, plus `wb_voip_ansitel` for Ansitel PBXs) in Odoo 19. It is written for the person who
 runs Odoo (access to the server and to system administration). The German version is
 [einrichtung.md](einrichtung.md). Features and status: [README](../README.md) (German).
 
@@ -24,11 +24,15 @@ Example addresses in this guide (`pbx.example.com`, numbers in the range `030 23
 
 ## 2. Installation
 
-1. Put `wb_voip` and `wb_license_client` into the addons path. Add `wb_voip_crm` for the CRM integration and
-   `wb_voip_ansitel` for an Ansitel PBX.
+1. Put `wb_voip` and `wb_license_client` into the addons path. Add `wb_voip_crm` for the CRM integration,
+   `wb_voip_anlagen` for quick keys and call-list sync and, for an Ansitel PBX, also `wb_voip_ansitel` (it pulls in
+   `wb_voip_anlagen`).
 2. Update the app list (developer mode) and install **WB VoIP**. `wb_license_client` is installed as a dependency.
 3. `wb_voip_crm` installs itself as soon as `crm` and `wb_voip` are installed (`auto_install`). It needs no setup of its own.
-4. `wb_voip_ansitel` does not install itself. You only need it if your PBX is from Ansitel (section 10).
+4. `wb_voip_anlagen` and `wb_voip_ansitel` do not install themselves. `wb_voip_anlagen` (free) brings quick keys and the
+   "Feature codes" adapter for PBXs without an interface; `wb_voip_ansitel` (free) is only needed if your PBX is from
+   Ansitel (section 10). Both require `wb_voip` 19.0.9.2.0 or later; Odoo does not check module versions, so update
+   `wb_voip` together with them.
 
 The menus under Settings › Technical only show in developer mode (Settings › "Activate the developer mode").
 
@@ -86,7 +90,7 @@ browser logs in at the stored address, so a wrong address would hand every user'
 | Name | free text |
 | WebSocket URL | must start with `wss://`, e.g. `wss://pbx.example.com/ws` |
 | SIP domain | e.g. `pbx.example.com` |
-| Country | counts as "domestic" when forwarding targets are checked (Ansitel) and for number normalization |
+| Country | counts as "domestic" when forwarding targets are checked (PBX integration) and for number normalization |
 | ICE servers (STUN) | optional, one URL per line, `stun:` only, e.g. `stun:stun.example.org:3478`, at most 10 lines. Empty is enough if the PBX relays media itself. |
 | Mode | **Test** simulates the far end without a real PBX (for trying out); **Production** registers with the PBX |
 | Pick-up prefix | optional dial prefix of the PBX for picking up a colleague's ringing call (e.g. `**` on Asterisk-based PBXs), at most 8 characters from `0-9`, `*`, `#`; empty = pick-up off |
@@ -269,16 +273,16 @@ installation.
 | Window layouts and layout designer | no | yes (menu needs access to Settings) | only with a VoIP group |
 | Set retention period, team overview, call duration | no | yes (the settings page needs access to Settings) | only with a VoIP group |
 | Activate license, request migration | no | no | yes |
-| Ansitel: interface, URL, central token, time zone | no | no (without system right) | yes |
-| Ansitel: read the extension on a user (block on the user form) | no | yes | yes (with VoIP administrator) |
-| Ansitel: set extension, personal token, voicemail release | no | no (without system right) | yes (with VoIP administrator) |
-| Ansitel: read devices (menu) | no | yes | yes (menu only with VoIP administrator) |
-| Ansitel: change devices, "Load devices from PBX", additional internal targets | no | no (without system right) | yes |
-| Ansitel: view keys | yes (read only) | yes, maintain label, kind, order | only with a VoIP group |
-| Ansitel: set fixed and internal key targets | no | no (without system right) | yes (with VoIP administrator) |
-| Ansitel: "Test connection" | no | yes | yes (with VoIP administrator) |
-| Ansitel: switch keys | yes, for themselves only | yes | only with a VoIP group |
-| Ansitel: set "My mobile phone" | yes, for themselves only | yes | yes |
+| PBX integration: interface (type, active, feature codes), Ansitel URL, central token, time zone | no | no (without system right) | yes |
+| PBX integration: read the extension on a user (block on the user form) | no | yes | yes (with VoIP administrator) |
+| PBX integration: set extension, personal token, voicemail release | no | no (without system right) | yes (with VoIP administrator) |
+| PBX integration: read devices (menu) | no | yes | yes (menu only with VoIP administrator) |
+| PBX integration: change devices, "Load devices from PBX", additional internal targets | no | no (without system right) | yes |
+| PBX integration: view keys | yes (read only) | yes, maintain label, kind, order | only with a VoIP group |
+| PBX integration: set fixed and internal key targets | no | no (without system right) | yes (with VoIP administrator) |
+| Ansitel: "Test connection" (not available for "Feature codes") | no | yes | yes (with VoIP administrator) |
+| PBX integration: switch keys | yes, for themselves only | yes | only with a VoIP group |
+| PBX integration: set "My mobile phone" | yes, for themselves only | yes | yes |
 | CRM: see calls and call logs on the opportunity | own | all | only with a VoIP group |
 | CRM: read the technical field call → opportunity | no | no | yes (with a VoIP group, otherwise no access to calls) |
 
@@ -296,7 +300,7 @@ personal data (presence and phone status).
   assessment (Art. 35 GDPR) is needed.
 - **Works council.** Where a works council exists, introducing a technical system that can monitor behavior or performance
   requires its co-determination (§ 87 (1) no. 6 BetrVG, German Works Constitution Act). Use the overview only after its
-  consent (usually a works agreement); switch it off until then. The same applies to the Ansitel call-list sync (section 10).
+  consent (usually a works agreement); switch it off until then. The same applies to the call-list sync of the PBX (section 10).
 - **Switches per company:** Settings › **WB VoIP** › "Show team overview" and "Show call duration in the team". The company
   the person is currently working in (active company) decides. Switching off deletes the stored heartbeats of all users of
   that company.
@@ -324,7 +328,7 @@ Settings"), for every user. Setting extension and PBX remains limited to VoIP ad
 
 ### Limits of reported calls (since 19.0.9.0.0)
 
-The server cannot check calls reported by the browser against the PBX (without `wb_voip_ansitel`). Therefore:
+The server cannot check calls reported by the browser against the PBX (without a call-list sync, section 10). Therefore:
 
 - at most 30 reported calls per user and minute (constant `ANRUFE_JE_MINUTE` in `wb_voip/models/wb_voip_anruf.py`;
   reconciliation with the PBX is not counted). Every incoming call that rings in the browser counts: a ring-all group with
@@ -356,26 +360,106 @@ No setup of its own; rights and PBX follow `wb_voip`.
   `{nummer}`, `{datum}`) and optionally a sales team; created with the user's rights.
 - Known limit: opportunities on employees of a company contact are not found when the company itself calls.
 
-## 10. Ansitel integration (`wb_voip_ansitel`)
+## 10. PBX integration (`wb_voip_anlagen`, adapters)
 
-For Ansitel PBXs through their REST interface: quick keys (call forwarding, Do not disturb, voicemail) and sync with the
-PBX call list. System administrators do all steps except the test.
+`wb_voip_anlagen` provides quick keys (call forwarding, Do not disturb, voicemail), devices and the call-list sync
+independent of the PBX type. An **adapter** (contract `wb.voip.adapter`) decides how the PBX is addressed. On the PBX
+(Settings › Technical › WB VoIP › PBXs, group "PBX interface") a system administrator picks the type:
 
-1. **Interface:** on the PBX tick "Ansitel interface active", enter the REST URL (`https` only, e.g.
-   `https://pbx.example.com/awi/api/rest`) and the **central token** (stored only as ciphertext, never shown). Check the
-   call-list time zone (default Europe/Berlin). Then "Test connection" (reads the device list).
-2. **Extensions:** on the user (tab "Telephony") set the **Ansitel extension**; unique per PBX. Anyone who is to switch
+| Type | Module | Quick keys | Read state | Call list (sync) |
+|---|---|---|---|---|
+| empty (no interface) | | no | | no |
+| Feature codes (no interface) | `wb_voip_anlagen` | yes, the softphone dials codes | no, only what was last switched through Odoo | no |
+| Ansitel | `wb_voip_ansitel` | yes, via the REST interface | yes | yes |
+
+System administrators do all steps except the test. The target checks (toll fraud protection) below apply to every type.
+
+### "Feature codes" adapter (PBX without an interface)
+
+For PBXs that switch forwarding, Do not disturb or voicemail through feature codes (star codes) but offer no interface.
+Odoo does not call the PBX; **the user's own softphone dials the code** as a short call without a call record or call-log
+entry and hangs up after the announcement or after 10 seconds.
+
+1. **Type:** on the PBX set "PBX interface" to "Feature codes (no interface)" and tick "Interface active".
+2. **Codes:** pick a **feature code template** (fills the fields; adjust in the form, then save) or enter the codes. Each key
+   has "Code: … on" and "Code: … off". `{ziel}` stands for the forwarding target (exactly once in the code). Only digits,
+   `*` and `#` are allowed and the code starts with `*` or `#`. **A key exists only if both its on and off code are set.**
+3. **Templates** (each with a manufacturer source; checked against the documentation, not tried on a real PBX, so test on
+   your own PBX before relying on them):
+
+   | Template | Forwarding on / off | Do not disturb on / off | Voicemail |
+   |---|---|---|---|
+   | Asterisk / FreePBX | `*72{ziel}` / `*73` | `*78` / `*79` | no codes |
+   | Auerswald COMpact | `*21*{ziel}#` / `#21#` | `##8*211#` / `##8*210#` | no codes |
+   | AVM FRITZ!Box | `*21*{ziel}*#` / `*21**#` | no codes | no codes |
+
+   Without a confirmed code the field stays empty and that key does not exist on this PBX. The PBX often requires a
+   permission of the extension for external targets (Auerswald), and with IP phones the FRITZ!Box accepts only a few
+   keypad codes (see its manual).
+4. **Extensions, "My mobile phone", keys:** as for Ansitel (below, steps 2 and 5); no Ansitel extension or token is needed.
+   For each switch the server checks rights, target and toll protection as with an interface and hands the code to the
+   user's own softphone. This protects switching through the keys only: feature codes dialled by hand (dial field, desk
+   phone) are not checked by Odoo, so also restrict forwarding targets and feature codes per extension at the PBX.
+
+**Limits:**
+
+- **The state is not readable from the PBX.** The keys show the state last switched through Odoo, marked "Not confirmed
+  by the PBX". A change made on a desk phone, by another system or by the PBX itself is not seen. A code counts as switched
+  when the PBX answers the call; otherwise the key reports that the call did not connect.
+- The codes carry no ring time: a voicemail key "after ring time" dials the same code as "immediately".
+- Internal forwarding targets (extensions, ring groups) and the call list (sync, "answered elsewhere" with device) are not
+  available without an interface.
+- While a code is dialled (at most 10 s per code) the softphone is busy: incoming calls get 480.
+
+### Ansitel adapter (`wb_voip_ansitel`)
+
+For Ansitel PBXs through their REST interface: quick keys with the real state and sync with the call list. Does not install
+itself, depends on `wb_voip_anlagen`.
+
+1. **Interface:** on the PBX set "PBX interface" to "Ansitel", tick "Interface active", enter the REST URL (`https` only,
+   e.g. `https://pbx.example.com/awi/api/rest`) and the **central token** (stored only as ciphertext, never shown). Check
+   the call-list time zone (default Europe/Berlin). Then "Test connection" (reads the device list).
+2. **Extensions:** on the user (tab "Telephony") set the **extension**; unique per PBX. Anyone who is to switch
    voicemail through their own access gets a **personal token**. Changing a user's PBX deletes their extension and
    personal token; if someone without system rights changes a PBX's URL, its tokens are deleted.
 3. **Voicemail token:** order: personal token; otherwise the central token if system administrators ticked "Switch
    voicemail through the central token" on the user and the extension belongs to the central token; otherwise the central
    token if it has exactly one extension and it is the user's. Otherwise the voicemail key stays grey with a hint.
-4. **Devices:** on the PBX press "Load devices from PBX" (creates missing devices from the device list) and check the
-   assignment to users (Settings › Technical › WB VoIP › Devices). **Never enter the trunk as a device.**
-5. **Keys:** Settings › Technical › WB VoIP › Softphone keys. Shipped: "→ Mobile" (forward to the user's mobile), "Do not disturb" and
-   "VM" (voicemail). Each user enters "My mobile phone" under My Preferences › Telephony. Display per user ("Quick keys" setting): in
-   the softphone, as a narrow bar on the edge, or both; the change takes effect after a reload. Voicemail, forwarding and
-   Do not disturb are mutually exclusive.
+4. **Devices:** on the PBX "Load devices from PBX" (creates missing devices from the device list) and check the assignment
+   to users (Settings › Technical › WB VoIP › Devices). **Never enter the trunk line as a device.**
+5. **Keys:** Settings › Technical › WB VoIP › Softphone keys. Delivered are "→ Mobile", "Do not disturb" and "VM" (German: "AB").
+   Each user enters "My mobile phone" under My Preferences › Telephony. Display per user (setting "Quick keys"): in the
+   softphone, as a slim bar at the edge, or both; the change takes effect after reloading. Voicemail, forwarding and Do not
+   disturb exclude each other.
+
+### Update of `wb_voip_ansitel` 19.0.2.x to 19.0.3.0.0
+
+With 19.0.3.0.0 the neutral part moves to `wb_voip_anlagen`. When `wb_voip_ansitel` is updated, `wb_voip_anlagen` is
+installed first as a new dependency; its `pre_init_hook` takes over the data (keys, devices, extensions, key bar, "My mobile
+phone", reconciliation state, calls, parameters), sets the PBX type to "Ansitel" and restores keys and cron. No data is lost.
+
+| before (up to 19.0.2.x) | now |
+|---|---|
+| `ansitel_aktiv` (PBX) | `adapter_aktiv` |
+| `ansitel_cdr_stand`, `ansitel_cdr_ab` | `abgleich_stand`, `abgleich_ab` |
+| `ansitel_geraet_ids` | `geraet_ids` |
+| `ansitel_interne_ziele` | `interne_ziele` |
+| `wb_voip_ansitel_nebenstelle` (user) | `wb_voip_nebenstelle` |
+| `wb_voip_ansitel_tastenleiste` (user) | `wb_voip_tastenleiste` |
+| `wb_voip_cdr_linkedid` (call) | `wb_voip_abgleich_gruppe` |
+| system parameter `wb_voip_ansitel.ausland_erlaubt` | `wb_voip_anlagen.ausland_erlaubt` |
+| cron "WB VoIP Ansitel: Abgleich mit der Anrufliste" | "WB VoIP: Abgleich mit der Anrufliste" |
+
+The **old field names** (`ansitel_aktiv`, `ansitel_cdr_stand`, `ansitel_cdr_ab`, `ansitel_geraet_ids`,
+`ansitel_interne_ziele`, `wb_voip_ansitel_nebenstelle`, `wb_voip_ansitel_tastenleiste`, `wb_voip_cdr_linkedid` on the call) **forward to the new ones until
+19.0.4.0.0** (read and write); adapt your own customizations, scripts and exports before then. Switching the interface on
+under the old name sets the type "Ansitel", as the migration does.
+
+**How to update:** stop the Odoo server and its crons before `-u`, run the update without a pause and restart the server
+immediately afterwards (otherwise old code runs against renamed columns; a running cron can abort the installation with a
+serialization error, in which case nothing is written and the run is repeated). Back up first (database, code, filestore);
+update `wb_voip` and `wb_voip_ansitel` together and add other installed `wb_voip_*` modules to the `-u` list. The way back is
+restoring the backup with the old code; a `-u` with old code does not undo the renames.
 
 ### Forwarding targets (toll fraud protection)
 
@@ -387,8 +471,12 @@ time a key is switched:
 - no special-rate and premium numbers (Germany among others 0137, 0138, 0180–0194, 0700, 0900; Austria 0900, 0901, 0930,
   0939; Switzerland 0900, 0901, 0906); satellite services (+881, +882, +883) are always blocked;
 - targets with a country code other than the PBX's country only if the system parameter
-  **`wb_voip_ansitel.ausland_erlaubt` is `1`** (default: blocked). The premium and emergency blocks still apply, but foreign
+  **`wb_voip_anlagen.ausland_erlaubt` is `1`** (default: blocked). The premium and emergency blocks still apply, but foreign
   premium numbers are not excluded by that.
+
+**Limit:** Odoo secures switching through its keys, not the PBX. Feature codes dialled by hand (dial field, desk phone)
+and forwardings configured at the PBX itself are not checked by Odoo. Also restrict forwarding targets and feature codes
+per extension at the PBX (block premium and foreign destinations).
 
 **Internal extension or ring group** (target kind "Internal extension"): 2 to 6 digits, no leading 0, no emergency/short
 numbers. Valid only if the target is listed under "Additional internal targets" on the PBX (ring groups, queues; one
@@ -399,10 +487,9 @@ loop.
 Only system administrators set fixed and internal key targets; VoIP administrators maintain label, kind and order. Dialing
 uses digits only; a leading "+" becomes "00".
 
-### Call list sync
+### Call list sync (Ansitel adapter)
 
-The cron "WB VoIP Ansitel: Abgleich mit der Anrufliste" (call list sync) runs every 5 minutes for each active PBX with a
-token and reads the call list (`getcdr`, at most 1000 rows per request). Calls Odoo did not see (Odoo was closed) and calls
+The cron "WB VoIP: Abgleich mit der Anrufliste" (call list sync) runs every 5 minutes for each active PBX whose adapter delivers a call list (Ansitel: with a token) and reads the call list (`getcdr`, at most 1000 rows per request). Calls Odoo did not see (Odoo was closed) and calls
 answered on a desk phone or through forwarding appear as "answered elsewhere" with device and duration.
 
 The call list is authoritative: a call that only the browser reported as "answered elsewhere" (CANCEL with Reason header,
@@ -410,7 +497,7 @@ without device and without colleague) but that nobody answered according to the 
 reached", callback activity, entry in "Missed"). If the call list names a device or a colleague, it stays "answered
 elsewhere".
 
-Queues (from `wb_voip_ansitel` 19.0.2.0.4): if a member answers, the other members see the call as "answered elsewhere"
+Queues (from `wb_voip_ansitel` 19.0.2.0.4, Ansitel): if a member answers, the other members see the call as "answered elsewhere"
 with device (no "missed", no callback activity). If no member answered (caller hung up, voicemail), it stays "missed".
 
 - Window: from = state − 4 hours, to = now − 60 seconds, at most 6 hours per run; the first run reads the last 30 minutes.
@@ -439,13 +526,15 @@ with device (no "missed", no callback activity). If no member answered (caller h
 | Outside numbers are dialled wrongly | Check dial format and trunk prefix at the PBX (section 5); settings take effect after reconnecting. |
 | Certificate error on `wss://` | The browser checks the PBX TLS certificate like any website: valid, not expired, name matches the URL host, complete chain. Self-signed certificates are rejected. Renew the certificate on the PBX; to test, open the `https://` address of the same host in the browser. |
 | No microphone prompt, or "browser does not support the softphone" | Odoo is not served over HTTPS (no secure context) or the browser is too old. |
-| "License missing or expired" | License not activated, expired, or the database does not match the licensed instance (section 3). Calling and registering are blocked, call logs stay readable and editable. Ansitel keys stay grey. License status under Settings › WB Lizenzen shows the license server's message. |
+| "License missing or expired" | License not activated, expired, or the database does not match the licensed instance (section 3). Calling and registering are blocked, call logs stay readable and editable. quick keys stay grey. License status under Settings › WB Lizenzen shows the license server's message. |
+| Feature codes: key reports that the call did not connect | The PBX did not accept the code: check the code against the PBX manual, that the extension may dial it (permission for external targets), that the softphone is connected and idle (otherwise 480). Keys marked "Not confirmed by the PBX" show the state last switched through Odoo, which can differ from the real one; check on the desk phone when in doubt. |
+| Feature codes: a key is missing | A key needs both an on and an off code; the template has no code for that key (e.g. voicemail). |
 | Ansitel: keys grey, hint that the PBX is unreachable | Check URL and token on the PBX, "Test connection". `https` only with a valid certificate; 10 s timeout, no redirects, no proxies. After PBX errors no further calls are made until the PBX answers. |
 | Ansitel: key grey with "Please enter your mobile phone under My Preferences › Telephony." | "My mobile phone" is missing or fails the target check (premium, emergency, foreign number; section 10). |
 | Ansitel: voicemail key grey | No personal token and no release for the central token (section 10, step 3). |
 | Ansitel: calls missing from the sync | Is the cron active? Check extension and device assignment on the user, the call-list time zone, and search the log for skipped windows. |
 | Team shows "The team overview is switched off." | Switch per company under Settings › WB VoIP (mind the active company). |
-| A call rang but nothing under "Missed" | If no Odoo tab with the phone is open, Odoo does not learn of the call (except through the Ansitel sync). If the tab is closed while ringing, the cleanup job ends the call after 4 hours as "failed". |
+| A call rang but nothing under "Missed" | If no Odoo tab with the phone is open, Odoo does not learn of the call (except through the call-list sync of an adapter). If the tab is closed while ringing, the cleanup job ends the call after 4 hours as "failed". |
 
 For license or product problems: support@wissen-beratung.de. The Odoo log never contains credentials; for a bug report the
 time, user and the softphone message are enough.

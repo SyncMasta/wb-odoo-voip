@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Allgemeine Gruppe „PBX interface“; Adaptermodule ergänzen ihre Zugangsdaten dahinter -->
+    <record id="wb_voip_anlage_view_form_anlagen" model="ir.ui.view">
+        <field name="name">wb.voip.anlage.form.anlagen</field>
+        <field name="model">wb.voip.anlage</field>
+        <field name="inherit_id" ref="wb_voip.wb_voip_anlage_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='heranholen_praefix']/ancestor::group" position="after">
+                <group string="PBX interface" name="wb_voip_anlagen">
+                    <field name="adapter_typ" groups="base.group_system"/>
+                    <!-- Ändern darf die Schnittstelle nur die Systemverwaltung -->
+                    <field name="adapter_typ" groups="!base.group_system" readonly="1"/>
+                    <field name="adapter_aktiv" groups="base.group_system"/>
+                    <field name="interne_ziele" groups="base.group_system"
+                           placeholder="e.g. 600 (one ring group per line)"/>
+                    <field name="abgleich_stand" groups="base.group_system"/>
+                </group>
+                <!-- Kennziffern: Anlage ohne Schnittstelle, das Softphone wählt die Codes -->
+                <group string="Feature codes" name="wb_voip_kennziffern" groups="base.group_system"
+                       invisible="adapter_typ != 'kennziffern'">
+                    <div colspan="2" class="text-muted">
+                        The softphone dials these codes as short calls without call log. The PBX does not report the
+                        state: the keys show the last switched state, not confirmed by the PBX. A change made on a desk
+                        phone or by the PBX is not seen. {ziel} stands for the forwarding target.
+                    </div>
+                    <field name="kz_vorlage_id" options="{'no_create': True, 'no_open': True}"/>
+                    <field name="kz_weiterleitung_an" placeholder="e.g. *72{ziel}"/>
+                    <field name="kz_weiterleitung_aus" placeholder="e.g. *73"/>
+                    <field name="kz_anrufschutz_an"/>
+                    <field name="kz_anrufschutz_aus"/>
+                    <field name="kz_ab_an"/>
+                    <field name="kz_ab_aus"/>
+                </group>
+            </xpath>
+        </field>
+    </record>
+</odoo>

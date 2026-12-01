@@ -1,6 +1,6 @@
 # WB VoIP einrichten
 
-Diese Anleitung führt durch die Einrichtung von `wb_voip`, `wb_voip_crm` und `wb_voip_ansitel` in Odoo 19. Sie richtet sich
+Diese Anleitung führt durch die Einrichtung von `wb_voip`, `wb_voip_crm` und der Anlagen-Anbindung (`wb_voip_anlagen`, bei Ansitel-Anlagen mit `wb_voip_ansitel`) in Odoo 19. Sie richtet sich
 an die Person, die Odoo betreibt (Zugriff auf Server und Systemverwaltung). Die englische Fassung steht in
 [setup.md](setup.md). Funktionsumfang und Stand: [README](../README.md).
 
@@ -24,14 +24,16 @@ Beispieladressen in dieser Anleitung (`pbx.example.com`, Nummern im Bereich `030
 
 ## 2. Installation
 
-1. `wb_voip` und `wb_license_client` in den Addons-Pfad legen. Für die CRM-Anbindung auch `wb_voip_crm`, für eine
-   Ansitel-Anlage auch `wb_voip_ansitel`.
+1. `wb_voip` und `wb_license_client` in den Addons-Pfad legen. Für die CRM-Anbindung auch `wb_voip_crm`, für Schnelltasten und
+   Anrufabgleich `wb_voip_anlagen`, für eine Ansitel-Anlage zusätzlich `wb_voip_ansitel` (das `wb_voip_anlagen` mitbringt).
 2. Apps-Liste aktualisieren (Entwicklermodus) und **WB VoIP** installieren. `wb_license_client` wird als Abhängigkeit
    mit installiert.
 3. `wb_voip_crm` installiert sich selbst, sobald `crm` und `wb_voip` installiert sind (`auto_install`). Es hat keine
    eigene Einrichtung.
-4. `wb_voip_ansitel` installiert sich nicht selbst. Es wird nur gebraucht, wenn die Anlage von Ansitel stammt
-   (Abschnitt 10).
+4. `wb_voip_anlagen` und `wb_voip_ansitel` installieren sich nicht selbst. `wb_voip_anlagen` (kostenlos) bringt Schnelltasten
+   und den Adapter „Kennziffern“ für Anlagen ohne Schnittstelle; `wb_voip_ansitel` (kostenlos) wird nur gebraucht, wenn
+   die Anlage von Ansitel stammt (Abschnitt 10). Beide setzen `wb_voip` ab 19.0.9.2.0 voraus; Odoo prüft Modulversionen
+   nicht, `wb_voip` also gemeinsam aktualisieren.
 
 Die Menüs unter Einstellungen › Technisch erscheinen nur im Entwicklermodus (Einstellungen › „Entwicklermodus aktivieren“).
 
@@ -92,7 +94,7 @@ aller Benutzer abgreifen würde.
 | Name | frei wählbar |
 | WebSocket-URL | muss mit `wss://` beginnen, z. B. `wss://pbx.example.com/ws` |
 | SIP-Domain | z. B. `pbx.example.com` |
-| Land | gilt als Inland bei der Prüfung von Weiterleitungszielen (Ansitel) und der Rufnummernnormalisierung |
+| Land | gilt als Inland bei der Prüfung von Weiterleitungszielen (Anlagen-Anbindung) und der Rufnummernnormalisierung |
 | ICE-Server (STUN) | optional, eine URL je Zeile, nur `stun:`, z. B. `stun:stun.example.org:3478`, höchstens 10 Zeilen. Leer reicht, wenn die Anlage die Medien selbst vermittelt. |
 | Modus | **Test** simuliert die Gegenstelle ohne echte Anlage (zum Ausprobieren); **Produktiv** meldet sich an der Anlage an |
 | Heranholen-Präfix | optional, Wahlpräfix der Anlage zum Heranholen eines klingelnden Kollegen (z. B. `**` bei Asterisk-Anlagen), höchstens 8 Zeichen aus `0-9`, `*`, `#`; leer = Heranholen aus |
@@ -282,16 +284,16 @@ Installation in die VoIP-Gruppe aufgenommen.
 | Fenster-Layouts und Layout-Designer | nein | ja (Menü nur mit Zugang zu den Einstellungen) | nur mit VoIP-Gruppe |
 | Löschfrist, Team-Übersicht, Gesprächsdauer einstellen | nein | ja (Einstellungsseite braucht Zugang zu den Einstellungen) | nur mit VoIP-Gruppe |
 | Lizenz aktivieren, Migration beantragen | nein | nein | ja |
-| Ansitel: Schnittstelle, URL, zentraler Token, Zeitzone | nein | nein (ohne Systemrecht) | ja |
-| Ansitel: Nebenstelle am Benutzer lesen (Block im Benutzerformular) | nein | ja | ja (mit VoIP-Administrator) |
-| Ansitel: Nebenstelle, persönlicher Token, AB-Freigabe setzen | nein | nein (ohne Systemrecht) | ja (mit VoIP-Administrator) |
-| Ansitel: Geräte lesen (Menü) | nein | ja | ja (Menü nur mit VoIP-Administrator) |
-| Ansitel: Geräte ändern, „Geräte aus Anlage laden“, weitere interne Ziele | nein | nein (ohne Systemrecht) | ja |
-| Ansitel: Tasten ansehen | ja (nur Lesen) | ja, Beschriftung, Art, Reihenfolge pflegen | nur mit VoIP-Gruppe |
-| Ansitel: feste und interne Tastenziele setzen | nein | nein (ohne Systemrecht) | ja (mit VoIP-Administrator) |
-| Ansitel: „Verbindung testen“ | nein | ja | ja (mit VoIP-Administrator) |
-| Ansitel: Tasten schalten | ja, nur für sich | ja | nur mit VoIP-Gruppe |
-| Ansitel: „Mein Handy“ setzen | ja, nur für sich | ja | ja |
+| Anlagen-Anbindung: Schnittstelle (Typ, aktiv, Kennziffern), Ansitel-URL, zentraler Token, Zeitzone | nein | nein (ohne Systemrecht) | ja |
+| Anlagen-Anbindung: Nebenstelle am Benutzer lesen (Block im Benutzerformular) | nein | ja | ja (mit VoIP-Administrator) |
+| Anlagen-Anbindung: Nebenstelle, persönlicher Token, AB-Freigabe setzen | nein | nein (ohne Systemrecht) | ja (mit VoIP-Administrator) |
+| Anlagen-Anbindung: Geräte lesen (Menü) | nein | ja | ja (Menü nur mit VoIP-Administrator) |
+| Anlagen-Anbindung: Geräte ändern, „Geräte aus Anlage laden“, weitere interne Ziele | nein | nein (ohne Systemrecht) | ja |
+| Anlagen-Anbindung: Tasten ansehen | ja (nur Lesen) | ja, Beschriftung, Art, Reihenfolge pflegen | nur mit VoIP-Gruppe |
+| Anlagen-Anbindung: feste und interne Tastenziele setzen | nein | nein (ohne Systemrecht) | ja (mit VoIP-Administrator) |
+| Ansitel: „Verbindung testen“ (bei „Kennziffern“ gibt es sie nicht) | nein | ja | ja (mit VoIP-Administrator) |
+| Anlagen-Anbindung: Tasten schalten | ja, nur für sich | ja | nur mit VoIP-Gruppe |
+| Anlagen-Anbindung: „Mein Handy“ setzen | ja, nur für sich | ja | ja |
 | CRM: Anrufe und Protokolle am Vorgang sehen | eigene | alle | nur mit VoIP-Gruppe |
 | CRM: technisches Feld Anruf → Vorgang lesen | nein | nein | ja (mit VoIP-Gruppe, sonst kein Zugriff auf Anrufe) |
 
@@ -311,7 +313,7 @@ Verarbeitung personenbezogener Daten von Beschäftigten (Anwesenheit und Telefon
 - **Betriebsrat.** Ist ein Betriebsrat vorhanden, ist die Einführung einer technischen Einrichtung, die geeignet ist,
   Verhalten oder Leistung zu überwachen, mitbestimmungspflichtig (§ 87 Abs. 1 Nr. 6 BetrVG). Nutzen Sie die Übersicht erst
   nach dessen Zustimmung (in der Regel Betriebsvereinbarung); bis dahin ausschalten. Das gilt ebenso für den Abgleich mit
-  der Anrufliste von Ansitel (Abschnitt 10).
+  der Anrufliste der Anlage (Abschnitt 10).
 - **Schalter je Firma:** Einstellungen › **WB VoIP** › „Team-Übersicht anzeigen“ und „Gesprächsdauer im Team anzeigen“.
   Maßgeblich ist die Firma, in der die Person gerade arbeitet (aktive Firma). Beim Ausschalten löscht Odoo die gespeicherten
   Lebenszeichen aller Benutzer dieser Firma.
@@ -340,7 +342,7 @@ VoIP-Administratoren.
 
 ### Grenzen bei gemeldeten Anrufen (ab 19.0.9.0.0)
 
-Anrufe, die der Browser meldet, kann der Server nicht gegen die Anlage prüfen (ohne `wb_voip_ansitel`). Deshalb gilt:
+Anrufe, die der Browser meldet, kann der Server nicht gegen die Anlage prüfen (ohne Abgleich mit der Anrufliste der Anlage, Abschnitt 10). Deshalb gilt:
 
 - höchstens 30 gemeldete Anrufe je Benutzer und Minute (Konstante `ANRUFE_JE_MINUTE` in `wb_voip/models/wb_voip_anruf.py`;
   der Abgleich mit der Anlage zählt nicht). Jeder eingehende Anruf, der im Browser klingelt, zählt mit: Eine Rufgruppe
@@ -374,15 +376,73 @@ Ohne eigene Einrichtung; Rechte und Anlage richten sich nach `wb_voip`.
   (`{kontakt}`, `{nummer}`, `{datum}`) und optional Verkaufsteam; angelegt mit den Rechten des Benutzers.
 - Bekannte Grenze: Vorgänge an Mitarbeitern eines Firmenkontakts findet das Modul nicht, wenn die Firma selbst anruft.
 
-## 10. Ansitel-Anbindung (`wb_voip_ansitel`)
+## 10. Anlagen-Anbindung (`wb_voip_anlagen`, Adapter)
 
-Für Anlagen von Ansitel über deren REST-Schnittstelle: Schnelltasten (Weiterleitung, Nicht stören, Anrufbeantworter)
-und Abgleich mit der Anrufliste. Alle Schritte außer dem Test macht die Systemverwaltung.
+`wb_voip_anlagen` liefert Schnelltasten (Weiterleitung, Nicht stören, Anrufbeantworter), Geräte und den Abgleich mit der
+Anrufliste unabhängig vom Anlagentyp. Wie die Anlage angesprochen wird, bestimmt ein **Adapter** (Vertrag
+`wb.voip.adapter`). An der Anlage (Einstellungen › Technisch › WB VoIP › Telefonanlagen, Gruppe „PBX-Schnittstelle“) wählt
+die Systemverwaltung den Typ:
 
-1. **Schnittstelle:** An der Anlage „Ansitel-Schnittstelle aktiv“ setzen, REST-URL eintragen (nur `https`, z. B.
-   `https://pbx.example.com/awi/api/rest`) und den **zentralen Token** (er wird nur als Chiffrat gespeichert, nie
-   angezeigt). Zeitzone der Anrufliste prüfen (Standard Europe/Berlin). Dann „Verbindung testen“ (liest die Geräteliste).
-2. **Nebenstellen:** Am Benutzer (Reiter „Telefonie“) die **Ansitel-Nebenstelle** setzen; je Anlage eindeutig. Wer den
+| Typ | Modul | Schnelltasten | Zustand lesen | Anrufliste (Abgleich) |
+|---|---|---|---|---|
+| leer (keine Schnittstelle) | | nein | | nein |
+| Kennziffern (ohne Schnittstelle) | `wb_voip_anlagen` | ja, das Softphone wählt Codes | nein, nur zuletzt über Odoo Geschaltetes | nein |
+| Ansitel | `wb_voip_ansitel` | ja, über die REST-Schnittstelle | ja | ja |
+
+Alle Schritte außer dem Test macht die Systemverwaltung. Für „Interne Nebenstelle“ als Ziel und die Prüfung der
+Weiterleitungsziele (Gebührenschutz) gilt bei jedem Typ derselbe Unterabschnitt unten.
+
+### Adapter „Kennziffern“ (Anlage ohne Schnittstelle)
+
+Für Anlagen, die Weiterleitung, Nicht stören oder Anrufbeantworter über Kennziffern (Sterncodes) schalten, aber keine
+Schnittstelle anbieten. Odoo ruft die Anlage nicht auf; **das Softphone des Benutzers wählt die Kennziffer** als kurzen Anruf
+ohne Anrufprotokoll und ohne Eintrag in der Anrufliste und legt nach der Ansage oder nach 10 Sekunden auf.
+
+1. **Typ:** An der Anlage „PBX-Schnittstelle“ auf „Kennziffern (ohne Schnittstelle)“ stellen und „Schnittstelle aktiv“ setzen.
+2. **Codes:** Entweder eine **Kennziffern-Vorlage** wählen (füllt die Felder; im Formular noch ändern und dann speichern)
+   oder die Codes eintragen. Je Taste gibt es „Code: … an“ und „Code: … aus“. `{ziel}` steht für das Weiterleitungsziel
+   (genau einmal im Code). Erlaubt sind nur Ziffern, `*` und `#`, der Code beginnt mit `*` oder `#`. **Eine Taste gibt es nur,
+   wenn Ein- und Ausschaltcode gesetzt sind.**
+3. **Vorlagen** (jede mit Herstellerquelle; gegen die Doku geprüft, nicht an einer echten Anlage ausprobiert, bitte vor dem
+   Einsatz an der eigenen Anlage testen):
+
+   | Vorlage | Weiterleitung an / aus | Nicht stören an / aus | Anrufbeantworter |
+   |---|---|---|---|
+   | Asterisk / FreePBX | `*72{ziel}` / `*73` | `*78` / `*79` | keine Codes |
+   | Auerswald COMpact | `*21*{ziel}#` / `#21#` | `##8*211#` / `##8*210#` | keine Codes |
+   | AVM FRITZ!Box | `*21*{ziel}*#` / `*21**#` | keine Codes | keine Codes |
+
+   Ohne bestätigten Code bleibt das Feld leer, die Taste gibt es dann an dieser Anlage nicht. Die Anlage verlangt für externe
+   Ziele oft eine Berechtigung des Teilnehmers (Auerswald) bzw. lässt mit IP-Telefonen nur wenige Tastencodes zu (FRITZ!Box,
+   Handbuch beachten).
+4. **Nebenstellen, „Mein Handy“, Tasten:** wie bei Ansitel (unten, Schritte 2 und 5); eine Ansitel-Nebenstelle oder Token
+   braucht es nicht. Zum Schalten prüft der Server wie bei einer Schnittstelle Rechte, Ziel und Gebührenschutz und übergibt
+   den Code dem eigenen Softphone des Benutzers. **Der Schutz gilt nur für das Schalten über die Tasten:** Wer
+   `*72…` von Hand im Wählfeld oder am Tischtelefon wählt, wird von Odoo nicht geprüft. Weiterleitungsziele und Kennziffern
+   müssen Administratoren deshalb zusätzlich je Nebenstelle an der Anlage selbst einschränken (Mehrwert- und Auslandsziele sperren).
+
+**Grenzen:**
+
+- **Der Zustand ist an der Anlage nicht lesbar.** Die Tasten zeigen den zuletzt über Odoo geschalteten Zustand, gekennzeichnet
+  mit „Nicht von der Anlage bestätigt“. Eine Änderung am Tischtelefon, durch ein anderes System oder die Anlage selbst
+  sieht Odoo nicht. Ein Code zählt als geschaltet, wenn die Anlage den Anruf annimmt; sonst meldet die Taste, dass der
+  Anruf nicht zustande kam.
+- Die Codes kennen keine Klingelzeit: Eine AB-Taste „nach Klingelzeit“ wählt denselben Code wie „sofort“.
+- Interne Weiterleitungsziele (Nebenstellen, Rufgruppen) und die Anrufliste (Abgleich, „anderswo angenommen“ mit Gerät)
+  gibt es ohne Schnittstelle nicht.
+- Während ein Code gewählt wird (höchstens 10 s je Code), ist das Softphone belegt: Eingehende Anrufe werden mit 480
+  abgewiesen.
+
+### Adapter Ansitel (`wb_voip_ansitel`)
+
+Für Anlagen von Ansitel über deren REST-Schnittstelle: Schnelltasten mit echtem Zustand und Abgleich mit der Anrufliste.
+Installiert sich nicht selbst, hängt an `wb_voip_anlagen`.
+
+1. **Schnittstelle:** An der Anlage „PBX-Schnittstelle“ auf „Ansitel“ stellen, „Schnittstelle aktiv“ setzen, REST-URL
+   eintragen (nur `https`, z. B. `https://pbx.example.com/awi/api/rest`) und den **zentralen Token** (er wird nur als
+   Chiffrat gespeichert, nie angezeigt). Zeitzone der Anrufliste prüfen (Standard Europe/Berlin). Dann „Verbindung
+   testen“ (liest die Geräteliste).
+2. **Nebenstellen:** Am Benutzer (Reiter „Telefonie“) die **Nebenstelle** setzen; je Anlage eindeutig. Wer den
    Anrufbeantworter über einen eigenen Zugang schalten soll, bekommt einen **persönlichen Token**. Die Anlage des
    Benutzers wechseln löscht Nebenstelle und persönlichen Token, ändert jemand ohne Systemrecht die URL einer Anlage, werden
    deren Token gelöscht.
@@ -396,6 +456,37 @@ und Abgleich mit der Anrufliste. Alle Schritte außer dem Test macht die Systemv
    „Schnelltasten“): im Softphone, als schmale Leiste am Rand oder beides; die Änderung wirkt nach dem Neuladen. AB,
    Weiterleitung und Nicht stören schließen sich aus.
 
+### Update von `wb_voip_ansitel` 19.0.2.x auf 19.0.3.0.0
+
+Mit 19.0.3.0.0 zieht der neutrale Teil nach `wb_voip_anlagen` um. Beim Aktualisieren von `wb_voip_ansitel` wird
+`wb_voip_anlagen` als neue Abhängigkeit zuerst installiert; dessen `pre_init_hook` übernimmt den Bestand (Tasten, Geräte,
+Nebenstellen, Tastenleiste, „Mein Handy“, Stand des Abgleichs, Anrufe, Parameter), setzt den Typ der Anlage auf „Ansitel“ und
+stellt Tasten und Cron wieder her. Daten gehen dabei nicht verloren.
+
+| bisher (bis 19.0.2.x) | jetzt |
+|---|---|
+| `ansitel_aktiv` (Anlage) | `adapter_aktiv` |
+| `ansitel_cdr_stand`, `ansitel_cdr_ab` | `abgleich_stand`, `abgleich_ab` |
+| `ansitel_geraet_ids` | `geraet_ids` |
+| `ansitel_interne_ziele` | `interne_ziele` |
+| `wb_voip_ansitel_nebenstelle` (Benutzer) | `wb_voip_nebenstelle` |
+| `wb_voip_ansitel_tastenleiste` (Benutzer) | `wb_voip_tastenleiste` |
+| `wb_voip_cdr_linkedid` (Anruf) | `wb_voip_abgleich_gruppe` |
+| Systemparameter `wb_voip_ansitel.ausland_erlaubt` | `wb_voip_anlagen.ausland_erlaubt` |
+| Cron „WB VoIP Ansitel: Abgleich mit der Anrufliste“ | „WB VoIP: Abgleich mit der Anrufliste“ |
+
+Die **alten Feldnamen** (`ansitel_aktiv`, `ansitel_cdr_stand`, `ansitel_cdr_ab`, `ansitel_geraet_ids`,
+`ansitel_interne_ziele`, `wb_voip_ansitel_nebenstelle`, `wb_voip_ansitel_tastenleiste`, `wb_voip_cdr_linkedid` am Anruf) **leiten bis 19.0.4.0.0 auf die neuen
+weiter** (Lesen und Schreiben); eigene Anpassungen, Skripte und Exporte sind bis dahin umzustellen. Wer die Schnittstelle
+unter dem alten Namen einschaltet, bekommt den Typ „Ansitel“ wie bei der Migration.
+
+**Vorgehen beim Update:** Odoo-Server und Crons vor dem `-u` anhalten und das Update ohne Pause ausführen, den Server danach
+sofort neu starten (sonst läuft alter Code gegen umbenannte Spalten; ein laufender Cron kann die Installation mit einem
+Serialisierungsfehler abbrechen, dann ist nichts geschrieben, und der Lauf wird wiederholt). Zuvor sichern (Datenbank, Code,
+Dateispeicher); `wb_voip` und `wb_voip_ansitel` gemeinsam aktualisieren, weitere installierte `wb_voip_*`-Module in die
+Liste der `-u`-Module. Der Rückweg ist nur die Wiederherstellung der Sicherung mit altem Code; ein `-u` mit altem Code
+macht die Umbenennungen nicht rückgängig.
+
 ### Weiterleitungsziele (Schutz vor Gebührenbetrug)
 
 Eine Weiterleitung lässt die Anlage auf Kosten des Anschlusses nach außen wählen. Deshalb prüft WB VoIP jedes Ziel beim
@@ -406,8 +497,12 @@ Speichern und bei jedem Schalten:
 - keine Sonder- und Mehrwertnummern (Deutschland u. a. 0137, 0138, 0180–0194, 0700, 0900; Österreich 0900, 0901, 0930,
   0939; Schweiz 0900, 0901, 0906), Satellitendienste (+881, +882, +883) immer gesperrt;
 - Ziele mit anderer Ländervorwahl als das Land der Anlage nur, wenn der Systemparameter
-  **`wb_voip_ansitel.ausland_erlaubt` den Wert `1`** hat (Standard: gesperrt). Mehrwert- und Notrufsperre gelten weiter,
+  **`wb_voip_anlagen.ausland_erlaubt` den Wert `1`** hat (Standard: gesperrt). Mehrwert- und Notrufsperre gelten weiter,
   fremde Mehrwertnummern sind damit aber nicht ausgeschlossen.
+
+**Grenze:** Odoo sichert das Schalten über seine Tasten, nicht die Anlage. Direkt gewählte Kennziffern (Wählfeld,
+Tischtelefon) und Weiterleitungen, die an der Anlage selbst eingerichtet werden, prüft Odoo nicht. Beschränken Sie
+Weiterleitungsziele und Kennziffern deshalb je Nebenstelle an der Anlage (Mehrwert- und Auslandsziele sperren).
 
 **Interne Nebenstelle oder Rufgruppe** (Zielart „Interne Nebenstelle“): 2 bis 6 Ziffern, keine führende 0, keine
 Notruf-/Kurzwahlnummern. Gültig nur, wenn das Ziel unter „Weitere interne Ziele“ an der Anlage steht (Rufgruppen,
@@ -418,9 +513,9 @@ der der Benutzer selbst Mitglied ist, erkennt das Modul nicht als Schleife.
 Feste und interne Tastenziele setzt nur die Systemverwaltung; VoIP-Administratoren pflegen Beschriftung, Art und
 Reihenfolge. Gewählt wird nur mit Ziffern; ein führendes „+“ wird zu „00“.
 
-### Abgleich mit der Anrufliste
+### Abgleich mit der Anrufliste (Adapter Ansitel)
 
-Der Cron „WB VoIP Ansitel: Abgleich mit der Anrufliste“ läuft alle 5 Minuten je aktiver Anlage mit Token und liest die
+Der Cron „WB VoIP: Abgleich mit der Anrufliste“ läuft alle 5 Minuten je aktiver Anlage mit Adapter, der die Anrufliste liefert (Ansitel: mit Token), und liest die
 Anrufliste (`getcdr`, höchstens 1000 Zeilen je Abruf). So erscheinen auch Anrufe, die Odoo nicht gesehen hat (Odoo war
 geschlossen), und Anrufe, die an einem Tischtelefon oder per Weiterleitung angenommen wurden („anderswo angenommen“ mit
 Gerät und Dauer).
@@ -430,7 +525,7 @@ Reason-Header, ohne Gerät und ohne Kollegen), den laut Anrufliste aber niemand 
 „nicht erreicht“, Rückruf-Aktivität, Eintrag in „Verpasst“). Nennt die Anrufliste ein Gerät oder einen Kollegen, bleibt
 er „anderswo angenommen“.
 
-Warteschlangen (ab `wb_voip_ansitel` 19.0.2.0.4): Nimmt ein Mitglied an, steht der Anruf bei den anderen Mitgliedern als
+Warteschlangen (ab `wb_voip_ansitel` 19.0.2.0.4, Ansitel): Nimmt ein Mitglied an, steht der Anruf bei den anderen Mitgliedern als
 „anderswo angenommen“ mit Gerät (kein „verpasst“, keine Rückruf-Aktivität). Hat kein Mitglied angenommen (Anrufer legt
 auf, Anrufbeantworter), bleibt er „verpasst“.
 
@@ -463,7 +558,9 @@ auf, Anrufbeantworter), bleibt er „verpasst“.
 | Externe Nummern werden falsch gewählt | Wählformat und Amtsholung an der Anlage prüfen (Abschnitt 5); Einstellungen wirken nach dem Neuverbinden. |
 | Zertifikatsfehler bei `wss://` | Der Browser prüft das TLS-Zertifikat der Anlage wie bei jeder Webseite: gültig, nicht abgelaufen, Name passt zum Host der URL, vollständige Kette. Selbstsignierte Zertifikate lehnt der Browser ab. Zertifikat auf der Anlage erneuern; zum Prüfen die `https://`-Adresse desselben Hosts im Browser öffnen. |
 | Mikrofon wird nicht gefragt oder „Browser unterstützt das Softphone nicht“ | Odoo läuft nicht über HTTPS (kein sicherer Kontext) oder der Browser ist zu alt. |
-| „Lizenz fehlt oder abgelaufen“ | Lizenz nicht aktiviert, abgelaufen oder die Datenbank passt nicht zur lizenzierten Instanz (Abschnitt 3). Anrufen und Anmelden sind gesperrt, Protokolle bleiben les- und bearbeitbar. Schalter der Ansitel-Tasten bleiben grau. Der Lizenz-Status unter Einstellungen › WB Lizenzen zeigt die Meldung des Lizenzservers. |
+| „Lizenz fehlt oder abgelaufen“ | Lizenz nicht aktiviert, abgelaufen oder die Datenbank passt nicht zur lizenzierten Instanz (Abschnitt 3). Anrufen und Anmelden sind gesperrt, Protokolle bleiben les- und bearbeitbar. Schalter der Schnelltasten bleiben grau. Der Lizenz-Status unter Einstellungen › WB Lizenzen zeigt die Meldung des Lizenzservers. |
+| Kennziffern: Taste meldet, dass der Anruf nicht zustande kam | Die Anlage hat den Code nicht angenommen: Code gegen die Anleitung der Anlage prüfen, Nebenstelle darf den Code wählen (Berechtigung für externe Ziele), das Softphone ist verbunden und gerade frei (sonst 480). Tasten zeigen „Nicht von der Anlage bestätigt“: Der Zustand ist der zuletzt über Odoo geschaltete und kann vom echten abweichen; bei Zweifel am Tischtelefon prüfen. |
+| Kennziffern: Eine Taste fehlt | Es braucht Ein- und Ausschaltcode; die Vorlage hat für diese Taste keinen Code (z. B. Anrufbeantworter). |
 | Ansitel: Tasten grau, Hinweis, dass die Anlage nicht erreichbar ist | URL und Token an der Anlage prüfen, „Verbindung testen“. Nur `https` mit gültigem Zertifikat; Zeitlimit 10 s, keine Weiterleitungen, keine Proxys. Bei Anlagenfehlern entfallen weitere Aufrufe, bis die Anlage antwortet. |
 | Ansitel: Taste grau mit Hinweis „Bitte unter Meine Präferenzen › Telefonie Ihr Handy eintragen.“ | „Mein Handy“ fehlt oder besteht die Zielprüfung nicht (Mehrwert-, Notruf-, Auslandsnummer, Abschnitt 10). |
 | Ansitel: AB-Taste grau | Kein persönlicher Token und keine Freigabe für den zentralen Token (Abschnitt 10, Punkt 3). |

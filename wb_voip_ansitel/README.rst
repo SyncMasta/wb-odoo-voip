@@ -130,9 +130,9 @@ Schalten (ein früher gespeichertes Ziel wird nicht gewählt, die Taste bleibt g
   Österreich 0900, 0901, 0930, 0939; Schweiz 0900, 0901, 0906 (je nach Ländervorwahl der Nummer);
 * Satelliten- und globale Dienste (+881, +882, +883) immer gesperrt;
 * Ziele mit anderer Ländervorwahl als das Land der Anlage nur, wenn der Systemparameter
-  ``wb_voip_ansitel.ausland_erlaubt`` den Wert ``1`` hat (Standard: gesperrt).
+  ``wb_voip_anlagen.ausland_erlaubt`` den Wert ``1`` hat (Standard: gesperrt).
 
-Hinweis: Mit ``wb_voip_ansitel.ausland_erlaubt`` = ``1`` sind Ziele im Ausland erlaubt; die Sperre der
+Hinweis: Mit ``wb_voip_anlagen.ausland_erlaubt`` = ``1`` sind Ziele im Ausland erlaubt; die Sperre der
 Mehrwert- und Notrufnummern gilt weiter, fremde Mehrwertnummern sind damit aber nicht ausgeschlossen.
 
 Feste und interne Ziele der Tasten setzt nur die Systemverwaltung (auch der Wechsel in die oder aus der Zielart

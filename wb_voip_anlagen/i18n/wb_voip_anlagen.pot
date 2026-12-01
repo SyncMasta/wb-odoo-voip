@@ -1,0 +1,1048 @@
+# Translation of Odoo Server.
+# This file contains the translation of the following modules:
+# 	* wb_voip_anlagen
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo Server 19.0-20261123\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-01 07:43+0000\n"
+"PO-Revision-Date: 2026-12-01 07:43+0000\n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: \n"
+"Plural-Forms: \n"
+
+#. module: wb_voip_anlagen
+#. odoo-python
+#: code:addons/wb_voip_anlagen/models/wb_voip_taste.py:0
+msgid "\"%s\" is not a valid phone number (e.g. +49 152 28817386)."
+msgstr ""
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields,help:wb_voip_anlagen.field_wb_voip_anruf__wb_voip_herkunft
+msgid ""
+"\"PBX call list\": Odoo did not see the call (e.g. it was closed); the "
+"reconciliation created it."
+msgstr ""
+
+#. module: wb_voip_anlagen
+#. odoo-python
+#: code:addons/wb_voip_anlagen/models/wb_voip_anlage.py:0
+msgid "Invalid feature code in \"%(feld)s\": %(fehler)s"
+msgstr ""
+
+#. module: wb_voip_anlagen
+#: model_terms:ir.ui.view,arch_db:wb_voip_anlagen.wb_voip_taste_view_form
+msgid "+49 152 28817386 or 100"
+msgstr ""
+
+#. module: wb_voip_anlagen
+#. odoo-python
+#: code:addons/wb_voip_anlagen/models/wb_voip_taste.py:0
+msgid "A call forwarding target needs at least %s digits."
+msgstr ""
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_geraet__active
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_taste__active
+msgid "Active"
+msgstr ""
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_anlage__interne_ziele
+msgid "Additional internal targets"
+msgstr ""
+
+#. module: wb_voip_anlagen
+#. odoo-python
+#: code:addons/wb_voip_anlagen/models/wb_voip_anlage.py:0
+msgid ""
+"Additional internal targets (one number per line), \"%(ziel)s\": %(fehler)s"
+msgstr ""
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields.selection,name:wb_voip_anlagen.selection__wb_voip_taste__ab_modus__nach_rufzeit
+msgid "After ring time"
+msgstr ""
+
+#. module: wb_voip_anlagen
+#. odoo-python
+#: code:addons/wb_voip_anlagen/models/wb_voip_taste.py:0
+msgid "An internal extension has 2 to 6 digits (0–9 only), e.g. 100."
+msgstr ""
+
+#. module: wb_voip_anlagen
+#. odoo-python
+#: code:addons/wb_voip_anlagen/models/wb_voip_taste.py:0
+msgid "An internal target does not start with 0 (trunk access)."
+msgstr ""
+
+#. module: wb_voip_anlagen
+#. odoo-python
+#: code:addons/wb_voip_anlagen/models/wb_voip_anruf.py:0
+msgid "Answered on %s"
+msgstr ""
+
+#. module: wb_voip_anlagen
+#. odoo-python
+#: code:addons/wb_voip_anlagen/models/wb_voip_anruf.py:0
+msgid "Answered on %s."
+msgstr ""
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_anruf__wb_voip_geraet
+msgid "Answered on (device)"
+msgstr ""
+
+#. module: wb_voip_anlagen
+#: model_terms:ir.ui.view,arch_db:wb_voip_anlagen.wb_voip_geraet_view_form
+#: model_terms:ir.ui.view,arch_db:wb_voip_anlagen.wb_voip_geraet_view_search
+#: model_terms:ir.ui.view,arch_db:wb_voip_anlagen.wb_voip_taste_view_form
+msgid "Archived"
+msgstr ""
+
+#. module: wb_voip_anlagen
+#. odoo-python
+#: code:addons/wb_voip_anlagen/models/wb_voip_anruf.py:0
+#: model:ir.model.fields.selection,name:wb_voip_anlagen.selection__wb_voip_taste__art__weiterleitung
+msgid "Call forwarding"
+msgstr ""
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_taste__ziel
+msgid "Call forwarding target"
+msgstr ""
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_anruf__wb_voip_abgleich_gruppe
+msgid "Call in the PBX (group)"
+msgstr ""
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_anlage__abgleich_ab
+msgid "Call list reconciled from (UTC)"
+msgstr ""
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_anlage__abgleich_stand
+msgid "Call list reconciled until (UTC)"
+msgstr ""
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields.selection,name:wb_voip_anlagen.selection__wb_voip_taste__art__anrufschutz
+msgid "Call protection (Do not disturb)"
+msgstr ""
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_anlage__kz_anrufschutz_aus
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_kennziffern_vorlage__kz_anrufschutz_aus
+msgid "Code: do not disturb off"
+msgstr ""
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_anlage__kz_anrufschutz_an
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_kennziffern_vorlage__kz_anrufschutz_an
+msgid "Code: do not disturb on"
+msgstr ""
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_anlage__kz_weiterleitung_aus
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_kennziffern_vorlage__kz_weiterleitung_aus
+msgid "Code: forwarding off"
+msgstr ""
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_anlage__kz_weiterleitung_an
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_kennziffern_vorlage__kz_weiterleitung_an
+msgid "Code: forwarding on"
+msgstr ""
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_anlage__kz_ab_aus
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_kennziffern_vorlage__kz_ab_aus
+msgid "Code: voicemail off"
+msgstr ""
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_anlage__kz_ab_an
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_kennziffern_vorlage__kz_ab_an
+msgid "Code: voicemail on"
+msgstr ""
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_geraet__create_uid
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_kennziffern_vorlage__create_uid
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_kennziffern_zustand__create_uid
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_taste__create_uid
+msgid "Created by"
+msgstr ""
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_geraet__create_date
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_kennziffern_vorlage__create_date
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_kennziffern_zustand__create_date
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_taste__create_date
+msgid "Created on"
+msgstr ""
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_geraet__peer_name
+msgid "Device (peer name)"
+msgstr ""
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_anlage__geraet_ids
+#: model:ir.ui.menu,name:wb_voip_anlagen.wb_voip_menu_geraet
+msgid "Devices"
+msgstr ""
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields,help:wb_voip_anlagen.field_wb_voip_anlage__kz_weiterleitung_an
+msgid ""
+"Digits, * and #, starting with * or #, with the placeholder {ziel} exactly "
+"once for the target, e.g. *72{ziel}. At most 32 characters."
+msgstr ""
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_res_users__display_name
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_adapter__display_name
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_adapter_kennziffern__display_name
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_anlage__display_name
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_anruf__display_name
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_geraet__display_name
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_kennziffern_vorlage__display_name
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_kennziffern_zustand__display_name
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_taste__display_name
+msgid "Display Name"
+msgstr ""
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_kennziffern_zustand__anrufschutz
+#: model:wb.voip.taste,name:wb_voip_anlagen.taste_dnd
+msgid "Do not disturb"
+msgstr ""
+
+#. module: wb_voip_anlagen
+#. odoo-python
+#: code:addons/wb_voip_anlagen/models/wb_voip_taste.py:0
+msgid ""
+"Emergency, short-code and directory-enquiry numbers are not allowed as a "
+"call forwarding target."
+msgstr ""
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_geraet__nebenstelle
+msgid "Extension"
+msgstr ""
+
+#. module: wb_voip_anlagen
+#: model:ir.model,name:wb_voip_anlagen.model_wb_voip_kennziffern_zustand
+msgid "Feature code state"
+msgstr ""
+
+#. module: wb_voip_anlagen
+#: model:ir.model,name:wb_voip_anlagen.model_wb_voip_kennziffern_vorlage
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_anlage__kz_vorlage_id
+msgid "Feature code template"
+msgstr ""
+
+#. module: wb_voip_anlagen
+#: model_terms:ir.ui.view,arch_db:wb_voip_anlagen.wb_voip_anlage_view_form_anlagen
+msgid "Feature codes"
+msgstr ""
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields.selection,name:wb_voip_anlagen.selection__wb_voip_anlage__adapter_typ__kennziffern
+msgid "Feature codes (no interface)"
+msgstr ""
+
+#. module: wb_voip_anlagen
+#. odoo-python
+#: code:addons/wb_voip_anlagen/models/wb_voip_adapter_kennziffern.py:0
+msgid ""
+"Feature codes are dialled by the softphone; there is no connection to test."
+msgstr ""
+
+#. module: wb_voip_anlagen
+#. odoo-python
+#: code:addons/wb_voip_anlagen/models/wb_voip_adapter_kennziffern.py:0
+msgid "Feature codes can only be switched from the softphone."
+msgstr ""
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields,help:wb_voip_anlagen.field_wb_voip_anlage__kz_vorlage_id
+msgid ""
+"Fills in the feature codes below from the manufacturer's documentation; "
+"check them against your PBX afterwards."
+msgstr ""
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields.selection,name:wb_voip_anlagen.selection__wb_voip_taste__ziel_art__fest
+msgid "Fixed number"
+msgstr ""
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields,help:wb_voip_anlagen.field_wb_voip_taste__ziel_art
+msgid ""
+"Fixed number: applies to all users. Own mobile phone: each user enters their"
+" number under My Preferences › Telephony (field \"My mobile phone\"). "
+"Internal extension: extension or ring group of the user's PBX (2 to 6 "
+"digits)."
+msgstr ""
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields,help:wb_voip_anlagen.field_wb_voip_taste__icon
+msgid "Font Awesome class, e.g. fa-mobile."
+msgstr ""
+
+#. module: wb_voip_anlagen
+#. odoo-python
+#: code:addons/wb_voip_anlagen/models/wb_voip_taste.py:0
+msgid "Forwarding abroad is blocked (release via the system parameter %s)."
+msgstr ""
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_kennziffern_zustand__weiterleitung
+msgid "Forwarding target"
+msgstr ""
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields,help:wb_voip_anlagen.field_wb_voip_kennziffern_zustand__weiterleitung
+msgid "Forwarding target as dialled (digits), empty = off."
+msgstr ""
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields,help:wb_voip_anlagen.field_wb_voip_anlage__adapter_typ
+msgid ""
+"How quick keys and the call list are served for this PBX. Empty: no "
+"interface. 'Feature codes': the softphone dials the codes of the PBX (e.g. "
+"*72 + target); the PBX does not report the state."
+msgstr ""
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_res_users__id
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_adapter__id
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_adapter_kennziffern__id
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_anlage__id
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_anruf__id
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_geraet__id
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_kennziffern_vorlage__id
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_kennziffern_zustand__id
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_taste__id
+msgid "ID"
+msgstr ""
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_taste__icon
+msgid "Icon"
+msgstr ""
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields,help:wb_voip_anlagen.field_wb_voip_anruf__wb_voip_abgleich_gruppe
+msgid ""
+"Identifier of the call in the PBX call list; at most one call per user."
+msgstr ""
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields.selection,name:wb_voip_anlagen.selection__wb_voip_taste__ab_modus__sofort
+msgid "Immediately"
+msgstr ""
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields.selection,name:wb_voip_anlagen.selection__res_users__wb_voip_tastenleiste__softphone
+msgid "In the softphone"
+msgstr ""
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_anlage__adapter_aktiv
+msgid "Interface active"
+msgstr ""
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields.selection,name:wb_voip_anlagen.selection__wb_voip_taste__ziel_art__intern
+msgid "Internal extension"
+msgstr ""
+
+#. module: wb_voip_anlagen
+#. odoo-python
+#: code:addons/wb_voip_anlagen/models/res_users_tasten.py:0
+msgid "Internal extension unknown – please ask the system administrators."
+msgstr ""
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields,help:wb_voip_anlagen.field_res_users__wb_voip_nebenstelle
+msgid ""
+"Internal number or device name on the PBX, e.g. 100. Without an extension "
+"there are no quick keys."
+msgstr ""
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields,help:wb_voip_anlagen.field_wb_voip_geraet__nebenstelle
+msgid "Internal phone number according to the PBX."
+msgstr ""
+
+#. module: wb_voip_anlagen
+#. odoo-javascript
+#: code:addons/wb_voip_anlagen/static/src/kennziffern/kennziffern.js:0
+msgid "Invalid feature code order."
+msgstr ""
+
+#. module: wb_voip_anlagen
+#. odoo-python
+#: code:addons/wb_voip_anlagen/models/res_users_tasten.py:0
+msgid "Invalid requested state."
+msgstr ""
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_taste__name
+msgid "Label"
+msgstr ""
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_geraet__write_uid
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_kennziffern_vorlage__write_uid
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_kennziffern_zustand__write_uid
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_taste__write_uid
+msgid "Last Updated by"
+msgstr ""
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_geraet__write_date
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_kennziffern_vorlage__write_date
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_kennziffern_zustand__write_date
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_taste__write_date
+msgid "Last Updated on"
+msgstr ""
+
+#. module: wb_voip_anlagen
+#. odoo-python
+#: code:addons/wb_voip_anlagen/models/res_users_tasten.py:0
+msgid "License missing or expired"
+msgstr ""
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields,help:wb_voip_anlagen.field_wb_voip_kennziffern_vorlage__quelle
+msgid "Manufacturer documentation the codes come from."
+msgstr ""
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_res_users__wb_voip_handy
+msgid "My mobile phone"
+msgstr ""
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_geraet__name
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_kennziffern_vorlage__name
+msgid "Name"
+msgstr ""
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields,help:wb_voip_anlagen.field_wb_voip_geraet__peer_name
+msgid ""
+"Name of the device on the PBX, e.g. Tel51. It appears in the destination "
+"channel of the call list."
+msgstr ""
+
+#. module: wb_voip_anlagen
+#: model_terms:ir.actions.act_window,help:wb_voip_anlagen.wb_voip_geraet_action
+msgid "No devices yet"
+msgstr ""
+
+#. module: wb_voip_anlagen
+#. odoo-python
+#: code:addons/wb_voip_anlagen/models/wb_voip_adapter_kennziffern.py:0
+msgid "No feature code is set for this key."
+msgstr ""
+
+#. module: wb_voip_anlagen
+#. odoo-python
+#: code:addons/wb_voip_anlagen/models/wb_voip_anruf.py:0
+msgid "No remark can be saved for this call."
+msgstr ""
+
+#. module: wb_voip_anlagen
+#: model_terms:ir.ui.view,arch_db:wb_voip_anlagen.wb_voip_geraet_view_search
+msgid "No user"
+msgstr ""
+
+#. module: wb_voip_anlagen
+#. odoo-python
+#: code:addons/wb_voip_anlagen/models/res_users_tasten.py:0
+msgid "No valid call forwarding target is set for this key."
+msgstr ""
+
+#. module: wb_voip_anlagen
+#. odoo-python
+#: code:addons/wb_voip_anlagen/models/res_users_tasten.py:0
+msgid "Not confirmed by the PBX"
+msgstr ""
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields.selection,name:wb_voip_anlagen.selection__res_users__wb_voip_tastenleiste__rand
+msgid "On the right edge"
+msgstr ""
+
+#. module: wb_voip_anlagen
+#. odoo-python
+#: code:addons/wb_voip_anlagen/models/wb_voip_anlage.py:0
+msgid "Only system administrators may change the PBX interface."
+msgstr ""
+
+#. module: wb_voip_anlagen
+#. odoo-python
+#: code:addons/wb_voip_anlagen/models/wb_voip_taste.py:0
+msgid ""
+"Only system administrators may set fixed and internal call forwarding "
+"targets."
+msgstr ""
+
+#. module: wb_voip_anlagen
+#. odoo-python
+#: code:addons/wb_voip_anlagen/models/res_users.py:0
+msgid "Only system administrators may set the PBX extension."
+msgstr ""
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_kennziffern_zustand__auftrag_hash
+msgid "Order key (hash)"
+msgstr ""
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_kennziffern_zustand__auftrag_schritte
+msgid "Order steps"
+msgstr ""
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_kennziffern_zustand__auftrag_zeit
+msgid "Order time"
+msgstr ""
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_anruf__wb_voip_herkunft
+msgid "Origin"
+msgstr ""
+
+#. module: wb_voip_anlagen
+#: model:ir.model,name:wb_voip_anlagen.model_wb_voip_anlage
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_geraet__anlage_id
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_kennziffern_zustand__anlage_id
+msgid "PBX"
+msgstr ""
+
+#. module: wb_voip_anlagen
+#: model:ir.model,name:wb_voip_anlagen.model_wb_voip_adapter
+msgid "PBX adapter (contract)"
+msgstr ""
+
+#. module: wb_voip_anlagen
+#: model:ir.model,name:wb_voip_anlagen.model_wb_voip_adapter_kennziffern
+msgid "PBX adapter: feature codes"
+msgstr ""
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields.selection,name:wb_voip_anlagen.selection__wb_voip_anruf__wb_voip_herkunft__anlage
+msgid "PBX call list"
+msgstr ""
+
+#. module: wb_voip_anlagen
+#: model:ir.actions.act_window,name:wb_voip_anlagen.wb_voip_geraet_action
+msgid "PBX devices"
+msgstr ""
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_res_users__wb_voip_nebenstelle
+msgid "PBX extension"
+msgstr ""
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_anlage__adapter_typ
+#: model_terms:ir.ui.view,arch_db:wb_voip_anlagen.wb_voip_anlage_view_form_anlagen
+msgid "PBX interface"
+msgstr ""
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields,help:wb_voip_anlagen.field_wb_voip_taste__ziel
+msgid ""
+"Phone number, e.g. +49 152 28817386; for \"Internal extension\" the "
+"extension or ring group, e.g. 100. A call forwarding key with a fixed number"
+" or internal extension without a valid target stays hidden."
+msgstr ""
+
+#. module: wb_voip_anlagen
+#. odoo-python
+#: code:addons/wb_voip_anlagen/models/res_users_tasten.py:0
+msgid "Please enter your mobile phone under My Preferences › Telephony."
+msgstr ""
+
+#. module: wb_voip_anlagen
+#. odoo-javascript
+#: code:addons/wb_voip_anlagen/static/src/kennziffern/kennziffern.js:0
+msgid "Please hang up first."
+msgstr ""
+
+#. module: wb_voip_anlagen
+#. odoo-python
+#: code:addons/wb_voip_anlagen/models/wb_voip_taste.py:0
+msgid "Please use only the digits 0–9."
+msgstr ""
+
+#. module: wb_voip_anlagen
+#: model_terms:ir.ui.view,arch_db:wb_voip_anlagen.wb_voip_anlagen_res_users_view_form
+#: model_terms:ir.ui.view,arch_db:wb_voip_anlagen.wb_voip_anlagen_res_users_view_form_simple
+#: code:addons/wb_voip_anlagen/static/src/tasten/tastenleiste.js:0
+msgid "Quick keys"
+msgstr ""
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields,help:wb_voip_anlagen.field_wb_voip_anlage__adapter_aktiv
+msgid "Quick keys and call list reconciliation via the PBX interface."
+msgstr ""
+
+#. module: wb_voip_anlagen
+#. odoo-python
+#: code:addons/wb_voip_anlagen/models/res_users_tasten.py:0
+#: code:addons/wb_voip_anlagen/static/src/tasten/tasten_dienst.js:0
+msgid "Quick keys are currently unavailable."
+msgstr ""
+
+#. module: wb_voip_anlagen
+#. odoo-python
+#: code:addons/wb_voip_anlagen/models/res_users_tasten.py:0
+msgid ""
+"Quick keys need an interface to your PBX – please ask the system "
+"administrators."
+msgstr ""
+
+#. module: wb_voip_anlagen
+#. odoo-python
+#: code:addons/wb_voip_anlagen/models/wb_voip_anruf.py:0
+#: code:addons/wb_voip_anlagen/static/src/verpasst/verpasst_geraet.xml:0
+msgid "Remark"
+msgstr ""
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_anruf__wb_voip_bemerkung_hash
+msgid "Remark hash"
+msgstr ""
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields,help:wb_voip_anlagen.field_wb_voip_anlage__interne_ziele
+msgid ""
+"Ring groups or queues of this PBX that are allowed as internal call "
+"forwarding targets: one number per line, 2 to 6 digits. Extensions of the "
+"PBX are allowed without an entry."
+msgstr ""
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_taste__ab_sekunden
+msgid "Ring time in seconds"
+msgstr ""
+
+#. module: wb_voip_anlagen
+#. odoo-python
+#: code:addons/wb_voip_anlagen/models/wb_voip_taste.py:0
+msgid ""
+"Satellite and global special services (+881, +882, +883) are not allowed as "
+"a call forwarding target."
+msgstr ""
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_kennziffern_vorlage__sequence
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_taste__sequence
+msgid "Sequence"
+msgstr ""
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_res_users__wb_voip_tastenleiste
+msgid "Show quick keys"
+msgstr ""
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields.selection,name:wb_voip_anlagen.selection__wb_voip_anruf__wb_voip_herkunft__softphone
+msgid "Softphone"
+msgstr ""
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields.selection,name:wb_voip_anlagen.selection__res_users__wb_voip_tastenleiste__beide
+msgid "Softphone and edge"
+msgstr ""
+
+#. module: wb_voip_anlagen
+#: model:ir.actions.act_window,name:wb_voip_anlagen.wb_voip_taste_action
+#: model:ir.ui.menu,name:wb_voip_anlagen.wb_voip_menu_taste
+msgid "Softphone keys"
+msgstr ""
+
+#. module: wb_voip_anlagen
+#: model:ir.model,name:wb_voip_anlagen.model_wb_voip_taste
+msgid "Softphone quick key"
+msgstr ""
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_kennziffern_vorlage__quelle
+msgid "Source"
+msgstr ""
+
+#. module: wb_voip_anlagen
+#. odoo-python
+#: code:addons/wb_voip_anlagen/models/wb_voip_taste.py:0
+msgid ""
+"Special and premium-rate numbers (e.g. 0900, 0137, 0180, 0700) are not "
+"allowed as a call forwarding target."
+msgstr ""
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields,help:wb_voip_anlagen.field_wb_voip_anlage__abgleich_ab
+msgid "Start of the first reconciliation; no run reads further back."
+msgstr ""
+
+#. module: wb_voip_anlagen
+#: model_terms:ir.actions.act_window,help:wb_voip_anlagen.wb_voip_geraet_action
+msgid ""
+"System administrators load them on the PBX with \"Load devices from PBX\".\n"
+"                This way the call list shows on which device a call was answered."
+msgstr ""
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_taste__ziel_art
+msgid "Target"
+msgstr ""
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields,help:wb_voip_anlagen.field_res_users__wb_voip_handy
+msgid ""
+"Target of the \"Own mobile phone\" call forwarding key, e.g. +49 30 23125 "
+"101."
+msgstr ""
+
+#. module: wb_voip_anlagen
+#: model_terms:ir.ui.view,arch_db:wb_voip_anlagen.wb_voip_geraet_view_form
+msgid "Tel51"
+msgstr ""
+
+#. module: wb_voip_anlagen
+#. odoo-python
+#: code:addons/wb_voip_anlagen/models/res_users.py:0
+msgid "The PBX extension %s is already assigned on this PBX."
+msgstr ""
+
+#. module: wb_voip_anlagen
+#: model:ir.model.constraint,message:wb_voip_anlagen.constraint_res_users_wb_voip_nebenstelle_je_anlage
+msgid "The PBX extension is already assigned on this PBX."
+msgstr ""
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields,help:wb_voip_anlagen.field_wb_voip_anlage__abgleich_stand
+msgid ""
+"The call list is reconciled up to here; the next run starts 4 hours earlier."
+msgstr ""
+
+#. module: wb_voip_anlagen
+#. odoo-python
+#: code:addons/wb_voip_anlagen/models/res_users_tasten.py:0
+msgid "The extension does not exist on the PBX."
+msgstr ""
+
+#. module: wb_voip_anlagen
+#. odoo-python
+#: code:addons/wb_voip_anlagen/models/res_users_tasten.py:0
+msgid "The feature code call did not connect."
+msgstr ""
+
+#. module: wb_voip_anlagen
+#. odoo-python
+#: code:addons/wb_voip_anlagen/models/res_users_tasten.py:0
+msgid "The license could not be checked."
+msgstr ""
+
+#. module: wb_voip_anlagen
+#. odoo-python
+#: code:addons/wb_voip_anlagen/models/wb_voip_geraet.py:0
+msgid "The peer name of the device must not be empty."
+msgstr ""
+
+#. module: wb_voip_anlagen
+#. odoo-javascript
+#: code:addons/wb_voip_anlagen/static/src/kennziffern/kennziffern.js:0
+msgid "The phone is not running in any Odoo tab."
+msgstr ""
+
+#. module: wb_voip_anlagen
+#. odoo-python
+#: code:addons/wb_voip_anlagen/models/wb_voip_taste.py:0
+msgid "The ring time must be between 1 and 600 seconds."
+msgstr ""
+
+#. module: wb_voip_anlagen
+#: model_terms:ir.ui.view,arch_db:wb_voip_anlagen.wb_voip_anlage_view_form_anlagen
+msgid ""
+"The softphone dials these codes as short calls without call log. The PBX does not report the\n"
+"                        state: the keys show the last switched state, not confirmed by the PBX. A change made on a desk\n"
+"                        phone or by the PBX is not seen. {ziel} stands for the forwarding target."
+msgstr ""
+
+#. module: wb_voip_anlagen
+#: model:ir.model.constraint,message:wb_voip_anlagen.constraint_wb_voip_anruf_wb_voip_abgleich_gruppe_je_benutzer
+msgid "This PBX call already exists for the user."
+msgstr ""
+
+#. module: wb_voip_anlagen
+#: model:ir.model.constraint,message:wb_voip_anlagen.constraint_wb_voip_geraet_peer_je_anlage
+msgid "This device already exists on the PBX."
+msgstr ""
+
+#. module: wb_voip_anlagen
+#. odoo-python
+#: code:addons/wb_voip_anlagen/models/res_users_tasten.py:0
+msgid "This key no longer exists."
+msgstr ""
+
+#. module: wb_voip_anlagen
+#. odoo-python
+#: code:addons/wb_voip_anlagen/models/res_users_tasten.py:0
+msgid "This switching order is no longer valid."
+msgstr ""
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_taste__art
+msgid "Type"
+msgstr ""
+
+#. module: wb_voip_anlagen
+#: model:ir.model,name:wb_voip_anlagen.model_res_users
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_geraet__user_id
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_kennziffern_zustand__user_id
+msgid "User"
+msgstr ""
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields.selection,name:wb_voip_anlagen.selection__wb_voip_taste__ziel_art__handy
+msgid "User's own mobile phone"
+msgstr ""
+
+#. module: wb_voip_anlagen
+#: model:wb.voip.taste,name:wb_voip_anlagen.taste_ab
+msgid "VM"
+msgstr ""
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields.selection,name:wb_voip_anlagen.selection__wb_voip_taste__art__anrufbeantworter
+msgid "Voicemail"
+msgstr ""
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_kennziffern_zustand__ab_modus
+msgid "Voicemail mode"
+msgstr ""
+
+#. module: wb_voip_anlagen
+#. odoo-python
+#: code:addons/wb_voip_anlagen/models/res_users_tasten.py:0
+msgid ""
+"Voicemail needs personal PBX access or approval – please ask an "
+"administrator."
+msgstr ""
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_kennziffern_zustand__ab_an
+msgid "Voicemail on"
+msgstr ""
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_taste__ab_modus
+msgid "Voicemail picks up"
+msgstr ""
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_kennziffern_zustand__ab_sekunden
+msgid "Voicemail ring time"
+msgstr ""
+
+#. module: wb_voip_anlagen
+#: model:ir.model,name:wb_voip_anlagen.model_wb_voip_anruf
+msgid "WB VoIP: Call"
+msgstr ""
+
+#. module: wb_voip_anlagen
+#: model:ir.actions.server,name:wb_voip_anlagen.ir_cron_abgleich_ir_actions_server
+msgid "WB VoIP: Call list reconciliation"
+msgstr ""
+
+#. module: wb_voip_anlagen
+#: model:ir.model,name:wb_voip_anlagen.model_wb_voip_geraet
+msgid "WB VoIP: PBX device"
+msgstr ""
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields,help:wb_voip_anlagen.field_res_users__wb_voip_tastenleiste
+msgid ""
+"Where the quick keys for call forwarding, Do not disturb and voicemail "
+"appear. The change takes effect after reloading the page."
+msgstr ""
+
+#. module: wb_voip_anlagen
+#: model:ir.model.fields,help:wb_voip_anlagen.field_wb_voip_geraet__user_id
+msgid ""
+"Who owns the device; empty for devices without a fixed owner (e.g. "
+"reception)."
+msgstr ""
+
+#. module: wb_voip_anlagen
+#. odoo-python
+#: code:addons/wb_voip_anlagen/models/res_users_tasten.py:0
+msgid "Your own extension cannot be the call forwarding target."
+msgstr ""
+
+#. module: wb_voip_anlagen
+#. odoo-python
+#: code:addons/wb_voip_anlagen/models/wb_voip_anlage.py:0
+msgid "at most %s characters."
+msgstr ""
+
+#. module: wb_voip_anlagen
+#: model_terms:ir.ui.view,arch_db:wb_voip_anlagen.wb_voip_anlage_view_form_anlagen
+msgid "e.g. *72{ziel}"
+msgstr ""
+
+#. module: wb_voip_anlagen
+#: model_terms:ir.ui.view,arch_db:wb_voip_anlagen.wb_voip_anlage_view_form_anlagen
+msgid "e.g. *73"
+msgstr ""
+
+#. module: wb_voip_anlagen
+#: model_terms:ir.ui.view,arch_db:wb_voip_anlagen.wb_voip_anlage_view_form_anlagen
+msgid "e.g. 600 (one ring group per line)"
+msgstr ""
+
+#. module: wb_voip_anlagen
+#: model_terms:ir.ui.view,arch_db:wb_voip_anlagen.wb_voip_taste_view_form
+msgid "fa-mobile"
+msgstr ""
+
+#. module: wb_voip_anlagen
+#. odoo-python
+#: code:addons/wb_voip_anlagen/models/wb_voip_anlage.py:0
+msgid "only digits, * and # are allowed, and the code must start with * or #."
+msgstr ""
+
+#. module: wb_voip_anlagen
+#. odoo-python
+#: code:addons/wb_voip_anlagen/models/wb_voip_anlage.py:0
+msgid "only the code for forwarding on may contain {ziel}."
+msgstr ""
+
+#. module: wb_voip_anlagen
+#. odoo-python
+#: code:addons/wb_voip_anlagen/models/wb_voip_anlage.py:0
+msgid "the placeholder {ziel} must occur exactly once."
+msgstr ""
+
+#. module: wb_voip_anlagen
+#: model:wb.voip.taste,name:wb_voip_anlagen.taste_handy
+msgid "→ Mobile"
+msgstr ""
+
+#. module: wb_voip_anlagen
+#. odoo-python
+#: code:addons/wb_voip_anlagen/models/wb_voip_adapter_kennziffern.py:0
+msgid "The feature code is not valid for dialling."
+msgstr ""
+
+#. module: wb_voip_anlagen
+#. odoo-python
+#: code:addons/wb_voip_anlagen/models/wb_voip_adapter_kennziffern.py:0
+msgid "A feature code is still being dialled – please wait a moment."
+msgstr ""
+
+#. module: wb_voip_anlagen
+#. odoo-javascript
+#: code:addons/wb_voip_anlagen/static/src/kennziffern/kennziffern.js:0
+msgid "The phone would change the feature code; it is not dialled."
+msgstr ""
+
+#. module: wb_voip_anlagen
+#. odoo-javascript
+#: code:addons/wb_voip_anlagen/static/src/tasten/tastenleiste.js:0
+msgid "%s, calls are being forwarded"
+msgstr ""
+
+#. module: wb_voip_anlagen
+#. odoo-javascript
+#: code:addons/wb_voip_anlagen/static/src/verpasst/verpasst_geraet.xml:0
+msgid "Cancel"
+msgstr ""
+
+#. module: wb_voip_anlagen
+#. odoo-javascript
+#: code:addons/wb_voip_anlagen/static/src/verpasst/verpasst_geraet.js:0
+msgid "Colleague"
+msgstr ""
+
+#. module: wb_voip_anlagen
+#. odoo-javascript
+#: code:addons/wb_voip_anlagen/static/src/tasten/tastenleiste.xml:0
+msgid "Forward to"
+msgstr ""
+
+#. module: wb_voip_anlagen
+#. odoo-javascript
+#: code:addons/wb_voip_anlagen/static/src/tasten/tastenleiste.js:0
+msgid "Quick keys on the edge"
+msgstr ""
+
+#. module: wb_voip_anlagen
+#. odoo-javascript
+#: code:addons/wb_voip_anlagen/static/src/verpasst/verpasst_geraet.xml:0
+msgid "Remark on the conversation"
+msgstr ""
+
+#. module: wb_voip_anlagen
+#. odoo-javascript
+#: code:addons/wb_voip_anlagen/static/src/verpasst/verpasst_geraet.xml:0
+msgid "Save"
+msgstr ""
+
+#. module: wb_voip_anlagen
+#. odoo-javascript
+#: code:addons/wb_voip_anlagen/static/src/verpasst/verpasst_geraet.js:0
+msgid "The remark could not be saved."
+msgstr ""
+
+#. module: wb_voip_anlagen
+#. odoo-javascript
+#: code:addons/wb_voip_anlagen/static/src/tasten/tastenleiste.js:0
+msgid "Turn off forwarding to %s"
+msgstr ""
+
+#. module: wb_voip_anlagen
+#. odoo-javascript
+#: code:addons/wb_voip_anlagen/static/src/tasten/tastenleiste.xml:0
+msgid "off"
+msgstr ""
+
+#. module: wb_voip_anlagen
+#. odoo-javascript
+#: code:addons/wb_voip_anlagen/static/src/verpasst/verpasst_geraet.js:0
+msgid "↪ answered by %s · %s"
+msgstr ""
+
+#. module: wb_voip_anlagen
+#. odoo-javascript
+#: code:addons/wb_voip_anlagen/static/src/verpasst/verpasst_geraet.js:0
+msgid "↪ answered by %s · %s (%s)"
+msgstr ""
+
+#. module: wb_voip_anlagen
+#. odoo-javascript
+#: code:addons/wb_voip_anlagen/static/src/verpasst/verpasst_geraet.js:0
+msgid "↪ answered on %s"
+msgstr ""
+
+#. module: wb_voip_anlagen
+#. odoo-javascript
+#: code:addons/wb_voip_anlagen/static/src/verpasst/verpasst_geraet.js:0
+msgid "↪ answered on %s (%s)"
+msgstr ""
