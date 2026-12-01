@@ -3,6 +3,7 @@ import importlib.machinery
 import importlib.util
 import os
 import socket
+import ssl
 import stat
 import sys
 import types
@@ -504,7 +505,7 @@ class TestCdrDb(AsteriskCase):
         with patch.dict(sys.modules, {'pymysql': modul}), self.assertLogs(LOGGER_MODUL, 'WARNING'), \
                 self.assertRaises(AsteriskFehler) as fehler:
             self.api._cdr_lesen(self.anlage, datetime(2026, 7, 1, 7), datetime(2026, 7, 1, 11))
-        self.assertEqual(str(fehler.exception), 'The CDR database does not offer TLS.')
+        self.assertEqual(str(fehler.exception), 'TLS to the CDR database failed (not offered or certificate not valid).')
         self.assertNotIsInstance(fehler.exception, AdapterNichtErreichbar)
         self.assertIsNone(fehler.exception.__context__)
         self.assertEqual(modul.anmeldungen, [])
@@ -522,6 +523,58 @@ class TestCdrDb(AsteriskCase):
         with patch.dict(sys.modules, {'pymysql': modul}):
             self.api._cdr_lesen(self.anlage, datetime(2026, 7, 1, 7), datetime(2026, 7, 1, 11))
         self.assertEqual(modul.anmeldungen, [{'ssl': False}])
+
+    def test_mysql_tls_zertifikat_fehler(self):
+        """Certificate/handshake failure inside PyMySQL's OperationalError: kind ``tls``, not ``netz``.
+
+        Seen in the lab: CA not trusted gave "unreachable" (retryable). The text names no host.
+        """
+        self.anlage.write({'asterisk_cdr_tls': True, 'asterisk_cdr_tls_ca': PEM, 'asterisk_cdr_passwort': CDR_PASSWORT})
+        zeitraum = (datetime(2026, 7, 1, 7), datetime(2026, 7, 1, 11))
+
+        def mit_original(original):
+            def fehler(modul):
+                exc = modul.OperationalError(2003, f"Can't connect to MySQL server on '{FREMD_IP}' ({original})")
+                exc.original_exception = original  # wie PyMySQL in ``connect``
+                return exc
+            return fehler
+
+        def nur_kontext(modul):
+            try:
+                raise ssl.SSLError(1, '[SSL: WRONG_VERSION_NUMBER] wrong version number')
+            except ssl.SSLError:
+                return _aus_except(modul)
+
+        def _aus_except(modul):
+            try:
+                raise modul.OperationalError(2003, f"Can't connect to MySQL server on '{FREMD_IP}'")
+            except modul.OperationalError as exc:
+                return exc
+
+        for name, fehler in (
+                ('zertifikat', mit_original(ssl.SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIFY_FAILED]'))),
+                ('handshake', mit_original(ssl.SSLError(1, '[SSL: SSLV3_ALERT_HANDSHAKE_FAILURE]'))),
+                ('kontext', nur_kontext)):
+            modul = fake_pymysql(fehler=fehler)
+            with self.subTest(fall=name), patch.dict(sys.modules, {'pymysql': modul}), \
+                    self.assertLogs(LOGGER_MODUL, 'WARNING') as logs, self.assertRaises(AsteriskFehler) as fehler_:
+                self.api._cdr_lesen(self.anlage, *zeitraum)
+            self.assertEqual(str(fehler_.exception),
+                             'TLS to the CDR database failed (not offered or certificate not valid).')
+            self.assertNotIsInstance(fehler_.exception, AdapterNichtErreichbar)
+            self.assertIn('tls', '\n'.join(logs.output))
+            self.assertNotIn(FREMD_IP, '\n'.join(logs.output))
+        # ein gewöhnlicher Netzfehler bleibt ``netz``
+        modul = fake_pymysql(fehler=mit_original(ConnectionRefusedError(111, 'Connection refused')))
+        with patch.dict(sys.modules, {'pymysql': modul}), self.assertLogs(LOGGER_MODUL, 'WARNING'), \
+                self.assertRaises(AdapterNichtErreichbar):
+            self.api._cdr_lesen(self.anlage, *zeitraum)
+        # beim Lesen (nach dem Verbinden) entscheidet ``_art`` nie auf ``tls``
+        exc = modul.OperationalError(2013, 'Lost connection')
+        exc.original_exception = ssl.SSLEOFError(8, 'EOF')
+        with patch.dict(sys.modules, {'pymysql': modul}):
+            self.assertEqual(cdr_db._art('mysql', exc, beim_verbinden=False), 'netz')
+            self.assertEqual(cdr_db._art('mysql', exc, beim_verbinden=True), 'tls')
 
     def test_mysql_zeitlimit(self):
         zeitraum = (datetime(2026, 7, 1, 7), datetime(2026, 7, 1, 11))

@@ -168,6 +168,29 @@ def _fehlerklassen(typ):
     return (basis, OSError) if isinstance(basis, type) else (OSError,)
 
 
+# Tiefe, bis zu der die Ursachen einer Treiber-Ausnahme nach einem TLS-Fehler durchsucht werden
+TLS_URSACHE_TIEFE = 5
+
+
+def _tls_ursache(exc):
+    """Return True if ``exc`` or one of its causes is an ``ssl.SSLError`` (certificate, handshake).
+
+    PyMySQL wraps the ``ssl`` error of the handshake in ``OperationalError(2003, ...)`` and keeps it
+    as ``original_exception`` (and as ``__context__``). Only types are looked at, never texts.
+    """
+    gesehen = set()
+    offen = [exc]
+    while offen and len(gesehen) < TLS_URSACHE_TIEFE:
+        aktuell = offen.pop(0)
+        if aktuell is None or id(aktuell) in gesehen:
+            continue
+        gesehen.add(id(aktuell))
+        if isinstance(aktuell, ssl.SSLError):
+            return True
+        offen.extend((getattr(aktuell, 'original_exception', None), aktuell.__cause__, aktuell.__context__))
+    return False
+
+
 def _art(typ, exc, beim_verbinden):
     """Kind of a driver exception; reads its text only to tell login from network (libpq), never outputs it."""
     if typ == 'postgresql':
@@ -191,6 +214,10 @@ def _art(typ, exc, beim_verbinden):
         return 'abfrage'
     if nummer in MYSQL_ZEITLIMIT:
         return 'zu_viele'
+    if beim_verbinden and _tls_ursache(exc):
+        # Zertifikat nicht vertrauenswürdig, Name falsch oder Handshake gescheitert: kein Netzfehler,
+        # ein neuer Versuch hilft nicht
+        return 'tls'
     if isinstance(exc, OSError):
         return 'netz'
     modul = sys.modules.get('pymysql')

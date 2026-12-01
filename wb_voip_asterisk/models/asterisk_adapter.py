@@ -242,7 +242,7 @@ class WbVoipAsterisk(models.AbstractModel):
             'gesperrt': _("The CDR database address is not allowed."),
             'pymysql': _("Python package PyMySQL is missing on the server."),
             'zeitzone': _("The CDR time zone is unknown on the server."),
-            'tls': _("The CDR database does not offer TLS."),
+            'tls': _("TLS to the CDR database failed (not offered or certificate not valid)."),
         }
 
     @staticmethod
