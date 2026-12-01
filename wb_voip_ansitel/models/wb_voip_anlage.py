@@ -1,32 +1,13 @@
-import logging
-from datetime import timedelta
-
-from psycopg2 import errors
-
 from odoo import api, fields, models
-from odoo.exceptions import AccessError, ConcurrencyError, UserError, ValidationError
+from odoo.exceptions import AccessError, UserError, ValidationError
 from odoo.addons.base.models.res_partner import _tz_get
 
 from odoo.addons.wb_voip.tools import geheimnis
 from odoo.addons.wb_voip.tools.rechte import nur_voip_manager
 
 from ..tools.adresse import url_ist_https
-from .ansitel_api import AnsitelFehler, AnsitelZuVieleAnrufe
-from .wb_voip_anruf import MAX_LINKEDID, zweig_ende
+from .ansitel_api import AnsitelFehler
 
-_logger = logging.getLogger(__name__)
-
-# Gruppen, deren letzter Zweig später als jetzt − 60 s endet, laufen evtl. noch: nächster Lauf
-CDR_RUHE = timedelta(seconds=60)
-# Überlappung mit dem vorigen Lauf: die Anlage schreibt eine Zeile erst beim Auflegen, ein langes
-# Gespräch erscheint also spät mit frühem ``calldate``. Doppelt Gelesenes ist harmlos (idempotent).
-CDR_UEBERLAPPUNG = timedelta(hours=4)
-# Erster Lauf ohne Stand (z. B. nach der Einrichtung): keine alten Anrufe importieren
-CDR_ERSTES_FENSTER = timedelta(minutes=30)
-# Höchstens so viel je Lauf; nach längerem Ausfall holen die folgenden Läufe Stück für Stück nach
-CDR_MAX_FENSTER = timedelta(hours=6)
-# Liefert die Anlage für ein Fenster zu viele Seiten, wird es halbiert, aber nicht unter diese Länge
-CDR_MIN_FENSTER = timedelta(minutes=10)
 # Veraltete Feldnamen (bis 19.0.2.x) -> Felder von wb_voip_anlagen
 ALTE_NAMEN = {
     'ansitel_aktiv': 'adapter_aktiv',
@@ -35,9 +16,6 @@ ALTE_NAMEN = {
     'ansitel_geraet_ids': 'geraet_ids',
     'ansitel_interne_ziele': 'interne_ziele',
 }
-# Fehler, nach denen Odoo den ganzen Lauf wiederholt: nie verschlucken
-WIEDERHOLBAR = (errors.SerializationFailure, errors.DeadlockDetected, errors.LockNotAvailable,
-                ConcurrencyError)
 
 
 class WbVoipAnlage(models.Model):
@@ -152,17 +130,6 @@ class WbVoipAnlage(models.Model):
                 raise ValidationError(self.env._(
                     "The REST URL for the Ansitel interface is missing."))
 
-    @api.constrains('interne_ziele')
-    def _check_ansitel_interne_ziele(self):
-        Taste = self.env['wb.voip.taste']
-        for anlage in self.sudo():
-            for ziel in anlage._wb_voip_interne_ziele_liste():
-                fehler = Taste._intern_format_fehler(ziel)
-                if fehler:
-                    raise ValidationError(self.env._(
-                        'Additional internal targets (one number per line), "%(ziel)s": %(fehler)s',
-                        ziel=ziel, fehler=fehler))
-
     def _compute_ansitel_token(self):
         for anlage in self:
             anlage.ansitel_token = False
@@ -185,11 +152,9 @@ class WbVoipAnlage(models.Model):
         """Read the peer list as a harmless call and show the result as a notification."""
         self.ensure_one()
         try:
-            self.env['wb.voip.ansitel']._aufruf(self, 'getpeer')
+            art, text = 'success', self.env['wb.voip.ansitel']._verbindung_testen(self)
         except UserError as fehler:
             art, text = 'danger', str(fehler)
-        else:
-            art, text = 'success', self.env._("Connection to the PBX established.")
         return {
             'type': 'ir.actions.client',
             'tag': 'display_notification',
@@ -214,26 +179,20 @@ class WbVoipAnlage(models.Model):
         neu = 0
         for anlage in self.sudo():
             try:
-                liste = self.env['wb.voip.ansitel']._aufruf(anlage, 'getpeer').get('data') or []
+                liste = self.env['wb.voip.ansitel']._geraete(anlage)
             except AnsitelFehler as fehler:
                 raise UserError(str(fehler)) from None
-            if not isinstance(liste, list):
-                raise UserError(self.env._("Ansitel sent an unintelligible response."))
             vorhanden = set(Geraet.with_context(active_test=False).search(
                 [('anlage_id', '=', anlage.id)]).mapped('peer_name'))
             for peer in liste:
-                if not isinstance(peer, dict):
+                peer_name, intern, name = peer['peer_name'], peer['nebenstelle'], peer['name']
+                if peer_name in vorhanden:
                     continue
-                peer_name = str(peer.get('peerName') or '').strip()[:128]
-                if not peer_name or peer_name in vorhanden:
-                    continue
-                intern = str(peer.get('peerInternalCallerId') or '').strip()[:64]
                 benutzer = Users.search([('wb_voip_anlage_id', '=', anlage.id),
                                          ('wb_voip_sip_benutzer', '=', peer_name)])
                 if len(benutzer) != 1 and intern:
                     benutzer = Users.search([('wb_voip_anlage_id', '=', anlage.id),
                                              ('wb_voip_nebenstelle', '=', intern)])
-                name = str(peer.get('peerDisplayName') or '').strip()[:128] or peer_name
                 Geraet.create({
                     'name': name, 'peer_name': peer_name, 'nebenstelle': intern or False,
                     'anlage_id': anlage.id, 'user_id': benutzer.id if len(benutzer) == 1 else False,
@@ -246,115 +205,6 @@ class WbVoipAnlage(models.Model):
             'params': {'title': self.env._("Ansitel"), 'type': 'success', 'sticky': False,
                        'message': self.env._("%s new devices created.", neu)},
         }
-
-    # --- Abgleich mit der Anrufliste (Cron) ---
-
-    @api.model
-    def _wb_voip_abgleich_alle(self):
-        """Cron: synchronise every active Ansitel PBX with its call list.
-
-        Runs without a licence: it only reads the call list and records calls, it switches
-        nothing. A failure only affects its PBX (savepoint, log without token or numbers);
-        retryable database errors propagate so that Odoo repeats the run.
-        """
-        anlagen = self.sudo().search([
-            ('adapter_typ', '=', 'ansitel'), ('adapter_aktiv', '=', True), ('ansitel_api_url', '!=', False),
-            ('ansitel_token_enc', '!=', False)])
-        for anlage in anlagen:
-            try:
-                with self.env.cr.savepoint():
-                    anlage._wb_voip_abgleich()
-            except WIEDERHOLBAR:
-                raise
-            except Exception as fehler:  # noqa: BLE001 - eine Anlage darf die anderen nicht aufhalten
-                _logger.warning("[wb_voip_ansitel] Abgleich: Anlage %s fehlgeschlagen (%s)",
-                                anlage.id, type(fehler).__name__)
-
-    def _wb_voip_abgleich(self):
-        """Read the call list since the last state and align it per ``linkedid``.
-
-        Window: from = max(state − 4 h, first start), to = min(now − 60 s, from + 6 h); without
-        state the last 30 minutes, remembered as lower bound. Only groups with an incoming leg
-        whose last leg ended by ``to``. A PBX error leaves the state; the next run catches up.
-        The lower bound is stored only after the first successful read. Too many legs for the
-        window: see ``_wb_voip_anrufliste_lesen``. The state never moves backwards.
-        """
-        Anruf = self.env['wb.voip.anruf'].sudo()
-        for anlage in self.sudo():
-            if not (anlage._ansitel_aktiv() and anlage.ansitel_api_url and anlage.ansitel_token_enc):
-                continue
-            jetzt = fields.Datetime.now()
-            if anlage.abgleich_stand:
-                von = anlage.abgleich_stand - CDR_UEBERLAPPUNG
-                # nie vor den ersten Lauf: die Überlappung importierte sonst alte Anrufe
-                if anlage.abgleich_ab:
-                    von = max(von, anlage.abgleich_ab)
-            else:
-                von = jetzt - CDR_ERSTES_FENSTER
-            bis = min(jetzt - CDR_RUHE, von + CDR_MAX_FENSTER)
-            if bis <= von:
-                continue
-            try:
-                zeilen, bis = anlage._wb_voip_anrufliste_lesen(von, bis)
-            except AnsitelFehler as fehler:
-                # feste Meldung ohne Token, URL und Rufnummern
-                _logger.warning("[wb_voip_ansitel] Abgleich: Anlage %s nicht gelesen: %s",
-                                anlage.id, fehler)
-                continue
-            if not anlage.abgleich_stand and not anlage.abgleich_ab:
-                # erst nach dem ersten erfolgreichen Lesen: Beginn des Abgleichs merken
-                anlage._wb_voip_stand_setzen('abgleich_ab', von)
-            gruppen = {}
-            for zeile in zeilen:
-                lid = str(zeile.get('linkedid') or '').strip()[:MAX_LINKEDID]
-                if lid:
-                    gruppen.setdefault(lid, []).append(zeile)
-            fehler_anzahl = geaendert = 0
-            for zweige in gruppen.values():
-                if not any(z.get('direction') == 'incoming' for z in zweige):
-                    continue
-                # endet ein Zweig nach ``bis``, kann die Gruppe unvollständig sein: nächster Lauf
-                if max(zweig_ende(z) for z in zweige) > bis:
-                    continue
-                try:
-                    with self.env.cr.savepoint():
-                        geaendert += bool(Anruf._wb_voip_cdr_gruppe(anlage, zweige))
-                except WIEDERHOLBAR:
-                    raise
-                except Exception as fehler:  # noqa: BLE001 - eine Gruppe hält den Lauf nicht auf
-                    fehler_anzahl += 1
-                    _logger.warning("[wb_voip_ansitel] Abgleich: Anruf der Anlage %s nicht "
-                                    "abgeglichen (%s)", anlage.id, type(fehler).__name__)
-            # nie hinter den alten Stand zurück
-            stand = anlage.abgleich_stand
-            anlage._wb_voip_stand_setzen('abgleich_stand', max(bis, stand) if stand else bis)
-            _logger.log(logging.INFO if geaendert or fehler_anzahl else logging.DEBUG,
-                        "[wb_voip_ansitel] Abgleich: Anlage %s, %s Anrufe, %s geändert, %s Fehler",
-                        anlage.id, len(gruppen), geaendert, fehler_anzahl)
-
-    def _wb_voip_anrufliste_lesen(self, von, bis):
-        """Return ``(legs, to)`` of the window; shrink it while the PBX has too many legs.
-
-        First the overlap is dropped (from = state), then the window is halved from there, down
-        to ``CDR_MIN_FENSTER``. If even that overflows, the slice is given up (known loss): no
-        legs, ``to`` of the smallest window so that the state advances, one error in the log.
-        """
-        self.ensure_one()
-        Ansitel = self.env['wb.voip.ansitel']
-        stand = self.abgleich_stand
-        while True:
-            try:
-                return Ansitel._cdr_lesen(self, von, bis), bis
-            except AnsitelZuVieleAnrufe:
-                if stand and von < stand < bis:
-                    von = stand  # erst die Überlappung weglassen
-                    continue
-                if bis - von <= CDR_MIN_FENSTER:
-                    _logger.error("[wb_voip_ansitel] Abgleich: Anlage %s liefert auch für %s Minuten "
-                                  "zu viele Anrufe, Fenster übersprungen", self.id,
-                                  int((bis - von).total_seconds() // 60))
-                    return [], bis
-                bis = max(von + (bis - von) / 2, von + CDR_MIN_FENSTER)
 
     def _wb_voip_ansitel_sql_setzen(self, feld, wert):
         """Deprecated (until 19.0.2.x): use ``_wb_voip_stand_setzen``; old field names are mapped."""

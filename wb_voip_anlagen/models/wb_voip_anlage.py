@@ -1,9 +1,32 @@
+import logging
+from datetime import timedelta
+
+from psycopg2 import errors
+
 from odoo import api, fields, models
-from odoo.exceptions import AccessError
+from odoo.exceptions import AccessError, ConcurrencyError, ValidationError
 from odoo.tools import SQL
+
+from ..tools.adapter import AdapterFehler, AdapterZuVieleAnfragen
+
+_logger = logging.getLogger(__name__)
 
 # Felder, die _wb_voip_stand_setzen schreiben darf
 STAND_FELDER = ('abgleich_stand', 'abgleich_ab')
+# Gruppen, deren letzter Zweig später als jetzt − 60 s endet, laufen evtl. noch: nächster Lauf
+ABGLEICH_RUHE = timedelta(seconds=60)
+# Überlappung mit dem vorigen Lauf: die Anlage schreibt einen Anruf erst beim Auflegen, ein langes
+# Gespräch erscheint also spät mit frühem Beginn. Doppelt Gelesenes ist harmlos (idempotent).
+ABGLEICH_UEBERLAPPUNG = timedelta(hours=4)
+# Erster Lauf ohne Stand (z. B. nach der Einrichtung): keine alten Anrufe importieren
+ABGLEICH_ERSTES_FENSTER = timedelta(minutes=30)
+# Höchstens so viel je Lauf; nach längerem Ausfall holen die folgenden Läufe Stück für Stück nach
+ABGLEICH_MAX_FENSTER = timedelta(hours=6)
+# Liefert die Anlage für ein Fenster zu viele Anrufe, wird es halbiert, aber nicht unter diese Länge
+ABGLEICH_MIN_FENSTER = timedelta(minutes=10)
+# Fehler, nach denen Odoo den ganzen Lauf wiederholt: nie verschlucken
+WIEDERHOLBAR = (errors.SerializationFailure, errors.DeadlockDetected, errors.LockNotAvailable,
+                ConcurrencyError)
 
 
 class WbVoipAnlage(models.Model):
@@ -88,10 +111,126 @@ class WbVoipAnlage(models.Model):
                                 SQL.identifier(feld), wert, self.id))
         self.invalidate_recordset([feld])
 
+    @api.constrains('interne_ziele')
+    def _check_wb_voip_interne_ziele(self):
+        Taste = self.env['wb.voip.taste']
+        for anlage in self.sudo():
+            for ziel in anlage._wb_voip_interne_ziele_liste():
+                fehler = Taste._intern_format_fehler(ziel)
+                if fehler:
+                    raise ValidationError(self.env._(
+                        'Additional internal targets (one number per line), "%(ziel)s": %(fehler)s',
+                        ziel=ziel, fehler=fehler))
+
+    # --- Abgleich mit der Anrufliste (Cron) ---
+
+    def _wb_voip_abgleich_adapter(self):
+        """Return the adapter of this PBX if it reconciles the call list (switched on, capability), else None."""
+        self.ensure_one()
+        anlage = self.sudo()
+        adapter = anlage._wb_voip_adapter()
+        if adapter is None or not anlage.adapter_aktiv or 'anrufliste' not in adapter._faehigkeiten(anlage):
+            return None
+        return adapter
+
     @api.model
     def _wb_voip_abgleich_alle(self):
-        """Cron: reconcile every PBX with its call list.
+        """Cron: reconcile every PBX whose adapter reads the call list.
 
-        Without an adapter there is nothing to reconcile; adapter modules implement the run.
+        Runs without a licence: it only reads the call list and records calls, it switches
+        nothing. A failure only affects its PBX (savepoint, log without credentials or numbers);
+        retryable database errors propagate so that Odoo repeats the run. PBXs without adapter
+        are skipped silently.
         """
-        return None
+        anlagen = self.sudo().search([('adapter_typ', '!=', False), ('adapter_aktiv', '=', True)])
+        for anlage in anlagen:
+            try:
+                with self.env.cr.savepoint():
+                    if anlage._wb_voip_abgleich_adapter() is not None:
+                        anlage._wb_voip_abgleich()
+            except WIEDERHOLBAR:
+                raise
+            except Exception as fehler:  # noqa: BLE001 - eine Anlage darf die anderen nicht aufhalten
+                _logger.warning("[wb_voip_anlagen] Abgleich: Anlage %s fehlgeschlagen (%s)",
+                                anlage.id, type(fehler).__name__)
+
+    def _wb_voip_abgleich(self):
+        """Read the call groups since the last state and align the calls of the involved users.
+
+        Window: from = max(state − 4 h, first start), to = min(now − 60 s, from + 6 h); without
+        state the last 30 minutes, remembered as lower bound. Only incoming groups that ended by
+        ``to``. A PBX error leaves the state; the next run catches up. The lower bound is stored
+        only after the first successful read. Too many calls for the window: see
+        ``_wb_voip_anrufliste_lesen``. The state never moves backwards.
+        """
+        Anruf = self.env['wb.voip.anruf'].sudo()
+        for anlage in self.sudo():
+            if anlage._wb_voip_abgleich_adapter() is None:
+                continue
+            jetzt = fields.Datetime.now()
+            if anlage.abgleich_stand:
+                von = anlage.abgleich_stand - ABGLEICH_UEBERLAPPUNG
+                # nie vor den ersten Lauf: die Überlappung importierte sonst alte Anrufe
+                if anlage.abgleich_ab:
+                    von = max(von, anlage.abgleich_ab)
+            else:
+                von = jetzt - ABGLEICH_ERSTES_FENSTER
+            bis = min(jetzt - ABGLEICH_RUHE, von + ABGLEICH_MAX_FENSTER)
+            if bis <= von:
+                continue
+            try:
+                gruppen, bis = anlage._wb_voip_anrufliste_lesen(von, bis)
+            except AdapterFehler as fehler:
+                # feste Meldung des Adapters ohne Zugangsdaten und Rufnummern
+                _logger.warning("[wb_voip_anlagen] Abgleich: Anlage %s nicht gelesen: %s",
+                                anlage.id, fehler)
+                continue
+            if not anlage.abgleich_stand and not anlage.abgleich_ab:
+                # erst nach dem ersten erfolgreichen Lesen: Beginn des Abgleichs merken
+                anlage._wb_voip_stand_setzen('abgleich_ab', von)
+            fehler_anzahl = geaendert = 0
+            for gruppe in gruppen:
+                if gruppe.get('richtung') != 'eingehend':
+                    continue
+                # endet die Gruppe nach ``bis``, kann sie unvollständig sein: nächster Lauf
+                if gruppe['ende'] > bis:
+                    continue
+                try:
+                    with self.env.cr.savepoint():
+                        geaendert += bool(Anruf._wb_voip_abgleich_gruppe(anlage, gruppe))
+                except WIEDERHOLBAR:
+                    raise
+                except Exception as fehler:  # noqa: BLE001 - eine Gruppe hält den Lauf nicht auf
+                    fehler_anzahl += 1
+                    _logger.warning("[wb_voip_anlagen] Abgleich: Anruf der Anlage %s nicht "
+                                    "abgeglichen (%s)", anlage.id, type(fehler).__name__)
+            # nie hinter den alten Stand zurück
+            stand = anlage.abgleich_stand
+            anlage._wb_voip_stand_setzen('abgleich_stand', max(bis, stand) if stand else bis)
+            _logger.log(logging.INFO if geaendert or fehler_anzahl else logging.DEBUG,
+                        "[wb_voip_anlagen] Abgleich: Anlage %s, %s Anrufe, %s geändert, %s Fehler",
+                        anlage.id, len(gruppen), geaendert, fehler_anzahl)
+
+    def _wb_voip_anrufliste_lesen(self, von, bis):
+        """Return ``(groups, to)`` of the window; shrink it while the PBX has too many calls.
+
+        First the overlap is dropped (from = state), then the window is halved from there, down
+        to ``ABGLEICH_MIN_FENSTER``. If even that overflows, the slice is given up (known loss): no
+        groups, ``to`` of the smallest window so that the state advances, one error in the log.
+        """
+        self.ensure_one()
+        adapter = self._wb_voip_adapter()
+        stand = self.abgleich_stand
+        while True:
+            try:
+                return list(adapter._anrufgruppen(self, von, bis)), bis
+            except AdapterZuVieleAnfragen:
+                if stand and von < stand < bis:
+                    von = stand  # erst die Überlappung weglassen
+                    continue
+                if bis - von <= ABGLEICH_MIN_FENSTER:
+                    _logger.error("[wb_voip_anlagen] Abgleich: Anlage %s liefert auch für %s Minuten "
+                                  "zu viele Anrufe, Fenster übersprungen", self.id,
+                                  int((bis - von).total_seconds() // 60))
+                    return [], bis
+                bis = max(von + (bis - von) / 2, von + ABGLEICH_MIN_FENSTER)

@@ -4,10 +4,10 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: Odoo Server 19.0-20261112\n"
+"Project-Id-Version: Odoo Server 19.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-30 12:00+0000\n"
-"PO-Revision-Date: 2026-11-30 12:00+0000\n"
+"POT-Creation-Date: 2026-12-01 06:57+0000\n"
+"PO-Revision-Date: 2026-12-01 06:57+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "Language: de\n"
@@ -17,18 +17,26 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
 #. module: wb_voip_anlagen
+#. odoo-python
+#: code:addons/wb_voip_anlagen/models/wb_voip_taste.py:0
+msgid "\"%s\" is not a valid phone number (e.g. +49 152 28817386)."
+msgstr "„%s“ ist keine gültige Rufnummer (z. B. +49 152 28817386)."
+
+#. module: wb_voip_anlagen
 #: model:ir.model.fields,help:wb_voip_anlagen.field_wb_voip_anruf__wb_voip_herkunft
-msgid ""
-"\"PBX call list\": Odoo did not see the call (e.g. it was closed); the "
-"reconciliation created it."
-msgstr ""
-"„Anrufliste der Anlage“: Odoo hat den Anruf nicht gesehen (z. B. "
-"geschlossen), der Abgleich hat ihn angelegt."
+msgid "\"PBX call list\": Odoo did not see the call (e.g. it was closed); the reconciliation created it."
+msgstr "„Anrufliste der Anlage“: Odoo hat den Anruf nicht gesehen (z. B. geschlossen), der Abgleich hat ihn angelegt."
 
 #. module: wb_voip_anlagen
 #: model_terms:ir.ui.view,arch_db:wb_voip_anlagen.wb_voip_taste_view_form
 msgid "+49 152 28817386 or 100"
 msgstr "+49 152 28817386 bzw. 100"
+
+#. module: wb_voip_anlagen
+#. odoo-python
+#: code:addons/wb_voip_anlagen/models/wb_voip_taste.py:0
+msgid "A call forwarding target needs at least %s digits."
+msgstr "Ein Weiterleitungsziel braucht mindestens %s Ziffern."
 
 #. module: wb_voip_anlagen
 #: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_geraet__active
@@ -42,9 +50,39 @@ msgid "Additional internal targets"
 msgstr "Weitere interne Ziele"
 
 #. module: wb_voip_anlagen
+#. odoo-python
+#: code:addons/wb_voip_anlagen/models/wb_voip_anlage.py:0
+msgid "Additional internal targets (one number per line), \"%(ziel)s\": %(fehler)s"
+msgstr "Weitere interne Ziele (eine Nummer je Zeile), „%(ziel)s“: %(fehler)s"
+
+#. module: wb_voip_anlagen
 #: model:ir.model.fields.selection,name:wb_voip_anlagen.selection__wb_voip_taste__ab_modus__nach_rufzeit
 msgid "After ring time"
 msgstr "Nach Rufzeit"
+
+#. module: wb_voip_anlagen
+#. odoo-python
+#: code:addons/wb_voip_anlagen/models/wb_voip_taste.py:0
+msgid "An internal extension has 2 to 6 digits (0–9 only), e.g. 100."
+msgstr "Eine interne Nebenstelle hat 2 bis 6 Ziffern (nur 0–9), z. B. 100."
+
+#. module: wb_voip_anlagen
+#. odoo-python
+#: code:addons/wb_voip_anlagen/models/wb_voip_taste.py:0
+msgid "An internal target does not start with 0 (trunk access)."
+msgstr "Ein internes Ziel beginnt nicht mit 0 (Amtsholung)."
+
+#. module: wb_voip_anlagen
+#. odoo-python
+#: code:addons/wb_voip_anlagen/models/wb_voip_anruf.py:0
+msgid "Answered on %s"
+msgstr "Angenommen auf %s"
+
+#. module: wb_voip_anlagen
+#. odoo-python
+#: code:addons/wb_voip_anlagen/models/wb_voip_anruf.py:0
+msgid "Answered on %s."
+msgstr "Angenommen auf %s."
 
 #. module: wb_voip_anlagen
 #: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_anruf__wb_voip_geraet
@@ -59,6 +97,8 @@ msgid "Archived"
 msgstr "Archiviert"
 
 #. module: wb_voip_anlagen
+#. odoo-python
+#: code:addons/wb_voip_anlagen/models/wb_voip_anruf.py:0
 #: model:ir.model.fields.selection,name:wb_voip_anlagen.selection__wb_voip_taste__art__weiterleitung
 msgid "Call forwarding"
 msgstr "Weiterleitung"
@@ -127,6 +167,12 @@ msgid "Do not disturb"
 msgstr "Nicht stören"
 
 #. module: wb_voip_anlagen
+#. odoo-python
+#: code:addons/wb_voip_anlagen/models/wb_voip_taste.py:0
+msgid "Emergency, short-code and directory-enquiry numbers are not allowed as a call forwarding target."
+msgstr "Notruf-, Kurzwahl- und Auskunftsnummern sind als Weiterleitungsziel nicht erlaubt."
+
+#. module: wb_voip_anlagen
 #: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_geraet__nebenstelle
 msgid "Extension"
 msgstr "Nebenstelle"
@@ -138,16 +184,8 @@ msgstr "Feste Nummer"
 
 #. module: wb_voip_anlagen
 #: model:ir.model.fields,help:wb_voip_anlagen.field_wb_voip_taste__ziel_art
-msgid ""
-"Fixed number: applies to all users. Own mobile phone: each user enters their"
-" number under My Preferences › Telephony (field \"My mobile phone\"). "
-"Internal extension: extension or ring group of the user's PBX (2 to 6 "
-"digits)."
-msgstr ""
-"Feste Nummer: gilt für alle Benutzer. Eigenes Handy: jeder Benutzer trägt "
-"seine Nummer unter Meine Präferenzen › Telefonie ein (Feld „Mein Handy“). "
-"Interne Nebenstelle: Nebenstelle oder Rufgruppe der Anlage des Benutzers (2 "
-"bis 6 Ziffern)."
+msgid "Fixed number: applies to all users. Own mobile phone: each user enters their number under My Preferences › Telephony (field \"My mobile phone\"). Internal extension: extension or ring group of the user's PBX (2 to 6 digits)."
+msgstr "Feste Nummer: gilt für alle Benutzer. Eigenes Handy: jeder Benutzer trägt seine Nummer unter Meine Präferenzen › Telefonie ein (Feld „Mein Handy“). Interne Nebenstelle: Nebenstelle oder Rufgruppe der Anlage des Benutzers (2 bis 6 Ziffern)."
 
 #. module: wb_voip_anlagen
 #: model:ir.model.fields,help:wb_voip_anlagen.field_wb_voip_taste__icon
@@ -155,13 +193,15 @@ msgid "Font Awesome class, e.g. fa-mobile."
 msgstr "Font-Awesome-Klasse, z. B. fa-mobile."
 
 #. module: wb_voip_anlagen
+#. odoo-python
+#: code:addons/wb_voip_anlagen/models/wb_voip_taste.py:0
+msgid "Forwarding abroad is blocked (release via the system parameter %s)."
+msgstr "Weiterleitungen ins Ausland sind gesperrt (Freigabe über den Systemparameter %s)."
+
+#. module: wb_voip_anlagen
 #: model:ir.model.fields,help:wb_voip_anlagen.field_wb_voip_anlage__adapter_typ
-msgid ""
-"How quick keys and the call list are served for this PBX. Empty: no "
-"interface."
-msgstr ""
-"Wie Schnelltasten und Anrufliste für diese Anlage bedient werden. Leer: "
-"keine Schnittstelle."
+msgid "How quick keys and the call list are served for this PBX. Empty: no interface."
+msgstr "Wie Schnelltasten und Anrufliste für diese Anlage bedient werden. Leer: keine Schnittstelle."
 
 #. module: wb_voip_anlagen
 #: model:ir.model.fields,field_description:wb_voip_anlagen.field_res_users__id
@@ -180,11 +220,8 @@ msgstr "Symbol"
 
 #. module: wb_voip_anlagen
 #: model:ir.model.fields,help:wb_voip_anlagen.field_wb_voip_anruf__wb_voip_abgleich_gruppe
-msgid ""
-"Identifier of the call in the PBX call list; at most one call per user."
-msgstr ""
-"Kennung des Anrufs in der Anrufliste der Anlage; je Benutzer höchstens ein "
-"Anruf."
+msgid "Identifier of the call in the PBX call list; at most one call per user."
+msgstr "Kennung des Anrufs in der Anrufliste der Anlage; je Benutzer höchstens ein Anruf."
 
 #. module: wb_voip_anlagen
 #: model:ir.model.fields.selection,name:wb_voip_anlagen.selection__wb_voip_taste__ab_modus__sofort
@@ -207,18 +244,26 @@ msgid "Internal extension"
 msgstr "Interne Nebenstelle"
 
 #. module: wb_voip_anlagen
+#. odoo-python
+#: code:addons/wb_voip_anlagen/models/res_users_tasten.py:0
+msgid "Internal extension unknown – please ask the system administrators."
+msgstr "Interne Nebenstelle unbekannt – bitte Systemverwaltung fragen."
+
+#. module: wb_voip_anlagen
 #: model:ir.model.fields,help:wb_voip_anlagen.field_res_users__wb_voip_nebenstelle
-msgid ""
-"Internal number or device name on the PBX, e.g. 100. Without an extension "
-"there are no quick keys."
-msgstr ""
-"Interne Rufnummer oder Gerätename an der Anlage, z. B. 100. Ohne Nebenstelle"
-" gibt es keine Schnelltasten."
+msgid "Internal number or device name on the PBX, e.g. 100. Without an extension there are no quick keys."
+msgstr "Interne Rufnummer oder Gerätename an der Anlage, z. B. 100. Ohne Nebenstelle gibt es keine Schnelltasten."
 
 #. module: wb_voip_anlagen
 #: model:ir.model.fields,help:wb_voip_anlagen.field_wb_voip_geraet__nebenstelle
 msgid "Internal phone number according to the PBX."
 msgstr "Interne Rufnummer laut Anlage."
+
+#. module: wb_voip_anlagen
+#. odoo-python
+#: code:addons/wb_voip_anlagen/models/res_users_tasten.py:0
+msgid "Invalid requested state."
+msgstr "Ungültiger Wunschzustand."
 
 #. module: wb_voip_anlagen
 #: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_taste__name
@@ -238,9 +283,10 @@ msgid "Last Updated on"
 msgstr "Zuletzt aktualisiert am"
 
 #. module: wb_voip_anlagen
-#: model:wb.voip.taste,name:wb_voip_anlagen.taste_ab
-msgid "VM"
-msgstr "AB"
+#. odoo-python
+#: code:addons/wb_voip_anlagen/models/res_users_tasten.py:0
+msgid "License missing or expired"
+msgstr "Lizenz fehlt oder abgelaufen"
 
 #. module: wb_voip_anlagen
 #: model:ir.model.fields,field_description:wb_voip_anlagen.field_res_users__wb_voip_handy
@@ -254,12 +300,8 @@ msgstr "Bezeichnung"
 
 #. module: wb_voip_anlagen
 #: model:ir.model.fields,help:wb_voip_anlagen.field_wb_voip_geraet__peer_name
-msgid ""
-"Name of the device on the PBX, e.g. Tel51. It appears in the destination "
-"channel of the call list."
-msgstr ""
-"Name des Geräts in der Anlage, z. B. Tel51. Er steht im Zielkanal der "
-"Anrufliste."
+msgid "Name of the device on the PBX, e.g. Tel51. It appears in the destination channel of the call list."
+msgstr "Name des Geräts in der Anlage, z. B. Tel51. Er steht im Zielkanal der Anrufliste."
 
 #. module: wb_voip_anlagen
 #: model_terms:ir.actions.act_window,help:wb_voip_anlagen.wb_voip_geraet_action
@@ -267,9 +309,21 @@ msgid "No devices yet"
 msgstr "Noch keine Geräte"
 
 #. module: wb_voip_anlagen
+#. odoo-python
+#: code:addons/wb_voip_anlagen/models/wb_voip_anruf.py:0
+msgid "No remark can be saved for this call."
+msgstr "Zu diesem Anruf lässt sich keine Bemerkung speichern."
+
+#. module: wb_voip_anlagen
 #: model_terms:ir.ui.view,arch_db:wb_voip_anlagen.wb_voip_geraet_view_search
 msgid "No user"
 msgstr "Ohne Benutzer"
+
+#. module: wb_voip_anlagen
+#. odoo-python
+#: code:addons/wb_voip_anlagen/models/res_users_tasten.py:0
+msgid "No valid call forwarding target is set for this key."
+msgstr "Für diese Taste ist kein gültiges Weiterleitungsziel eingetragen."
 
 #. module: wb_voip_anlagen
 #: model:ir.model.fields.selection,name:wb_voip_anlagen.selection__res_users__wb_voip_tastenleiste__rand
@@ -281,6 +335,12 @@ msgstr "Am rechten Rand"
 #: code:addons/wb_voip_anlagen/models/wb_voip_anlage.py:0
 msgid "Only system administrators may change the PBX interface."
 msgstr "Nur die Systemverwaltung darf die Anlagen-Schnittstelle ändern."
+
+#. module: wb_voip_anlagen
+#. odoo-python
+#: code:addons/wb_voip_anlagen/models/wb_voip_taste.py:0
+msgid "Only system administrators may set fixed and internal call forwarding targets."
+msgstr "Feste und interne Weiterleitungsziele darf nur die Systemverwaltung setzen."
 
 #. module: wb_voip_anlagen
 #. odoo-python
@@ -327,14 +387,20 @@ msgstr "PBX-Schnittstelle"
 
 #. module: wb_voip_anlagen
 #: model:ir.model.fields,help:wb_voip_anlagen.field_wb_voip_taste__ziel
-msgid ""
-"Phone number, e.g. +49 152 28817386; for \"Internal extension\" the "
-"extension or ring group, e.g. 100. A call forwarding key with a fixed number"
-" or internal extension without a valid target stays hidden."
-msgstr ""
-"Rufnummer, z. B. +49 152 28817386, bei „Interne Nebenstelle“ die Nebenstelle"
-" oder Rufgruppe, z. B. 100. Eine Weiterleitungstaste mit fester Nummer oder "
-"interner Nebenstelle ohne gültiges Ziel bleibt ausgeblendet."
+msgid "Phone number, e.g. +49 152 28817386; for \"Internal extension\" the extension or ring group, e.g. 100. A call forwarding key with a fixed number or internal extension without a valid target stays hidden."
+msgstr "Rufnummer, z. B. +49 152 28817386, bei „Interne Nebenstelle“ die Nebenstelle oder Rufgruppe, z. B. 100. Eine Weiterleitungstaste mit fester Nummer oder interner Nebenstelle ohne gültiges Ziel bleibt ausgeblendet."
+
+#. module: wb_voip_anlagen
+#. odoo-python
+#: code:addons/wb_voip_anlagen/models/res_users_tasten.py:0
+msgid "Please enter your mobile phone under My Preferences › Telephony."
+msgstr "Bitte unter Meine Präferenzen › Telefonie Ihr Handy eintragen."
+
+#. module: wb_voip_anlagen
+#. odoo-python
+#: code:addons/wb_voip_anlagen/models/wb_voip_taste.py:0
+msgid "Please use only the digits 0–9."
+msgstr "Bitte nur die Ziffern 0–9 verwenden."
 
 #. module: wb_voip_anlagen
 #: model_terms:ir.ui.view,arch_db:wb_voip_anlagen.wb_voip_anlagen_res_users_view_form
@@ -345,9 +411,25 @@ msgstr "Schnelltasten"
 #. module: wb_voip_anlagen
 #: model:ir.model.fields,help:wb_voip_anlagen.field_wb_voip_anlage__adapter_aktiv
 msgid "Quick keys and call list reconciliation via the PBX interface."
-msgstr ""
-"Schnelltasten und Abgleich mit der Anrufliste über die Schnittstelle der "
-"Anlage."
+msgstr "Schnelltasten und Abgleich mit der Anrufliste über die Schnittstelle der Anlage."
+
+#. module: wb_voip_anlagen
+#. odoo-python
+#: code:addons/wb_voip_anlagen/models/res_users_tasten.py:0
+msgid "Quick keys are currently unavailable."
+msgstr "Schnelltasten sind gerade nicht verfügbar."
+
+#. module: wb_voip_anlagen
+#. odoo-python
+#: code:addons/wb_voip_anlagen/models/res_users_tasten.py:0
+msgid "Quick keys need an interface to your PBX – please ask the system administrators."
+msgstr "Schnelltasten brauchen eine Schnittstelle zu Ihrer Telefonanlage – bitte Systemverwaltung fragen."
+
+#. module: wb_voip_anlagen
+#. odoo-python
+#: code:addons/wb_voip_anlagen/models/wb_voip_anruf.py:0
+msgid "Remark"
+msgstr "Bemerkung"
 
 #. module: wb_voip_anlagen
 #: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_anruf__wb_voip_bemerkung_hash
@@ -356,19 +438,19 @@ msgstr "Bemerkungs-Hash"
 
 #. module: wb_voip_anlagen
 #: model:ir.model.fields,help:wb_voip_anlagen.field_wb_voip_anlage__interne_ziele
-msgid ""
-"Ring groups or queues of this PBX that are allowed as internal call "
-"forwarding targets: one number per line, 2 to 6 digits. Extensions of the "
-"PBX are allowed without an entry."
-msgstr ""
-"Rufgruppen oder Warteschlangen dieser Anlage, die als interne "
-"Weiterleitungsziele erlaubt sind: eine Nummer je Zeile, 2 bis 6 Ziffern. "
-"Nebenstellen der Anlage sind ohne Eintrag erlaubt."
+msgid "Ring groups or queues of this PBX that are allowed as internal call forwarding targets: one number per line, 2 to 6 digits. Extensions of the PBX are allowed without an entry."
+msgstr "Rufgruppen oder Warteschlangen dieser Anlage, die als interne Weiterleitungsziele erlaubt sind: eine Nummer je Zeile, 2 bis 6 Ziffern. Nebenstellen der Anlage sind ohne Eintrag erlaubt."
 
 #. module: wb_voip_anlagen
 #: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_taste__ab_sekunden
 msgid "Ring time in seconds"
 msgstr "Rufzeit in Sekunden"
+
+#. module: wb_voip_anlagen
+#. odoo-python
+#: code:addons/wb_voip_anlagen/models/wb_voip_taste.py:0
+msgid "Satellite and global special services (+881, +882, +883) are not allowed as a call forwarding target."
+msgstr "Satelliten- und globale Sonderdienste (+881, +882, +883) sind als Weiterleitungsziel nicht erlaubt."
 
 #. module: wb_voip_anlagen
 #: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_taste__sequence
@@ -402,6 +484,12 @@ msgid "Softphone quick key"
 msgstr "Softphone-Schnelltaste"
 
 #. module: wb_voip_anlagen
+#. odoo-python
+#: code:addons/wb_voip_anlagen/models/wb_voip_taste.py:0
+msgid "Special and premium-rate numbers (e.g. 0900, 0137, 0180, 0700) are not allowed as a call forwarding target."
+msgstr "Sonder- und Mehrwertnummern (z. B. 0900, 0137, 0180, 0700) sind als Weiterleitungsziel nicht erlaubt."
+
+#. module: wb_voip_anlagen
 #: model:ir.model.fields,help:wb_voip_anlagen.field_wb_voip_anlage__abgleich_ab
 msgid "Start of the first reconciliation; no run reads further back."
 msgstr "Beginn des ersten Abgleichs; kein Lauf liest weiter zurück."
@@ -422,9 +510,7 @@ msgstr "Ziel"
 
 #. module: wb_voip_anlagen
 #: model:ir.model.fields,help:wb_voip_anlagen.field_res_users__wb_voip_handy
-msgid ""
-"Target of the \"Own mobile phone\" call forwarding key, e.g. +49 30 23125 "
-"101."
+msgid "Target of the \"Own mobile phone\" call forwarding key, e.g. +49 30 23125 101."
 msgstr "Ziel der Weiterleitungstaste „Eigenes Handy“, z. B. +49 30 23125 101."
 
 #. module: wb_voip_anlagen
@@ -445,17 +531,32 @@ msgstr "Die Nebenstelle ist an dieser Anlage schon vergeben."
 
 #. module: wb_voip_anlagen
 #: model:ir.model.fields,help:wb_voip_anlagen.field_wb_voip_anlage__abgleich_stand
-msgid ""
-"The call list is reconciled up to here; the next run starts 4 hours earlier."
-msgstr ""
-"Bis hierhin ist die Anrufliste abgeglichen; der nächste Lauf beginnt 4 "
-"Stunden davor."
+msgid "The call list is reconciled up to here; the next run starts 4 hours earlier."
+msgstr "Bis hierhin ist die Anrufliste abgeglichen; der nächste Lauf beginnt 4 Stunden davor."
+
+#. module: wb_voip_anlagen
+#. odoo-python
+#: code:addons/wb_voip_anlagen/models/res_users_tasten.py:0
+msgid "The extension does not exist on the PBX."
+msgstr "Die Nebenstelle gibt es in der Telefonanlage nicht."
+
+#. module: wb_voip_anlagen
+#. odoo-python
+#: code:addons/wb_voip_anlagen/models/res_users_tasten.py:0
+msgid "The license could not be checked."
+msgstr "Lizenz konnte nicht geprüft werden."
 
 #. module: wb_voip_anlagen
 #. odoo-python
 #: code:addons/wb_voip_anlagen/models/wb_voip_geraet.py:0
 msgid "The peer name of the device must not be empty."
 msgstr "Der Peer-Name des Geräts darf nicht leer sein."
+
+#. module: wb_voip_anlagen
+#. odoo-python
+#: code:addons/wb_voip_anlagen/models/wb_voip_taste.py:0
+msgid "The ring time must be between 1 and 600 seconds."
+msgstr "Die Rufzeit muss zwischen 1 und 600 Sekunden liegen."
 
 #. module: wb_voip_anlagen
 #: model:ir.model.constraint,message:wb_voip_anlagen.constraint_wb_voip_anruf_wb_voip_abgleich_gruppe_je_benutzer
@@ -466,6 +567,12 @@ msgstr "Diesen Anruf der Anlage gibt es für den Benutzer schon."
 #: model:ir.model.constraint,message:wb_voip_anlagen.constraint_wb_voip_geraet_peer_je_anlage
 msgid "This device already exists on the PBX."
 msgstr "Dieses Gerät gibt es an der Telefonanlage schon."
+
+#. module: wb_voip_anlagen
+#. odoo-python
+#: code:addons/wb_voip_anlagen/models/res_users_tasten.py:0
+msgid "This key no longer exists."
+msgstr "Diese Taste gibt es nicht mehr."
 
 #. module: wb_voip_anlagen
 #: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_taste__art
@@ -484,9 +591,20 @@ msgid "User's own mobile phone"
 msgstr "Eigenes Handy des Benutzers"
 
 #. module: wb_voip_anlagen
+#: model:wb.voip.taste,name:wb_voip_anlagen.taste_ab
+msgid "VM"
+msgstr "AB"
+
+#. module: wb_voip_anlagen
 #: model:ir.model.fields.selection,name:wb_voip_anlagen.selection__wb_voip_taste__art__anrufbeantworter
 msgid "Voicemail"
 msgstr "Anrufbeantworter"
+
+#. module: wb_voip_anlagen
+#. odoo-python
+#: code:addons/wb_voip_anlagen/models/res_users_tasten.py:0
+msgid "Voicemail needs personal PBX access or approval – please ask an administrator."
+msgstr "AB braucht persönlichen Zugang zur Anlage oder Freigabe – bitte Administrator fragen."
 
 #. module: wb_voip_anlagen
 #: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_taste__ab_modus
@@ -510,20 +628,19 @@ msgstr "WB VoIP: Gerät der Telefonanlage"
 
 #. module: wb_voip_anlagen
 #: model:ir.model.fields,help:wb_voip_anlagen.field_res_users__wb_voip_tastenleiste
-msgid ""
-"Where the quick keys for call forwarding, Do not disturb and voicemail "
-"appear. The change takes effect after reloading the page."
-msgstr ""
-"Wo die Schnelltasten für Weiterleitung, Nicht stören und Anrufbeantworter "
-"erscheinen. Die Änderung gilt nach dem Neuladen der Seite."
+msgid "Where the quick keys for call forwarding, Do not disturb and voicemail appear. The change takes effect after reloading the page."
+msgstr "Wo die Schnelltasten für Weiterleitung, Nicht stören und Anrufbeantworter erscheinen. Die Änderung gilt nach dem Neuladen der Seite."
 
 #. module: wb_voip_anlagen
 #: model:ir.model.fields,help:wb_voip_anlagen.field_wb_voip_geraet__user_id
-msgid ""
-"Who owns the device; empty for devices without a fixed owner (e.g. "
-"reception)."
-msgstr ""
-"Wem das Gerät gehört; leer bei Geräten ohne festen Besitzer (z. B. Empfang)."
+msgid "Who owns the device; empty for devices without a fixed owner (e.g. reception)."
+msgstr "Wem das Gerät gehört; leer bei Geräten ohne festen Besitzer (z. B. Empfang)."
+
+#. module: wb_voip_anlagen
+#. odoo-python
+#: code:addons/wb_voip_anlagen/models/res_users_tasten.py:0
+msgid "Your own extension cannot be the call forwarding target."
+msgstr "Die eigene Nebenstelle kann nicht Weiterleitungsziel sein."
 
 #. module: wb_voip_anlagen
 #: model_terms:ir.ui.view,arch_db:wb_voip_anlagen.wb_voip_anlage_view_form_anlagen

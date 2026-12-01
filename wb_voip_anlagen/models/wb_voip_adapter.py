@@ -7,7 +7,7 @@ FAEHIGKEITEN = frozenset({'weiterleitung', 'anrufschutz', 'anrufbeantworter', 'g
 class WbVoipAdapter(models.AbstractModel):
     """Contract between the PBX-neutral layer and one PBX type.
 
-    An adapter module inherits this model under its own name (e.g. ``wb.voip.ansitel``), implements the
+    An adapter module inherits this model under its own name (e.g. ``wb.voip.meine_anlage``), implements the
     methods for the capabilities it reports and registers itself in ``wb.voip.anlage.adapter_typ``.
     Every method gets the PBX (``wb.voip.anlage`` record) first. Errors are raised as ``AdapterFehler``,
     ``AdapterNichtErreichbar`` or ``AdapterZuVieleAnfragen`` (``..tools.adapter``).
@@ -57,7 +57,11 @@ class WbVoipAdapter(models.AbstractModel):
         raise NotImplementedError
 
     def _ab_lesen(self, anlage, zugang):
-        """Return the state of the answering machine as dict."""
+        """Return the state of the answering machine as dict.
+
+        Keys: ``an`` (bool), ``sofort`` (picks up immediately), ``nach_rufzeit`` (picks up after the
+        ring time) and ``sekunden`` (ring time); the adapter may add own keys for ``_ab_setzen``.
+        """
         raise NotImplementedError
 
     def _ab_setzen(self, anlage, zugang, an, modus, sekunden, daten=None):
@@ -73,7 +77,14 @@ class WbVoipAdapter(models.AbstractModel):
 
         Keys: ``gruppe`` (str), ``beginn`` and ``ende`` (datetime, UTC), ``richtung``
         (``'eingehend'`` or ``'ausgehend'``), ``von``, ``an`` (str), ``annahmen``
-        (``[{'geraet': str, 'dauer_s': int}]``) and ``weiterleitung`` (bool). What counts as an answer,
-        the trunk line, ``Local/`` legs, queues and the time zone of the PBX are interpreted here.
+        (``[{'geraet': str, 'dauer_s': int, 'zeit': datetime}]``, the first entry counts) and
+        ``weiterleitung`` (bool). What counts as an answer, the trunk line, ``Local/`` legs, queues and
+        the time zone of the PBX are interpreted here.
+
+        Further keys the reconciliation uses: ``beginn_alt`` (datetime or ``None``: second UTC
+        candidate of the start in the repeated autumn hour), ``ziele`` (all dialled extensions) and
+        ``geraete`` (all devices that rang). An answer via call forwarding sets ``weiterleitung`` and
+        ``annahmen[0]['geraet']`` to ``tools.cache.WEITERLEITUNG``. A window with too many calls raises
+        ``AdapterZuVieleAnfragen`` (the caller shrinks the window).
         """
         raise NotImplementedError
