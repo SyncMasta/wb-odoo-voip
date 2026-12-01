@@ -16,10 +16,11 @@ from cryptography.fernet import InvalidToken
 from odoo import models
 
 from odoo.addons.wb_voip.tools import geheimnis
-from odoo.addons.wb_voip_anlagen.tools.adapter import AdapterFehler, AdapterNichtErreichbar, AdapterZuVieleAnfragen
+from odoo.addons.wb_voip_anlagen.tools.adapter import (
+    WEITERLEITUNG, WIEDERHOLBAR, AdapterFehler, AdapterNichtErreichbar, AdapterZuVieleAnfragen)
 # Gemeinsame Zwischenspeicher der Adapter; unter den bisherigen Namen weiter erreichbar
 from odoo.addons.wb_voip_anlagen.tools.cache import (  # noqa: F401
-    _PEER_CACHE, PEER_CACHE_SEKUNDEN, WEITERLEITUNG, cache_leeren, cache_setzen, peer_cache_holen)
+    _PEER_CACHE, PEER_CACHE_SEKUNDEN, cache_leeren, cache_setzen, peer_cache_holen)
 
 from ..tools.adresse import url_ist_https
 
@@ -510,7 +511,17 @@ class WbVoipAnsitel(models.AbstractModel):
             lid = str(zeile.get('linkedid') or '').strip()[:MAX_LINKEDID]
             if lid:
                 gruppen.setdefault(lid, []).append(zeile)
-        return [self._anrufgruppe(anlage, lid, zweige) for lid, zweige in gruppen.items()]
+        ergebnis = []
+        for lid, zweige in gruppen.items():
+            try:
+                ergebnis.append(self._anrufgruppe(anlage, lid, zweige))
+            except (*WIEDERHOLBAR, AdapterFehler):
+                raise
+            except Exception as fehler:  # noqa: BLE001 - eine Gruppe hält den Abgleich nicht auf
+                # nur der Typ: Zeilen enthalten Rufnummern
+                _logger.warning("[wb_voip_ansitel] Anrufliste: Anruf der Anlage %s nicht gedeutet (%s)",
+                                anlage.id, type(fehler).__name__)
+        return ergebnis
 
     def _anrufgruppe(self, anlage, lid, zweige):
         """Interpret the legs of one ``linkedid`` as call group of the contract.
@@ -525,14 +536,16 @@ class WbVoipAnsitel(models.AbstractModel):
         src = str(zweige[0].get('src') or '').strip()
         if src.lower() in OHNE_NUMMER:
             src = ''
-        geraet, dauer, zeit = self._annahme(anlage, zweige)
+        eingehend = any(z.get('direction') == 'incoming' for z in zweige)
+        # Nur eingehende Gruppen gleicht der Kern ab: Annahme sonst nicht deuten (wie bisher)
+        geraet, dauer, zeit = self._annahme(anlage, zweige) if eingehend else (None, 0, None)
         weiterleitung = geraet == WEITERLEITUNG
         return {
             'gruppe': lid,
             'beginn': erster['zeit_utc'],
             'beginn_alt': erster.get('zeit_utc_alt') or None,
             'ende': max(zweig_ende(z) for z in zweige),
-            'richtung': 'eingehend' if any(z.get('direction') == 'incoming' for z in zweige) else 'ausgehend',
+            'richtung': 'eingehend' if eingehend else 'ausgehend',
             'von': src,
             'an': str(zweige[0].get('dst') or '').strip(),
             'ziele': sorted({str(z.get('dst') or '').strip() for z in zweige} - {''}),

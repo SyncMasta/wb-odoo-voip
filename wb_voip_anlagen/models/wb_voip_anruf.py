@@ -14,7 +14,7 @@ from odoo.addons.wb_voip.models.wb_voip_anruf import (
 from odoo.addons.wb_voip.tools.nummer import e164
 from odoo.addons.wb_voip.tools.rechte import nur_voip_benutzer
 
-from ..tools.cache import WEITERLEITUNG
+from ..tools.adapter import WEITERLEITUNG
 
 _logger = logging.getLogger(__name__)
 
@@ -219,15 +219,18 @@ class WbVoipAnruf(models.Model):
             ('id', 'in', besitzer_der_geraete.ids),
         ], order='id').filtered(lambda u: u.has_group('wb_voip.group_wb_voip_user'))
 
-        # Erste Annahme zählt; bei einer Weiterleitung nach außen nennt sie kein Gerät
+        # Erste Annahme zählt; bei einer Weiterleitung nach außen entscheidet ``weiterleitung``
+        # (das Gerät der Annahme darf dann fehlen)
         geraet, dauer, annahme = None, 0, None
         annahmen = gruppe.get('annahmen') or []
-        if annahmen:
-            geraet = WEITERLEITUNG if gruppe.get('weiterleitung') \
-                else (str(annahmen[0].get('geraet') or '').strip() or None)
-            if geraet:
-                dauer = _ganzzahl(annahmen[0].get('dauer_s'))
-                annahme = annahmen[0].get('zeit') or zeit
+        erste = annahmen[0] if annahmen and isinstance(annahmen[0], dict) else {}
+        if gruppe.get('weiterleitung'):
+            geraet = WEITERLEITUNG
+        elif erste:
+            geraet = str(erste.get('geraet') or '').strip() or None
+        if geraet:
+            dauer = _ganzzahl(erste.get('dauer_s'))
+            annahme = erste.get('zeit') or zeit
         besitzer, geraet_name = Users, False
         # Weiterleitung: Name je Anruf in der Sprache seiner Firma (unten)
         if geraet and geraet != WEITERLEITUNG:

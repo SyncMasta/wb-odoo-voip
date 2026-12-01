@@ -5,9 +5,9 @@ Neither keys nor values ever hold a token or other secret.
 import copy
 import time
 
+from .adapter import WEITERLEITUNG  # noqa: F401 - früherer Ort, bleibt erreichbar
+
 PEER_CACHE_SEKUNDEN = 600
-# Gerät eines ``Local/…``-Kanals: über eine Weiterleitung nach außen (kein Peer-Name, enthält ':')
-WEITERLEITUNG = ':weiterleitung'
 # Je Worker-Prozess. Schlüssel tragen einen Hash aus Zugangsdaten und Schreibdatum der Anlage, damit eine
 # Änderung die Einträge in allen Workern ungültig macht.
 # (database, Methode, Anlagen-ID, …, Hash) -> (monotonic time, Wert)

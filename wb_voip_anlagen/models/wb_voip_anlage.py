@@ -1,13 +1,11 @@
 import logging
 from datetime import timedelta
 
-from psycopg2 import errors
-
 from odoo import api, fields, models
-from odoo.exceptions import AccessError, ConcurrencyError, ValidationError
+from odoo.exceptions import AccessError, ValidationError
 from odoo.tools import SQL
 
-from ..tools.adapter import AdapterFehler, AdapterZuVieleAnfragen
+from ..tools.adapter import WIEDERHOLBAR, AdapterFehler, AdapterZuVieleAnfragen
 
 _logger = logging.getLogger(__name__)
 
@@ -24,9 +22,6 @@ ABGLEICH_ERSTES_FENSTER = timedelta(minutes=30)
 ABGLEICH_MAX_FENSTER = timedelta(hours=6)
 # Liefert die Anlage für ein Fenster zu viele Anrufe, wird es halbiert, aber nicht unter diese Länge
 ABGLEICH_MIN_FENSTER = timedelta(minutes=10)
-# Fehler, nach denen Odoo den ganzen Lauf wiederholt: nie verschlucken
-WIEDERHOLBAR = (errors.SerializationFailure, errors.DeadlockDetected, errors.LockNotAvailable,
-                ConcurrencyError)
 
 
 class WbVoipAnlage(models.Model):
@@ -190,12 +185,13 @@ class WbVoipAnlage(models.Model):
                 anlage._wb_voip_stand_setzen('abgleich_ab', von)
             fehler_anzahl = geaendert = 0
             for gruppe in gruppen:
-                if gruppe.get('richtung') != 'eingehend':
-                    continue
-                # endet die Gruppe nach ``bis``, kann sie unvollständig sein: nächster Lauf
-                if gruppe['ende'] > bis:
-                    continue
                 try:
+                    # Fremde Adapter: eine kaputte Gruppe wird übersprungen, der Stand rückt trotzdem vor
+                    if gruppe.get('richtung') != 'eingehend':
+                        continue
+                    # endet die Gruppe nach ``bis``, kann sie unvollständig sein: nächster Lauf
+                    if gruppe['ende'] > bis:
+                        continue
                     with self.env.cr.savepoint():
                         geaendert += bool(Anruf._wb_voip_abgleich_gruppe(anlage, gruppe))
                 except WIEDERHOLBAR:

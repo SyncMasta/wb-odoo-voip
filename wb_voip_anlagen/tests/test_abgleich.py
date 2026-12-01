@@ -9,8 +9,7 @@ from odoo.exceptions import AccessError, UserError
 from odoo.tests import freeze_time, tagged
 from odoo.tools import mute_logger
 
-from ..tools.adapter import AdapterNichtErreichbar, AdapterZuVieleAnfragen
-from ..tools.cache import WEITERLEITUNG
+from ..tools.adapter import WEITERLEITUNG, AdapterNichtErreichbar, AdapterZuVieleAnfragen
 from .common import TEST_TYP, FakeAdapterCase
 
 LOGGER_ANLAGE = 'odoo.addons.wb_voip_anlagen.models.wb_voip_anlage'
@@ -391,6 +390,27 @@ class TestAbgleichRobust(AbgleichCase):
         self._lizenz_fehlt()
         self.lauf([gruppe('L1', BASIS, ['10'], ['TelA'], nummer(1))])
         self.assertEqual(self.von_gruppe('L1', self.user_a).zustand, 'verpasst')
+
+    def test_kaputte_gruppe_uebersprungen(self):
+        # Adapter eines Dritten liefert eine Gruppe ohne Ende bzw. ohne Beginn: übersprungen, Stand rückt vor
+        kaputt = gruppe('K1', BASIS, ['10'], ['TelA'], nummer(1))
+        del kaputt['ende']
+        ohne_beginn = gruppe('K2', BASIS, ['10'], ['TelA'], nummer(2))
+        ohne_beginn['beginn'] = None
+
+        def gruppen(_anlage, _von, _bis):
+            return [kaputt, ohne_beginn, gruppe('L2', BASIS, ['10'], ['TelA'], nummer(3))]
+
+        self.fake.gruppen = gruppen
+        self.fake.aufrufe.clear()
+        with self.assertLogs(LOGGER_ANLAGE, level='WARNING') as logs:
+            self.anlage.sudo()._wb_voip_abgleich()
+        self.env.invalidate_all()
+        self.assertEqual(len(logs.output), 2)
+        self.assertNotIn(nummer(1), '\n'.join(logs.output))
+        self.assertFalse(self.von_gruppe('K1') or self.von_gruppe('K2'))
+        self.assertEqual(self.von_gruppe('L2', self.user_a).zustand, 'verpasst')
+        self.assertEqual(self.anlage.sudo().abgleich_stand, JETZT - timedelta(seconds=60))
 
     def test_fehler_einer_gruppe(self):
         original = type(self.Anruf)._wb_voip_abgleich_gruppe
@@ -1086,3 +1106,21 @@ class TestAnrufMengeAbgleich(FakeAdapterCase):
                 Anruf.with_user(self.user_a).wb_voip_beginnen(
                     'eingehend', '+49 30 23125 100', f'gem-{i}', False, False)
 
+
+
+@tagged('wb_voip_anlagen', 'post_install', '-at_install')
+class TestWeiterleitungOhneGeraet(AbgleichCase):
+    """Contract: ``weiterleitung`` decides, the answer may name no device."""
+
+    def test_weiterleitung_ohne_annahme_eintrag(self):
+        daten = dict(gruppe('W1', BASIS, ['10', ZIEL], [TRUNK], nummer(5)), weiterleitung=True)
+        self.lauf([daten])
+        anruf = self.von_gruppe('W1', self.user_a)
+        self.assertEqual((anruf.zustand, anruf.wb_voip_geraet, anruf.dauer_sek), ('anderswo', 'Call forwarding', 0))
+
+    def test_weiterleitung_mit_leerem_geraet(self):
+        daten = gruppe('W2', BASIS, ['10', ZIEL], [TRUNK], nummer(6), angenommen='x', billsec=20, weiterleitung=True)
+        daten['annahmen'][0]['geraet'] = ''
+        self.lauf([daten])
+        anruf = self.von_gruppe('W2', self.user_a)
+        self.assertEqual((anruf.zustand, anruf.wb_voip_geraet, anruf.dauer_sek), ('anderswo', 'Call forwarding', 20))

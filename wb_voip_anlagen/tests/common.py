@@ -1,3 +1,5 @@
+from datetime import datetime
+
 from odoo import fields, models
 from odoo.orm import model_classes
 from odoo.tests import TransactionCase
@@ -146,7 +148,9 @@ class WbVoipAdapterTest(models.AbstractModel):
         fake = self._fake_holen()
         fake.aufruf('_anrufgruppen', anlage=anlage.id, von=von_utc, bis=bis_utc)
         ergebnis = fake.gruppen(anlage, von_utc, bis_utc) if callable(fake.gruppen) else fake.gruppen
-        return [dict(g) for g in ergebnis if von_utc <= g['beginn'] <= bis_utc]
+        # Gruppen ohne lesbaren Beginn (kaputte Daten) reicht der Test-Adapter unverändert weiter
+        return [dict(g) for g in ergebnis if not isinstance(g.get('beginn'), datetime)
+                or von_utc <= g['beginn'] <= bis_utc]
 
 
 class WbVoipAnlageTest(models.Model):

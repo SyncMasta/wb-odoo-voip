@@ -83,8 +83,8 @@ class WbVoipAdapter(models.AbstractModel):
 
         Further keys the reconciliation uses: ``beginn_alt`` (datetime or ``None``: second UTC
         candidate of the start in the repeated autumn hour), ``ziele`` (all dialled extensions) and
-        ``geraete`` (all devices that rang). An answer via call forwarding sets ``weiterleitung`` and
-        ``annahmen[0]['geraet']`` to ``tools.cache.WEITERLEITUNG``. A window with too many calls raises
+        ``geraete`` (all devices that rang). For an answer via call forwarding ``weiterleitung`` (True)
+        decides; ``annahmen[0]['geraet']`` may then be empty or ``tools.adapter.WEITERLEITUNG``. A window with too many calls raises
         ``AdapterZuVieleAnfragen`` (the caller shrinks the window).
         """
         raise NotImplementedError

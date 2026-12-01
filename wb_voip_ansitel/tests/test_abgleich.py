@@ -6,7 +6,7 @@ from odoo.exceptions import AccessError, UserError
 from odoo.tests import freeze_time, tagged
 from odoo.tools import mute_logger
 
-from odoo.addons.wb_voip_anlagen.tools.cache import WEITERLEITUNG
+from odoo.addons.wb_voip_anlagen.tools.adapter import WEITERLEITUNG
 from odoo.addons.wb_voip_ansitel.models import ansitel_api
 
 from .common import TOKEN, URL, AnsitelCase, antwort
@@ -811,3 +811,43 @@ class TestVertrag(AnsitelCase):
             {'pk_peerId': '2', 'peerName': '  '}, 'kaputt']}))
         self.assertEqual(self.api._geraete(self.anlage),
                          [{'peer_name': 'TelA', 'nebenstelle': '11', 'name': 'Softphone A'}])
+
+
+@tagged('wb_voip_ansitel', 'post_install', '-at_install')
+class TestDeutungRobust(AbgleichCase):
+    """An unexpected error while interpreting one ``linkedid`` skips only that group."""
+
+    def test_fehler_einer_gruppe_beim_deuten(self):
+        original = type(self.api)._annahme
+
+        def annahme(modell, anlage, zweige):
+            if zweige[0]['linkedid'] == 'L1':
+                raise TypeError('kaputt')
+            return original(modell, anlage, zweige)
+
+        zeilen = [cdr('L1', BASIS, '10', 'PJSIP/TelA-000001', 'NO ANSWER', nummer(1)),
+                  cdr('L2', BASIS, '10', 'PJSIP/TelA-000002', 'NO ANSWER', nummer(2))]
+        with patch.object(type(self.api), '_annahme', annahme), \
+                self.assertLogs('odoo.addons.wb_voip_ansitel.models.ansitel_api', level='WARNING') as logs:
+            self.lauf(zeilen)
+        self.assertFalse(self.von_gruppe('L1'))
+        self.assertEqual(self.von_gruppe('L2', self.user_a).zustand, 'verpasst')
+        self.assertEqual(self.anlage.sudo().abgleich_stand, JETZT - timedelta(seconds=60))
+        text = '\n'.join(logs.output)
+        self.assertIn('TypeError', text)
+        for geheim in (nummer(1), TOKEN, URL):
+            self.assertNotIn(geheim, text)
+
+    def test_vertragsfehler_beim_deuten_wird_weitergereicht(self):
+        from odoo.addons.wb_voip_anlagen.tools.adapter import AdapterFehler
+        self.fake.zeilen[:] = [cdr('L1', BASIS, '10', 'PJSIP/TelA-000001', 'NO ANSWER', nummer(1))]
+        with patch.object(type(self.api), '_annahme', side_effect=AdapterFehler('x')), \
+                self.assertRaises(AdapterFehler):
+            self.api._anrufgruppen(self.anlage, JETZT - timedelta(hours=1), JETZT)
+
+    def test_ausgehend_ohne_annahme_deutung(self):
+        self.fake.zeilen[:] = [cdr('L3', BASIS, nummer(3), f'PJSIP/{TRUNK}-01', 'ANSWERED', '10',
+                                   billsec=20, direction='outgoing')]
+        with patch.object(type(self.api), '_annahme', side_effect=AssertionError('nicht aufrufen')):
+            gruppen = self.api._anrufgruppen(self.anlage, JETZT - timedelta(hours=1), JETZT)
+        self.assertEqual((gruppen[0]['richtung'], gruppen[0]['annahmen']), ('ausgehend', []))
