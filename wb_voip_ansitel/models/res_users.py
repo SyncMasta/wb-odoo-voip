@@ -3,13 +3,6 @@ from odoo import api, fields, models
 from odoo.addons.wb_voip.tools import geheimnis
 
 
-# Veraltete Feldnamen (bis 19.0.2.x) -> Felder von wb_voip_anlagen
-ALTE_NAMEN = {
-    'wb_voip_ansitel_nebenstelle': 'wb_voip_nebenstelle',
-    'wb_voip_ansitel_tastenleiste': 'wb_voip_tastenleiste',
-}
-
-
 class ResUsers(models.Model):
     _inherit = 'res.users'
 
@@ -31,32 +24,6 @@ class ResUsers(models.Model):
              "Without the tick, the central token applies to voicemail only if there is exactly one "
              "extension.")
 
-    # Veraltete Namen (bis 19.0.2.x), leiten auf die Felder von wb_voip_anlagen weiter (gleiche Rechte);
-    # entfallen in 19.0.4.0.0
-    wb_voip_ansitel_nebenstelle = fields.Char(
-        string='Ansitel extension (deprecated)', related='wb_voip_nebenstelle', readonly=False, compute_sudo=False,
-        groups='wb_voip.group_wb_voip_manager')
-    wb_voip_ansitel_tastenleiste = fields.Selection(
-        string='Show quick keys (deprecated)', related='wb_voip_tastenleiste', readonly=False, compute_sudo=False,
-        groups='base.group_system')
-
-    @property
-    def SELF_READABLE_FIELDS(self):
-        return super().SELF_READABLE_FIELDS + ['wb_voip_ansitel_tastenleiste']
-
-    @property
-    def SELF_WRITEABLE_FIELDS(self):
-        return super().SELF_WRITEABLE_FIELDS + ['wb_voip_ansitel_tastenleiste']
-
-    @staticmethod
-    def _wb_voip_ansitel_alte_namen(vals):
-        """Map the deprecated field names to the new ones (``vals`` in place) before any check."""
-        for alt, neu in ALTE_NAMEN.items():
-            if alt in vals:
-                wert = vals.pop(alt)
-                vals.setdefault(neu, wert)
-        return vals
-
     def _compute_wb_voip_ansitel_token(self):
         for benutzer in self:
             benutzer.wb_voip_ansitel_token = False
@@ -73,16 +40,6 @@ class ResUsers(models.Model):
     def _compute_wb_voip_ansitel_token_gesetzt(self):
         for benutzer in self:
             benutzer.wb_voip_ansitel_token_gesetzt = bool(benutzer.sudo().wb_voip_ansitel_token_enc)
-
-    @api.model_create_multi
-    def create(self, vals_list):
-        for vals in vals_list:
-            self._wb_voip_ansitel_alte_namen(vals)
-        return super().create(vals_list)
-
-    def write(self, vals):
-        self._wb_voip_ansitel_alte_namen(vals)
-        return super().write(vals)
 
     @api.model
     def _wb_voip_loesen_spalten(self):

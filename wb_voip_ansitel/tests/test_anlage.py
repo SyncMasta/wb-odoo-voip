@@ -19,7 +19,7 @@ class TestAnlageFelder(AnsitelCase):
 
     def test_standardwerte(self):
         anlage = self._neu()
-        self.assertFalse(anlage.ansitel_aktiv)
+        self.assertFalse(anlage.adapter_aktiv)
         self.assertEqual(anlage.ansitel_tz, 'Europe/Berlin')
         self.assertFalse(anlage.ansitel_token_gesetzt)
 
@@ -34,12 +34,12 @@ class TestAnlageFelder(AnsitelCase):
 
     def test_url_pflicht_wenn_aktiv(self):
         with self.assertRaises(ValidationError):
-            self._neu(ansitel_aktiv=True)
-        anlage = self._neu(ansitel_aktiv=True, ansitel_api_url=URL)
-        self.assertTrue(anlage.ansitel_aktiv)
+            self._neu(adapter_typ='ansitel', adapter_aktiv=True)
+        anlage = self._neu(adapter_typ='ansitel', adapter_aktiv=True, ansitel_api_url=URL)
+        self.assertTrue(anlage.adapter_aktiv)
         with self.assertRaises(ValidationError):
             anlage.write({'ansitel_api_url': False})
-        anlage.write({'ansitel_aktiv': False, 'ansitel_api_url': False})
+        anlage.write({'adapter_aktiv': False, 'ansitel_api_url': False})
 
     def test_token_nur_als_chiffrat(self):
         enc = self.anlage.sudo().ansitel_token_enc
@@ -84,7 +84,7 @@ class TestAnlageFelder(AnsitelCase):
 
     def test_adresse_und_aktiv_nur_system(self):
         manager = self.anlage.with_user(self.user_manager)
-        for feld in ('ansitel_api_url', 'ansitel_aktiv'):
+        for feld in ('ansitel_api_url', 'adapter_aktiv'):
             with self.assertRaises(AccessError, msg=feld):
                 manager.read([feld])
             with self.assertRaises(AccessError, msg=feld):

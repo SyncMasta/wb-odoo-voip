@@ -29,7 +29,7 @@ class AnsitelCase(WbVoipCase):
     def setUpClass(cls):
         super().setUpClass()
         cls.anlage.write({
-            'ansitel_aktiv': True, 'ansitel_api_url': URL, 'ansitel_token': TOKEN})
+            'adapter_typ': 'ansitel', 'adapter_aktiv': True, 'ansitel_api_url': URL, 'ansitel_token': TOKEN})
         cls.api = cls.env['wb.voip.ansitel']
 
     def setUp(self):

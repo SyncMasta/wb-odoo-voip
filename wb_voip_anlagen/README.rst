@@ -115,5 +115,5 @@ Ansitel and restores keys and cron. Renamed fields: ``ansitel_aktiv`` -> ``adapt
 ``ansitel_cdr_ab`` -> ``abgleich_stand`` / ``abgleich_ab``, ``ansitel_geraet_ids`` -> ``geraet_ids``,
 ``ansitel_interne_ziele`` -> ``interne_ziele``, ``wb_voip_ansitel_nebenstelle`` -> ``wb_voip_nebenstelle``,
 ``wb_voip_ansitel_tastenleiste`` -> ``wb_voip_tastenleiste``, ``wb_voip_cdr_linkedid`` -> ``wb_voip_abgleich_gruppe``. The old
-names are forwarded by ``wb_voip_ansitel`` until 19.0.4.0.0. Stop the Odoo server and its crons during the update and restart
+names were forwarded by ``wb_voip_ansitel`` until 19.0.4.0.0 and are removed there. Stop the Odoo server and its crons during the update and restart
 it immediately afterwards; back up first. The only way back is restoring the backup together with the old code.

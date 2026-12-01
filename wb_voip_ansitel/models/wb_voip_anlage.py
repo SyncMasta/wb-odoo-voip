@@ -8,16 +8,6 @@ from odoo.addons.wb_voip.tools.rechte import nur_voip_manager
 from ..tools.adresse import url_ist_https
 from .ansitel_api import AnsitelFehler
 
-# Veraltete Feldnamen (bis 19.0.2.x) -> Felder von wb_voip_anlagen
-ALTE_NAMEN = {
-    'ansitel_aktiv': 'adapter_aktiv',
-    'ansitel_cdr_stand': 'abgleich_stand',
-    'ansitel_cdr_ab': 'abgleich_ab',
-    'ansitel_geraet_ids': 'geraet_ids',
-    'ansitel_interne_ziele': 'interne_ziele',
-}
-
-
 class WbVoipAnlage(models.Model):
     _inherit = 'wb.voip.anlage'
 
@@ -36,24 +26,6 @@ class WbVoipAnlage(models.Model):
     ansitel_tz = fields.Selection(
         _tz_get, string='Call list time zone', default='Europe/Berlin', required=True,
         help="The PBX delivers the times of the call list in local time of this zone.")
-    # Veraltete Namen (bis 19.0.2.x), leiten auf die Felder von wb_voip_anlagen weiter; entfallen in 19.0.4.0.0.
-    # compute_sudo=False: lesen mit den Rechten des Aufrufers wie das neue Feld (related rechnet sonst als sudo)
-    ansitel_aktiv = fields.Boolean(
-        string='Ansitel interface (deprecated)', related='adapter_aktiv', readonly=False, compute_sudo=False,
-        groups='base.group_system')
-    ansitel_cdr_stand = fields.Datetime(
-        string='Call list reconciled until (deprecated)', related='abgleich_stand', readonly=False, compute_sudo=False,
-        groups='base.group_system')
-    ansitel_cdr_ab = fields.Datetime(
-        string='Call list reconciled from (deprecated)', related='abgleich_ab', readonly=False, compute_sudo=False,
-        groups='base.group_system')
-    ansitel_geraet_ids = fields.One2many(
-        string='Devices (deprecated)', related='geraet_ids', readonly=False,
-        compute_sudo=False)
-    ansitel_interne_ziele = fields.Text(
-        string='Additional internal targets (deprecated)', related='interne_ziele', readonly=False, compute_sudo=False,
-        groups='base.group_system')
-
     def _wb_voip_adapter_modell(self):
         return {**super()._wb_voip_adapter_modell(), 'ansitel': 'wb.voip.ansitel'}
 
@@ -62,17 +34,6 @@ class WbVoipAnlage(models.Model):
         self.ensure_one()
         anlage = self.sudo()
         return anlage.adapter_typ == 'ansitel' and anlage.adapter_aktiv
-
-    def _ansitel_alte_namen(self, vals):
-        """Map the deprecated field names to the new ones (``vals`` in place); True if the interface was
-        switched on under its old name (then the PBX gets the type Ansitel, as the migration does)."""
-        einschalten = False
-        for alt, neu in ALTE_NAMEN.items():
-            if alt in vals:
-                wert = vals.pop(alt)
-                vals.setdefault(neu, wert)
-                einschalten = einschalten or (alt == 'ansitel_aktiv' and bool(wert))
-        return einschalten and not vals.get('adapter_typ')
 
     def _ansitel_tz_pruefen(self, vals):
         """Raise ``AccessError`` if a user without system right changes the time zone.
@@ -87,21 +48,15 @@ class WbVoipAnlage(models.Model):
     @api.model_create_multi
     def create(self, vals_list):
         for vals in vals_list:
-            if self._ansitel_alte_namen(vals):
-                vals['adapter_typ'] = 'ansitel'
             self._ansitel_url_bereinigen(vals)
         return super().create(vals_list)
 
     def write(self, vals):
-        typ_setzen = self._ansitel_alte_namen(vals)
         self._ansitel_tz_pruefen(vals)
         self._ansitel_url_bereinigen(vals)
         # Auch über sudo: eine umgebogene Adresse darf keinen gespeicherten Token erhalten
         verwerfen = 'ansitel_api_url' in vals and not self.env.user._is_system()
         ergebnis = super().write(vals)
-        if typ_setzen:
-            # Wer das Ansitel-Feld unter altem Namen einschaltet (nur Systemverwaltung), meint Ansitel
-            self.sudo().filtered(lambda a: not a.adapter_typ).write({'adapter_typ': 'ansitel'})
         if verwerfen:
             self._ansitel_tokens_verwerfen()
         return ergebnis
@@ -205,7 +160,3 @@ class WbVoipAnlage(models.Model):
             'params': {'title': self.env._("Ansitel"), 'type': 'success', 'sticky': False,
                        'message': self.env._("%s new devices created.", neu)},
         }
-
-    def _wb_voip_ansitel_sql_setzen(self, feld, wert):
-        """Deprecated (until 19.0.2.x): use ``_wb_voip_stand_setzen``; old field names are mapped."""
-        return self._wb_voip_stand_setzen(ALTE_NAMEN.get(feld, feld), wert)

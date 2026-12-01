@@ -451,9 +451,11 @@ phone", reconciliation state, calls, parameters), sets the PBX type to "Ansitel"
 | cron "WB VoIP Ansitel: Abgleich mit der Anrufliste" | "WB VoIP: Abgleich mit der Anrufliste" |
 
 The **old field names** (`ansitel_aktiv`, `ansitel_cdr_stand`, `ansitel_cdr_ab`, `ansitel_geraet_ids`,
-`ansitel_interne_ziele`, `wb_voip_ansitel_nebenstelle`, `wb_voip_ansitel_tastenleiste`, `wb_voip_cdr_linkedid` on the call) **forward to the new ones until
-19.0.4.0.0** (read and write); adapt your own customizations, scripts and exports before then. Switching the interface on
-under the old name sets the type "Ansitel", as the migration does.
+`ansitel_interne_ziele`, `wb_voip_ansitel_nebenstelle`, `wb_voip_ansitel_tastenleiste`, `wb_voip_cdr_linkedid` on the call) **were removed in
+`wb_voip_ansitel` 19.0.4.0.0** (they had forwarded to the new ones before). The update switches saved filters, export
+templates, window actions and record rules to the new names; server actions with Python code are only named in the log
+(`wb_voip_ansitel 19.0.4.0.0 ... server actions with code`), so adapt them and your own scripts by hand. To switch the
+interface on, set the PBX type "Ansitel" and `adapter_aktiv`.
 
 **How to update:** stop the Odoo server and its crons before `-u`, run the update without a pause and restart the server
 immediately afterwards (otherwise old code runs against renamed columns; a running cron can abort the installation with a

@@ -7,4 +7,4 @@ from . import test_abgleich
 from . import test_i18n
 from . import test_de
 from . import test_migration_quellsprache
-from . import test_weiterleitung
+from . import test_migration_feldnamen

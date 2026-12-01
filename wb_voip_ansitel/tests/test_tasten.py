@@ -180,7 +180,8 @@ class TestTastenFelder(TastenCase):
         verwalter = self._verwalter()
         zweite = self.env['wb.voip.anlage'].create({
             'name': 'Zweite', 'ws_url': 'wss://zweite.test/ws', 'sip_domain': 'zweite.test',
-            'ansitel_aktiv': True, 'ansitel_api_url': URL, 'ansitel_token': 'zweiter-token'})
+            'adapter_typ': 'ansitel', 'adapter_aktiv': True, 'ansitel_api_url': URL,
+            'ansitel_token': 'zweiter-token'})
         user_c = self.env['res.users'].with_context(no_reset_password=True).create({
             'name': 'VoIP Benutzer C', 'login': 'wb_voip_ansitel_c', 'wb_voip_anlage_id': zweite.id,
             'wb_voip_nebenstelle': '100',
@@ -254,7 +255,7 @@ class TestTastenZustand(TastenCase):
         self.assertEqual(set(zustand['tasten'][0]), {'id', 'name', 'icon', 'art', 'aktiv'})
 
     def test_schnittstelle_aus_keine_tasten(self):
-        self.anlage.write({'ansitel_aktiv': False})
+        self.anlage.write({'adapter_aktiv': False})
         self.assertFalse(self.zustand()['verfuegbar'])
         self.assertFalse(self.fake.aufrufe)
 

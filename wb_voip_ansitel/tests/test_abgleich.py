@@ -358,7 +358,7 @@ class TestAbgleichRobust(AbgleichCase):
         super().setUpClass()
         cls.anlage2 = cls.env['wb.voip.anlage'].create({
             'name': 'Zweite Anlage', 'modus': 'test', 'ws_url': 'wss://anlage2.test/ws',
-            'sip_domain': 'anlage2.test', 'ansitel_aktiv': True,
+            'sip_domain': 'anlage2.test', 'adapter_typ': 'ansitel', 'adapter_aktiv': True,
             'ansitel_api_url': 'https://pbx2.example.invalid/awi/api/rest', 'ansitel_token': TOKEN})
         cls.user_b.wb_voip_anlage_id = cls.anlage2
 
@@ -384,7 +384,7 @@ class TestAbgleichRobust(AbgleichCase):
             self.assertNotIn(geheim, text)
 
     def test_inaktive_anlage_wird_nicht_gelesen(self):
-        self.anlage2.sudo().ansitel_aktiv = False
+        self.anlage2.sudo().adapter_aktiv = False
         self.env['wb.voip.anlage']._wb_voip_abgleich_alle()
         self.assertEqual({a['url'] for a in self.fake.getcdr()}, {URL})
 
@@ -780,7 +780,7 @@ class TestVertrag(AnsitelCase):
         self.assertEqual(self.api._faehigkeiten(self.anlage), set(ansitel_api.FAEHIGKEITEN))
         self.anlage.write({'ansitel_token': False})
         self.assertEqual(self.api._faehigkeiten(self.anlage), set())
-        self.anlage.write({'ansitel_token': TOKEN, 'ansitel_aktiv': False})
+        self.anlage.write({'ansitel_token': TOKEN, 'adapter_aktiv': False})
         self.assertEqual(self.api._faehigkeiten(self.anlage), set())
 
     def test_fehler_sind_vertragsfehler(self):
