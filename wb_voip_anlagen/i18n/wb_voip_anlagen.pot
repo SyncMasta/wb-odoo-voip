@@ -941,3 +941,21 @@ msgstr ""
 #: model:wb.voip.taste,name:wb_voip_anlagen.taste_handy
 msgid "→ Mobile"
 msgstr ""
+
+#. module: wb_voip_anlagen
+#. odoo-python
+#: code:addons/wb_voip_anlagen/models/wb_voip_adapter_kennziffern.py:0
+msgid "The feature code is not valid for dialling."
+msgstr ""
+
+#. module: wb_voip_anlagen
+#. odoo-python
+#: code:addons/wb_voip_anlagen/models/wb_voip_adapter_kennziffern.py:0
+msgid "A feature code is still being dialled – please wait a moment."
+msgstr ""
+
+#. module: wb_voip_anlagen
+#. odoo-javascript
+#: code:addons/wb_voip_anlagen/static/src/kennziffern/kennziffern.js:0
+msgid "The phone would change the feature code; it is not dialled."
+msgstr ""

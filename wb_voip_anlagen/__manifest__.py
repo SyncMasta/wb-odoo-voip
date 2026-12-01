@@ -13,6 +13,7 @@ of the PBX call list. The PBX specific part lives in adapter modules that implem
     'author': 'WISSEN BERATUNG (Tobias Wissen)',
     'website': 'https://www.wissen-beratung.de',
     'license': 'OPL-1',
+    # braucht wb_voip ab 19.0.9.2.0 (Kennziffern mit # im SIP-Ziel als %23); Odoo prüft keine Versionen
     'depends': ['wb_voip'],
     'external_dependencies': {'python': ['phonenumbers']},
     'data': [

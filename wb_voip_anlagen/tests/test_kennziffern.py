@@ -8,6 +8,7 @@ from odoo.tests import Form, tagged
 from odoo.addons.wb_voip.tests.common import WbVoipCase
 
 from ..tools import cache
+from ..tools.adapter import AdapterFehler
 
 # Fiktive Rufnummern aus dem Bereich der Bundesnetzagentur (Berlin 030 23125 000 bis 999)
 ZIEL_FEST = '+49 30 23125 100'
@@ -15,6 +16,7 @@ ZIEL_HANDY_B = '+49 30 23125 101'
 NICHT_BESTAETIGT = 'Not confirmed by the PBX'
 NICHT_VERBUNDEN = 'The feature code call did not connect.'
 UNGUELTIG = 'This switching order is no longer valid.'
+NOCH_OFFEN = 'A feature code is still being dialled – please wait a moment.'
 
 
 @tagged('wb_voip_anlagen', 'post_install', '-at_install')
@@ -267,3 +269,36 @@ class TestSchalten(KennziffernCase):
         self._lizenz_fehlt()
         with self.assertRaises(Exception):
             self._als(self.user_a).wb_voip_taste_schalten(self.taste_dnd.id, True)
+
+    def test_waehlstring_serverseitig_geprueft(self):
+        adapter = self.anlage._wb_voip_adapter()
+        for nummer in ('0900123456', '*72' + '1' * 62, '*72+4930', '*72 1', '', None):
+            with self.subTest(nummer=nummer), self.assertRaises(AdapterFehler):
+                adapter.with_context(wb_voip_waehlauftrag=[])._auftrag_anhaengen('weiterleitung', nummer, '1')
+        liste = []
+        adapter.with_context(wb_voip_waehlauftrag=liste)._auftrag_anhaengen('anrufschutz', '##8*211#', True)
+        self.assertEqual(liste, [{'nummer': '##8*211#', 'art': 'anrufschutz', 'wert': True}])
+        # Ein zu langes Ziel ergibt keinen Wählstring: Fehler statt Auftrag
+        self.env.cr.execute("UPDATE wb_voip_anlage SET kz_weiterleitung_an = %s WHERE id = %s",
+                            ['*' * 55 + '{ziel}', self.anlage.id])
+        self.anlage.invalidate_recordset()
+        antwort = self._als(self.user_a).wb_voip_taste_schalten(self.taste_fest.id, True)
+        self.assertNotIn('waehlen', antwort)
+        self.assertEqual(antwort['fehler'], 'The feature code is not valid for dialling.')
+
+    def test_zweiter_auftrag_waehrend_offenem_abgelehnt(self):
+        erste = self._als(self.user_a).wb_voip_taste_schalten(self.taste_dnd.id, True)
+        zweite = self._als(self.user_a).wb_voip_taste_schalten(self.taste_fest.id, True)
+        self.assertNotIn('waehlen', zweite)
+        self.assertEqual(zweite['fehler'], NOCH_OFFEN)
+        # der erste Auftrag bleibt gültig
+        zustand = self._als(self.user_a).wb_voip_waehlauftrag_ergebnis(erste['waehlen']['auftrag'], 1)
+        self.assertIs(self._aktiv(zustand, self.taste_dnd), True)
+        # danach geht ein neuer Auftrag
+        self.assertIn('waehlen', self._als(self.user_a).wb_voip_taste_schalten(self.taste_fest.id, True))
+        # ein abgelaufener offener Auftrag sperrt nicht mehr
+        zustand = self.env['wb.voip.kennziffern.zustand'].sudo().search([('user_id', '=', self.user_a.id)])
+        zustand.auftrag_zeit = fields.Datetime.now() - timedelta(minutes=10)
+        self.assertIn('waehlen', self._als(self.user_a).wb_voip_taste_schalten(self.taste_fest.id, True))
+        # andere Benutzer sind unabhängig
+        self.assertIn('waehlen', self._als(self.user_b).wb_voip_taste_schalten(self.taste_dnd.id, True))

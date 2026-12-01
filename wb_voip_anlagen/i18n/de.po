@@ -849,3 +849,21 @@ msgstr "der Platzhalter {ziel} muss genau einmal vorkommen."
 #: model:wb.voip.taste,name:wb_voip_anlagen.taste_handy
 msgid "→ Mobile"
 msgstr "→ Handy"
+
+#. module: wb_voip_anlagen
+#. odoo-python
+#: code:addons/wb_voip_anlagen/models/wb_voip_adapter_kennziffern.py:0
+msgid "The feature code is not valid for dialling."
+msgstr "Die Kennziffer ist zum Wählen nicht gültig."
+
+#. module: wb_voip_anlagen
+#. odoo-python
+#: code:addons/wb_voip_anlagen/models/wb_voip_adapter_kennziffern.py:0
+msgid "A feature code is still being dialled – please wait a moment."
+msgstr "Eine Kennziffer wird noch gewählt – bitte einen Moment warten."
+
+#. module: wb_voip_anlagen
+#. odoo-javascript
+#: code:addons/wb_voip_anlagen/static/src/kennziffern/kennziffern.js:0
+msgid "The phone would change the feature code; it is not dialled."
+msgstr "Das Telefon würde die Kennziffer verändern; sie wird nicht gewählt."

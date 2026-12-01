@@ -6,12 +6,14 @@ from datetime import timedelta
 from odoo import fields, models
 
 from ..tools.adapter import AdapterFehler
-from .wb_voip_anlage import KZ_FELDER, KZ_PLATZHALTER
+from .wb_voip_anlage import KZ_FELDER, KZ_MUSTER, KZ_PLATZHALTER
 
 # Kontextschlüssel, unter dem der Kern die Wählaufträge eines Schaltvorgangs sammelt
 KONTEXT_AUFTRAG = 'wb_voip_waehlauftrag'
 # So lange darf der Browser nach dem Schalten melden, was er gewählt hat (je Code höchstens 10 s)
 AUFTRAG_GUELTIG = timedelta(minutes=2)
+# Höchstlänge eines fertigen Wählstrings (wie im Browser geprüft)
+NUMMER_MAX = 64
 
 
 class WbVoipKennziffernVorlage(models.Model):
@@ -113,6 +115,9 @@ class WbVoipAdapterKennziffern(models.AbstractModel):
         auftrag = self.env.context.get(KONTEXT_AUFTRAG)
         if not isinstance(auftrag, list):
             raise AdapterFehler(self.env._("Feature codes can only be switched from the softphone."))
+        # Der fertige Wählstring ist nie eine gewöhnliche Rufnummer: erneut prüfen, bevor ihn ein Browser bekommt
+        if not (isinstance(nummer, str) and len(nummer) <= NUMMER_MAX and KZ_MUSTER.fullmatch(nummer)):
+            raise AdapterFehler(self.env._("The feature code is not valid for dialling."))
         auftrag.append({'nummer': nummer, 'art': art, 'wert': wert})
 
     def _code(self, anlage, art, an):
@@ -168,9 +173,20 @@ class WbVoipAdapterKennziffern(models.AbstractModel):
         return False
 
     def _waehlauftrag_merken(self, anlage, user, schritte):
-        """Store the open order (replacing an older one) and return its random key."""
+        """Store the open order and return its random key.
+
+        While a fresh order of the user is still open (being dialled, at most ``AUFTRAG_GUELTIG``), a new
+        one is refused: replacing it would make the result of the first order invalid although the
+        PBX may already have switched. The row is locked so that two parallel requests cannot both pass.
+        """
+        zustand = self._zustand_holen(anlage, user)
+        self.env.cr.execute('SELECT id FROM wb_voip_kennziffern_zustand WHERE id = %s FOR UPDATE', [zustand.id])
+        zustand.invalidate_recordset()
+        if (zustand.auftrag_hash and zustand.auftrag_zeit
+                and fields.Datetime.now() - zustand.auftrag_zeit <= AUFTRAG_GUELTIG):
+            raise AdapterFehler(self.env._("A feature code is still being dialled – please wait a moment."))
         kennwort = secrets.token_urlsafe(24)
-        self._zustand_holen(anlage, user).write({
+        zustand.write({
             'auftrag_hash': hashlib.sha256(kennwort.encode()).hexdigest(),
             'auftrag_zeit': fields.Datetime.now(),
             'auftrag_schritte': [{'art': s['art'], 'wert': s['wert']} for s in schritte],

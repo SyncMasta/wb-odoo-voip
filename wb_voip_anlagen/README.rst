@@ -20,6 +20,10 @@ protection) and hands the dial codes to the user's own softphone, which dials th
 without call record or call log and hangs up after the announcement or after 10 seconds. A code
 counts when the PBX answers the call; otherwise the key reports that the call did not connect.
 
+Requires WB VoIP (``wb_voip``) 19.0.9.2.0 or later: from that version the softphone sends a ``#`` in
+the dialled code as ``%23`` (a SIP address cannot carry a plain ``#``). Odoo does not check module
+versions; update ``wb_voip`` together with this module.
+
 Limits:
 
 - The state is not readable from the PBX. The keys show the last state switched through Odoo,

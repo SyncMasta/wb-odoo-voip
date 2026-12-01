@@ -1,6 +1,8 @@
 import { _t } from "@web/core/l10n/translation";
 import { registry } from "@web/core/registry";
 
+import { waehlbar } from "@wb_voip/dienste/telefon_dienst";
+
 /**
  * Wählweg für Anlagen ohne Schnittstelle (Adapter „Kennziffern“).
  *
@@ -49,6 +51,11 @@ export function auftragPruefen(waehlen) {
  * @returns {Promise<boolean>}
  */
 export async function kennzifferWaehlen(telefon, nummer, { maxMs = KENNZIFFER_MAX_MS } = {}) {
+    // Das Telefon wählt die „wählbare“ Form; ändert sie den Code (z. B. eine Fassung, die * und #
+    // entfernt), würde aus *72… ein echter Anruf: dann gar nicht wählen
+    if (waehlbar(nummer, telefon._waehlOptionen || {}) !== nummer) {
+        throw new Error(_t("The phone would change the feature code; it is not dialled."));
+    }
     const sitzung = telefon.pruefanrufStarten(nummer);
     const uhr = telefon.uhr;
     let angenommen = false;
@@ -93,9 +100,19 @@ export async function auftragWaehlen(telefon, orm, auftrag) {
  * Läuft der Auftrag im Telefon-Tab, kommt der neue Zustand dort an und per Bus in jeden Tab.
  */
 export async function waehlauftragAusfuehren({ telefon, orm }, waehlen) {
+    if (!waehlen) {
+        return null;
+    }
     const auftrag = auftragPruefen(waehlen);
     if (!auftrag) {
-        return null;
+        // Unbrauchbarer Auftrag: nichts wählen, beim Server verwerfen (sofern er eine Kennung hat)
+        const hinweis = _t("Invalid feature code order.");
+        const kennung = waehlen.auftrag;
+        if (typeof kennung !== "string" || !kennung || kennung.length > MAX_AUFTRAG) {
+            return { hinweis };
+        }
+        const zustand = await orm.call("res.users", "wb_voip_waehlauftrag_ergebnis", [kennung, 0]);
+        return { zustand, hinweis };
     }
     if (telefon.state.halter) {
         return { zustand: await auftragWaehlen(telefon, orm, auftrag) };

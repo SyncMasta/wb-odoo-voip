@@ -15,6 +15,7 @@ import {
     BEFEHL_KENNZIFFERN,
     KENNZIFFER_MAX_MS,
     KennziffernDienst,
+    kennzifferWaehlen,
     waehlauftragAusfuehren,
 } from "@wb_voip_anlagen/kennziffern/kennziffern";
 
@@ -220,5 +221,44 @@ test("Kein Telefon-Tab: Auftrag verwerfen, Hinweis zeigen", async () => {
     const ergebnis = await laeuft;
     expect(ergebnis.hinweis).toBe("The phone is not running in any Odoo tab.");
     expect(welt.ergebnisse()).toEqual([["k1", 0]]);
+    welt.aufraeumen();
+});
+
+test("Ungültiger Auftrag aus der Serverantwort: nichts wählen, beim Server verwerfen, Hinweis", async () => {
+    const welt = umgebung();
+    const telefon = await verbunden(welt);
+    const ergebnis = await waehlauftragAusfuehren(
+        { telefon, orm: welt.orm },
+        { auftrag: "k9", nummern: ["0900123456"] }
+    );
+    expect(welt.fabrik.letzterAgent.invites).toHaveLength(0);
+    expect(welt.ergebnisse()).toEqual([["k9", 0]]);
+    expect(ergebnis.hinweis).toBe("Invalid feature code order.");
+    expect(ergebnis.zustand).toEqual(ZUSTAND);
+    // ohne brauchbare Kennung: nur der Hinweis, kein Serveraufruf
+    const ohne = await waehlauftragAusfuehren({ telefon, orm: welt.orm }, { nummern: ["*78"] });
+    expect(ohne).toEqual({ hinweis: "Invalid feature code order." });
+    expect(welt.ergebnisse()).toHaveLength(1);
+    welt.aufraeumen();
+});
+
+test("kennzifferWaehlen: ändert das Wählformat den Code, wird nicht gewählt", async () => {
+    const welt = umgebung();
+    const telefon = await verbunden(welt);
+    let meldung = null;
+    try {
+        await kennzifferWaehlen(telefon, "*7 2");
+    } catch (fehler) {
+        meldung = fehler.message;
+    }
+    expect(meldung).toBe("The phone would change the feature code; it is not dialled.");
+    expect(welt.fabrik.letzterAgent.invites).toHaveLength(0);
+    // Wählformat „national“ lässt Codes mit * und # unverändert
+    telefon._waehlOptionen = { format: "national", amtsholung: "0", landesvorwahl: "49" };
+    const laeuft = kennzifferWaehlen(telefon, "*21*003023125150#");
+    await welt.uhr.vorspulen(0);
+    expect(welt.fabrik.letzterAgent.invites.map((s) => s.ziel)).toEqual(["*21*003023125150#"]);
+    await codeAngenommen(welt);
+    expect(await laeuft).toBe(true);
     welt.aufraeumen();
 });
