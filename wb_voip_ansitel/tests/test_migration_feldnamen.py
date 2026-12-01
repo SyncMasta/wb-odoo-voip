@@ -140,6 +140,77 @@ class TestMigrationFeldnamen(TransactionCase):
         self.assertIn(str(aktion.id), meldung)
         self.assertNotIn(str(sauber.id) + ']', meldung)
 
+    def test_regel_mit_user_wurzel(self):
+        regel = self.env['ir.rule'].create({
+            'name': 'wb_voip_ansitel Test user', 'model_id': self.env['ir.model']._get('wb.voip.anlage').id,
+            'domain_force': "[('id', '=', user.wb_voip_nebenstelle)]"})
+        self.env.flush_all()
+        alt = "[('id', '=', user.wb_voip_ansitel_nebenstelle), ('id', '!=', user.x_wb_voip_ansitel_nebenstelle)]"
+        self.env.cr.execute("UPDATE ir_rule SET domain_force = %s WHERE id = %s", [alt, regel.id])
+        self._migrieren()
+        self.assertEqual(
+            regel.domain_force,
+            "[('id', '=', user.wb_voip_nebenstelle), ('id', '!=', user.x_wb_voip_ansitel_nebenstelle)]")
+
+    def test_default_schluessel(self):
+        aktion = self.env['ir.actions.act_window'].create({
+            'name': 'wb_voip_ansitel Test default', 'res_model': 'wb.voip.anlage',
+            'context': "{'default_ansitel_aktiv': True, 'default_x_ansitel_aktiv': 1, 'search_default_ansitel_aktiv': 1}"})
+        fremd = self.env['ir.actions.act_window'].create({
+            'name': 'wb_voip_ansitel Test default fremd', 'res_model': 'res.partner',
+            'context': "{'default_ansitel_aktiv': True}"})
+        self._migrieren()
+        self.assertEqual(
+            aktion.context,
+            "{'default_adapter_aktiv': True, 'default_x_ansitel_aktiv': 1, 'search_default_ansitel_aktiv': 1}")
+        self.assertEqual(fremd.context, "{'default_ansitel_aktiv': True}")
+
+    def test_kundenansicht(self):
+        eltern = self.env.ref('base.view_users_form')
+        arch = """<data><xpath expr="//field[@name='login']" position="after">
+            <field name="wb_voip_nebenstelle" invisible="wb_voip_tastenleiste == 'rand'"/>
+            <label for="wb_voip_nebenstelle"/>
+        </xpath></data>"""
+        ansicht = self.env['ir.ui.view'].create({
+            'name': 'wb_voip_ansitel Test Ansicht', 'model': 'res.users', 'inherit_id': eltern.id, 'arch': arch})
+        # ohne Modell: das Modell kommt vom Elternteil
+        ohne_modell = self.env['ir.ui.view'].create({
+            'name': 'wb_voip_ansitel Test Ansicht 2', 'model': 'res.users', 'inherit_id': eltern.id,
+            'arch': "<data><xpath expr=\"//field[@name='login']\" position=\"after\">"
+                    "<field name=\"wb_voip_tastenleiste\"/></xpath></data>"})
+        self.env.flush_all()
+        for datensatz, text in ((ansicht, arch), (ohne_modell, ohne_modell.arch_db)):
+            alt = text.replace('wb_voip_nebenstelle', 'wb_voip_ansitel_nebenstelle').replace(
+                'wb_voip_tastenleiste', 'wb_voip_ansitel_tastenleiste').replace(
+                "'rand'", "'rand' or x_ansitel_aktiv_neu")
+            self.env.cr.execute(
+                "UPDATE ir_ui_view SET arch_db = jsonb_build_object('en_US', %s::text) WHERE id = %s",
+                [alt, datensatz.id])
+        self.env.cr.execute("UPDATE ir_ui_view SET model = NULL WHERE id = %s", [ohne_modell.id])
+        self._migrieren()
+        self.env.cr.execute("SELECT arch_db->>'en_US' FROM ir_ui_view WHERE id = %s", [ansicht.id])
+        neu = self.env.cr.fetchone()[0]
+        self.assertIn('<field name="wb_voip_nebenstelle"', neu)
+        self.assertIn('<label for="wb_voip_nebenstelle"', neu)
+        self.assertIn("invisible=\"wb_voip_tastenleiste == 'rand' or x_ansitel_aktiv_neu\"", neu)
+        self.assertNotIn('wb_voip_ansitel_', neu)
+        self.env.cr.execute("SELECT arch_db->>'en_US' FROM ir_ui_view WHERE id = %s", [ohne_modell.id])
+        self.assertIn('name="wb_voip_tastenleiste"', self.env.cr.fetchone()[0])
+
+    def test_ansicht_fremdes_modell_nur_genannt(self):
+        ansicht = self.env['ir.ui.view'].create({
+            'name': 'wb_voip_ansitel Test Partner', 'model': 'res.partner', 'type': 'form',
+            'arch': '<form><field name="name"/></form>'})
+        self.env.flush_all()
+        alt = '<form><field name="name" invisible="ansitel_aktiv"/></form>'
+        self.env.cr.execute(
+            "UPDATE ir_ui_view SET arch_db = jsonb_build_object('en_US', %s::text) WHERE id = %s", [alt, ansicht.id])
+        with self.assertLogs(self.migration._logger.name, level=logging.WARNING) as protokoll:
+            self._migrieren()
+        self.env.cr.execute("SELECT arch_db->>'en_US' FROM ir_ui_view WHERE id = %s", [ansicht.id])
+        self.assertEqual(self.env.cr.fetchone()[0], alt)
+        self.assertIn(str(ansicht.id), '\n'.join(protokoll.output))
+
     def test_zweimal_gleich(self):
         """Running the migration twice changes nothing more."""
         filter_ = self.env['ir.filters'].create({

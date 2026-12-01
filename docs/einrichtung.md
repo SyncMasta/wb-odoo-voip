@@ -478,7 +478,8 @@ stellt Tasten und Cron wieder her. Daten gehen dabei nicht verloren.
 Die **alten Feldnamen** (`ansitel_aktiv`, `ansitel_cdr_stand`, `ansitel_cdr_ab`, `ansitel_geraet_ids`,
 `ansitel_interne_ziele`, `wb_voip_ansitel_nebenstelle`, `wb_voip_ansitel_tastenleiste`, `wb_voip_cdr_linkedid` am Anruf) **entfielen mit
 `wb_voip_ansitel` 19.0.4.0.0** (vorher leiteten sie auf die neuen weiter). Das Update stellt gespeicherte Filter,
-Exportvorlagen, Fensteraktionen und Datensatzregeln auf die neuen Namen um; Serveraktionen mit Python-Code werden nur im
+Exportvorlagen, Fensteraktionen und Datensatzregeln auf die neuen Namen um; Kundenansichten (ohne XML-ID) werden mitumgestellt; manuell angelegte `x_`-Felder mit `related`/`depends` auf die alten
+Namen und `base.automation`-Filter werden **nicht** migriert und sind vor dem Update zu prüfen; Serveraktionen mit Python-Code werden nur im
 Log genannt (`wb_voip_ansitel 19.0.4.0.0 ... server actions with code`), sie und eigene Skripte sind von Hand
 anzupassen. Zum Einschalten der Schnittstelle den Typ „Ansitel“ und `adapter_aktiv` setzen.
 

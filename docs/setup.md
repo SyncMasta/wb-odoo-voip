@@ -453,7 +453,7 @@ phone", reconciliation state, calls, parameters), sets the PBX type to "Ansitel"
 The **old field names** (`ansitel_aktiv`, `ansitel_cdr_stand`, `ansitel_cdr_ab`, `ansitel_geraet_ids`,
 `ansitel_interne_ziele`, `wb_voip_ansitel_nebenstelle`, `wb_voip_ansitel_tastenleiste`, `wb_voip_cdr_linkedid` on the call) **were removed in
 `wb_voip_ansitel` 19.0.4.0.0** (they had forwarded to the new ones before). The update switches saved filters, export
-templates, window actions and record rules to the new names; server actions with Python code are only named in the log
+templates, window actions and record rules to the new names; customer views (without XML ID) are rewritten too; manual `x_` fields with `related`/`depends` on the old names and `base.automation` filters are **not** migrated, check them before the update; server actions with Python code are only named in the log
 (`wb_voip_ansitel 19.0.4.0.0 ... server actions with code`), so adapt them and your own scripts by hand. To switch the
 interface on, set the PBX type "Ansitel" and `adapter_aktiv`.
 
