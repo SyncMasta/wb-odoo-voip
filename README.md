@@ -8,8 +8,10 @@ Notizen und findet später nicht mehr, wer wann mit wem gesprochen hat. WB VoIP 
 Klick aus jedem Telefonfeld, eingehende Anrufe mit Namen des Kontakts, und nach jedem Gespräch ein Protokolleintrag
 am richtigen Datensatz.
 
-> **Stand:** `wb_voip` 19.0.9.1.0, `wb_voip_crm` 19.0.2.1.1, `wb_voip_ansitel` 19.0.2.0.4, `wb_voip_hr`, `wb_voip_project`
-> und `wb_voip_headset` 19.0.1.0.0. Neu in 19.0.9.0.0/19.0.9.1.0: Härtung nach einem Sicherheits-Audit (siehe „Datenschutz am Benutzer“ und „Grenzen bei
+> **Stand:** `wb_voip` 19.0.9.2.0, `wb_voip_crm` 19.0.2.1.1, `wb_voip_anlagen` 19.0.1.0.0 (neu), `wb_voip_ansitel` 19.0.3.0.0,
+> `wb_voip_hr`, `wb_voip_project` und `wb_voip_headset` 19.0.1.0.0. Neu in 19.0.9.2.0/`wb_voip_anlagen`: Schnelltasten und
+> Anrufabgleich unabhängig vom Anlagentyp, dazu der Adapter „Kennziffern“ für Anlagen ohne Schnittstelle (siehe
+> „Anlagen-Anbindung“ und das Update unten). Neu in 19.0.9.0.0/19.0.9.1.0: Härtung nach einem Sicherheits-Audit (siehe „Datenschutz am Benutzer“ und „Grenzen bei
 > gemeldeten Anrufen“). Zuvor neu in 19.0.8.0.0: Tastenkürzel je Benutzer, Übergabe bei Annahme und das
 > kostenlose Zusatzmodul `wb_voip_headset` für Headset-Tasten (siehe unten; Headset-Tasten und Kürzel sind noch nicht
 > mit echten Geräten abgenommen). Zuvor neu in 19.0.7.0.0: Favoriten mit Favoriten-Fenster, Kontaktkarte, frei verschiebbares
@@ -20,13 +22,26 @@ am richtigen Datensatz.
 > Chromium, 28.11.2026): Anmelden, Anruf mit Ton in beide Richtungen, DTMF, blindes Übergeben, Übergeben mit
 > Rückfrage, Protokoll, Rufgruppe mit „anderswo angenommen“ und der Selbsttest; Ergebnis und Einstellungen in
 > [docs/kompatibilitaet.md](docs/kompatibilitaet.md). **Noch nicht gegen eine echte Anlage geprüft:** TURN, Heranholen,
-> Konferenz, zweite Leitung, andere Anlagen und Browser; die Ansitel-Anbindung nur mit simulierter Anlage. Die
+> Konferenz, zweite Leitung, andere Anlagen und Browser; die Ansitel-Anbindung nur mit simulierter Anlage, der Adapter
+> „Kennziffern“ nur gegen die Asterisk-Testanlage (Vorlagen für Auerswald und FRITZ!Box nach Herstellerdoku, nicht an einer
+> echten Anlage). Die
 > Team-Übersicht ist standardmäßig an (seit 19.0.4.5.0 auch für vorhandene Firmen; vor dem Produktiveinsatz prüfen,
 > siehe Team).
 
+> **Update 19.0.3.0.0 (`wb_voip_ansitel`, neu `wb_voip_anlagen`):** Der neutrale Teil (Schnelltasten, Geräte, Nebenstellen,
+> Abgleich mit der Anrufliste) wohnt jetzt in `wb_voip_anlagen`; `wb_voip_ansitel` ist nur noch der Adapter für Ansitel und
+> hängt daran. Beim Aktualisieren wird `wb_voip_anlagen` als neue Abhängigkeit installiert und übernimmt den Bestand
+> (Tasten, Geräte, Nebenstellen, Stand des Abgleichs) per `pre_init_hook`, ohne Datenverlust. **Umbenannt:**
+> `ansitel_aktiv` → `adapter_aktiv`, `ansitel_cdr_stand`/`_ab` → `abgleich_stand`/`_ab`, `ansitel_geraet_ids` → `geraet_ids`,
+> `ansitel_interne_ziele` → `interne_ziele`, `wb_voip_ansitel_nebenstelle` → `wb_voip_nebenstelle`,
+> `wb_voip_ansitel_tastenleiste` → `wb_voip_tastenleiste`, `wb_voip_cdr_linkedid` → `wb_voip_abgleich_gruppe`, Parameter
+> `wb_voip_ansitel.ausland_erlaubt` → `wb_voip_anlagen.ausland_erlaubt`. Die alten Feldnamen (Anlage und Benutzer) **leiten
+> bis 19.0.4.0.0 weiter**; eigene Skripte bis dahin umstellen. Beim Update den Odoo-Server und die Crons anhalten und den
+> Server sofort danach neu starten; `wb_voip` ab 19.0.9.2.0 ist nötig (Details: [Einrichtung, Abschnitt 10](docs/einrichtung.md)).
+
 > **Update 19.0.6.0.0:** Anrufe, die in einer Rufgruppe ein Kollege angenommen hat, erscheinen jetzt als „anderswo
 > angenommen“ statt als „verpasst“ (Schalter „Erkennung ‚anderswo angenommen‘“ je Anlage). Mit dem Zusatzmodul
-> `wb_voip_ansitel` bleibt die Anrufliste der Anlage maßgeblich: Hat laut Anrufliste niemand angenommen, wird ein solcher
+> `wb_voip_ansitel` (Adapter für Ansitel, ab 19.0.3.0.0 über `wb_voip_anlagen`) bleibt die Anrufliste der Anlage maßgeblich: Hat laut Anrufliste niemand angenommen, wird ein solcher
 > Anruf beim Abgleich wieder „verpasst“ (mit Protokoll und Rückruf-Aktivität). Ab `wb_voip_ansitel` 19.0.2.0.4 gilt
 > das auch für Warteschlangen: Hat ein Kollege angenommen, steht der Anruf bei den anderen als „anderswo angenommen“
 > mit Gerät.
@@ -198,15 +213,28 @@ am richtigen Datensatz.
   angelegt mit den Rechten des Benutzers
 - Vorgangsnamen nur bei Leserecht am Vorgang; das technische Feld Anruf → Vorgang nur für Systemadministratoren
 
-**Ansitel-Anbindung (Modul `wb_voip_ansitel`, optional)**
-- Schnelltasten für Weiterleitung („→ Handy“, feste Nummer oder interne Nebenstelle/Rufgruppe der Anlage), „Nicht stören“ und Anrufbeantworter, im Softphone und/oder
-  als schmale Leiste am rechten Rand; Zustand wird frisch gelesen und per Bus an alle Tabs gemeldet
+**Anlagen-Anbindung (Modul `wb_voip_anlagen`, optional, kostenlos)**
+- Schnelltasten für Weiterleitung („→ Handy“, feste Nummer oder interne Nebenstelle/Rufgruppe der Anlage), „Nicht stören“ und
+  Anrufbeantworter, im Softphone und/oder als schmale Leiste am rechten Rand; unabhängig vom Anlagentyp
+- Der Anlagentyp bestimmt der **Adapter** (Vertrag `wb.voip.adapter`), gewählt an der Anlage unter „PBX-Schnittstelle“:
+  „Kennziffern“ (eingebaut, ohne Schnittstelle) oder ein Adaptermodul wie `wb_voip_ansitel`
 - Weiterleitungsziele werden gegen Mehrwert-, Notruf- und Auslandsnummern geprüft (Schutz vor Gebührenbetrug); Ziele im
-  Ausland nur nach Freischaltung durch die Systemverwaltung
+  Ausland nur nach Freischaltung durch die Systemverwaltung (`wb_voip_anlagen.ausland_erlaubt`); Zugangsdaten nur als
+  Fernet-Chiffrat, nur für die Systemverwaltung
+- Einrichtung, Rechte und Datenschutz in [`wb_voip_anlagen/README.rst`](wb_voip_anlagen/README.rst)
+
+**Adapter „Kennziffern“ (in `wb_voip_anlagen`, für Anlagen ohne Schnittstelle)**
+- Das Softphone wählt die Kennziffern der Anlage (z. B. `*72{ziel}`, `*73`) als kurzen Anruf ohne Anrufprotokoll; Vorlagen
+  für Asterisk / FreePBX, Auerswald COMpact und AVM FRITZ!Box (nur Weiterleitung), jeweils mit Herstellerquelle
+- **Grenze:** Der Zustand ist an der Anlage nicht lesbar. Die Tasten zeigen den zuletzt über Odoo geschalteten Zustand,
+  gekennzeichnet mit „Nicht von der Anlage bestätigt“. Keine interne Weiterleitung, keine Anrufliste, keine Klingelzeit
+
+**Ansitel-Adapter (Modul `wb_voip_ansitel`, optional)**
+- Spricht die REST-Schnittstelle einer Ansitel-Anlage: echter Zustand der Tasten, Zugangsdaten (Token) nur als
+  Fernet-Chiffrat und nur für die Systemverwaltung
 - Abgleich mit der Anrufliste der Anlage alle 5 Minuten: Anrufe, die Odoo nicht gesehen hat, und Anrufe, die am Tischtelefon
   oder über eine Weiterleitung angenommen wurden, erscheinen als „anderswo angenommen“ mit Gerät und Dauer
-- Zugangsdaten nur als Fernet-Chiffrat, nur für die Systemverwaltung; Einrichtung, Rechte und Datenschutz in
-  [`wb_voip_ansitel/README.rst`](wb_voip_ansitel/README.rst)
+- Einrichtung, Rechte und Datenschutz in [`wb_voip_ansitel/README.rst`](wb_voip_ansitel/README.rst)
 - Nicht enthalten: Team-Status von der Anlage (Tischtelefone im Team bleiben unsichtbar)
 
 **Rufnummer zuordnen**
@@ -250,7 +278,7 @@ Server kann sie nicht gegen die Telefonanlage prüfen, solange kein Abgleich mit
   solches Gespräch schließt nur eigene Einträge; wird „erreicht“ später zurückgenommen, öffnen sich die Einträge wieder,
   bei Kollegen mit Notiz.
 - Die 5 Sekunden und das Übergabe-Kennzeichen sind Hürden, kein Beweis: Ein Insider kann Meldungen fälschen. Nachvollziehbar bleibt es über
-  die Notiz mit seinem Namen; sicher bestätigt nur der Abgleich mit der Anrufliste der Anlage (`wb_voip_ansitel`).
+  die Notiz mit seinem Namen; sicher bestätigt nur der Abgleich mit der Anrufliste der Anlage (Adapter mit Anrufliste, z. B. `wb_voip_ansitel`).
 
 ## Voraussetzungen
 
@@ -305,7 +333,7 @@ Details stehen in [`wb_voip/README.rst`](wb_voip/README.rst) und [`wb_voip_crm/R
 ## Dokumentation
 
 - [Einrichtungsanleitung](docs/einrichtung.md) (Deutsch): Installation, Lizenz, Server-Schlüssel, Anlage, Benutzer, Rechte,
-  Datenschutz, Tastenkürzel, Headset, Ansitel, Fehlersuche
+  Datenschutz, Tastenkürzel, Headset, Anlagen-Anbindung (Kennziffern, Ansitel, Update), Fehlersuche
 - [Setup guide](docs/setup.md) (English): same content
 - [Kompatibilität](docs/kompatibilitaet.md): geprüfte Telefonanlagen mit Version, Selbsttest, Einstellungen und Hinweisen
 
@@ -314,7 +342,8 @@ Details stehen in [`wb_voip/README.rst`](wb_voip/README.rst) und [`wb_voip_crm/R
 | Modul | Inhalt |
 |---|---|
 | `wb_voip` | Softphone, Anrufprotokoll, Anrufer-Fenster, Kontaktkarte, Favoriten, Layout-Designer, Anruf-Buttons, Lizenzanbindung |
-| `wb_voip_ansitel` | Anbindung einer Ansitel-Anlage: Schnelltasten, Geräte, Abgleich mit der Anrufliste |
+| `wb_voip_anlagen` | Anlagen-Anbindung ohne festen Anlagentyp: Schnelltasten, Geräte, Abgleich mit der Anrufliste, Adapter-Vertrag, eingebauter Adapter „Kennziffern“ (kostenlos) |
+| `wb_voip_ansitel` | Adapter für Ansitel-Anlagen (REST-Schnittstelle), hängt an `wb_voip_anlagen` (kostenlos) |
 | `wb_voip_crm` | CRM-Anbindung: Anrufe und Protokolle am Vorgang, Rückruf-Aufgabe, Button „Vorgang anlegen“, Block „Vorgänge“ (Anrufer-Fenster und Kontaktkarte) |
 | `wb_voip_hr` | Dynamische Favoriten-Gruppen nach Abteilung (installiert sich mit Mitarbeiter selbst) |
 | `wb_voip_project` | Dynamische Favoriten-Gruppen mit den Kunden von Projekten und Aufgaben (installiert sich mit Projekt selbst) |
@@ -325,8 +354,8 @@ Details stehen in [`wb_voip/README.rst`](wb_voip/README.rst) und [`wb_voip_crm/R
 - Handtest der Headset-Tasten mit echten Geräten (bisher nur mit simulierten Geräten getestet)
 - Live-Test gegen weitere Telefonanlagen sowie von Heranholen, Konferenz und TURN (Übergeben ist gegen Asterisk 22
   geprüft)
-- Live-Test der Ansitel-Anbindung gegen eine echte Anlage (Phase 6 ist umgesetzt, bisher nur mit simulierter Anlage getestet);
-  Team-Status von der Anlage; Adapter für weitere Telefonanlagen
+- Live-Test der Ansitel-Anbindung gegen eine echte Anlage (bisher nur mit simulierter Anlage getestet) und der Kennziffern-
+  Vorlagen für Auerswald und FRITZ!Box an echten Anlagen; Team-Status von der Anlage; Adapter für weitere Telefonanlagen
 
 ## Lizenz
 

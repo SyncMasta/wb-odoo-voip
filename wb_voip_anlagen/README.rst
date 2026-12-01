@@ -35,4 +35,80 @@ Limits:
   interface.
 - While a code call runs (at most 10 s per code), the softphone is busy: incoming calls get 480.
 
-(Full documentation follows.)
+Setup
+=====
+
+1. Install ``wb_voip_anlagen`` (needs ``wb_voip`` 19.0.9.2.0 or later; does not install itself).
+2. System administration: on the PBX (Settings > Technical > WB VoIP > PBXs, group *PBX interface*) pick the type
+   (*Feature codes (no interface)* or the type of an adapter module such as Ansitel) and tick *Interface active*.
+3. Enter the extension of each user (tab *Telephony*; unique per PBX) and let every user enter *My mobile phone*
+   under *My Preferences* > *Telephony*.
+4. Check the keys under Settings > Technical > WB VoIP > Softphone keys. Delivered: *-> Mobile*, *Do not disturb*, *VM*.
+   Display per user (setting *Quick keys*): softphone, slim edge bar or both; the change takes effect after reloading.
+
+Templates for the adapter "Feature codes" (taken from the manufacturer documentation, linked in the template; test on your
+own PBX before relying on them):
+
+.. list-table::
+   :header-rows: 1
+
+   * - Template
+     - Forwarding on / off
+     - Do not disturb on / off
+     - Voicemail
+   * - Asterisk / FreePBX
+     - ``*72{ziel}`` / ``*73``
+     - ``*78`` / ``*79``
+     - no codes
+   * - Auerswald COMpact
+     - ``*21*{ziel}#`` / ``#21#``
+     - ``##8*211#`` / ``##8*210#``
+     - no codes
+   * - AVM FRITZ!Box
+     - ``*21*{ziel}*#`` / ``*21**#``
+     - no codes
+     - no codes
+
+Adapter modules
+===============
+
+Further PBXs plug in as modules that implement the contract ``wb.voip.adapter`` (capabilities per key kind, internal
+targets, call list, devices) and register their type through ``adapter_typ``. Included: ``wb_voip_ansitel`` (Ansitel REST
+interface: state readable, call list, devices).
+
+Rights
+======
+
+System administrators do not get the WB VoIP groups automatically; for the VoIP menus they also need *WB VoIP:
+Administrator*. Setting the PBX interface, the codes and the fixed and internal key targets is reserved to system
+administrators (every extension dials these codes; targets are the toll-fraud surface). VoIP administrators maintain label,
+kind and order of the keys. Every user switches only their own keys and sets only their own *My mobile phone*.
+
+Toll fraud protection
+=====================
+
+Every forwarding target is checked when saved and on every switching: valid number of at least 6 digits, no emergency,
+short-code or directory numbers, no special-rate or premium numbers, no satellite services; targets abroad only if the system
+parameter ``wb_voip_anlagen.ausland_erlaubt`` is ``1``. Feature codes may contain only digits, ``*`` and ``#`` and must start
+with ``*`` or ``#``, so a code can never be an ordinary phone number.
+
+Data protection
+===============
+
+With an adapter that reads the PBX call list, the reconciliation imports time, duration, device and the other number (also
+for unknown numbers, unassigned). Every user sees only their own calls; a colleague who took a call sees only name, device
+and duration. Employees must be informed (Art. 13 GDPR) and, where a works council exists, its co-determination must be
+respected (Section 87 (1) no. 6 BetrVG). The retention period of WB VoIP applies. The adapter "Feature codes" only makes the
+user's own softphone dial the PBX; nothing is imported. Credentials of adapters are stored only as Fernet ciphertext.
+
+Update from ``wb_voip_ansitel`` 19.0.2.x
+=========================================
+
+On first install this module takes over the data of ``wb_voip_ansitel`` 19.0.2.x (keys, devices, extensions, key bar, "My
+mobile phone", reconciliation state, calls, the parameter for forwarding abroad) in ``pre_init_hook``, sets the PBX type to
+Ansitel and restores keys and cron. Renamed fields: ``ansitel_aktiv`` -> ``adapter_aktiv``, ``ansitel_cdr_stand`` /
+``ansitel_cdr_ab`` -> ``abgleich_stand`` / ``abgleich_ab``, ``ansitel_geraet_ids`` -> ``geraet_ids``,
+``ansitel_interne_ziele`` -> ``interne_ziele``, ``wb_voip_ansitel_nebenstelle`` -> ``wb_voip_nebenstelle``,
+``wb_voip_ansitel_tastenleiste`` -> ``wb_voip_tastenleiste``, ``wb_voip_cdr_linkedid`` -> ``wb_voip_abgleich_gruppe``. The old
+names are forwarded by ``wb_voip_ansitel`` until 19.0.4.0.0. Stop the Odoo server and its crons during the update and restart
+it immediately afterwards; back up first. The only way back is restoring the backup together with the old code.
