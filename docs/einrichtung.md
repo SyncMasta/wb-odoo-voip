@@ -476,9 +476,14 @@ stellt Tasten und Cron wieder her. Daten gehen dabei nicht verloren.
 | Cron „WB VoIP Ansitel: Abgleich mit der Anrufliste“ | „WB VoIP: Abgleich mit der Anrufliste“ |
 
 Die **alten Feldnamen** (`ansitel_aktiv`, `ansitel_cdr_stand`, `ansitel_cdr_ab`, `ansitel_geraet_ids`,
-`ansitel_interne_ziele`, `wb_voip_ansitel_nebenstelle`, `wb_voip_ansitel_tastenleiste`, `wb_voip_cdr_linkedid` am Anruf) **leiten bis 19.0.4.0.0 auf die neuen
-weiter** (Lesen und Schreiben); eigene Anpassungen, Skripte und Exporte sind bis dahin umzustellen. Wer die Schnittstelle
-unter dem alten Namen einschaltet, bekommt den Typ „Ansitel“ wie bei der Migration.
+`ansitel_interne_ziele`, `wb_voip_ansitel_nebenstelle`, `wb_voip_ansitel_tastenleiste`, `wb_voip_cdr_linkedid` am Anruf) **entfielen mit
+`wb_voip_ansitel` 19.0.4.0.0** (vorher leiteten sie auf die neuen weiter). Das Update stellt gespeicherte Filter,
+Exportvorlagen, Fensteraktionen und Datensatzregeln auf die neuen Namen um; Kundenansichten (ohne XML-ID) werden mitumgestellt, ebenso Standardwerte (`ir.default`), Aktionen „Datensatz
+aktualisieren“ (Feld und Pfad), Auslösefelder und Filterdomänen von Automationen sowie `related`/`depends` manueller Felder;
+Python-Code (Serveraktionen, `compute`) wird **nicht** umgeschrieben und nur mit seinen IDs im Log genannt; was sich nicht
+zuordnen lässt, steht im Log, nichts fällt still weg. Serveraktionen mit Python-Code werden nur im
+Log genannt (`wb_voip_ansitel 19.0.4.0.0 ... server actions with code`), sie und eigene Skripte sind von Hand
+anzupassen. Zum Einschalten der Schnittstelle den Typ „Ansitel“ und `adapter_aktiv` setzen.
 
 **Vorgehen beim Update:** Odoo-Server und Crons vor dem `-u` anhalten und das Update ohne Pause ausführen, den Server danach
 sofort neu starten (sonst läuft alter Code gegen umbenannte Spalten; ein laufender Cron kann die Installation mit einem

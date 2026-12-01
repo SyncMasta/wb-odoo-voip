@@ -58,13 +58,13 @@ class TestAufruf(AnsitelCase):
 
     def test_nicht_eingerichtet(self):
         post = self._post(antwort({'status': 200}))
-        for werte in ({'ansitel_aktiv': False}, {'ansitel_aktiv': True, 'ansitel_token': False}):
+        for werte in ({'adapter_aktiv': False}, {'adapter_aktiv': True, 'ansitel_token': False}):
             self.anlage.write(werte)
             self._fehler()
         post.assert_not_called()
 
     def test_inaktiv_ist_nicht_eingerichtet(self):
-        self.anlage.write({'ansitel_aktiv': False})
+        self.anlage.write({'adapter_aktiv': False})
         self.assertIn('not set up', str(self._fehler()))
 
     def test_nicht_https_wird_vor_dem_aufruf_abgewiesen(self):
@@ -222,7 +222,7 @@ class TestPeerId(AnsitelCase):
     def test_cache_je_anlage(self):
         post = self._post(antwort(PEERS), antwort(PEERS))
         zweite = self.anlage.copy({'name': 'Zweite', 'sip_domain': 'zweite.test'})
-        zweite.write({'ansitel_aktiv': True, 'ansitel_api_url': URL, 'ansitel_token': TOKEN})
+        zweite.write({'adapter_typ': 'ansitel', 'adapter_aktiv': True, 'ansitel_api_url': URL, 'ansitel_token': TOKEN})
         self.api._peer_id(self.anlage, '100')
         self.api._peer_id(zweite, '100')
         self.assertEqual(post.call_count, 2)
@@ -297,7 +297,7 @@ class TestVerbindungTesten(AnsitelCase):
         post.assert_not_called()
 
     def test_ohne_einrichtung(self):
-        self.anlage.write({'ansitel_aktiv': False})
+        self.anlage.write({'adapter_aktiv': False})
         post = self._post(antwort(PEERS))
         aktion = self._testen()
         self.assertEqual(aktion['params']['type'], 'danger')

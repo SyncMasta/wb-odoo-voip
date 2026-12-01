@@ -1,6 +1,6 @@
 {
     'name': 'WB VoIP Ansitel',
-    'version': '19.0.3.0.0',
+    'version': '19.0.4.0.0',
     'category': 'Productivity/VoIP',
     'summary': 'Quick keys and call list reconciliation for Ansitel PBXs',
     'description': """

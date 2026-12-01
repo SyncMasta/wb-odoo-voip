@@ -22,11 +22,6 @@ msgid "%s new devices created."
 msgstr ""
 
 #. module: wb_voip_ansitel
-#: model:ir.model.fields,field_description:wb_voip_ansitel.field_wb_voip_anlage__ansitel_interne_ziele
-msgid "Additional internal targets (deprecated)"
-msgstr ""
-
-#. module: wb_voip_ansitel
 #. odoo-python
 #: code:addons/wb_voip_ansitel/models/wb_voip_anlage.py:0
 #: model:ir.model.fields.selection,name:wb_voip_ansitel.selection__wb_voip_anlage__adapter_typ__ansitel
@@ -45,18 +40,8 @@ msgid "Ansitel REST client"
 msgstr ""
 
 #. module: wb_voip_ansitel
-#: model:ir.model.fields,field_description:wb_voip_ansitel.field_res_users__wb_voip_ansitel_nebenstelle
-msgid "Ansitel extension (deprecated)"
-msgstr ""
-
-#. module: wb_voip_ansitel
 #: model_terms:ir.ui.view,arch_db:wb_voip_ansitel.wb_voip_anlage_view_form_ansitel
 msgid "Ansitel interface"
-msgstr ""
-
-#. module: wb_voip_ansitel
-#: model:ir.model.fields,field_description:wb_voip_ansitel.field_wb_voip_anlage__ansitel_aktiv
-msgid "Ansitel interface (deprecated)"
 msgstr ""
 
 #. module: wb_voip_ansitel
@@ -124,21 +109,6 @@ msgid "Ansitel token unreadable, please enter it again."
 msgstr ""
 
 #. module: wb_voip_ansitel
-#: model:ir.model.fields,field_description:wb_voip_ansitel.field_wb_voip_anruf__wb_voip_cdr_linkedid
-msgid "Call in the PBX (linkedid, deprecated)"
-msgstr ""
-
-#. module: wb_voip_ansitel
-#: model:ir.model.fields,field_description:wb_voip_ansitel.field_wb_voip_anlage__ansitel_cdr_ab
-msgid "Call list reconciled from (deprecated)"
-msgstr ""
-
-#. module: wb_voip_ansitel
-#: model:ir.model.fields,field_description:wb_voip_ansitel.field_wb_voip_anlage__ansitel_cdr_stand
-msgid "Call list reconciled until (deprecated)"
-msgstr ""
-
-#. module: wb_voip_ansitel
 #: model:ir.model.fields,field_description:wb_voip_ansitel.field_wb_voip_anlage__ansitel_tz
 msgid "Call list time zone"
 msgstr ""
@@ -147,11 +117,6 @@ msgstr ""
 #. odoo-python
 #: code:addons/wb_voip_ansitel/models/ansitel_api.py:0
 msgid "Connection to the PBX established."
-msgstr ""
-
-#. module: wb_voip_ansitel
-#: model:ir.model.fields,field_description:wb_voip_ansitel.field_wb_voip_anlage__ansitel_geraet_ids
-msgid "Devices (deprecated)"
 msgstr ""
 
 #. module: wb_voip_ansitel
@@ -188,19 +153,6 @@ msgstr ""
 #: model:ir.model.fields,field_description:wb_voip_ansitel.field_wb_voip_anruf__id
 #: model:ir.model.fields,field_description:wb_voip_ansitel.field_wb_voip_ansitel__id
 msgid "ID"
-msgstr ""
-
-#. module: wb_voip_ansitel
-#: model:ir.model.fields,help:wb_voip_ansitel.field_wb_voip_anruf__wb_voip_cdr_linkedid
-msgid ""
-"Identifier of the call in the PBX call list; at most one call per user."
-msgstr ""
-
-#. module: wb_voip_ansitel
-#: model:ir.model.fields,help:wb_voip_ansitel.field_res_users__wb_voip_ansitel_nebenstelle
-msgid ""
-"Internal number or device name on the PBX, e.g. 100. Without an extension "
-"there are no quick keys."
 msgstr ""
 
 #. module: wb_voip_ansitel
@@ -244,29 +196,6 @@ msgid "Personal token saved – enter again to change"
 msgstr ""
 
 #. module: wb_voip_ansitel
-#: model:ir.model.fields,help:wb_voip_ansitel.field_wb_voip_anlage__ansitel_aktiv
-msgid "Quick keys and call list reconciliation via the PBX interface."
-msgstr ""
-
-#. module: wb_voip_ansitel
-#: model:ir.model.fields,help:wb_voip_ansitel.field_wb_voip_anlage__ansitel_interne_ziele
-msgid ""
-"Ring groups or queues of this PBX that are allowed as internal call "
-"forwarding targets: one number per line, 2 to 6 digits. Extensions of the "
-"PBX are allowed without an entry."
-msgstr ""
-
-#. module: wb_voip_ansitel
-#: model:ir.model.fields,field_description:wb_voip_ansitel.field_res_users__wb_voip_ansitel_tastenleiste
-msgid "Show quick keys (deprecated)"
-msgstr ""
-
-#. module: wb_voip_ansitel
-#: model:ir.model.fields,help:wb_voip_ansitel.field_wb_voip_anlage__ansitel_cdr_ab
-msgid "Start of the first reconciliation; no run reads further back."
-msgstr ""
-
-#. module: wb_voip_ansitel
 #: model:ir.model.fields,field_description:wb_voip_ansitel.field_res_users__wb_voip_ansitel_ab_zentral
 msgid "Switch voicemail via the central token"
 msgstr ""
@@ -297,12 +226,6 @@ msgid "The REST URL for the Ansitel interface is missing."
 msgstr ""
 
 #. module: wb_voip_ansitel
-#: model:ir.model.fields,help:wb_voip_ansitel.field_wb_voip_anlage__ansitel_cdr_stand
-msgid ""
-"The call list is reconciled up to here; the next run starts 4 hours earlier."
-msgstr ""
-
-#. module: wb_voip_ansitel
 #: model:ir.model.fields,help:wb_voip_ansitel.field_res_users__wb_voip_ansitel_token
 msgid ""
 "Token of this employee's Ansitel user. Only needed for the voicemail key if "
@@ -330,13 +253,6 @@ msgstr ""
 #. module: wb_voip_ansitel
 #: model:ir.model,name:wb_voip_ansitel.model_wb_voip_anruf
 msgid "WB VoIP: Call"
-msgstr ""
-
-#. module: wb_voip_ansitel
-#: model:ir.model.fields,help:wb_voip_ansitel.field_res_users__wb_voip_ansitel_tastenleiste
-msgid ""
-"Where the quick keys for call forwarding, Do not disturb and voicemail "
-"appear. The change takes effect after reloading the page."
 msgstr ""
 
 #. module: wb_voip_ansitel
