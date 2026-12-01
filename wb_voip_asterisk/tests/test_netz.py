@@ -76,7 +76,8 @@ class TestNetz(BaseCase):
             with self.subTest(host=host):
                 self.assertTrue(netz.host_gueltig(host))
         for host in ('', None, 5038, 'http://x', 'x/y', 'user@x', 'a b', 'x\r\nAction: Command', 'x\n',
-                     'x\t', '[fd00::5]', 'pbx:5038', '-pbx.example', 'pbx-.example', 'pbx..example',
+                     'x\t', '[fd00::5]', 'fe80::1%x\r\nAction: Command', 'fe80::1%a b', 'fe80::1%eth0',
+                     'pbx.example\x00', 'pbx.exämple', 'pbx:5038', '-pbx.example', 'pbx-.example', 'pbx..example',
                      'a' * 64 + '.example', ('a' * 60 + '.') * 4 + 'abcdefghijklmn'):
             with self.subTest(host=host):
                 self.assertFalse(netz.host_gueltig(host))

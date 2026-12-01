@@ -27,6 +27,10 @@ def host_gueltig(host):
     """
     if not isinstance(host, str) or not host or len(host) > HOST_MAX:
         return False
+    # Keine IPv6-Zonenangabe (fe80::1%eth0): dahinter erlaubt ipaddress beliebige Zeichen, auch
+    # Zeilenumbrüche; Link-Local ist ohnehin gesperrt. Nur sichtbare ASCII-Zeichen.
+    if '%' in host or not all('!' <= zeichen <= '~' for zeichen in host):
+        return False
     try:
         ipaddress.ip_address(host)
         return True
@@ -64,7 +68,7 @@ def adressen_pruefen(host, port, loopback_erlaubt=False):
         if familie not in (socket.AF_INET, socket.AF_INET6):
             raise ZielGesperrt("unsupported address family")
         ip = sockaddr[0]
-        # Zonenangabe (fe80::1%eth0) gehört nicht zur Adresse
+        # Zonenangabe (fe80::1%eth0, nur aus der Auflösung eines Namens) gehört nicht zur Adresse
         adresse = ipaddress.ip_address(ip.split('%', 1)[0])
         if _gesperrt(adresse, loopback_erlaubt):
             raise ZielGesperrt("blocked address")

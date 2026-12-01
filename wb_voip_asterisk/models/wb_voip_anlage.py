@@ -18,12 +18,18 @@ AMI_BENUTZER = re.compile(r'^[A-Za-z0-9_.@-]{1,80}$')
 # Amtsleitung = Name des PJSIP-Endpunkts des Trunks, eine je Zeile
 AMTSLEITUNG = re.compile(r'^[A-Za-z0-9_.-]{1,80}$')
 PEM_ANFANG = '-----BEGIN CERTIFICATE-----'
-# Host -> Chiffrat, das an ihm hängt: wechselt der Host, darf das Geheimnis nicht mitwandern
-HOST_GEHEIMNIS = {
-    'asterisk_ami_host': 'asterisk_ami_secret_enc',
-    'asterisk_cdr_host': 'asterisk_cdr_passwort_enc',
+# Host-Felder, getrimmt und geprüft
+HOST_FELDER = ('asterisk_ami_host', 'asterisk_cdr_host')
+# Chiffrat -> Verbindungsfelder, an denen es hängt. Ändert ein Nicht-Systemverwalter (über sudo) eines
+# davon, wird das Geheimnis verworfen: ein umgebogenes Ziel, abgeschaltetes TLS oder eine fremde CA würde
+# es sonst einem Dritten zuspielen (Downgrade, Mitlesen)
+GEHEIMNIS_ZIEL = {
+    'asterisk_ami_secret_enc': ('asterisk_ami_host', 'asterisk_ami_port', 'asterisk_ami_tls',
+                                'asterisk_ami_tls_ca'),
+    'asterisk_cdr_passwort_enc': ('asterisk_cdr_host', 'asterisk_cdr_port', 'asterisk_cdr_tls',
+                                  'asterisk_cdr_tls_ca', 'asterisk_cdr_typ', 'asterisk_cdr_datenbank'),
 }
-GEHEIMNIS_FELDER = frozenset(HOST_GEHEIMNIS.values())
+GEHEIMNIS_FELDER = frozenset(GEHEIMNIS_ZIEL)
 CDR_STANDARD_PORT = {'mysql': 3306, 'postgresql': 5432}
 LOOPBACK_PARAMETER = 'wb_voip_asterisk.loopback_erlaubt'
 
@@ -151,7 +157,7 @@ class WbVoipAnlage(models.Model):
     @staticmethod
     def _asterisk_hosts_bereinigen(vals):
         """Strip the host names so that the stored value is the checked one."""
-        for feld in HOST_GEHEIMNIS:
+        for feld in HOST_FELDER:
             if isinstance(vals.get(feld), str):
                 vals[feld] = vals[feld].strip() or False
 
@@ -163,9 +169,11 @@ class WbVoipAnlage(models.Model):
 
     def write(self, vals):
         self._asterisk_hosts_bereinigen(vals)
-        # Auch über sudo: ein umgebogener Host darf kein gespeichertes Geheimnis erhalten
+        # Auch über sudo: ein geändertes Ziel (Host, Port, TLS, CA …) darf kein gespeichertes Geheimnis
+        # erhalten. Schreibt ein Nicht-Systemverwalter Ziel und Geheimnis zusammen, wird auch das neue
+        # Geheimnis verworfen: Absicht, Zugangsdaten setzt nur die Systemverwaltung
         verwerfen = [] if self.env.user._is_system() else [
-            enc for host, enc in HOST_GEHEIMNIS.items() if host in vals]
+            enc for enc, ziel in GEHEIMNIS_ZIEL.items() if any(feld in vals for feld in ziel)]
         ergebnis = super().write(vals)
         if verwerfen:
             self.sudo().write(dict.fromkeys(verwerfen, False))
@@ -182,7 +190,7 @@ class WbVoipAnlage(models.Model):
     @api.constrains('asterisk_ami_host', 'asterisk_cdr_host')
     def _check_asterisk_hosts(self):
         for anlage in self.sudo():
-            for feld in HOST_GEHEIMNIS:
+            for feld in HOST_FELDER:
                 if anlage[feld] and not host_gueltig(anlage[feld]):
                     raise ValidationError(self.env._(
                         '"%s" must be a host name or IP address, without scheme, port, path, user or spaces.',

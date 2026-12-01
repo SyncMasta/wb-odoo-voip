@@ -92,6 +92,37 @@ class TestAnlageFelder(AsteriskCase):
         self.assertTrue(self.anlage.sudo().asterisk_ami_secret_enc)
         self.assertTrue(self.anlage.sudo().asterisk_cdr_passwort_enc)
 
+    def test_zielwechsel_verwirft_secret(self):
+        """Port, TLS, CA and (CDR) type/database belong to the target as well (no TLS downgrade via sudo)."""
+        manager = self.anlage.with_user(self.user_manager).sudo()
+        faelle = [
+            ({'asterisk_ami_tls': False}, 'asterisk_ami_secret_enc', 'asterisk_cdr_passwort_enc'),
+            ({'asterisk_ami_port': 5039}, 'asterisk_ami_secret_enc', 'asterisk_cdr_passwort_enc'),
+            ({'asterisk_ami_tls_ca': False}, 'asterisk_ami_secret_enc', 'asterisk_cdr_passwort_enc'),
+            ({'asterisk_cdr_tls': False}, 'asterisk_cdr_passwort_enc', 'asterisk_ami_secret_enc'),
+            ({'asterisk_cdr_port': 3307}, 'asterisk_cdr_passwort_enc', 'asterisk_ami_secret_enc'),
+            ({'asterisk_cdr_typ': 'postgresql'}, 'asterisk_cdr_passwort_enc', 'asterisk_ami_secret_enc'),
+            ({'asterisk_cdr_datenbank': 'andere'}, 'asterisk_cdr_passwort_enc', 'asterisk_ami_secret_enc'),
+            # Ziel und neues Geheimnis zusammen über sudo: auch das neue wird verworfen (Absicht)
+            ({'asterisk_ami_host': 'anders.example.invalid', 'asterisk_ami_secret': 'neu'},
+             'asterisk_ami_secret_enc', 'asterisk_cdr_passwort_enc'),
+        ]
+        for werte, weg, bleibt in faelle:
+            with self.subTest(werte=werte):
+                self.anlage.write({'asterisk_ami_secret': AMI_SECRET, 'asterisk_cdr_passwort': CDR_PASSWORT})
+                manager.write(werte)
+                self.assertFalse(self.anlage.sudo()[weg])
+                self.assertTrue(self.anlage.sudo()[bleibt])
+        # andere Felder (z. B. Amtsleitungen) lassen beide Geheimnisse stehen
+        self.anlage.write({'asterisk_ami_secret': AMI_SECRET, 'asterisk_cdr_passwort': CDR_PASSWORT})
+        manager.write({'asterisk_amtsleitungen': 'trunk9', 'asterisk_cdr_tabelle': 'cdr'})
+        self.assertTrue(self.anlage.sudo().asterisk_ami_secret_enc)
+        self.assertTrue(self.anlage.sudo().asterisk_cdr_passwort_enc)
+        # Systemverwaltung: Geheimnisse bleiben bei TLS- und Portwechsel
+        self.anlage.write({'asterisk_ami_tls': True, 'asterisk_ami_port': 5038, 'asterisk_cdr_tls': True})
+        self.assertTrue(self.anlage.sudo().asterisk_ami_secret_enc)
+        self.assertTrue(self.anlage.sudo().asterisk_cdr_passwort_enc)
+
     def test_host_bereinigt(self):
         self.anlage.write({'asterisk_ami_host': '  pbx.example.invalid  ', 'asterisk_cdr_host': '   '})
         self.assertEqual(self.anlage.asterisk_ami_host, 'pbx.example.invalid')
@@ -103,6 +134,8 @@ class TestAnlageFelder(AsteriskCase):
             {'asterisk_ami_host': 'a b'},
             {'asterisk_ami_host': 'x\r\nAction: Command'},
             {'asterisk_ami_host': 'benutzer@pbx.example.invalid'},
+            {'asterisk_ami_host': 'fe80::1%x\r\nAction: Command'},
+            {'asterisk_cdr_host': 'fe80::1%a b'},
             {'asterisk_cdr_host': 'cdr.example.invalid/db'},
             {'asterisk_ami_port': 0},
             {'asterisk_ami_port': 65536},
