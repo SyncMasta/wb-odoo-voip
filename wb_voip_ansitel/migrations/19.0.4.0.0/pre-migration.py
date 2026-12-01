@@ -28,6 +28,8 @@ for _modell, _alt, _neu in UMBENENNUNGEN:
     NEU_JE_MODELL.setdefault(_modell, {})[_alt] = _neu
 ALTE_NAMEN = sorted({alt for _m, alt, _n in UMBENENNUNGEN})
 
+# Exportpfad ``a/b``, auch mit ``/.id`` am Ende
+_EXPORT_PFAD = re.compile(r'(?<![\w/])[A-Za-z_]\w*(?:/\.?[A-Za-z_]\w*)*(?![\w/])')
 # Ein Name, gegebenenfalls als Pfad (``a.b`` in Domains, Kontexten, Sortierungen; ``a/b`` in Exporten)
 _PFAD = re.compile(r'(?<![\w.])[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*(?![\w.])')
 # Grobe Vorprüfung (Teilstring): findet auch ``default_<alt>``
@@ -67,17 +69,17 @@ def umschreiben(text, modell, beziehungen, trenner='.', wurzeln=None, kontext=Fa
     """
     if not text or not modell or not _ALT_TEIL.search(text):
         return text
-    if kontext:
-        alte = NEU_JE_MODELL.get(modell, {})
+    alte = NEU_JE_MODELL.get(modell, {})
+    if kontext and alte:
         text = re.sub(
-            r'(?<!\w)default_(%s)(?!\w)' % '|'.join(map(re.escape, alte or ['(?!)'])),
+            r'(?<!\w)default_(%s)(?!\w)' % '|'.join(map(re.escape, alte)),
             lambda treffer: 'default_' + alte[treffer.group(1)], text)
 
     def ersetzen(treffer):
         segmente = treffer.group(0).split(trenner)
         return trenner.join(_pfad_umschreiben(modell, segmente, beziehungen, wurzeln))
 
-    muster = _PFAD if trenner == '.' else re.compile(r'(?<![\w/])[A-Za-z_]\w*(?:/[A-Za-z_]\w*)*(?![\w/])')
+    muster = _PFAD if trenner == '.' else _EXPORT_PFAD
     return muster.sub(ersetzen, text)
 
 
@@ -97,7 +99,10 @@ def _tabelle_umschreiben(cr, beziehungen, tabelle, modell_sql, spalten, wurzeln=
 
 
 # Attribute mit Ausdrücken über Feldnamen (``name``/``for`` sind Feldnamen und werden getrennt behandelt)
-_AUSDRUCK_ATTRIBUTE = ('invisible', 'readonly', 'required', 'column_invisible', 'domain', 'context', 'expr')
+_AUSDRUCK_ATTRIBUTE = ('invisible', 'readonly', 'required', 'column_invisible', 'domain', 'context', 'expr',
+                       'filter_domain')
+# ``domain`` und ``context`` eines Beziehungsfelds gelten für das Zielmodell
+_ZIELMODELL_ATTRIBUTE = ('domain', 'context')
 
 
 def _knoten_umschreiben(knoten, modell, beziehungen):
@@ -118,10 +123,11 @@ def _knoten_umschreiben(knoten, modell, beziehungen):
             if ersatz:
                 knoten.set('for', ersatz)
                 anzahl += 1
-    for attribut in _AUSDRUCK_ATTRIBUTE:
+    for attribut in [*_AUSDRUCK_ATTRIBUTE, *(a for a in knoten.attrib if a.startswith('decoration-'))]:
         wert = knoten.get(attribut)
         if wert:
-            neu = umschreiben(wert, modell, beziehungen, kontext=(attribut == 'context'))
+            ziel = kind_modell if knoten.tag == 'field' and attribut in _ZIELMODELL_ATTRIBUTE else modell
+            neu = umschreiben(wert, ziel, beziehungen, kontext=(attribut == 'context'))
             if neu != wert:
                 knoten.set(attribut, neu)
                 anzahl += 1
@@ -160,22 +166,114 @@ def _ansichten_umschreiben(cr, beziehungen):
             neu_text = text
             if text:
                 try:
-                    wurzel = etree.fromstring(text.encode())
-                except etree.XMLSyntaxError:
-                    wurzel = None
-                if wurzel is not None and ansicht_id not in modul_ansichten:
-                    geaendert = _knoten_umschreiben(wurzel, modell, beziehungen)
-                    if geaendert:
-                        neu_text, anzahl = etree.tostring(wurzel, encoding='unicode'), anzahl + geaendert
+                    wurzel = etree.fromstring(
+                        text.encode(), etree.XMLParser(resolve_entities=False, no_network=True))
+                    if ansicht_id not in modul_ansichten:
+                        geaendert = _knoten_umschreiben(wurzel, modell, beziehungen)
+                        if geaendert:
+                            neu_text, anzahl = etree.tostring(wurzel, encoding='unicode'), anzahl + geaendert
+                except (etree.XMLSyntaxError, ValueError) as fehler:
+                    _logger.warning("wb_voip_ansitel 19.0.4.0.0: view %s could not be read (%s), check it by hand",
+                                    ansicht_id, fehler)
+                    neu_text = text
             neue[sprache] = neu_text
         if anzahl:
             cr.execute("UPDATE ir_ui_view SET arch_db = %s WHERE id = %s",
                        [Json(neue) if isinstance(arch, dict) else neue[None], ansicht_id])
             umgeschrieben.append(ansicht_id)
             knoten += anzahl
-        if any(text and _ALT_WORT.search(text) for text in neue.values()):
+        # Ansichten von Modulen ersetzt deren Update; nur Kundenansichten sind hier offen
+        if ansicht_id not in modul_ansichten and any(text and _ALT_WORT.search(text) for text in neue.values()):
             nur_genannt.append(ansicht_id)
     return umgeschrieben, knoten, nur_genannt
+
+
+def _felder_ids(cr):
+    """Return ``{(modell, feldname): id}`` of ``ir_model_fields`` for the old and the new names."""
+    namen = [(modell, name) for modell, alt, neu in UMBENENNUNGEN for name in (alt, neu)]
+    cr.execute("SELECT model, name, id FROM ir_model_fields WHERE (model, name) IN %s", [tuple(namen)])
+    return {(modell, name): feld_id for modell, name, feld_id in cr.fetchall()}
+
+
+def _relation_umhaengen(cr, tabelle, spalte, abbildung, partner=None):
+    """Point rows of ``tabelle.spalte`` from old to new field ids (``abbildung`` ``{alt: neu}``); return the count.
+
+    For a relation table ``partner`` is its other column: a row that already exists for the new field is not doubled
+    (the leftover old row is deleted with the old field).
+    """
+    anzahl = 0
+    for alt, neu in abbildung.items():
+        doppelt = (f' AND NOT EXISTS (SELECT 1 FROM "{tabelle}" r WHERE r."{partner}" = "{tabelle}"."{partner}" '  # noqa: S608
+                   f'AND r."{spalte}" = %s)') if partner else ''
+        cr.execute(f'UPDATE "{tabelle}" SET "{spalte}" = %s WHERE "{spalte}" = %s{doppelt}',  # noqa: S608
+                   [neu, alt, *([neu] if partner else [])])
+        anzahl += cr.rowcount
+    return anzahl
+
+
+def _felder_umhaengen(cr, beziehungen):
+    """Keep what Odoo would delete with the old fields: defaults, update actions, automation triggers, manual fields.
+
+    Return the counts. Things that cannot be matched are logged by id, never dropped silently.
+    """
+    ids = _felder_ids(cr)
+    abbildung, ohne_neu = {}, []
+    for modell, alt, neu in UMBENENNUNGEN:
+        if (modell, alt) in ids:
+            if (modell, neu) in ids:
+                abbildung[ids[(modell, alt)]] = ids[(modell, neu)]
+            else:
+                ohne_neu.append(f'{modell}.{alt}')
+    if ohne_neu:
+        _logger.warning("wb_voip_ansitel 19.0.4.0.0: no new field found for %s; defaults, actions and automations "
+                        "on them are lost with the old field", ohne_neu)
+    zaehler = {'ir_default': 0, 'ir_act_server': 0, 'base_automation': 0, 'manual_fields': 0}
+    if abbildung:
+        zaehler['ir_default'] = _relation_umhaengen(cr, 'ir_default', 'field_id', abbildung)
+        zaehler['ir_act_server'] = _relation_umhaengen(cr, 'ir_act_server', 'update_field_id', abbildung)
+        # Auslösefelder der Automationen: Beziehungstabellen laut ``ir_model_fields`` (nur wenn base_automation da ist)
+        cr.execute("""
+            SELECT relation_table, column1, column2 FROM ir_model_fields
+             WHERE model = 'base.automation' AND ttype = 'many2many' AND relation = 'ir.model.fields'
+               AND relation_table IS NOT NULL
+        """)
+        for tabelle, eigene, fremde in cr.fetchall():
+            cr.execute("SELECT to_regclass(%s)", [tabelle])
+            if cr.fetchone()[0]:
+                zaehler['base_automation'] += _relation_umhaengen(cr, tabelle, fremde, abbildung, partner=eigene)
+    # Filterdomänen der Automationen (nur wenn base_automation installiert ist)
+    cr.execute("SELECT column_name FROM information_schema.columns WHERE table_name = 'base_automation' "
+               "AND column_name IN ('filter_domain', 'filter_pre_domain')")
+    spalten = [zeile[0] for zeile in cr.fetchall()]
+    if spalten:
+        zaehler['base_automation'] += _tabelle_umschreiben(
+            cr, beziehungen, 'base_automation', '(SELECT model FROM ir_model WHERE id = base_automation.model_id)',
+            spalten)
+    # Pfad der Aktion „Datensatz aktualisieren“ (von ihrem Modell aus gesehen)
+    cr.execute("SELECT a.id, m.model, a.update_path FROM ir_act_server a JOIN ir_model m ON m.id = a.model_id "
+               "WHERE a.state = 'object_write' AND a.update_path IS NOT NULL")
+    for aktion_id, modell, pfad in cr.fetchall():
+        neu = umschreiben(pfad, modell, beziehungen)
+        if neu != pfad:
+            cr.execute("UPDATE ir_act_server SET update_path = %s WHERE id = %s", [neu, aktion_id])
+            zaehler['ir_act_server'] += 1
+    # Manuelle Felder: ``related``/``depends`` sind nur Text; ``compute`` (Code) wird nie umgeschrieben
+    cr.execute("SELECT id, model, related, depends FROM ir_model_fields WHERE related IS NOT NULL OR depends IS NOT NULL")
+    for feld_id, modell, related, depends in cr.fetchall():
+        neu_related = umschreiben(related, modell, beziehungen) if related else related
+        neu_depends = umschreiben(depends, modell, beziehungen) if depends else depends
+        if (neu_related, neu_depends) != (related, depends):
+            cr.execute("UPDATE ir_model_fields SET related = %s, depends = %s WHERE id = %s",
+                       [neu_related, neu_depends, feld_id])
+            zaehler['manual_fields'] += 1
+            _logger.info("wb_voip_ansitel 19.0.4.0.0: field %s: related/depends switched to the new names", feld_id)
+    cr.execute("SELECT id FROM ir_model_fields WHERE state = 'manual' AND compute IS NOT NULL AND compute ~ %s",
+               [_ALT_TEIL.pattern])
+    rechnend = [zeile[0] for zeile in cr.fetchall()]
+    if rechnend:
+        _logger.warning("wb_voip_ansitel 19.0.4.0.0: manual fields compute with code that uses removed names, "
+                        "please adapt by hand (field ids %s)", rechnend)
+    return zaehler
 
 
 def migrate(cr, version):
@@ -190,6 +288,7 @@ def migrate(cr, version):
             cr, beziehungen, 'ir_rule', '(SELECT model FROM ir_model WHERE id = ir_rule.model_id)', ['domain_force'],
             wurzeln={'user': 'res.users'}),
     }
+    zaehler.update(_felder_umhaengen(cr, beziehungen))
     ansichten, knoten, ansichten_offen = _ansichten_umschreiben(cr, beziehungen)
     zaehler['ir_ui_view'] = len(ansichten)
     if ansichten:

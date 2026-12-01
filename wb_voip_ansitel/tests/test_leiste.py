@@ -27,5 +27,5 @@ class TestTastenleiste(AnsitelCase):
     def test_verwerfen_setzt_token_flag_zurueck(self):
         self.user_a.write({'wb_voip_ansitel_token': 'persoenlich-test-token'})
         self.assertTrue(self.user_a.wb_voip_ansitel_token_gesetzt)
-        self.env['res.users']._wb_voip_ansitel_loesen(self.user_a)
+        self.env['res.users']._wb_voip_anlage_loesen(self.user_a)
         self.assertFalse(self.user_a.wb_voip_ansitel_token_gesetzt)

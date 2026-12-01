@@ -52,10 +52,6 @@ class ResUsers(models.Model):
         # Das nicht gespeicherte Feld hängt am gelöschten Chiffrat; der Cache wüsste davon nichts
         benutzer.invalidate_recordset(['wb_voip_ansitel_token_gesetzt'])
 
-    def _wb_voip_ansitel_loesen(self, benutzer):
-        """Deprecated (until 19.0.2.x): use ``_wb_voip_anlage_loesen``."""
-        return self._wb_voip_anlage_loesen(benutzer)
-
     def _wb_voip_tasten_texte(self):
         texte = super()._wb_voip_tasten_texte()
         # An einer Ansitel-Anlage nennt der Hinweis, was fehlt: der persönliche Ansitel-Token

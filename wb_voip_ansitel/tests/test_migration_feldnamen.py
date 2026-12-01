@@ -88,7 +88,7 @@ class TestMigrationFeldnamen(TransactionCase):
         export = self.env['ir.exports'].create({'name': 'wb_voip_ansitel Test', 'resource': 'res.users'})
         namen = ['wb_voip_ansitel_nebenstelle', 'wb_voip_anlage_id/ansitel_aktiv',
                  'wb_voip_anlage_id/ansitel_geraet_ids/peer_name', 'wb_voip_anlage_id/name',
-                 'wb_voip_anlage_id/x_ansitel_aktiv_neu', 'login']
+                 'wb_voip_anlage_id/x_ansitel_aktiv_neu', 'wb_voip_anlage_id/ansitel_geraet_ids/.id', 'login']
         zeilen = self.env['ir.exports.line'].create([{'export_id': export.id, 'name': name} for name in namen])
         anruf = self.env['ir.exports'].create({'name': 'wb_voip_ansitel Test Anruf', 'resource': 'wb.voip.anruf'})
         anruf_zeile = self.env['ir.exports.line'].create([
@@ -97,7 +97,8 @@ class TestMigrationFeldnamen(TransactionCase):
         self._migrieren()
         self.assertEqual(zeilen.mapped('name'), [
             'wb_voip_nebenstelle', 'wb_voip_anlage_id/adapter_aktiv', 'wb_voip_anlage_id/geraet_ids/peer_name',
-            'wb_voip_anlage_id/name', 'wb_voip_anlage_id/x_ansitel_aktiv_neu', 'login'])
+            'wb_voip_anlage_id/name', 'wb_voip_anlage_id/x_ansitel_aktiv_neu', 'wb_voip_anlage_id/geraet_ids/.id',
+            'login'])
         self.assertEqual(anruf_zeile.mapped('name'), ['wb_voip_abgleich_gruppe', 'user_id/wb_voip_tastenleiste'])
 
     def test_fensteraktion(self):
@@ -170,6 +171,8 @@ class TestMigrationFeldnamen(TransactionCase):
         arch = """<data><xpath expr="//field[@name='login']" position="after">
             <field name="wb_voip_nebenstelle" invisible="wb_voip_tastenleiste == 'rand'"/>
             <label for="wb_voip_nebenstelle"/>
+            <field name="wb_voip_anlage_id" domain="[('adapter_aktiv', '=', True)]"
+                   context="{'default_adapter_aktiv': True}"/>
         </xpath></data>"""
         ansicht = self.env['ir.ui.view'].create({
             'name': 'wb_voip_ansitel Test Ansicht', 'model': 'res.users', 'inherit_id': eltern.id, 'arch': arch})
@@ -180,7 +183,8 @@ class TestMigrationFeldnamen(TransactionCase):
                     "<field name=\"wb_voip_tastenleiste\"/></xpath></data>"})
         self.env.flush_all()
         for datensatz, text in ((ansicht, arch), (ohne_modell, ohne_modell.arch_db)):
-            alt = text.replace('wb_voip_nebenstelle', 'wb_voip_ansitel_nebenstelle').replace(
+            alt = text.replace('adapter_aktiv', 'ansitel_aktiv').replace(
+                'wb_voip_nebenstelle', 'wb_voip_ansitel_nebenstelle').replace(
                 'wb_voip_tastenleiste', 'wb_voip_ansitel_tastenleiste').replace(
                 "'rand'", "'rand' or x_ansitel_aktiv_neu")
             self.env.cr.execute(
@@ -194,6 +198,10 @@ class TestMigrationFeldnamen(TransactionCase):
         self.assertIn('<label for="wb_voip_nebenstelle"', neu)
         self.assertIn("invisible=\"wb_voip_tastenleiste == 'rand' or x_ansitel_aktiv_neu\"", neu)
         self.assertNotIn('wb_voip_ansitel_', neu)
+        # Zielmodell des Beziehungsfelds: domain und default_* gelten für die Anlage
+        self.assertIn("domain=\"[('adapter_aktiv', '=', True)]\"", neu)
+        self.assertIn("default_adapter_aktiv", neu)
+        self.assertNotIn('ansitel_aktiv', neu.replace('x_ansitel_aktiv_neu', ''))
         self.env.cr.execute("SELECT arch_db->>'en_US' FROM ir_ui_view WHERE id = %s", [ohne_modell.id])
         self.assertIn('name="wb_voip_tastenleiste"', self.env.cr.fetchone()[0])
 
@@ -210,6 +218,88 @@ class TestMigrationFeldnamen(TransactionCase):
         self.env.cr.execute("SELECT arch_db->>'en_US' FROM ir_ui_view WHERE id = %s", [ansicht.id])
         self.assertEqual(self.env.cr.fetchone()[0], alt)
         self.assertIn(str(ansicht.id), '\n'.join(protokoll.output))
+
+    def test_ansicht_nicht_lesbar(self):
+        ansicht = self.env['ir.ui.view'].create({
+            'name': 'wb_voip_ansitel Test kaputt', 'model': 'res.partner', 'type': 'form',
+            'arch': '<form><field name="name"/></form>'})
+        self.env.flush_all()
+        self.env.cr.execute(
+            "UPDATE ir_ui_view SET arch_db = jsonb_build_object('en_US', %s::text) WHERE id = %s",
+            ['<form><field name="ansitel_aktiv"', ansicht.id])
+        with self.assertLogs(self.migration._logger.name, level=logging.WARNING) as protokoll:
+            self._migrieren()
+        self.assertIn(str(ansicht.id), '\n'.join(protokoll.output))
+
+    def _alt_feld(self, modell, name):
+        """Insert the ``ir_model_fields`` row of a removed field (the registry no longer has it)."""
+        self.env.flush_all()
+        self.env.cr.execute("""
+            INSERT INTO ir_model_fields (name, model, model_id, ttype, state, field_description)
+            SELECT %s, %s, id, 'char', 'base', '{"en_US": "alt"}'::jsonb FROM ir_model WHERE model = %s
+            RETURNING id
+        """, [name, modell, modell])
+        return self.env.cr.fetchone()[0]
+
+    def _neues_feld(self, modell, name):
+        return self.env['ir.model.fields']._get(modell, name).id
+
+    def test_standardwerte_umgehaengt(self):
+        alt = self._alt_feld('wb.voip.anlage', 'ansitel_interne_ziele')
+        self.env.cr.execute(
+            "INSERT INTO ir_default (field_id, json_value) VALUES (%s, '\"600\"') RETURNING id", [alt])
+        standard_id = self.env.cr.fetchone()[0]
+        self._migrieren()
+        self.env.cr.execute("SELECT field_id FROM ir_default WHERE id = %s", [standard_id])
+        self.assertEqual(self.env.cr.fetchone()[0], self._neues_feld('wb.voip.anlage', 'interne_ziele'))
+
+    def test_aktualisieren_aktion_umgehaengt(self):
+        alt = self._alt_feld('wb.voip.anlage', 'ansitel_aktiv')
+        aktion = self.env['ir.actions.server'].create({
+            'name': 'wb_voip_ansitel Test Schreiben', 'model_id': self.env['ir.model']._get('wb.voip.anlage').id,
+            'state': 'object_write', 'update_path': 'adapter_aktiv', 'evaluation_type': 'value',
+            'update_boolean_value': 'true'})
+        self.env.flush_all()
+        self.env.cr.execute(
+            "UPDATE ir_act_server SET update_field_id = %s, update_path = 'ansitel_aktiv' WHERE id = %s",
+            [alt, aktion.id])
+        self._migrieren()
+        self.env.cr.execute("SELECT update_field_id, update_path FROM ir_act_server WHERE id = %s", [aktion.id])
+        self.assertEqual(self.env.cr.fetchone(), (self._neues_feld('wb.voip.anlage', 'adapter_aktiv'), 'adapter_aktiv'))
+
+    def test_relationstabelle_umgehaengt(self):
+        """Automation trigger fields: the M2M rows move without doubling an existing one."""
+        alt = self._alt_feld('wb.voip.anlage', 'ansitel_aktiv')
+        neu = self._neues_feld('wb.voip.anlage', 'adapter_aktiv')
+        self.env.cr.execute("CREATE TEMP TABLE wb_voip_test_rel (eigene int, feld int)")
+        self.env.cr.execute("INSERT INTO wb_voip_test_rel VALUES (1, %s), (2, %s), (2, %s)", [alt, alt, neu])
+        anzahl = self.migration._relation_umhaengen(
+            self.env.cr, 'wb_voip_test_rel', 'feld', {alt: neu}, partner='eigene')
+        self.assertEqual(anzahl, 1)
+        self.env.cr.execute("SELECT eigene, feld FROM wb_voip_test_rel ORDER BY eigene, feld")
+        self.assertEqual(sorted(self.env.cr.fetchall()), sorted([(1, neu), (2, alt), (2, neu)]))
+
+    def test_manuelles_feld_related_depends(self):
+        self._alt_feld('res.users', 'wb_voip_ansitel_nebenstelle')
+        self.env.cr.execute("""
+            INSERT INTO ir_model_fields (name, model, model_id, ttype, state, field_description, related, depends)
+            SELECT 'x_wb_voip_test', 'res.users', id, 'char', 'manual', '{"en_US": "x"}'::jsonb,
+                   'wb_voip_ansitel_nebenstelle', 'wb_voip_ansitel_nebenstelle,wb_voip_anlage_id.ansitel_aktiv'
+              FROM ir_model WHERE model = 'res.users' RETURNING id
+        """)
+        feld_id = self.env.cr.fetchone()[0]
+        self.env.cr.execute("""
+            INSERT INTO ir_model_fields (name, model, model_id, ttype, state, field_description, related)
+            SELECT 'x_wb_voip_test2', 'res.users', id, 'char', 'manual', '{"en_US": "x"}'::jsonb,
+                   'wb_voip_anlage_id.x_ansitel_aktiv_neu' FROM ir_model WHERE model = 'res.users' RETURNING id
+        """)
+        fremd_id = self.env.cr.fetchone()[0]
+        self._migrieren()
+        self.env.cr.execute("SELECT related, depends FROM ir_model_fields WHERE id = %s", [feld_id])
+        self.assertEqual(self.env.cr.fetchone(), (
+            'wb_voip_nebenstelle', 'wb_voip_nebenstelle,wb_voip_anlage_id.adapter_aktiv'))
+        self.env.cr.execute("SELECT related FROM ir_model_fields WHERE id = %s", [fremd_id])
+        self.assertEqual(self.env.cr.fetchone()[0], 'wb_voip_anlage_id.x_ansitel_aktiv_neu')
 
     def test_zweimal_gleich(self):
         """Running the migration twice changes nothing more."""
