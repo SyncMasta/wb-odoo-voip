@@ -4,6 +4,10 @@ import { registry } from "@web/core/registry";
 import { effect } from "@web/core/utils/reactive";
 import { session } from "@web/session";
 
+// Wählweg für Anlagen ohne Schnittstelle (Kennziffern). Task 4 zieht die Leiste nach wb_voip_anlagen,
+// dann wird dieser Import lokal.
+import { waehlauftragAusfuehren } from "@wb_voip_anlagen/kennziffern/kennziffern";
+
 /** Bus-Kanal des Servers: gleicher Inhalt wie die Antwort von ``wb_voip_tasten_zustand``. */
 export const BUS_TASTEN = "wb_voip/tasten";
 /** Abfrage im Telefon-Tab jede Minute. */
@@ -44,6 +48,8 @@ function bereinigen(daten) {
             })),
         fremde_weiterleitung: text(daten.fremde_weiterleitung),
         umgeleitet: daten.umgeleitet === true,
+        // z. B. „Nicht von der Anlage bestätigt“ (Kennziffern: Zustand = zuletzt geschaltet)
+        hinweis: text(daten.hinweis),
     };
 }
 
@@ -58,6 +64,7 @@ function bereinigen(daten) {
 export class TastenDienst {
     constructor({ orm, busService, telefon, aktiv, ort }) {
         this.orm = orm;
+        this.telefon = telefon;
         this.state = reactive({
             ort: ort || false,
             geladen: false,
@@ -66,6 +73,7 @@ export class TastenDienst {
             tasten: [],
             fremde_weiterleitung: false,
             umgeleitet: false,
+            hinweis: false,
             schaltet: false,
         });
         this._nr = 0; // jede Antwort darf nur eine ältere überholen
@@ -164,7 +172,20 @@ export class TastenDienst {
         // eine noch laufende Leseantwort ist damit überholt
         this._nr++;
         try {
-            this._speichern(await this.orm.call("res.users", methode, args));
+            const antwort = await this.orm.call("res.users", methode, args);
+            this._speichern(antwort);
+            if (antwort?.waehlen) {
+                // Kennziffern: das Softphone wählt die Codes, der Server meldet danach den Zustand
+                const ergebnis = await waehlauftragAusfuehren(
+                    { telefon: this.telefon, orm: this.orm },
+                    antwort.waehlen
+                );
+                this._nr++;
+                this._speichern(ergebnis?.zustand);
+                if (ergebnis?.hinweis) {
+                    this.state.fehler = ergebnis.hinweis;
+                }
+            }
         } catch {
             this.state.fehler = _t("Quick keys are currently unavailable.");
         } finally {

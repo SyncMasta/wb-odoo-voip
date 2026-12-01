@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Vorlagen nur mit Herstellerquelle (Regel R2). Werte gegen die verlinkte Doku geprüft am 01.12.2026.
+         Ohne bestätigten Code bleibt das Feld leer: die Taste gibt es dann an dieser Anlage nicht. -->
+
+    <!-- Asterisk / FreePBX, Standardcodes des Moduls „Feature Codes“:
+         https://sangomakb.atlassian.net/wiki/spaces/PG/pages/26181736 (Call Forwarding User Guide: *72 an, *73 aus)
+         https://sangomakb.atlassian.net/wiki/spaces/FP/pages/11862155/End-User+Documentation (*78 DND an, *79 aus)
+         Ziel direkt hinter *72: Wählplan _*72. im FreePBX-Modul callforward,
+         https://github.com/FreePBX/callforward/blob/release/16.0/functions.inc.php (toext = ${EXTEN:<Codelänge>})
+         Keine Codes für den Anrufbeantworter (FreePBX schaltet die Voicemail nicht per Kennziffer). -->
+    <record id="kz_vorlage_asterisk" model="wb.voip.kennziffern.vorlage">
+        <field name="name">Asterisk / FreePBX</field>
+        <field name="sequence">10</field>
+        <field name="quelle">https://sangomakb.atlassian.net/wiki/spaces/PG/pages/26181736</field>
+        <field name="kz_weiterleitung_an">*72{ziel}</field>
+        <field name="kz_weiterleitung_aus">*73</field>
+        <field name="kz_anrufschutz_an">*78</field>
+        <field name="kz_anrufschutz_aus">*79</field>
+    </record>
+
+    <!-- Auerswald COMpact (Bedienung am internen Telefon):
+         https://docs.auerswald.de/COMpact5000/Help_V24_de/Buch1/rufumleitung_teilnehmer_reference.html
+         (Rufumleitung sofort: *21*Zielrufnummer# einrichten, #21# ausschalten; gleich in der COMpact-4000-Hilfe
+         https://docs.auerswald.de/COMpact4000/Help_de_15/Buch1/rufumleitung_teilnehmer_reference.html)
+         https://docs.auerswald.de/COMpact5000/Help_V24_de/Buch1/anrufschutz_reference.html
+         (Anrufschutz: ##8*211# ein, ##8*210# aus)
+         Externe Ziele brauchen die Berechtigung des Teilnehmers; bei Amtholung „Interner Apparat“ setzt das
+         Wählformat „National mit Amtsholung“ die Amtzugangsziffer vor das Ziel. Kein Code für die Voicebox belegt. -->
+    <record id="kz_vorlage_auerswald" model="wb.voip.kennziffern.vorlage">
+        <field name="name">Auerswald COMpact</field>
+        <field name="sequence">20</field>
+        <field name="quelle">https://docs.auerswald.de/COMpact5000/Help_V24_de/Buch1/rufumleitung_teilnehmer_reference.html</field>
+        <field name="kz_weiterleitung_an">*21*{ziel}#</field>
+        <field name="kz_weiterleitung_aus">#21#</field>
+        <field name="kz_anrufschutz_an">##8*211#</field>
+        <field name="kz_anrufschutz_aus">##8*210#</field>
+    </record>
+
+    <!-- AVM FRITZ!Box, Handbuch FRITZ!Box 7590 AX, Kapitel „FRITZ!Box mit Tastencodes steuern“ (S. 226–231):
+         https://assets.avm.de/files/docs/fritzbox/fritzbox-7590-ax/fritzbox-7590-ax_man_de_DE.pdf
+         Rufumleitung sofort für alle Anrufe: *21*<ZRN>*# an, *21**# aus. Mit IP-Telefonen wirken laut Handbuch
+         nur wenige Tastencodes, darunter „Rufumleitung an-/ausschalten“ (Auslandsgespräche für das IP-Telefon
+         erlaubt); Klingelsperre und Anrufbeantworter deshalb ohne Vorlage. -->
+    <record id="kz_vorlage_fritzbox" model="wb.voip.kennziffern.vorlage">
+        <field name="name">AVM FRITZ!Box</field>
+        <field name="sequence">30</field>
+        <field name="quelle">https://assets.avm.de/files/docs/fritzbox/fritzbox-7590-ax/fritzbox-7590-ax_man_de_DE.pdf</field>
+        <field name="kz_weiterleitung_an">*21*{ziel}*#</field>
+        <field name="kz_weiterleitung_aus">*21**#</field>
+    </record>
+</odoo>

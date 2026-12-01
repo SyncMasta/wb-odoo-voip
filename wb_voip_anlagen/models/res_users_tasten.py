@@ -76,6 +76,9 @@ class ResUsers(models.Model):
             'intern_unbekannt': _("Internal extension unknown – please ask the system administrators."),
             'intern_eigen': _("Your own extension cannot be the call forwarding target."),
             'ohne_adapter': _("Quick keys need an interface to your PBX – please ask the system administrators."),
+            'unbestaetigt': _("Not confirmed by the PBX"),
+            'nicht_verbunden': _("The feature code call did not connect."),
+            'auftrag_ungueltig': _("This switching order is no longer valid."),
         }
 
     @api.model
@@ -111,7 +114,7 @@ class ResUsers(models.Model):
     @api.model
     def _wb_voip_tasten_leer(self, fehler=False):
         return {'verfuegbar': False, 'fehler': fehler, 'tasten': [], 'fremde_weiterleitung': False,
-                'umgeleitet': False}
+                'umgeleitet': False, 'hinweis': False}
 
     @api.model
     def _wb_voip_tasten_basis(self):
@@ -178,7 +181,7 @@ class ResUsers(models.Model):
             _logger.exception("[wb_voip_anlagen] Schnelltasten: graue Ersatzanzeige fehlgeschlagen")
             return self._wb_voip_tasten_leer(fehler)
         return {'verfuegbar': True, 'fehler': fehler, 'tasten': liste, 'fremde_weiterleitung': False,
-                'umgeleitet': False}
+                'umgeleitet': False, 'hinweis': False}
 
     @api.model
     def _wb_voip_ab_passt(self, daten, taste):
@@ -286,6 +289,8 @@ class ResUsers(models.Model):
             # Der AB zählt nur, wenn er sofort annimmt (nicht „nach Rufzeit“)
             'umgeleitet': bool(fremde) or ab_sofort or any(
                 t['aktiv'] for t in liste if t['art'] != 'anrufbeantworter'),
+            # Anlage ohne Schnittstelle (Kennziffern): gezeigt wird der zuletzt geschaltete Zustand
+            'hinweis': False if adapter._zustand_bestaetigt(anlage) else texte['unbestaetigt'],
         }
 
     @api.model
@@ -463,20 +468,26 @@ class ResUsers(models.Model):
         adapter._weiterleitung_setzen(anlage, kennung, None)
 
     @api.model
-    def _wb_voip_tasten_nach_aktion(self, aktion, *args):
-        """Run ``aktion``, then read and distribute the state.
+    def _wb_voip_tasten_nach_aktion(self, methode, *args):
+        """Run the method ``methode`` of this model, then read and distribute the state.
 
         If the PBX is not reachable, it is not read again (another time-out): the bar stays grey
-        with the message.
+        with the message. An adapter without interface (feature codes) adds dial orders to the list
+        in the context ``wb_voip_waehlauftrag``; after a successful switching they are stored and
+        returned only to the calling browser as ``waehlen`` (``{'auftrag', 'nummern'}``), never on the bus.
         """
         texte = self._wb_voip_tasten_texte()
         fehler = False
         nicht_erreichbar = False
+        auftrag = []
+        waehlen = None
         # Schalten ändert den Zustand: der Zwischenspeicher gilt nicht mehr (auch bei Fehler)
         cache.tasten_cache_leeren(self.env.cr.dbname, self.env.uid)
         try:
             with self.env.cr.savepoint():
-                aktion(*args)
+                getattr(self.with_context(wb_voip_waehlauftrag=auftrag), methode)(*args)
+                if auftrag:
+                    waehlen = self._wb_voip_waehlauftrag_merken(auftrag)
         except UserError as exc:
             fehler = exc.args[0] if exc.args else texte['allgemein']
             nicht_erreichbar = isinstance(exc, AdapterNichtErreichbar)
@@ -495,6 +506,48 @@ class ResUsers(models.Model):
             if fehler:
                 zustand['fehler'] = fehler
         self._wb_voip_tasten_senden(zustand)
+        if waehlen and not fehler:
+            # nur für den aufrufenden Browser des eigenen Benutzers, nicht über den Bus
+            return dict(zustand, waehlen=waehlen)
+        return zustand
+
+    @api.model
+    def _wb_voip_waehlauftrag_merken(self, schritte):
+        """Store the dial orders of the current user at the adapter; return ``{'auftrag', 'nummern'}``."""
+        benutzer, anlage, _nebenstelle = self._wb_voip_tasten_kontext()
+        kennwort = anlage._wb_voip_adapter()._waehlauftrag_merken(anlage, benutzer, schritte)
+        return {'auftrag': kennwort, 'nummern': [schritt['nummer'] for schritt in schritte]}
+
+    @api.model
+    @nur_voip_benutzer
+    @license_required(PRODUKT_CODE)
+    def wb_voip_waehlauftrag_ergebnis(self, auftrag, gewaehlt):
+        """Report how many feature codes of the order ``auftrag`` connected; return the new state.
+
+        Only the own open order counts, once; the steps after the first failure are not applied
+        (``gewaehlt`` = number of connected calls from the start).
+        """
+        texte = self._wb_voip_tasten_texte()
+        cache.tasten_cache_leeren(self.env.cr.dbname, self.env.uid)
+        kontext = self._wb_voip_tasten_kontext()
+        fehler = texte['auftrag_ungueltig']
+        if (kontext and isinstance(auftrag, str) and 0 < len(auftrag) <= 64
+                and type(gewaehlt) is int and gewaehlt >= 0):
+            benutzer, anlage, _nebenstelle = kontext
+            adapter = anlage._wb_voip_adapter()
+            if not adapter._zustand_bestaetigt(anlage):
+                gueltig, anzahl = adapter._waehlauftrag_ergebnis(anlage, benutzer, auftrag, gewaehlt)
+                if gueltig:
+                    fehler = texte['nicht_verbunden'] if gewaehlt < anzahl else False
+        try:
+            with self.env.cr.savepoint():
+                zustand = self._wb_voip_tasten_lesen()
+        except Exception:  # noqa: BLE001
+            _logger.exception("[wb_voip_anlagen] Schnelltasten: Zustand lesen fehlgeschlagen")
+            zustand = self._wb_voip_tasten_grau(texte['allgemein'])
+        if fehler:
+            zustand['fehler'] = fehler
+        self._wb_voip_tasten_senden(zustand)
         return zustand
 
     @api.model
@@ -503,13 +556,14 @@ class ResUsers(models.Model):
     def wb_voip_taste_schalten(self, taste_id, an=None):
         """Switch a key of the current user; return the new state.
 
-        ``an``: wished state (True/False); None toggles.
+        ``an``: wished state (True/False); None toggles. With an adapter without interface the
+        answer carries ``waehlen``: the feature codes the softphone of this user dials.
         """
-        return self._wb_voip_tasten_nach_aktion(self._wb_voip_tasten_schalten, taste_id, an)
+        return self._wb_voip_tasten_nach_aktion('_wb_voip_tasten_schalten', taste_id, an)
 
     @api.model
     @nur_voip_benutzer
     @license_required(PRODUKT_CODE)
     def wb_voip_weiterleitung_aus(self):
         """Switch off a forwarding that matches no key; return the new state."""
-        return self._wb_voip_tasten_nach_aktion(self._wb_voip_weiterleitung_aus)
+        return self._wb_voip_tasten_nach_aktion('_wb_voip_weiterleitung_aus')

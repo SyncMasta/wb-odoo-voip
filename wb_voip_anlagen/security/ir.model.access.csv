@@ -3,3 +3,5 @@ wb_voip_taste_user,wb.voip.taste Benutzer,model_wb_voip_taste,wb_voip.group_wb_v
 wb_voip_taste_manager,wb.voip.taste Administrator,model_wb_voip_taste,wb_voip.group_wb_voip_manager,1,1,1,1
 wb_voip_geraet_manager,wb.voip.geraet Administrator,model_wb_voip_geraet,wb_voip.group_wb_voip_manager,1,0,0,0
 wb_voip_geraet_system,wb.voip.geraet Systemverwaltung,model_wb_voip_geraet,base.group_system,1,1,1,1
+wb_voip_kennziffern_vorlage_system,wb.voip.kennziffern.vorlage Systemverwaltung,model_wb_voip_kennziffern_vorlage,base.group_system,1,1,1,1
+wb_voip_kennziffern_zustand_system,wb.voip.kennziffern.zustand Systemverwaltung,model_wb_voip_kennziffern_zustand,base.group_system,1,0,0,0

@@ -1,4 +1,5 @@
 import logging
+import re
 from datetime import timedelta
 
 from odoo import api, fields, models
@@ -23,6 +24,39 @@ ABGLEICH_MAX_FENSTER = timedelta(hours=6)
 # Liefert die Anlage für ein Fenster zu viele Anrufe, wird es halbiert, aber nicht unter diese Länge
 ABGLEICH_MIN_FENSTER = timedelta(minutes=10)
 
+# Kennziffern (Anlagen ohne Schnittstelle): Ziffern, * und #, beginnend mit * oder # (ein Code ist nie
+# eine Rufnummer, also auch nie eine Sondernummer), höchstens ein Platzhalter {ziel}, höchstens 32 Zeichen
+KZ_PLATZHALTER = '{ziel}'
+KZ_MUSTER = re.compile(r'[*#][0-9*#]*')
+KZ_MAX = 32
+# Felder der Kennziffern je Art: (an, aus); nur der An-Code der Weiterleitung trägt das Ziel
+KZ_FELDER = {
+    'weiterleitung': ('kz_weiterleitung_an', 'kz_weiterleitung_aus'),
+    'anrufschutz': ('kz_anrufschutz_an', 'kz_anrufschutz_aus'),
+    'anrufbeantworter': ('kz_ab_an', 'kz_ab_aus'),
+}
+KZ_ALLE = tuple(feld for paar in KZ_FELDER.values() for feld in paar)
+
+
+def kz_fehler(code, mit_ziel=False):
+    """Return a function ``env -> message`` if ``code`` is no valid feature code, else ``None``.
+
+    Empty is valid (feature not used). ``mit_ziel``: the placeholder ``{ziel}`` must occur exactly
+    once, otherwise it must not occur at all.
+    """
+    if not code:
+        return None
+    if len(code) > KZ_MAX:
+        return lambda env: env._("at most %s characters.", KZ_MAX)
+    anzahl = code.count(KZ_PLATZHALTER)
+    if mit_ziel and anzahl != 1:
+        return lambda env: env._("the placeholder {ziel} must occur exactly once.")
+    if not mit_ziel and anzahl:
+        return lambda env: env._("only the code for forwarding on may contain {ziel}.")
+    if not KZ_MUSTER.fullmatch(code.replace(KZ_PLATZHALTER, '')):
+        return lambda env: env._("only digits, * and # are allowed, and the code must start with * or #.")
+    return None
+
 
 class WbVoipAnlage(models.Model):
     _inherit = 'wb.voip.anlage'
@@ -30,8 +64,9 @@ class WbVoipAnlage(models.Model):
     # Ohne Eintrag gibt es keinen Adapter; Adaptermodule ergänzen die Auswahl per ``selection_add``
     # mit ``ondelete='set null'``. Rechte wie die übrigen Felder der Anlage (Verwaltung der Anlagen).
     adapter_typ = fields.Selection(
-        selection=[], string='PBX interface', copy=False,
-        help="How quick keys and the call list are served for this PBX. Empty: no interface.")
+        selection=[('kennziffern', 'Feature codes (no interface)')], string='PBX interface', copy=False,
+        help="How quick keys and the call list are served for this PBX. Empty: no interface. 'Feature codes': "
+             "the softphone dials the codes of the PBX (e.g. *72 + target); the PBX does not report the state.")
     # Einschalten nur Systemverwaltung: die Schnittstelle schaltet Weiterleitungen aller Nebenstellen
     adapter_aktiv = fields.Boolean(
         string='Interface active', copy=False, groups='base.group_system',
@@ -53,6 +88,38 @@ class WbVoipAnlage(models.Model):
         string='Additional internal targets', copy=False, groups='base.group_system',
         help="Ring groups or queues of this PBX that are allowed as internal call forwarding targets: one "
              "number per line, 2 to 6 digits. Extensions of the PBX are allowed without an entry.")
+
+    # Kennziffern: nur Systemverwaltung, weil jeder Code von allen Nebenstellen gewählt wird
+    kz_vorlage_id = fields.Many2one(
+        'wb.voip.kennziffern.vorlage', string='Feature code template', copy=False, groups='base.group_system',
+        help="Fills in the feature codes below from the manufacturer's documentation; check them against your "
+             "PBX afterwards.")
+    kz_weiterleitung_an = fields.Char(
+        string='Code: forwarding on', copy=False, groups='base.group_system',
+        help="Digits, * and #, starting with * or #, with the placeholder {ziel} exactly once for the target, "
+             "e.g. *72{ziel}. At most 32 characters.")
+    kz_weiterleitung_aus = fields.Char(string='Code: forwarding off', copy=False, groups='base.group_system')
+    kz_anrufschutz_an = fields.Char(string='Code: do not disturb on', copy=False, groups='base.group_system')
+    kz_anrufschutz_aus = fields.Char(string='Code: do not disturb off', copy=False, groups='base.group_system')
+    kz_ab_an = fields.Char(string='Code: voicemail on', copy=False, groups='base.group_system')
+    kz_ab_aus = fields.Char(string='Code: voicemail off', copy=False, groups='base.group_system')
+
+    @api.onchange('kz_vorlage_id')
+    def _onchange_kz_vorlage_id(self):
+        """Fill in the codes of the chosen template (form only; nothing is written by itself)."""
+        if self.kz_vorlage_id:
+            for feld in KZ_ALLE:
+                self[feld] = self.kz_vorlage_id[feld] or False
+
+    @api.constrains(*KZ_ALLE)
+    def _check_wb_voip_kennziffern(self):
+        for anlage in self.sudo():
+            for feld in KZ_ALLE:
+                fehler = kz_fehler(anlage[feld], mit_ziel=feld == 'kz_weiterleitung_an')
+                if fehler:
+                    name = anlage._fields[feld].get_description(self.env)['string']
+                    raise ValidationError(self.env._(
+                        'Invalid feature code in "%(feld)s": %(fehler)s', feld=name, fehler=fehler(self.env)))
 
     def _wb_voip_adapter_typ_pruefen(self, vals):
         """Raise ``AccessError`` if a user without system right changes the interface type.
@@ -79,7 +146,7 @@ class WbVoipAnlage(models.Model):
 
     def _wb_voip_adapter_modell(self):
         """Return ``{adapter_typ: model name}`` of the installed adapters (adapter modules extend it)."""
-        return {}
+        return {'kennziffern': 'wb.voip.adapter.kennziffern'}
 
     def _wb_voip_adapter(self):
         """Return the adapter model (``wb.voip.adapter``) of this PBX or ``None`` without adapter."""

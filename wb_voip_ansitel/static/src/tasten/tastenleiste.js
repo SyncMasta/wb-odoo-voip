@@ -60,9 +60,11 @@ export class WbVoipTastenleiste extends Component {
 
     /** Graue Taste: Name samt Hinweis (der Hinweis steht auch sichtbar, sofern Platz ist). */
     titel(taste) {
-        return taste.aktiv === null && this.state.fehler
-            ? `${taste.name}: ${this.state.fehler}`
-            : taste.name;
+        if (taste.aktiv === null && this.state.fehler) {
+            return `${taste.name}: ${this.state.fehler}`;
+        }
+        // Kennziffern: der gezeigte Zustand ist der zuletzt geschaltete
+        return this.state.hinweis ? `${taste.name} (${this.state.hinweis})` : taste.name;
     }
 
     /** ``aria-disabled`` statt ``disabled``, damit der Fokus beim Schalten nicht verloren geht. */

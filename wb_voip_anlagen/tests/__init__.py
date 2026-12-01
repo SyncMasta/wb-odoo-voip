@@ -5,3 +5,5 @@ from . import test_tasten
 from . import test_intern
 from . import test_abgleich
 from . import test_neutral
+from . import test_kennziffern
+from . import test_js

@@ -18,12 +18,21 @@ of the PBX call list. The PBX specific part lives in adapter modules that implem
     'data': [
         'security/ir.model.access.csv',
         'data/tasten_data.xml',
+        'data/kennziffern_vorlagen.xml',
         'data/ir_cron.xml',
         'views/wb_voip_anlage_views.xml',
         'views/wb_voip_taste_views.xml',
         'views/wb_voip_geraet_views.xml',
         'views/res_users_views.xml',
     ],
+    'assets': {
+        'web.assets_backend': [
+            'wb_voip_anlagen/static/src/**/*',
+        ],
+        'web.assets_unit_tests': [
+            'wb_voip_anlagen/static/tests/**/*',
+        ],
+    },
     # Übernimmt bei der Erstinstallation den Bestand von wb_voip_ansitel 19.0.2.x (hooks.py)
     'pre_init_hook': 'pre_init_hook',
     'post_init_hook': 'post_init_hook',

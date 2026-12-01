@@ -66,13 +66,14 @@ class TestAdapter(AdapterCase):
         self.assertFalse(self.anlage.adapter_typ)
         self.assertTrue(self.anlage.exists())
 
-    def test_auswahl_ohne_adaptermodul_leer(self):
-        """The base module offers no value itself: only adapter modules fill the selection."""
+    def test_auswahl_ohne_adaptermodul_nur_kennziffern(self):
+        """The base module offers only its built-in adapter "feature codes"; adapter modules add the rest."""
         Anlage = self.env['wb.voip.anlage']
         herkunft = Anlage._fields['adapter_typ']._selection_modules(Anlage)
-        # Werte kommen nur aus Adaptermodulen (z. B. wb_voip_ansitel), nie aus wb_voip_anlagen selbst
-        self.assertFalse([wert for wert, module in herkunft.items()
-                          if wert != TEST_TYP and 'wb_voip_anlagen' in module])
+        # Werte mit Schnittstelle kommen nur aus Adaptermodulen (z. B. wb_voip_ansitel)
+        self.assertEqual([wert for wert, module in herkunft.items()
+                          if wert != TEST_TYP and 'wb_voip_anlagen' in module], ['kennziffern'])
+        self.assertEqual(Anlage._wb_voip_adapter_modell().get('kennziffern'), 'wb.voip.adapter.kennziffern')
 
     def test_vertrag_methoden(self):
         basis = self.env['wb.voip.adapter']

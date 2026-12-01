@@ -413,7 +413,7 @@ class TestTastenZustand(TastenCase):
         # „Mein Handy“ ohne Nummer grau mit Hinweis; AB-Zugang vorhanden
         self.assertEqual(zustand['fehler'], HINWEIS_HANDY)
         self.assertFalse(zustand['umgeleitet'])
-        self.assertEqual(set(zustand), {'verfuegbar', 'fehler', 'tasten', 'fremde_weiterleitung', 'umgeleitet'})
+        self.assertEqual(set(zustand), {'verfuegbar', 'fehler', 'tasten', 'fremde_weiterleitung', 'umgeleitet', 'hinweis'})
         self.assertEqual(set(zustand['tasten'][0]), {'id', 'name', 'icon', 'art', 'aktiv'})
 
     def test_nur_voip_benutzer(self):

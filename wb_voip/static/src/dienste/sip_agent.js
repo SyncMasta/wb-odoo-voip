@@ -571,7 +571,10 @@ export class SipJsAgent extends Sender {
         });
     }
     _uri(benutzer) {
-        const uri = this.SIP.UserAgent.makeURI(`sip:${benutzer}@${this._domain}`);
+        // „#“ ist im Benutzerteil einer SIP-URI nicht erlaubt (RFC 3261): als %23 senden, sonst
+        // scheitern Kennziffern wie *21*…# schon beim Bau der URI
+        const teil = String(benutzer).replace(/#/g, "%23");
+        const uri = this.SIP.UserAgent.makeURI(`sip:${teil}@${this._domain}`);
         if (!uri) {
             throw new Error(_t("Invalid SIP address."));
         }

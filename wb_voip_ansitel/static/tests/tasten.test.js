@@ -546,3 +546,62 @@ test("Punkt am Systray-Symbol bei umgeleitet, mit Hinweis im Titel", async () =>
     expect(".o_wb_voip_ansitel_umgeleitet_punkt").toHaveCount(0);
     expect(".o_wb_voip_systray_knopf").not.toHaveAttribute("title", /forwarded/);
 });
+
+// --- Kennziffern (Anlage ohne Schnittstelle) ----------------------------------------------
+
+const UNBESTAETIGT = "Not confirmed by the PBX";
+
+test("Kennziffern: Schaltantwort mit Wählauftrag geht an den Telefon-Tab, Hinweis „nicht bestätigt“", async () => {
+    const waehlen = { auftrag: "k1", nummern: ["*78"] };
+    const w = vorbereiten({
+        antworten: {
+            wb_voip_tasten_zustand: zustand({ hinweis: UNBESTAETIGT }),
+            wb_voip_taste_schalten: { ...zustand({ hinweis: UNBESTAETIGT }), waehlen },
+        },
+    });
+    const weitergereicht = [];
+    w.telefon.befehlWeiterreichen = async (befehl, daten) => {
+        weitergereicht.push([befehl, daten]);
+        return { ok: true };
+    };
+    const env = await makeMockEnv();
+    await mountWithCleanup(WbVoipTastenleiste, { env, props: { lage: "softphone" } });
+    await animationFrame();
+    expect(".o_wb_voip_tasten_hinweis").toHaveText(UNBESTAETIGT);
+    expect(".o_wb_voip_taste[data-id='2']").toHaveAttribute("title", `Nicht stören (${UNBESTAETIGT})`);
+    await click(".o_wb_voip_taste[data-id='2']");
+    await animationFrame();
+    expect(w.aufrufe.filter(([m]) => m === "wb_voip_taste_schalten")).toEqual([["wb_voip_taste_schalten", 2, false]]);
+    expect(weitergereicht).toEqual([["wb_voip_anlagen_kennziffern", waehlen]]);
+    // der Auftrag landet nie im Zustand der Leiste; der neue Zustand kommt per Bus aus dem Telefon-Tab
+    const dienst = env.services.wb_voip_ansitel_tasten;
+    expect(JSON.stringify(dienst.state)).not.toMatch(/k1/);
+    w.busSenden(
+        zustand({
+            hinweis: UNBESTAETIGT,
+            tasten: [{ id: 2, name: "Nicht stören", icon: false, art: "anrufschutz", aktiv: false }],
+        })
+    );
+    await animationFrame();
+    expect(".o_wb_voip_taste[data-id='2']").toHaveAttribute("aria-pressed", "false");
+});
+
+test("Kennziffern: ohne Telefon-Tab wird der Auftrag verworfen und der Hinweis gezeigt", async () => {
+    const w = vorbereiten({
+        antworten: {
+            wb_voip_taste_schalten: { ...zustand(), waehlen: { auftrag: "k2", nummern: ["*73"] } },
+        },
+    });
+    w.telefon.befehlWeiterreichen = async () => ({ ok: false, hinweis: "No phone tab." });
+    onRpc("res.users", "wb_voip_waehlauftrag_ergebnis", ({ args }) => {
+        w.aufrufe.push(["wb_voip_waehlauftrag_ergebnis", ...args]);
+        return zustand();
+    });
+    const dienst = await dienstStarten();
+    await dienst.schalten(1, true);
+    expect(w.aufrufe.filter(([m]) => m === "wb_voip_waehlauftrag_ergebnis")).toEqual([
+        ["wb_voip_waehlauftrag_ergebnis", "k2", 0],
+    ]);
+    expect(dienst.state.fehler).toBe("No phone tab.");
+    expect(dienst.state.schaltet).toBe(false);
+});

@@ -88,3 +88,26 @@ class WbVoipAdapter(models.AbstractModel):
         ``AdapterZuVieleAnfragen`` (the caller shrinks the window).
         """
         raise NotImplementedError
+
+    # --- Anlagen ohne Schnittstelle (Wählaufträge), Standard: Zustand kommt von der Anlage ---
+
+    def _zustand_bestaetigt(self, anlage):
+        """Return False if the key state is only the last switched one (the PBX does not report it)."""
+        return True
+
+    def _waehlauftrag_merken(self, anlage, user, schritte):
+        """Store the dial orders of one switching and return a random key for the browser.
+
+        Only for adapters whose ``_..._setzen`` add dial orders ``{'nummer', 'art', 'wert'}`` to the
+        list in ``self.env.context['wb_voip_waehlauftrag']`` instead of switching on the PBX. The
+        browser of ``user`` dials ``nummer`` of each step in order and reports the result with
+        ``_waehlauftrag_ergebnis``.
+        """
+        raise NotImplementedError
+
+    def _waehlauftrag_ergebnis(self, anlage, user, kennwort, gewaehlt):
+        """Apply the first ``gewaehlt`` dial orders of the open order of ``user``.
+
+        Return ``(valid, number of steps)``; an order is valid once and only for its user.
+        """
+        raise NotImplementedError
