@@ -388,6 +388,7 @@ die Systemverwaltung den Typ:
 | leer (keine Schnittstelle) | | nein | | nein |
 | Kennziffern (ohne Schnittstelle) | `wb_voip_anlagen` | ja, das Softphone wählt Codes | nein, nur zuletzt über Odoo Geschaltetes | nein |
 | Ansitel | `wb_voip_ansitel` | ja, über die REST-Schnittstelle | ja | ja |
+| Asterisk / FreePBX | `wb_voip_asterisk` | Weiterleitung und Nicht stören über AMI (AstDB), kein Anrufbeantworter | ja | ja, aus der CDR-Datenbank |
 
 Alle Schritte außer dem Test macht die Systemverwaltung. Für „Interne Nebenstelle“ als Ziel und die Prüfung der
 Weiterleitungsziele (Gebührenschutz) gilt bei jedem Typ derselbe Unterabschnitt unten.
@@ -520,7 +521,7 @@ Reihenfolge. Gewählt wird nur mit Ziffern; ein führendes „+“ wird zu „00
 
 ### Abgleich mit der Anrufliste (Adapter Ansitel)
 
-Der Cron „WB VoIP: Abgleich mit der Anrufliste“ läuft alle 5 Minuten je aktiver Anlage mit Adapter, der die Anrufliste liefert (Ansitel: mit Token), und liest die
+Der Cron „WB VoIP: Abgleich mit der Anrufliste“ läuft alle 5 Minuten je aktiver Anlage mit Adapter, der die Anrufliste liefert (Ansitel: mit Token; Asterisk/FreePBX: siehe unten), und liest die
 Anrufliste (`getcdr`, höchstens 1000 Zeilen je Abruf). So erscheinen auch Anrufe, die Odoo nicht gesehen hat (Odoo war
 geschlossen), und Anrufe, die an einem Tischtelefon oder per Weiterleitung angenommen wurden („anderswo angenommen“ mit
 Gerät und Dauer).
@@ -547,6 +548,126 @@ auf, Anrufbeantworter), bleibt er „verpasst“.
 - Neue Anlagen: Nach dem Einrichten die ersten Läufe beobachten; Fehler stehen im Odoo-Log (nur Kennungen und
   Fehlertypen, nie Token oder URL).
 
+### Adapter Asterisk/FreePBX (`wb_voip_asterisk`)
+
+Für Asterisk- und FreePBX-Anlagen: Weiterleitung und Nicht stören mit echtem Zustand über das Asterisk Manager Interface
+(AMI), Geräte aus den PJSIP-Endpunkten und Abgleich mit der Anrufliste aus der CDR-Datenbank (MySQL/MariaDB oder
+PostgreSQL). Kostenlos, es gilt die WB-VoIP-Lizenz. Installiert sich nicht selbst, hängt an `wb_voip_anlagen`.
+
+Odoo schreibt die Zustände in die AstDB unter den Schlüsseln der FreePBX-Kennziffern: `DND/<Nebenstelle>` = `YES`
+(Nicht stören) und `CF/<Nebenstelle>` = Ziel (Sofort-Umleitung); ausschalten löscht den Schlüssel. Taste, Kennziffer am
+Tischtelefon (`*72`/`*73`, `*78`/`*79`) und Wählplan zeigen so denselben Zustand. FreePBX wertet diese Schlüssel selbst
+aus. Bei reinem Asterisk (Profil „Asterisk“) muss der eigene Wählplan dieselben Schlüssel auswerten (z. B.
+`DB_EXISTS(DND/${EXTEN})`); Odoo setzt nur die Schlüssel.
+
+**1. AMI-Benutzer an der Anlage.** Bei reinem Asterisk in `manager.conf`, bei FreePBX in `manager_custom.conf` (nicht in
+der von FreePBX erzeugten `manager.conf`, die FreePBX beim Übernehmen der Konfiguration neu schreibt):
+
+```ini
+[wbvoip]
+secret = <lang, zufällig>
+deny = 0.0.0.0/0.0.0.0
+permit = <IP des Odoo-Servers>/255.255.255.255
+read =
+write = system        ; nur mit eingeschalteten Lampen: write = system,call
+```
+
+- **Restrisiko:** Mit `write = system` erlaubt Asterisk auch Aktionen wie `GetConfig` (liest Konfigurationsdateien,
+  also auch SIP-Passwörter) und `ModuleLoad`; einzelne Aktionen lassen sich in Asterisk nicht sperren. Odoo sendet nur
+  `DBGet`, `DBPut`, `DBDel`, `PJSIPShowEndpoints` und `Ping` (dazu `Challenge`, `Login`, `Logoff`), mit eingeschalteten
+  Lampen zusätzlich `Setvar`, und nie eine andere Aktion (Positivliste im Code).
+- Den Zugang deshalb wie ein Administratorkennwort behandeln: `permit` nur für die IP des Odoo-Servers (läuft Odoo in
+  Docker hinter NAT, sieht die Anlage die Adresse des Hosts), TLS einschalten (`[general]`: `tlsenable = yes`,
+  üblich Port 5039, Zertifikat der Anlage). In Odoo liegt das Secret verschlüsselt und nur für die Systemverwaltung.
+- Die **Lampen am Tischtelefon** (Schalter „Lampen am Telefon (Gerätestatus)“ an der Anlage, nur Profil FreePBX,
+  Standard aus) setzen `Custom:DND<Nebenstelle>` und `Custom:CF<Nebenstelle>` und brauchen zusätzlich `write = call`.
+  Sie gehen nur für rein numerische Nebenstellen mit höchstens 20 Ziffern. Scheitert das Setzen, schreibt das Log eine
+  Warnung; maßgeblich bleibt die AstDB.
+
+**2. Nur-Lese-Benutzer für die CDR-Datenbank.** Nur `SELECT` auf die eine Tabelle:
+
+- MySQL/MariaDB (FreePBX: Datenbank `asteriskcdrdb`, Tabelle `cdr`):
+
+  ```sql
+  CREATE USER 'wbvoip_cdr'@'<Odoo-IP>' IDENTIFIED BY '<lang, zufällig>';
+  GRANT SELECT ON asteriskcdrdb.cdr TO 'wbvoip_cdr'@'<Odoo-IP>';
+  ```
+
+  Mit TLS zusätzlich `ALTER USER 'wbvoip_cdr'@'<Odoo-IP>' REQUIRE SSL;`.
+- PostgreSQL (`cdr_pgsql`):
+
+  ```sql
+  CREATE ROLE wbvoip_cdr LOGIN PASSWORD '<lang, zufällig>';
+  GRANT CONNECT ON DATABASE <cdr-datenbank> TO wbvoip_cdr;
+  GRANT USAGE ON SCHEMA public TO wbvoip_cdr;
+  GRANT SELECT ON public.cdr TO wbvoip_cdr;
+  ```
+
+  In `pg_hba.conf` nur eine Zeile `hostssl <cdr-datenbank> wbvoip_cdr <Odoo-IP>/32 scram-sha-256`.
+
+Odoo setzt die Sitzung selbst auf nur lesend und begrenzt jede Abfrage auf 15 Sekunden (PostgreSQL
+`statement_timeout`, MariaDB `max_statement_time`, MySQL `max_execution_time`).
+
+**3. Firewall:** AMI (5038/5039) und Datenbank (3306/5432) nur von der IP des Odoo-Servers erreichbar machen, nie aus
+dem Internet.
+
+**4. In Odoo** (Systemverwaltung, Anlage › „PBX-Schnittstelle“ = „Asterisk / FreePBX“, „Schnittstelle aktiv“):
+
+1. **Asterisk-Profil:** „FreePBX“ oder „Asterisk“ (reines Asterisk mit eigenem Wählplan).
+2. **AMI:** Host (Name oder IP, ohne Schema und Port), Port, „AMI mit TLS“ (empfohlen; Zertifikat und Hostname werden
+   geprüft, für eine eigene CA das CA-Zertifikat im PEM-Format eintragen), AMI-Benutzer und AMI-Secret.
+3. **Amtsleitungen:** die Namen der PJSIP-Endpunkte der Trunks, einer je Zeile (FreePBX: Connectivity › Trunks).
+   Kanäle der Techniken `DAHDI` und `IAX2` zählen immer als Amt. **Ohne Eintrag gibt es keinen Abgleich mit der
+   Anrufliste**, denn die CDR-Zeilen von Asterisk nennen keine Richtung.
+4. **CDR-Datenbank:** Art (MySQL/MariaDB oder PostgreSQL), Host, Port, Datenbank, Tabelle (wahlweise mit Schema, z. B.
+   `public.cdr`), Benutzer, Passwort, TLS mit optionalem CA-Zertifikat und die **Zeitzone der CDR-Daten** (unten).
+5. **„Verbindung testen“** (auch VoIP-Administratoren): meldet sich am AMI an, zählt die Endpunkte und liest danach die
+   CDR-Tabelle. Den CDR-Teil prüft Odoo nur, wenn das AMI funktioniert.
+6. **„Geräte aus der Anlage laden“** (nur Systemverwaltung): legt für jeden PJSIP-Endpunkt außer den Amtsleitungen ein
+   Gerät an und ordnet es über SIP-Benutzer oder Nebenstelle einem Benutzer zu.
+7. **Nebenstellen und Tasten** wie bei Ansitel (oben, Schritte 2 und 5). Die Nebenstelle am Benutzer muss der
+   **Name des PJSIP-Endpunkts** sein.
+8. **PyMySQL** (nur für MySQL/MariaDB): Das Python-Paket muss auf dem Odoo-Server installiert sein (`pip install
+   PyMySQL`, Debian/Ubuntu `python3-pymysql`, im eigenen Docker-Image per Dockerfile). Ohne das Paket lässt sich das
+   Modul installieren und die Tasten gehen; nur der Abgleich fehlt, und „Verbindung testen“ meldet „Python-Paket
+   PyMySQL fehlt auf dem Server.“. PostgreSQL nutzt das in Odoo enthaltene `psycopg2`.
+
+**Grenzen und Hinweise:**
+
+- **Kein Anrufbeantworter:** FreePBX hat für „AB an/aus“ weder AstDB-Schlüssel noch Kennziffer. Die AB-Taste wird an
+  Asterisk-Anlagen nicht angezeigt (nicht grau, sondern ausgeblendet).
+- **Kennung = Endpunktname = Nebenstelle.** So ist es bei FreePBX im Modus „Extensions“. Benannte Endpunkte ohne passende
+  Nebenstelle (z. B. FreePBX „Device and User“) liefern keine Kennung; die Tasten bleiben dann grau, Odoo schreibt nie
+  einen geratenen Schlüssel.
+- **Nur die Sofort-Umleitung** (`CF`). Umleitung bei besetzt (`CFB`) und bei nicht erreichbar (`CFU`) bleiben unberührt.
+- **Zeitzone:** „Zeitzone der CDR-Daten“ muss zu `/etc/localtime` der Anlage passen, denn Asterisk nimmt die Zeitzone
+  von dort und nicht aus der Umgebungsvariable `TZ`. Asterisk liest sie nur beim Start: Nach einer Änderung der
+  Zeitzone der Anlage Asterisk neu starten. Schreibt Asterisk UTC (`usegmtime = yes` in `cdr_adaptive_odbc.conf` oder
+  `timezone = UTC` in `cdr_pgsql.conf`), in Odoo „UTC“ wählen. Eine falsche Zone verschiebt die Anrufe um Stunden, der
+  Abgleich findet dann nichts.
+- **Hosts:** nur ASCII-Namen (internationale Domains als `xn--…`), keine IPv6-Zonen-IDs. Private Netze (RFC 1918, ULA)
+  sind erlaubt. Gesperrt sind Loopback, Link-Local (auch 169.254.169.254), Multicast und reservierte Adressen. Loopback
+  gibt nur der Systemparameter **`wb_voip_asterisk.loopback_erlaubt` = `1`** frei. Bekannte Grenze: NAT64- und
+  6to4-Adressen werden nicht entpackt und auf ihr IPv4-Ziel geprüft.
+- **TLS zur CDR-Datenbank:**
+  - MySQL/MariaDB: Mit TLS lehnt Odoo einen Server ab, der kein TLS anbietet („TLS zur CDR-Datenbank gescheitert (nicht
+    angeboten oder Zertifikat ungültig).“). Ohne TLS verbindet Odoo mit der geprüften IP (kein DNS-Rebinding). Mit TLS
+    prüft PyMySQL den Hostnamen und verbindet deshalb über den Namen; zwischen Prüfung und Verbindung bleibt ein kleines
+    Rebinding-Fenster.
+  - PostgreSQL: Mit TLS `sslmode=verify-full` gegen das eingetragene CA-Zertifikat (sonst die CAs des Systems). Ein
+    Zertifikatsfehler erscheint derzeit nur als „Die CDR-Datenbank ist nicht erreichbar.“.
+- **Abgleich:** Wie bei Ansitel (Abschnitt oben: Fenster, Ruhezeit, Zuordnung, Datenschutz). Reines Asterisk ruft die
+  Mitglieder einer Warteschlange direkt an, FreePBX über `Local`-Kanäle; beides wird erkannt. Eine Handy-Mailbox hinter
+  einer Weiterleitung zählt als Weiterleitung (wie bei Ansitel). Abweichende Wählplan-Formen ergeben im Zweifel
+  „verpasst“ statt „anderswo angenommen“, keinen Fehler.
+- **Zugangsdaten schützen sich selbst:** Ändert jemand ohne Systemrecht über anderen Code (Superuser-Rechte) ein
+  Verbindungsfeld (Host, Port, TLS, CA-Zertifikat, bei der CDR-Datenbank auch Art und Datenbank), verwirft Odoo das
+  gespeicherte Secret bzw. Passwort mit Absicht. Es ist dann neu einzutragen.
+- Meldungen und Log nennen nie Host, Benutzer, Secret oder Passwort, nur Aktionsname und Fehlerart.
+
+Geprüft im eigenen Testaufbau gegen reines Asterisk 22.10.1 (Debian-Paket; CDR in MariaDB 11.4 und PostgreSQL 17) und
+FreePBX 17 mit Asterisk 22.12.0 (MariaDB), siehe [kompatibilitaet.md](kompatibilitaet.md).
+
 ## 11. Fehlersuche
 
 | Symptom | Ursache und Abhilfe |
@@ -570,8 +691,11 @@ auf, Anrufbeantworter), bleibt er „verpasst“.
 | Ansitel: Taste grau mit Hinweis „Bitte unter Meine Präferenzen › Telefonie Ihr Handy eintragen.“ | „Mein Handy“ fehlt oder besteht die Zielprüfung nicht (Mehrwert-, Notruf-, Auslandsnummer, Abschnitt 10). |
 | Ansitel: AB-Taste grau | Kein persönlicher Token und keine Freigabe für den zentralen Token (Abschnitt 10, Punkt 3). |
 | Ansitel: Anrufe fehlen im Abgleich | Cron aktiv? Nebenstelle und Gerätezuordnung am Benutzer prüfen; Zeitzone der Anrufliste; Log nach übersprungenen Fenstern durchsuchen. |
+| Asterisk: „Asterisk lehnt die AMI-Anmeldung ab.“ oder „Asterisk ist nicht erreichbar.“ | AMI-Benutzer, Secret und `permit` (IP, die die Anlage von Odoo sieht) prüfen; Firewall für 5038/5039; bei TLS Zertifikat, Hostname und CA-Zertifikat. „Die Adresse der Anlage ist nicht erlaubt.“ bzw. „… der CDR-Datenbank …“: Loopback oder gesperrter Adressbereich (Abschnitt 10). |
+| Asterisk: Tasten grau | Nebenstelle am Benutzer entspricht keinem PJSIP-Endpunkt (Kennung = Endpunktname), oder das AMI ist nicht erreichbar. Eine AB-Taste gibt es bei Asterisk nicht. |
+| Asterisk: Anrufe fehlen im Abgleich | Amtsleitungen eingetragen? „Verbindung testen“ meldet „Anrufliste lesbar“? Zeitzone der CDR-Daten gegen `/etc/localtime` der Anlage prüfen (nach einer Änderung Asterisk neu starten); bei MySQL/MariaDB PyMySQL auf dem Server. |
 | Team zeigt „Die Team-Übersicht ist ausgeschaltet.“ | Schalter je Firma unter Einstellungen › WB VoIP (aktive Firma beachten). |
-| Anruf klingelte, aber nichts in „Verpasst“ | Ist gar kein Odoo-Tab mit dem Telefon offen, erfährt Odoo vom Anruf nichts (außer bei Ansitel über den Abgleich). Wird der Tab während des Klingelns geschlossen, beendet der Aufräum-Lauf den Anruf nach 4 Stunden als „fehlgeschlagen“. |
+| Anruf klingelte, aber nichts in „Verpasst“ | Ist gar kein Odoo-Tab mit dem Telefon offen, erfährt Odoo vom Anruf nichts (außer über den Abgleich eines Adapters mit Anrufliste, z. B. Ansitel oder Asterisk/FreePBX). Wird der Tab während des Klingelns geschlossen, beendet der Aufräum-Lauf den Anruf nach 4 Stunden als „fehlgeschlagen“. |
 
 Bei Problemen mit der Lizenz oder dem Produkt: support@wissen-beratung.de. Das Odoo-Log enthält nie Zugangsdaten; für eine
 Fehlermeldung genügen Zeitpunkt, Benutzer und die Meldung im Softphone.

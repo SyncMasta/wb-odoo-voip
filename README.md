@@ -9,7 +9,8 @@ Klick aus jedem Telefonfeld, eingehende Anrufe mit Namen des Kontakts, und nach 
 am richtigen Datensatz.
 
 > **Stand:** `wb_voip` 19.0.9.2.0, `wb_voip_crm` 19.0.2.1.1, `wb_voip_anlagen` 19.0.1.0.0 (neu), `wb_voip_ansitel` 19.0.3.0.0,
-> `wb_voip_hr`, `wb_voip_project` und `wb_voip_headset` 19.0.1.0.0. Neu in 19.0.9.2.0/`wb_voip_anlagen`: Schnelltasten und
+> `wb_voip_hr`, `wb_voip_project` und `wb_voip_headset` 19.0.1.0.0, `wb_voip_asterisk` 19.0.1.0.0 (neu: Adapter für Asterisk und
+> FreePBX, im Labor gegen Asterisk 22.10.1 und FreePBX 17 geprüft). Neu in 19.0.9.2.0/`wb_voip_anlagen`: Schnelltasten und
 > Anrufabgleich unabhängig vom Anlagentyp, dazu der Adapter „Kennziffern“ für Anlagen ohne Schnittstelle (siehe
 > „Anlagen-Anbindung“ und das Update unten). Neu in 19.0.9.0.0/19.0.9.1.0: Härtung nach einem Sicherheits-Audit (siehe „Datenschutz am Benutzer“ und „Grenzen bei
 > gemeldeten Anrufen“). Zuvor neu in 19.0.8.0.0: Tastenkürzel je Benutzer, Übergabe bei Annahme und das
@@ -238,6 +239,17 @@ am richtigen Datensatz.
 - Einrichtung, Rechte und Datenschutz in [`wb_voip_ansitel/README.rst`](wb_voip_ansitel/README.rst)
 - Nicht enthalten: Team-Status von der Anlage (Tischtelefone im Team bleiben unsichtbar)
 
+**Asterisk/FreePBX-Adapter (Modul `wb_voip_asterisk`, optional, kostenlos)**
+- Schaltet Weiterleitung (sofort) und Nicht stören über das Asterisk Manager Interface in der AstDB, unter denselben
+  Schlüsseln wie die FreePBX-Kennziffern (`CF/<Nebenstelle>`, `DND/<Nebenstelle>`); echter Zustand der Tasten. Keine
+  AB-Taste (FreePBX hat dafür keinen Schlüssel)
+- Geräte aus den PJSIP-Endpunkten; Abgleich mit der Anrufliste aus der CDR-Datenbank (MySQL/MariaDB über PyMySQL oder
+  PostgreSQL) mit Nur-Lese-Benutzer
+- AMI-Secret und Datenbank-Passwort nur als Fernet-Chiffrat und nur für die Systemverwaltung; Odoo sendet nur eine feste
+  Liste von AMI-Aktionen und liest die Datenbank nur
+- Im Labor geprüft gegen reines Asterisk 22.10.1 und FreePBX 17 (Asterisk 22.12.0); Einrichtung, Rechte des AMI-Benutzers,
+  Restrisiko und Grenzen in [`docs/einrichtung.md`](docs/einrichtung.md), Abschnitt 10
+
 **Rufnummer zuordnen**
 - Unbekannte Nummer einem Kontakt zuordnen und auf Wunsch in dessen Telefonfeld speichern; danach erkennt
   WB VoIP die Nummer selbst
@@ -334,7 +346,7 @@ Details stehen in [`wb_voip/README.rst`](wb_voip/README.rst) und [`wb_voip_crm/R
 ## Dokumentation
 
 - [Einrichtungsanleitung](docs/einrichtung.md) (Deutsch): Installation, Lizenz, Server-Schlüssel, Anlage, Benutzer, Rechte,
-  Datenschutz, Tastenkürzel, Headset, Anlagen-Anbindung (Kennziffern, Ansitel, Update), Fehlersuche
+  Datenschutz, Tastenkürzel, Headset, Anlagen-Anbindung (Kennziffern, Ansitel, Asterisk/FreePBX, Update), Fehlersuche
 - [Setup guide](docs/setup.md) (English): same content
 - [Kompatibilität](docs/kompatibilitaet.md): geprüfte Telefonanlagen mit Version, Selbsttest, Einstellungen und Hinweisen
 
@@ -345,6 +357,7 @@ Details stehen in [`wb_voip/README.rst`](wb_voip/README.rst) und [`wb_voip_crm/R
 | `wb_voip` | Softphone, Anrufprotokoll, Anrufer-Fenster, Kontaktkarte, Favoriten, Layout-Designer, Anruf-Buttons, Lizenzanbindung |
 | `wb_voip_anlagen` | Anlagen-Anbindung ohne festen Anlagentyp: Schnelltasten, Geräte, Abgleich mit der Anrufliste, Adapter-Vertrag, eingebauter Adapter „Kennziffern“ (kostenlos) |
 | `wb_voip_ansitel` | Adapter für Ansitel-Anlagen (REST-Schnittstelle), hängt an `wb_voip_anlagen` (kostenlos) |
+| `wb_voip_asterisk` | Adapter für Asterisk und FreePBX: Weiterleitung und Nicht stören über AMI (AstDB), Geräte aus den PJSIP-Endpunkten, Abgleich aus der CDR-Datenbank (MySQL/MariaDB oder PostgreSQL); hängt an `wb_voip_anlagen` (kostenlos) |
 | `wb_voip_crm` | CRM-Anbindung: Anrufe und Protokolle am Vorgang, Rückruf-Aufgabe, Button „Vorgang anlegen“, Block „Vorgänge“ (Anrufer-Fenster und Kontaktkarte) |
 | `wb_voip_hr` | Dynamische Favoriten-Gruppen nach Abteilung (installiert sich mit Mitarbeiter selbst) |
 | `wb_voip_project` | Dynamische Favoriten-Gruppen mit den Kunden von Projekten und Aufgaben (installiert sich mit Projekt selbst) |

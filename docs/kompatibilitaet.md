@@ -13,7 +13,8 @@ Anrufabgleich** hängen zusätzlich vom Adapter ab (Einrichtung: [einrichtung.md
 | Anlage | Adapter (Modul) | Schnelltasten | Zustand lesen | Anrufabgleich | Stand der Prüfung |
 |---|---|---|---|---|---|
 | Ansitel | Ansitel (`wb_voip_ansitel`) | Weiterleitung, Nicht stören, Anrufbeantworter | ja | ja | nur mit simulierter Anlage |
-| Asterisk / FreePBX | Kennziffern (`wb_voip_anlagen`), Vorlage „Asterisk / FreePBX“ | Weiterleitung `*72{ziel}`/`*73`, Nicht stören `*78`/`*79` | nein („Nicht von der Anlage bestätigt“) | nein | Codes gegen Herstellerdoku; Wählen im Labor gegen Asterisk 22 mit eigenem Wählplan |
+| Asterisk / FreePBX | Asterisk / FreePBX (`wb_voip_asterisk`), AMI und CDR-Datenbank | Weiterleitung (nur sofort), Nicht stören; kein Anrufbeantworter | ja (AstDB) | ja (CDR in MySQL/MariaDB oder PostgreSQL) | im Labor: reines Asterisk 22.10.1 (CDR MariaDB und PostgreSQL), FreePBX 17 mit Asterisk 22.12.0 (CDR MariaDB); 01.12.2026 |
+| Asterisk / FreePBX ohne AMI | Kennziffern (`wb_voip_anlagen`), Vorlage „Asterisk / FreePBX“ | Weiterleitung `*72{ziel}`/`*73`, Nicht stören `*78`/`*79` | nein („Nicht von der Anlage bestätigt“) | nein | Codes gegen Herstellerdoku; Wählen im Labor gegen Asterisk 22 mit eigenem Wählplan |
 | Auerswald COMpact | Kennziffern, Vorlage „Auerswald COMpact“ | Weiterleitung `*21*{ziel}#`/`#21#`, Nicht stören `##8*211#`/`##8*210#` | nein | nein | nur nach Herstellerdoku, nicht an einer echten Anlage |
 | AVM FRITZ!Box | Kennziffern, Vorlage „AVM FRITZ!Box“ | nur Weiterleitung `*21*{ziel}*#`/`*21**#` | nein | nein | nur nach Herstellerdoku, nicht an einer echten Anlage |
 | andere Anlage mit Kennziffern | Kennziffern, eigene Codes | je nach eingetragenen Codes | nein | nein | Codes selbst prüfen |
@@ -25,7 +26,9 @@ keine Klingelzeit, keine internen Weiterleitungsziele und keine Anrufliste. Die 
 Herstellerdokumentation und müssen an der eigenen Anlage getestet werden.
 
 *English: the softphone works with any PBX offering SIP over WSS with WebRTC. Quick keys and call-list sync depend on the
-adapter: Ansitel (REST interface, state readable, call list) via `wb_voip_ansitel`; "Feature codes" (no interface, state
+adapter: Ansitel (REST interface, state readable, call list) via `wb_voip_ansitel`; Asterisk / FreePBX (AMI and CDR
+database, forwarding and Do not disturb with readable state, no voicemail, call list) via `wb_voip_asterisk`, tested in
+the lab with plain Asterisk 22.10.1 and FreePBX 17 (Asterisk 22.12.0); "Feature codes" (no interface, state
 not readable, shown as "Not confirmed by the PBX") via `wb_voip_anlagen` with templates for Asterisk / FreePBX, Auerswald
 COMpact and AVM FRITZ!Box (forwarding only), taken from manufacturer documentation and not tried on real Auerswald or
 FRITZ!Box PBXs. Details: [setup.md](setup.md), section 10.*
@@ -96,3 +99,25 @@ Zertifizierungsstelle, der die Browser vertrauen). WebSocket-URL in Odoo: `wss:/
 **Nicht geprüft** (Stand 28.11.2026): TURN, STUN, Heranholen (`**`), Konferenz im Browser, zweite Leitung/Anklopfen,
 Abweisen-Code 486, DTMF über SIP INFO, Wählformate „E.164 mit +“ und „National mit Amtsholung“, Anlagen hinter NAT,
 Firefox und Edge.
+
+## Adapter Asterisk / FreePBX (`wb_voip_asterisk`)
+
+Schnelltasten über AMI (AstDB-Schlüssel `DND/<Nebenstelle>` und `CF/<Nebenstelle>`), Geräte über
+`PJSIPShowEndpoints` und Abgleich mit der Anrufliste aus der CDR-Datenbank. Einrichtung und Grenzen:
+[einrichtung.md](einrichtung.md), Abschnitt 10 „Adapter Asterisk/FreePBX“ (englisch: [setup.md](setup.md)).
+
+| Anlage | Version | geprüft am | CDR-Datenbank | Ergebnis |
+|---|---|---|---|---|
+| Asterisk (Profil „Asterisk“, Debian-Paket, eigener Wählplan) | 22.10.1 | 01.12.2026 | MariaDB 11.4 (`cdr_adaptive_odbc`, Ortszeit) und PostgreSQL 17 (`cdr_pgsql`, `timestamptz`) | AMI mit TLS, Geräte laden, Nicht stören und Weiterleitung per Taste und per Kennziffer `*78`, Abgleich: Rufgruppe („anderswo angenommen“ mit Gerät), Klingeln mit Mailbox („verpasst“), Warteschlange mit direkt gerufenen Mitgliedern („anderswo angenommen“) |
+| FreePBX 17 (Profil „FreePBX“, Installationsskript von Sangoma, nur Open-Source-Module) | FreePBX 17.0 (core 17.0.18.54, callforward 17.0.1.8, donotdisturb 17.0.2.3, cdr 17.0.11.3), Asterisk 22.12.0 | 01.12.2026 | MariaDB (`asteriskcdrdb.cdr`), TLS | AMI-Benutzer in `manager_custom.conf` mit TLS, Lampen (`Custom:DND…`/`Custom:CF…`, `write = system,call`), Kennziffern `*78` und `*72…` zeigen denselben Zustand wie die Tasten, Abgleich: Rufgruppe, Follow-me mit Mailbox („verpasst“), Warteschlange mit `Local`-Mitgliedern („anderswo angenommen“), DID als angerufene Nummer |
+
+Nicht geprüft: Trunks, die in FreePBX unter Connectivity › Trunks angelegt sind (geprüft wurde ein PJSIP-Endpunkt als
+Amt), FreePBX im Modus „Device and User“, Umleitung bei besetzt/nicht erreichbar, MySQL statt MariaDB, PostgreSQL mit
+TLS, ältere Asterisk- und FreePBX-Versionen.
+
+*English: the `wb_voip_asterisk` adapter was tested in the lab on 01.12.2026 against plain Asterisk 22.10.1 (Debian
+package, CDR in MariaDB 11.4 and PostgreSQL 17) and FreePBX 17.0 with Asterisk 22.12.0 (Sangoma install script, open
+source modules only, CDR in MariaDB with TLS): AMI with TLS, device loading, Do not disturb and forwarding by key and by
+feature code, lamps (FreePBX), and the call-list sync for ring group, ringing with mailbox and queue. Not tested: trunks
+created under FreePBX Connectivity › Trunks, FreePBX "Device and User" mode, forwarding on busy/unavailable, MySQL
+instead of MariaDB, PostgreSQL with TLS, older versions. Setup and limits: [setup.md](setup.md), section 10.*

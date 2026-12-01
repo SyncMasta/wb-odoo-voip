@@ -1,0 +1,51 @@
+
+<style>
+.wbv{font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:#1f2937;line-height:1.6;font-size:16px}
+.wbv h1{font-size:2.1rem;margin:0 0 .3em;color:#1c3a6b}
+.wbv h2{font-size:1.5rem;margin:1.6em 0 .5em;color:#1c3a6b;border-bottom:2px solid #e5e7eb;padding-bottom:.25em}
+.wbv h3{font-size:1.15rem;margin:1.2em 0 .3em}
+.wbv .lead{font-size:1.15rem;color:#374151}
+.wbv ul{padding-left:1.3em}
+.wbv li{margin:.25em 0}
+.wbv figure{margin:1.2em 0}
+.wbv figure img{max-width:100%;height:auto;border:1px solid #d1d5db;border-radius:6px;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+.wbv figcaption{font-size:.9rem;color:#6b7280;margin-top:.4em}
+.wbv .hinweis{background:#fff7ed;border-left:4px solid #f59e0b;padding:.7em 1em;margin:1em 0}
+.wbv .en{background:#f3f4f6;padding:1em 1.3em;border-radius:6px;margin-top:2em}
+.wbv table{border-collapse:collapse;margin:.8em 0}
+.wbv td,.wbv th{border:1px solid #d1d5db;padding:.35em .7em;text-align:left}
+.wbv a{color:#1c3a6b}
+</style>
+
+<section class="wbv"><div class="oe_container"><div class="oe_row">
+<h1>WB VoIP Asterisk / FreePBX</h1>
+<p class="lead">Schnelltasten, Geräte und Anrufabgleich für Asterisk- und FreePBX-Telefonanlagen</p>
+<h2>Ihr Nutzen</h2>
+<ul><li>Weiterleitung und Nicht stören mit einem Klick im Softphone schalten; Taste, Kennziffer am Tischtelefon (<code>*72</code>/<code>*73</code>, <code>*78</code>/<code>*79</code>) und Wählplan zeigen denselben Zustand.</li><li>Anrufe, die auf einem Tischtelefon, beim Kollegen oder über eine Weiterleitung angenommen wurden, stehen korrekt im Anrufprotokoll, auch wenn Odoo nicht geöffnet war.</li><li>Kostenlos: Es gilt die Lizenz von WB VoIP.</li></ul>
+<h2>Funktionen</h2>
+<ul><li><strong>Schnelltasten</strong> „→ Handy“ (Sofort-Umleitung) und „Nicht stören“ über das Asterisk Manager Interface (AMI), mit echtem Zustand aus der AstDB (Schlüssel <code>CF/&lt;Nebenstelle&gt;</code> und <code>DND/&lt;Nebenstelle&gt;</code> wie bei den FreePBX-Kennziffern).</li><li><strong>Profile</strong> „FreePBX“ und „Asterisk“ (reines Asterisk mit eigenem Wählplan); bei FreePBX auf Wunsch die <strong>Lampen am Tischtelefon</strong> (Gerätestatus, Standard aus).</li><li><strong>Geräte</strong> aus den PJSIP-Endpunkten; Knopf „Geräte aus der Anlage laden“ mit Zuordnung zu Benutzern.</li><li><strong>Abgleich mit der Anrufliste</strong> alle 5 Minuten aus der CDR-Datenbank (MySQL/MariaDB oder PostgreSQL) mit Nur-Lese-Benutzer: verpasste und anderswo angenommene Anrufe mit Gerät, auch Rufgruppen, Follow-me und Warteschlangen.</li><li><strong>Verbindung testen</strong> mit einem Klick: AMI-Anmeldung, Zahl der Endpunkte, Lesbarkeit der Anrufliste.</li><li><strong>Sicherheit</strong>: AMI-Secret und Datenbank-Passwort nur verschlüsselt (Fernet) und nur für Systemadministratoren; TLS für AMI und Datenbank; Odoo sendet nur eine feste Liste von AMI-Aktionen und liest die Datenbank nur; Fehlermeldungen ohne Host, Benutzer und Passwort.</li><li><strong>Schutz vor Gebührenbetrug</strong>: Weiterleitungsziele werden geprüft wie bei allen Adaptern von WB VoIP.</li></ul>
+<h2>Voraussetzungen</h2>
+<ul><li>Odoo 19, Community oder Enterprise, und die Module <strong>WB VoIP</strong> und <strong>WB VoIP Anlagen-Anbindung</strong>.</li><li>Eine <strong>Asterisk- oder FreePBX-Anlage</strong> mit PJSIP, einem AMI-Benutzer (<code>write = system</code>, mit Lampen zusätzlich <code>call</code>; <code>permit</code> nur für den Odoo-Server) und für den Abgleich einer CDR-Datenbank in MySQL/MariaDB oder PostgreSQL mit Nur-Lese-Benutzer. Für das Softphone muss die Anlage WebRTC über WSS bieten.</li><li>Für MySQL/MariaDB das Python-Paket <strong>PyMySQL</strong> auf dem Odoo-Server.</li><li>Einrichtung durch einen Systemadministrator: Zugang an der Anlage, Amtsleitungen, Nebenstelle je Benutzer (= Name des PJSIP-Endpunkts), Geräte laden.</li><li>Geprüft im Labor gegen reines Asterisk 22.10.1 und FreePBX 17 mit Asterisk 22.12.0.</li></ul>
+<h2>Grenzen</h2>
+<ul><li>Keine Anrufbeantworter-Taste (FreePBX hat dafür weder AstDB-Schlüssel noch Kennziffer).</li><li>Nur die Sofort-Umleitung; Umleitung bei besetzt oder nicht erreichbar bleibt unberührt.</li><li>Der AMI-Benutzer braucht <code>write = system</code>; damit erlaubt Asterisk auch Aktionen, die Odoo nie sendet (z. B. Konfigurationsdateien lesen). Den Zugang wie ein Administratorkennwort schützen (nur Odoo-IP, TLS, Firewall).</li><li>Die Zeitzone der CDR-Daten muss zur Zeitzone der Anlage passen.</li></ul>
+<h2>Datenschutz-Hinweise</h2>
+<div class="hinweis"><p><strong>Vor dem Produktiveinsatz bitte lesen.</strong> Dieser Abschnitt ersetzt keine Rechtsberatung; der Betreiber ist für die datenschutzgerechte Nutzung verantwortlich.</p></div>
+<ul><li>Der Odoo-Server verbindet sich mit dem AMI und der CDR-Datenbank Ihrer Anlage; dabei werden Rufnummern und Gerätenamen aus der Anrufliste verarbeitet. Wird die Anlage von einem Dienstleister betrieben, ist dieser in der Regel Auftragsverarbeiter; prüfen Sie den Vertrag zur Auftragsverarbeitung (Art. 28 DSGVO).</li><li>Der Abgleich importiert Zeitpunkt, Dauer, Gerät und Gegennummer; Nummern ohne Kontakt werden ebenfalls gespeichert (ohne Zuordnung). Jeder Benutzer sieht nur eigene Anrufe.</li><li>Der Betreiber muss Beschäftigte über die Auswertung der Anrufliste informieren (Art. 13 DSGVO) und bei vorhandenem <strong>Betriebsrat</strong> dessen Mitbestimmung beachten (§ 87 Abs. 1 Nr. 6 BetrVG). Es gilt die Löschfrist von WB VoIP.</li><li>Zugangsdaten werden nie geloggt, nie im Bus übertragen und nie im Cache abgelegt.</li></ul>
+
+<h2>Lizenz und Kontakt</h2>
+<p>Lizenz: <strong>OPL-1</strong> (Odoo Proprietary License v1.0). Das Modul ist kostenlos; die Nutzung von WB VoIP setzt einen <strong>Lizenzschlüssel von
+WISSEN BERATUNG</strong> voraus, der über das Modul <code>wb_license_client</code> hinterlegt wird.</p>
+<p>Anfragen, Lizenzen und Support: <a href="https://www.wissen-beratung.de">https://www.wissen-beratung.de</a>
+(WISSEN BERATUNG, Tobias Wissen).</p>
+
+<div class="en"><h2 style="margin-top:0">In English</h2>
+<p><strong>Quick keys, devices and call-list reconciliation for Asterisk and FreePBX PBXs, built on WB VoIP. Free of charge; the WB VoIP licence applies.</strong></p>
+<ul><li>Call forwarding (immediate) and do-not-disturb through the Asterisk Manager Interface, with the real state from the AstDB (the keys of the FreePBX feature codes, <code>CF/&lt;ext&gt;</code> and <code>DND/&lt;ext&gt;</code>). No answering-machine key.</li><li>Profiles "FreePBX" and "Asterisk" (plain Asterisk with your own dial plan); optional desk-phone lamps (device state) for FreePBX, off by default.</li><li>Devices from the PJSIP endpoints; reconciliation with the call list from the CDR database (MySQL/MariaDB or PostgreSQL, read-only user) every five minutes, including ring groups, follow-me and queues.</li><li>AMI secret and database password stored encrypted and visible to system administrators only; TLS for AMI and database; only a fixed list of AMI actions is ever sent, the database is only read.</li></ul>
+<p><strong>Requirements:</strong> Odoo 19 Community or Enterprise, WB VoIP and WB VoIP PBX adapters (<code>wb_voip_anlagen</code>), an Asterisk or FreePBX PBX with PJSIP and an AMI user (<code>write = system</code>, plus <code>call</code> for lamps, <code>permit</code> for the Odoo server only), a CDR database for the call list, and the Python package PyMySQL for MySQL/MariaDB. Tested in the lab with plain Asterisk 22.10.1 and FreePBX 17 (Asterisk 22.12.0). User interface: English and German.</p>
+<p><strong>Limits:</strong> no answering-machine key; immediate forwarding only; the AMI class <code>system</code> also allows actions Odoo never sends (such as reading configuration files), so protect the account like an administrator password (Odoo IP only, TLS, firewall); the CDR time zone must match the PBX time zone.</p>
+<p><strong>Data protection:</strong> The Odoo server connects to the AMI and the CDR database of your PBX; phone numbers and device names are processed. If the PBX is operated by a service provider, that party is usually a processor; check your data processing agreement (Art. 28 GDPR). Retention and team overview notes of WB VoIP apply.</p>
+<p><strong>Licence:</strong> OPL-1 (Odoo Proprietary License v1.0). A licence key from WISSEN BERATUNG is required for WB VoIP
+(entered through the <code>wb_license_client</code> module). <strong>Contact:</strong>
+<a href="https://www.wissen-beratung.de">https://www.wissen-beratung.de</a>.</p>
+</div>
+</div></div></section>
