@@ -9,8 +9,8 @@ Up to 19.0.2.x the quick keys, devices and the call list reconciliation lived in
 3. moves the XML ids (models, fields, selections, constraints, access rights, keys, cron, views)
    to ``wb_voip_anlagen``, so that Odoo's clean-up at the end of the update finds no orphans and
    drops neither tables nor columns,
-4. renames the system parameter for forwarding abroad,
-5. renames the unique index and constraint,
+4. renames the unique index and constraint,
+5. renames the system parameter for forwarding abroad,
 6. sets ``adapter_typ = 'ansitel'`` where the Ansitel interface was set up.
 
 Installing this module loads its data in install mode, which overwrites the delivered keys and the
@@ -256,7 +256,7 @@ def pre_init_hook(env):
         if zeile:
             verschieben(zeile[0], neu)
 
-    # 5. Unique-Index, Constraint und Index der Spalte umbenennen (vor dem Umhängen der Einträge)
+    # 4. Unique-Index, Constraint und Index der Spalte umbenennen (vor dem Umhängen der Einträge)
     for art, tabelle, alt, neu in DB_OBJEKTE:
         if art == 'constraint':
             if _constraint_da(cr, tabelle, alt) and not _objekt_da(cr, neu):
@@ -287,7 +287,7 @@ def pre_init_hook(env):
         for imd_id, name in cr.fetchall():
             verschieben(imd_id, f'constraint_{name}')
 
-    # 4. Systemparameter
+    # 5. Systemparameter
     for alt, neu in PARAMETER:
         cr.execute("""
             UPDATE ir_config_parameter SET key = %s

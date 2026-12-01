@@ -12,9 +12,6 @@ import { waehlbar } from "@wb_voip/dienste/telefon_dienst";
  * kein Protokoll, kein Popup), legt nach der Ansage bzw. spätestens nach ``KENNZIFFER_MAX_MS`` auf und
  * meldet dem Server, wie viele Codes zustande kamen (``wb_voip_waehlauftrag_ergebnis``). Der Server
  * speichert danach den Zustand und verteilt ihn per Bus an alle Tabs.
- *
- * Hinweis für Task 4: Die Tastenleiste liegt bis zu ihrem Umzug noch im ersten Adaptermodul und
- * ruft von dort ``waehlauftragAusfuehren``; danach wird der Import lokal.
  */
 
 /** Höchstdauer eines Code-Anrufs (Ansage abwarten, dann auflegen). */

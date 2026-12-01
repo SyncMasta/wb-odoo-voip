@@ -35,7 +35,7 @@ am richtigen Datensatz.
 > `ansitel_aktiv` → `adapter_aktiv`, `ansitel_cdr_stand`/`_ab` → `abgleich_stand`/`_ab`, `ansitel_geraet_ids` → `geraet_ids`,
 > `ansitel_interne_ziele` → `interne_ziele`, `wb_voip_ansitel_nebenstelle` → `wb_voip_nebenstelle`,
 > `wb_voip_ansitel_tastenleiste` → `wb_voip_tastenleiste`, `wb_voip_cdr_linkedid` → `wb_voip_abgleich_gruppe`, Parameter
-> `wb_voip_ansitel.ausland_erlaubt` → `wb_voip_anlagen.ausland_erlaubt`. Die alten Feldnamen (Anlage und Benutzer) **leiten
+> `wb_voip_ansitel.ausland_erlaubt` → `wb_voip_anlagen.ausland_erlaubt`. Die alten Feldnamen (Anlage, Benutzer und `wb_voip_cdr_linkedid` am Anruf) **leiten
 > bis 19.0.4.0.0 weiter**; eigene Skripte bis dahin umstellen. Beim Update den Odoo-Server und die Crons anhalten und den
 > Server sofort danach neu starten; `wb_voip` ab 19.0.9.2.0 ist nötig (Details: [Einrichtung, Abschnitt 10](docs/einrichtung.md)).
 

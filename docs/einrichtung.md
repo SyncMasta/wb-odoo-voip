@@ -417,7 +417,9 @@ ohne Anrufprotokoll und ohne Eintrag in der Anrufliste und legt nach der Ansage 
    Handbuch beachten).
 4. **Nebenstellen, „Mein Handy“, Tasten:** wie bei Ansitel (unten, Schritte 2 und 5); eine Ansitel-Nebenstelle oder Token
    braucht es nicht. Zum Schalten prüft der Server wie bei einer Schnittstelle Rechte, Ziel und Gebührenschutz und übergibt
-   den Code dem eigenen Softphone des Benutzers.
+   den Code dem eigenen Softphone des Benutzers. **Der Schutz gilt nur für das Schalten über die Tasten:** Wer
+   `*72…` von Hand im Wählfeld oder am Tischtelefon wählt, wird von Odoo nicht geprüft. Weiterleitungsziele und Kennziffern
+   müssen Administratoren deshalb zusätzlich je Nebenstelle an der Anlage selbst einschränken (Mehrwert- und Auslandsziele sperren).
 
 **Grenzen:**
 
@@ -474,7 +476,7 @@ stellt Tasten und Cron wieder her. Daten gehen dabei nicht verloren.
 | Cron „WB VoIP Ansitel: Abgleich mit der Anrufliste“ | „WB VoIP: Abgleich mit der Anrufliste“ |
 
 Die **alten Feldnamen** (`ansitel_aktiv`, `ansitel_cdr_stand`, `ansitel_cdr_ab`, `ansitel_geraet_ids`,
-`ansitel_interne_ziele`, `wb_voip_ansitel_nebenstelle`, `wb_voip_ansitel_tastenleiste`) **leiten bis 19.0.4.0.0 auf die neuen
+`ansitel_interne_ziele`, `wb_voip_ansitel_nebenstelle`, `wb_voip_ansitel_tastenleiste`, `wb_voip_cdr_linkedid` am Anruf) **leiten bis 19.0.4.0.0 auf die neuen
 weiter** (Lesen und Schreiben); eigene Anpassungen, Skripte und Exporte sind bis dahin umzustellen. Wer die Schnittstelle
 unter dem alten Namen einschaltet, bekommt den Typ „Ansitel“ wie bei der Migration.
 
@@ -497,6 +499,10 @@ Speichern und bei jedem Schalten:
 - Ziele mit anderer Ländervorwahl als das Land der Anlage nur, wenn der Systemparameter
   **`wb_voip_anlagen.ausland_erlaubt` den Wert `1`** hat (Standard: gesperrt). Mehrwert- und Notrufsperre gelten weiter,
   fremde Mehrwertnummern sind damit aber nicht ausgeschlossen.
+
+**Grenze:** Odoo sichert das Schalten über seine Tasten, nicht die Anlage. Direkt gewählte Kennziffern (Wählfeld,
+Tischtelefon) und Weiterleitungen, die an der Anlage selbst eingerichtet werden, prüft Odoo nicht. Beschränken Sie
+Weiterleitungsziele und Kennziffern deshalb je Nebenstelle an der Anlage (Mehrwert- und Auslandsziele sperren).
 
 **Interne Nebenstelle oder Rufgruppe** (Zielart „Interne Nebenstelle“): 2 bis 6 Ziffern, keine führende 0, keine
 Notruf-/Kurzwahlnummern. Gültig nur, wenn das Ziel unter „Weitere interne Ziele“ an der Anlage steht (Rufgruppen,

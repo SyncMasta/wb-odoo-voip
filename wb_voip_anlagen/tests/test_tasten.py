@@ -171,6 +171,19 @@ class TestTastenFelder(TastenCase):
             self.user_a.with_user(self.user_manager).read(['wb_voip_handy'])
         self.assertEqual(self.user_a.sudo().wb_voip_handy, '+4915228817387')
 
+    def test_handy_mehrere_benutzer_je_land_der_anlage(self):
+        """Ein Schreiben auf mehrere Benutzer normalisiert je Datensatz mit dem Land der eigenen Anlage."""
+        Anlage = self.env['wb.voip.anlage']
+        at = Anlage.create({
+            'name': 'Wien', 'ws_url': 'wss://wien.test/ws', 'sip_domain': 'wien.test',
+            'country_id': self.env.ref('base.at').id})
+        self.user_b.write({'wb_voip_anlage_id': at.id, 'wb_voip_nebenstelle': '101'})
+        (self.user_a + self.user_b).sudo().write({'wb_voip_handy': ' 0664 1234567 '})
+        self.assertEqual(self.user_b.sudo().wb_voip_handy, '+436641234567')
+        self.assertEqual(self.user_a.sudo().wb_voip_handy,
+                         self.env['wb.voip.taste']._ziel_e164('0664 1234567', 'DE'))
+        self.assertNotEqual(self.user_a.sudo().wb_voip_handy, self.user_b.sudo().wb_voip_handy)
+
     def test_handy_wird_geprueft(self):
         for falsch in ('abc', '12', '+49 abc 123', '1; DROP', '++49 170 1'):
             with self.subTest(falsch=falsch), self.assertRaises(ValidationError), self.env.cr.savepoint():

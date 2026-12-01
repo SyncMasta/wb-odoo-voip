@@ -42,6 +42,12 @@ class ResUsers(models.Model):
         return super().create(vals_list)
 
     def write(self, vals):
+        if len(self) > 1 and vals.get('wb_voip_handy') and 'wb_voip_anlage_id' not in vals:
+            # Die Normalform hängt vom Land der Anlage des jeweiligen Benutzers ab: je Datensatz schreiben
+            ergebnis = True
+            for benutzer in self:
+                ergebnis = benutzer.write(dict(vals)) and ergebnis
+            return ergebnis
         self._wb_voip_anlagen_bereinigen(vals)
         self._wb_voip_handy_normalisieren(vals, self.env['wb.voip.anlage'].browse(
             self._wb_voip_wert(vals['wb_voip_anlage_id'])) if 'wb_voip_anlage_id' in vals

@@ -398,7 +398,8 @@ entry and hangs up after the announcement or after 10 seconds.
    keypad codes (see its manual).
 4. **Extensions, "My mobile phone", keys:** as for Ansitel (below, steps 2 and 5); no Ansitel extension or token is needed.
    For each switch the server checks rights, target and toll protection as with an interface and hands the code to the
-   user's own softphone.
+   user's own softphone. This protects switching through the keys only: feature codes dialled by hand (dial field, desk
+   phone) are not checked by Odoo, so also restrict forwarding targets and feature codes per extension at the PBX.
 
 **Limits:**
 
@@ -450,7 +451,7 @@ phone", reconciliation state, calls, parameters), sets the PBX type to "Ansitel"
 | cron "WB VoIP Ansitel: Abgleich mit der Anrufliste" | "WB VoIP: Abgleich mit der Anrufliste" |
 
 The **old field names** (`ansitel_aktiv`, `ansitel_cdr_stand`, `ansitel_cdr_ab`, `ansitel_geraet_ids`,
-`ansitel_interne_ziele`, `wb_voip_ansitel_nebenstelle`, `wb_voip_ansitel_tastenleiste`) **forward to the new ones until
+`ansitel_interne_ziele`, `wb_voip_ansitel_nebenstelle`, `wb_voip_ansitel_tastenleiste`, `wb_voip_cdr_linkedid` on the call) **forward to the new ones until
 19.0.4.0.0** (read and write); adapt your own customizations, scripts and exports before then. Switching the interface on
 under the old name sets the type "Ansitel", as the migration does.
 
@@ -472,6 +473,10 @@ time a key is switched:
 - targets with a country code other than the PBX's country only if the system parameter
   **`wb_voip_anlagen.ausland_erlaubt` is `1`** (default: blocked). The premium and emergency blocks still apply, but foreign
   premium numbers are not excluded by that.
+
+**Limit:** Odoo secures switching through its keys, not the PBX. Feature codes dialled by hand (dial field, desk phone)
+and forwardings configured at the PBX itself are not checked by Odoo. Also restrict forwarding targets and feature codes
+per extension at the PBX (block premium and foreign destinations).
 
 **Internal extension or ring group** (target kind "Internal extension"): 2 to 6 digits, no leading 0, no emergency/short
 numbers. Valid only if the target is listed under "Additional internal targets" on the PBX (ring groups, queues; one

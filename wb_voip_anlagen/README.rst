@@ -92,6 +92,11 @@ short-code or directory numbers, no special-rate or premium numbers, no satellit
 parameter ``wb_voip_anlagen.ausland_erlaubt`` is ``1``. Feature codes may contain only digits, ``*`` and ``#`` and must start
 with ``*`` or ``#``, so a code can never be an ordinary phone number.
 
+**Limit:** Odoo secures switching *through its keys*, not the PBX. A user can still dial a feature code by hand
+(for example ``*72`` plus a premium number) from the softphone dial field or a desk phone, and Odoo cannot prevent
+that. System administrators must therefore also restrict forwarding targets and feature codes per extension at the
+PBX itself (block premium and foreign destinations, allow forwarding only where needed).
+
 Data protection
 ===============
 
