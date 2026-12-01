@@ -44,6 +44,16 @@ class ResUsers(models.Model):
     def SELF_WRITEABLE_FIELDS(self):
         return super().SELF_WRITEABLE_FIELDS + ['wb_voip_handy', 'wb_voip_tastenleiste']
 
+    def _wb_voip_session_wert(self):
+        """Return the bar placement for the browser session, or False without a phone setup.
+
+        Only the placement string (no credentials); False keeps the bar away for users
+        without WB VoIP.
+        """
+        if len(self) != 1 or not self._wb_voip_session_aktiv():
+            return False
+        return self.sudo().wb_voip_tastenleiste or 'softphone'
+
     @staticmethod
     def _wb_voip_anlagen_bereinigen(vals):
         """Strip extension and mobile so that the stored value is the checked one."""

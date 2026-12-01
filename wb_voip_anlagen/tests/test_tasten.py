@@ -716,3 +716,15 @@ class TestFaehigkeiten(TastenCase):
         self.assertEqual(self.fake.anzahl('_weiterleitung_lesen'), 0)
         self.assertFalse(self.als(self.user_a).wb_voip_weiterleitung_aus()['fehler'])
         self.assertEqual(self.fake.anzahl('_weiterleitung_setzen'), 0)
+
+
+@tagged('wb_voip_anlagen', 'post_install', '-at_install')
+class TestTastenleisteSession(TastenCase):
+    """Bar placement handed to the browser session (key ``wb_voip_tastenleiste``)."""
+
+    def test_session_wert_nur_fuer_aktive_benutzer(self):
+        self.user_a.write({'wb_voip_tastenleiste': 'beide'})
+        self.assertEqual(self.user_a.with_user(self.user_a)._wb_voip_session_wert(), 'beide')
+        # Benutzer ohne Telefon-Einrichtung: kein Wert (die Leiste gibt es dort nicht)
+        self.user_a.write({'wb_voip_anlage_id': False})
+        self.assertFalse(self.user_a.with_user(self.user_a)._wb_voip_session_wert())

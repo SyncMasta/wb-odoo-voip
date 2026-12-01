@@ -57,16 +57,6 @@ class ResUsers(models.Model):
                 vals.setdefault(neu, wert)
         return vals
 
-    def _wb_voip_ansitel_session_wert(self):
-        """Return the bar placement for the browser session, or False without a phone setup.
-
-        Only the placement string (no credentials); False keeps the bar away for users
-        without WB VoIP.
-        """
-        if len(self) != 1 or not self._wb_voip_session_aktiv():
-            return False
-        return self.sudo().wb_voip_tastenleiste or 'softphone'
-
     def _compute_wb_voip_ansitel_token(self):
         for benutzer in self:
             benutzer.wb_voip_ansitel_token = False

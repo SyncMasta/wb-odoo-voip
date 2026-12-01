@@ -22,12 +22,6 @@ msgid "%s new devices created."
 msgstr ""
 
 #. module: wb_voip_ansitel
-#. odoo-javascript
-#: code:addons/wb_voip_ansitel/static/src/tasten/tastenleiste.js:0
-msgid "%s, calls are being forwarded"
-msgstr ""
-
-#. module: wb_voip_ansitel
 #: model:ir.model.fields,field_description:wb_voip_ansitel.field_wb_voip_anlage__ansitel_interne_ziele
 msgid "Additional internal targets (deprecated)"
 msgstr ""
@@ -150,18 +144,6 @@ msgid "Call list time zone"
 msgstr ""
 
 #. module: wb_voip_ansitel
-#. odoo-javascript
-#: code:addons/wb_voip_ansitel/static/src/verpasst/verpasst_geraet.xml:0
-msgid "Cancel"
-msgstr ""
-
-#. module: wb_voip_ansitel
-#. odoo-javascript
-#: code:addons/wb_voip_ansitel/static/src/verpasst/verpasst_geraet.js:0
-msgid "Colleague"
-msgstr ""
-
-#. module: wb_voip_ansitel
 #. odoo-python
 #: code:addons/wb_voip_ansitel/models/ansitel_api.py:0
 msgid "Connection to the PBX established."
@@ -185,12 +167,6 @@ msgstr ""
 #: model_terms:ir.ui.view,arch_db:wb_voip_ansitel.wb_voip_anlage_view_form_ansitel
 #: model_terms:ir.ui.view,arch_db:wb_voip_ansitel.wb_voip_ansitel_res_users_view_form
 msgid "Enter new token"
-msgstr ""
-
-#. module: wb_voip_ansitel
-#. odoo-javascript
-#: code:addons/wb_voip_ansitel/static/src/tasten/tastenleiste.xml:0
-msgid "Forward to"
 msgstr ""
 
 #. module: wb_voip_ansitel
@@ -268,38 +244,8 @@ msgid "Personal token saved – enter again to change"
 msgstr ""
 
 #. module: wb_voip_ansitel
-#. odoo-javascript
-#: code:addons/wb_voip_ansitel/static/src/tasten/tastenleiste.js:0
-msgid "Quick keys"
-msgstr ""
-
-#. module: wb_voip_ansitel
 #: model:ir.model.fields,help:wb_voip_ansitel.field_wb_voip_anlage__ansitel_aktiv
 msgid "Quick keys and call list reconciliation via the PBX interface."
-msgstr ""
-
-#. module: wb_voip_ansitel
-#. odoo-javascript
-#: code:addons/wb_voip_ansitel/static/src/tasten/tasten_dienst.js:0
-msgid "Quick keys are currently unavailable."
-msgstr ""
-
-#. module: wb_voip_ansitel
-#. odoo-javascript
-#: code:addons/wb_voip_ansitel/static/src/tasten/tastenleiste.js:0
-msgid "Quick keys on the edge"
-msgstr ""
-
-#. module: wb_voip_ansitel
-#. odoo-javascript
-#: code:addons/wb_voip_ansitel/static/src/verpasst/verpasst_geraet.xml:0
-msgid "Remark"
-msgstr ""
-
-#. module: wb_voip_ansitel
-#. odoo-javascript
-#: code:addons/wb_voip_ansitel/static/src/verpasst/verpasst_geraet.xml:0
-msgid "Remark on the conversation"
 msgstr ""
 
 #. module: wb_voip_ansitel
@@ -308,12 +254,6 @@ msgid ""
 "Ring groups or queues of this PBX that are allowed as internal call "
 "forwarding targets: one number per line, 2 to 6 digits. Extensions of the "
 "PBX are allowed without an entry."
-msgstr ""
-
-#. module: wb_voip_ansitel
-#. odoo-javascript
-#: code:addons/wb_voip_ansitel/static/src/verpasst/verpasst_geraet.xml:0
-msgid "Save"
 msgstr ""
 
 #. module: wb_voip_ansitel
@@ -363,12 +303,6 @@ msgid ""
 msgstr ""
 
 #. module: wb_voip_ansitel
-#. odoo-javascript
-#: code:addons/wb_voip_ansitel/static/src/verpasst/verpasst_geraet.js:0
-msgid "The remark could not be saved."
-msgstr ""
-
-#. module: wb_voip_ansitel
 #: model:ir.model.fields,help:wb_voip_ansitel.field_res_users__wb_voip_ansitel_token
 msgid ""
 "Token of this employee's Ansitel user. Only needed for the voicemail key if "
@@ -378,12 +312,6 @@ msgstr ""
 #. module: wb_voip_ansitel
 #: model_terms:ir.ui.view,arch_db:wb_voip_ansitel.wb_voip_anlage_view_form_ansitel
 msgid "Token saved – enter again to change"
-msgstr ""
-
-#. module: wb_voip_ansitel
-#. odoo-javascript
-#: code:addons/wb_voip_ansitel/static/src/tasten/tastenleiste.js:0
-msgid "Turn off forwarding to %s"
 msgstr ""
 
 #. module: wb_voip_ansitel
@@ -419,34 +347,4 @@ msgstr ""
 #. module: wb_voip_ansitel
 #: model_terms:ir.ui.view,arch_db:wb_voip_ansitel.wb_voip_anlage_view_form_ansitel
 msgid "https://anlage.example/awi/api/rest"
-msgstr ""
-
-#. module: wb_voip_ansitel
-#. odoo-javascript
-#: code:addons/wb_voip_ansitel/static/src/tasten/tastenleiste.xml:0
-msgid "off"
-msgstr ""
-
-#. module: wb_voip_ansitel
-#. odoo-javascript
-#: code:addons/wb_voip_ansitel/static/src/verpasst/verpasst_geraet.js:0
-msgid "↪ answered by %s · %s"
-msgstr ""
-
-#. module: wb_voip_ansitel
-#. odoo-javascript
-#: code:addons/wb_voip_ansitel/static/src/verpasst/verpasst_geraet.js:0
-msgid "↪ answered by %s · %s (%s)"
-msgstr ""
-
-#. module: wb_voip_ansitel
-#. odoo-javascript
-#: code:addons/wb_voip_ansitel/static/src/verpasst/verpasst_geraet.js:0
-msgid "↪ answered on %s"
-msgstr ""
-
-#. module: wb_voip_ansitel
-#. odoo-javascript
-#: code:addons/wb_voip_ansitel/static/src/verpasst/verpasst_geraet.js:0
-msgid "↪ answered on %s (%s)"
 msgstr ""

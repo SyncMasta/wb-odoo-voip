@@ -520,6 +520,7 @@ msgstr "Bitte nur die Ziffern 0–9 verwenden."
 
 #. module: wb_voip_anlagen
 #: model_terms:ir.ui.view,arch_db:wb_voip_anlagen.wb_voip_anlagen_res_users_view_form model_terms:ir.ui.view,arch_db:wb_voip_anlagen.wb_voip_anlagen_res_users_view_form_simple
+#: code:addons/wb_voip_anlagen/static/src/tasten/tastenleiste.js:0
 msgid "Quick keys"
 msgstr "Schnelltasten"
 
@@ -531,6 +532,7 @@ msgstr "Schnelltasten und Abgleich mit der Anrufliste über die Schnittstelle de
 #. module: wb_voip_anlagen
 #. odoo-python
 #: code:addons/wb_voip_anlagen/models/res_users_tasten.py:0
+#: code:addons/wb_voip_anlagen/static/src/tasten/tasten_dienst.js:0
 msgid "Quick keys are currently unavailable."
 msgstr "Schnelltasten sind gerade nicht verfügbar."
 
@@ -543,6 +545,7 @@ msgstr "Schnelltasten brauchen eine Schnittstelle zu Ihrer Telefonanlage – bit
 #. module: wb_voip_anlagen
 #. odoo-python
 #: code:addons/wb_voip_anlagen/models/wb_voip_anruf.py:0
+#: code:addons/wb_voip_anlagen/static/src/verpasst/verpasst_geraet.xml:0
 msgid "Remark"
 msgstr "Bemerkung"
 
@@ -867,3 +870,87 @@ msgstr "Eine Kennziffer wird noch gewählt – bitte einen Moment warten."
 #: code:addons/wb_voip_anlagen/static/src/kennziffern/kennziffern.js:0
 msgid "The phone would change the feature code; it is not dialled."
 msgstr "Das Telefon würde die Kennziffer verändern; sie wird nicht gewählt."
+
+#. module: wb_voip_anlagen
+#. odoo-javascript
+#: code:addons/wb_voip_anlagen/static/src/tasten/tastenleiste.js:0
+msgid "%s, calls are being forwarded"
+msgstr "%s, Anrufe werden umgeleitet"
+
+#. module: wb_voip_anlagen
+#. odoo-javascript
+#: code:addons/wb_voip_anlagen/static/src/verpasst/verpasst_geraet.xml:0
+msgid "Cancel"
+msgstr "Abbrechen"
+
+#. module: wb_voip_anlagen
+#. odoo-javascript
+#: code:addons/wb_voip_anlagen/static/src/verpasst/verpasst_geraet.js:0
+msgid "Colleague"
+msgstr "Kollege"
+
+#. module: wb_voip_anlagen
+#. odoo-javascript
+#: code:addons/wb_voip_anlagen/static/src/tasten/tastenleiste.xml:0
+msgid "Forward to"
+msgstr "Weiterleitung auf"
+
+#. module: wb_voip_anlagen
+#. odoo-javascript
+#: code:addons/wb_voip_anlagen/static/src/tasten/tastenleiste.js:0
+msgid "Quick keys on the edge"
+msgstr "Schnelltasten am Rand"
+
+#. module: wb_voip_anlagen
+#. odoo-javascript
+#: code:addons/wb_voip_anlagen/static/src/verpasst/verpasst_geraet.xml:0
+msgid "Remark on the conversation"
+msgstr "Bemerkung zum Gespräch"
+
+#. module: wb_voip_anlagen
+#. odoo-javascript
+#: code:addons/wb_voip_anlagen/static/src/verpasst/verpasst_geraet.xml:0
+msgid "Save"
+msgstr "Speichern"
+
+#. module: wb_voip_anlagen
+#. odoo-javascript
+#: code:addons/wb_voip_anlagen/static/src/verpasst/verpasst_geraet.js:0
+msgid "The remark could not be saved."
+msgstr "Die Bemerkung konnte nicht gespeichert werden."
+
+#. module: wb_voip_anlagen
+#. odoo-javascript
+#: code:addons/wb_voip_anlagen/static/src/tasten/tastenleiste.js:0
+msgid "Turn off forwarding to %s"
+msgstr "Weiterleitung auf %s ausschalten"
+
+#. module: wb_voip_anlagen
+#. odoo-javascript
+#: code:addons/wb_voip_anlagen/static/src/tasten/tastenleiste.xml:0
+msgid "off"
+msgstr "aus"
+
+#. module: wb_voip_anlagen
+#. odoo-javascript
+#: code:addons/wb_voip_anlagen/static/src/verpasst/verpasst_geraet.js:0
+msgid "↪ answered by %s · %s"
+msgstr "↪ angenommen von %s · %s"
+
+#. module: wb_voip_anlagen
+#. odoo-javascript
+#: code:addons/wb_voip_anlagen/static/src/verpasst/verpasst_geraet.js:0
+msgid "↪ answered by %s · %s (%s)"
+msgstr "↪ angenommen von %s · %s (%s)"
+
+#. module: wb_voip_anlagen
+#. odoo-javascript
+#: code:addons/wb_voip_anlagen/static/src/verpasst/verpasst_geraet.js:0
+msgid "↪ answered on %s"
+msgstr "↪ angenommen auf %s"
+
+#. module: wb_voip_anlagen
+#. odoo-javascript
+#: code:addons/wb_voip_anlagen/static/src/verpasst/verpasst_geraet.js:0
+msgid "↪ answered on %s (%s)"
+msgstr "↪ angenommen auf %s (%s)"

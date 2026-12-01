@@ -4,8 +4,7 @@ import { registry } from "@web/core/registry";
 import { effect } from "@web/core/utils/reactive";
 import { session } from "@web/session";
 
-// Wählweg für Anlagen ohne Schnittstelle (Kennziffern). Task 4 zieht die Leiste nach wb_voip_anlagen,
-// dann wird dieser Import lokal.
+// Wählweg für Anlagen ohne Schnittstelle (Kennziffern)
 import { waehlauftragAusfuehren } from "@wb_voip_anlagen/kennziffern/kennziffern";
 
 /** Bus-Kanal des Servers: gleicher Inhalt wie die Antwort von ``wb_voip_tasten_zustand``. */
@@ -202,10 +201,10 @@ export const tastenDienst = {
             busService: bus_service,
             telefon: wb_voip_telefon,
             // nur für eingerichtete VoIP-Benutzer, und nur mit Einstellung (ir.http.session_info)
-            aktiv: Boolean(session.wb_voip_aktiv && session.wb_voip_ansitel_tastenleiste),
-            ort: session.wb_voip_ansitel_tastenleiste,
+            aktiv: Boolean(session.wb_voip_aktiv && session.wb_voip_tastenleiste),
+            ort: session.wb_voip_tastenleiste,
         });
     },
 };
 
-registry.category("services").add("wb_voip_ansitel_tasten", tastenDienst);
+registry.category("services").add("wb_voip_anlagen_tasten", tastenDienst);

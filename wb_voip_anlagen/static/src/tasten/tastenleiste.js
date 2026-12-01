@@ -13,11 +13,11 @@ import { tastenSichtbar } from "./tasten_dienst";
  * Lage „rand“: schmal und senkrecht am rechten Bildschirmrand (nur Symbole).
  */
 export class WbVoipTastenleiste extends Component {
-    static template = "wb_voip_ansitel.Tastenleiste";
+    static template = "wb_voip_anlagen.Tastenleiste";
     static props = { lage: String };
 
     setup() {
-        this.dienst = useService("wb_voip_ansitel_tasten");
+        this.dienst = useService("wb_voip_anlagen_tasten");
         this.state = useState(this.dienst.state);
         // Rand-Leiste: Platz am rechten Rand schaffen, solange sie sichtbar ist
         useEffect(
@@ -110,7 +110,7 @@ patch(Softphone, {
 });
 
 // Rand-Leiste: eine eigene Hauptkomponente, nur sichtbar bei Einstellung „rand“ oder „beide“
-registry.category("main_components").add("wb_voip_ansitel.TastenleisteRand", {
+registry.category("main_components").add("wb_voip_anlagen.TastenleisteRand", {
     Component: WbVoipTastenleiste,
     props: { lage: "rand" },
 });
@@ -119,7 +119,7 @@ registry.category("main_components").add("wb_voip_ansitel.TastenleisteRand", {
 patch(WbVoipSystray.prototype, {
     setup() {
         super.setup(...arguments);
-        this.tasten = useState(useService("wb_voip_ansitel_tasten").state);
+        this.tasten = useState(useService("wb_voip_anlagen_tasten").state);
     },
     get titel() {
         const titel = super.titel;

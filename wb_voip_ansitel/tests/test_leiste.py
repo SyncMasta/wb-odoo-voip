@@ -24,13 +24,6 @@ class TestTastenleiste(AnsitelCase):
         with self.assertRaises(AccessError):
             self.user_b.with_user(self.user_a).write({'wb_voip_tastenleiste': 'rand'})
 
-    def test_session_wert_nur_fuer_aktive_benutzer(self):
-        self.user_a.write({'wb_voip_tastenleiste': 'beide'})
-        self.assertEqual(self.user_a.with_user(self.user_a)._wb_voip_ansitel_session_wert(), 'beide')
-        # Benutzer ohne Telefon-Einrichtung: kein Wert (die Leiste gibt es dort nicht)
-        self.user_a.write({'wb_voip_anlage_id': False})
-        self.assertFalse(self.user_a.with_user(self.user_a)._wb_voip_ansitel_session_wert())
-
     def test_verwerfen_setzt_token_flag_zurueck(self):
         self.user_a.write({'wb_voip_ansitel_token': 'persoenlich-test-token'})
         self.assertTrue(self.user_a.wb_voip_ansitel_token_gesetzt)

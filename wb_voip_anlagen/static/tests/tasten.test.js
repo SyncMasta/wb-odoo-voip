@@ -15,8 +15,8 @@ import { session } from "@web/session";
 
 import { Softphone } from "@wb_voip/softphone/softphone";
 import { WbVoipSystray } from "@wb_voip/softphone/systray";
-import { WbVoipTastenleiste } from "@wb_voip_ansitel/tasten/tastenleiste";
-import { tastenSichtbar } from "@wb_voip_ansitel/tasten/tasten_dienst";
+import { WbVoipTastenleiste } from "@wb_voip_anlagen/tasten/tastenleiste";
+import { tastenSichtbar } from "@wb_voip_anlagen/tasten/tasten_dienst";
 
 describe.current.tags("desktop");
 
@@ -42,7 +42,7 @@ function zustand(extra = {}) {
  * die Antwort (Wert oder Funktion); jeder Aufruf steht in ``w.aufrufe``.
  */
 function vorbereiten({ ort = "softphone", aktiv = true, halter = false, antworten = {} } = {}) {
-    patchWithCleanup(session, { wb_voip_aktiv: aktiv, wb_voip_ansitel_tastenleiste: ort });
+    patchWithCleanup(session, { wb_voip_aktiv: aktiv, wb_voip_tastenleiste: ort });
     const abos = [];
     mockService("bus_service", {
         subscribe(typ, rueckruf) {
@@ -79,7 +79,7 @@ function vorbereiten({ ort = "softphone", aktiv = true, halter = false, antworte
 async function dienstStarten() {
     const env = await makeMockEnv();
     await animationFrame();
-    return env.services.wb_voip_ansitel_tasten;
+    return env.services.wb_voip_anlagen_tasten;
 }
 
 const namen = () => queryAll(".o_wb_voip_taste").map((t) => t.dataset.id);
@@ -350,7 +350,7 @@ test("Leiste im Softphone zeigt die Tasten mit Zustand, ARIA und Namen", async (
 });
 
 test("Graue Taste: gestrichelt, aria-pressed false mit aria-describedby, Hinweistext sichtbar und im Titel", async () => {
-    const hinweis = "Voicemail needs a personal Ansitel token or approval – please ask an administrator.";
+    const hinweis = "Voicemail needs personal PBX access or approval – please ask an administrator.";
     vorbereiten({ antworten: { wb_voip_tasten_zustand: zustand({ fehler: hinweis }) } });
     await mountWithCleanup(WbVoipTastenleiste, { props: { lage: "softphone" } });
     await animationFrame();
@@ -364,6 +364,29 @@ test("Graue Taste: gestrichelt, aria-pressed false mit aria-describedby, Hinweis
     );
     // die schaltbaren Tasten tragen den Hinweis nicht im Titel
     expect(queryOne(".o_wb_voip_taste[data-id='1']").title).not.toInclude(hinweis);
+});
+
+test("Tastenleiste ohne Adapter: alle Tasten grau, Hinweis sichtbar, Klick schaltet mit null", async () => {
+    const hinweis = "Quick keys need an interface to your PBX – please ask the system administrators.";
+    const grauZustand = zustand({
+        fehler: hinweis,
+        tasten: zustand().tasten.map((t) => ({ ...t, aktiv: null })),
+    });
+    const w = vorbereiten({
+        antworten: { wb_voip_tasten_zustand: grauZustand, wb_voip_taste_schalten: grauZustand },
+    });
+    await mountWithCleanup(WbVoipTastenleiste, { props: { lage: "softphone" } });
+    await animationFrame();
+    expect(namen()).toEqual(["1", "2", "3"]);
+    expect(".o_wb_voip_taste_unbekannt").toHaveCount(3);
+    expect(".o_wb_voip_taste_aktiv").toHaveCount(0);
+    expect(".o_wb_voip_tasten_fehler").toHaveText(hinweis);
+    expect(queryOne(".o_wb_voip_taste[data-id='1']").title).toInclude(hinweis);
+    await click(".o_wb_voip_taste[data-id='1']");
+    await animationFrame();
+    expect(w.aufrufe.filter((a) => a[0] === "wb_voip_taste_schalten")).toEqual([
+        ["wb_voip_taste_schalten", 1, null],
+    ]);
 });
 
 test("Klick schickt Wunschzustand: aus → true, an → false, grau → null", async () => {
@@ -479,7 +502,7 @@ test("Fremde Weiterleitung: Zeile mit Knopf „aus“", async () => {
 test("Einstellung rand: im Softphone keine Leiste", async () => {
     vorbereiten({
         ort: "rand",
-        antworten: { wb_voip_tasten_zustand: zustand({ fehler: "Ansitel is unreachable." }) },
+        antworten: { wb_voip_tasten_zustand: zustand({ fehler: "The PBX is unreachable." }) },
     });
     await mountWithCleanup(WbVoipTastenleiste, { props: { lage: "softphone" } });
     await animationFrame();
@@ -489,7 +512,7 @@ test("Einstellung rand: im Softphone keine Leiste", async () => {
 test("Rand-Leiste: Einstellung rand zeigt sie, Fehler als Symbol mit Titel", async () => {
     vorbereiten({
         ort: "rand",
-        antworten: { wb_voip_tasten_zustand: zustand({ fehler: "Ansitel is unreachable." }) },
+        antworten: { wb_voip_tasten_zustand: zustand({ fehler: "The PBX is unreachable." }) },
     });
     await mountWithCleanup(WbVoipTastenleiste, { props: { lage: "rand" } });
     await animationFrame();
@@ -497,7 +520,7 @@ test("Rand-Leiste: Einstellung rand zeigt sie, Fehler als Symbol mit Titel", asy
     expect(".o_wb_voip_tasten_rand").toHaveCount(2);
     expect(".o_wb_voip_tasten_fehler_icon:first").toHaveAttribute(
         "title",
-        "Ansitel is unreachable."
+        "The PBX is unreachable."
     );
     expect(".o_wb_voip_tasten_fehler").toHaveCount(0);
     expect(document.body).toHaveClass("o_wb_voip_tasten_rand_platz");
@@ -522,7 +545,7 @@ test("Nicht verfügbar (keine Nebenstelle): keine Leiste", async () => {
 });
 
 test("Rand-Leiste ist als Hauptkomponente und die Leiste im Softphone eingehängt", async () => {
-    expect(registry.category("main_components").contains("wb_voip_ansitel.TastenleisteRand")).toBe(
+    expect(registry.category("main_components").contains("wb_voip_anlagen.TastenleisteRand")).toBe(
         true
     );
     vorbereiten({ ort: "beide" });
@@ -539,11 +562,11 @@ test("Punkt am Systray-Symbol bei umgeleitet, mit Hinweis im Titel", async () =>
     });
     await mountWithCleanup(WbVoipSystray);
     await animationFrame();
-    expect(".o_wb_voip_ansitel_umgeleitet_punkt").toHaveCount(1);
+    expect(".o_wb_voip_anlagen_umgeleitet_punkt").toHaveCount(1);
     expect(".o_wb_voip_systray_knopf").toHaveAttribute("title", /calls are being forwarded/);
     w.busSenden(zustand({ umgeleitet: false }));
     await animationFrame();
-    expect(".o_wb_voip_ansitel_umgeleitet_punkt").toHaveCount(0);
+    expect(".o_wb_voip_anlagen_umgeleitet_punkt").toHaveCount(0);
     expect(".o_wb_voip_systray_knopf").not.toHaveAttribute("title", /forwarded/);
 });
 
@@ -574,7 +597,7 @@ test("Kennziffern: Schaltantwort mit Wählauftrag geht an den Telefon-Tab, Hinwe
     expect(w.aufrufe.filter(([m]) => m === "wb_voip_taste_schalten")).toEqual([["wb_voip_taste_schalten", 2, false]]);
     expect(weitergereicht).toEqual([["wb_voip_anlagen_kennziffern", waehlen]]);
     // der Auftrag landet nie im Zustand der Leiste; der neue Zustand kommt per Bus aus dem Telefon-Tab
-    const dienst = env.services.wb_voip_ansitel_tasten;
+    const dienst = env.services.wb_voip_anlagen_tasten;
     expect(JSON.stringify(dienst.state)).not.toMatch(/k1/);
     w.busSenden(
         zustand({

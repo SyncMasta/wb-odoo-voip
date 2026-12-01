@@ -5,4 +5,5 @@ from . import wb_voip_taste
 from . import wb_voip_geraet
 from . import res_users
 from . import res_users_tasten
+from . import ir_http
 from . import wb_voip_anruf

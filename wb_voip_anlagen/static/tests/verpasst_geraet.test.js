@@ -17,7 +17,7 @@ describe.current.tags("desktop");
 
 defineMailModels();
 
-// Zeilen in der Form, die der Server liefert (wb_voip_verpasst_liste mit wb_voip_ansitel).
+// Zeilen in der Form, die der Server liefert (wb_voip_verpasst_liste mit wb_voip_anlagen).
 // Rufnummern aus dem Bereich der Bundesnetzagentur für fiktive Nutzung (030 23125 000–999).
 const GERAET = {
     schluessel: "+493023125011",
@@ -91,7 +91,7 @@ test("Angenommen auf einem Gerät: Hinweis mit Gerät und Dauer", async () => {
         "↪ answered by Hans Kollege · Tisch B (1:30)",
     ]);
     // „Bemerkung“ nur beim eigenen Gerät, nicht beim Kollegen
-    expect(".o_wb_voip_ansitel_bemerkung").toHaveCount(1);
+    expect(".o_wb_voip_anlagen_bemerkung").toHaveCount(1);
 });
 
 test("Kollege geht vor: auch wenn die Zeile ein Gerät hätte, steht der Kollege da", async () => {
@@ -118,16 +118,16 @@ test("Bemerkung speichern ruft den Server und lädt die Liste neu", async () => 
     await mountWithCleanup(Softphone);
     await reiterOeffnen();
     expect.verifySteps(["liste"]);
-    await click(".o_wb_voip_ansitel_bemerkung");
+    await click(".o_wb_voip_anlagen_bemerkung");
     await animationFrame();
-    expect(".o_wb_voip_ansitel_bemerkung_eingabe").toHaveAttribute("maxlength", "10000");
-    await click(".o_wb_voip_ansitel_bemerkung_eingabe");
+    expect(".o_wb_voip_anlagen_bemerkung_eingabe").toHaveAttribute("maxlength", "10000");
+    await click(".o_wb_voip_anlagen_bemerkung_eingabe");
     await edit("Angebot folgt");
-    await click(".o_wb_voip_ansitel_bemerkung_speichern");
+    await click(".o_wb_voip_anlagen_bemerkung_speichern");
     await animationFrame();
     expect.verifySteps(['bemerkung [[11],"Angebot folgt"]', "liste"]);
-    expect(".o_wb_voip_ansitel_bemerkung_eingabe").toHaveCount(0);
-    expect(".o_wb_voip_ansitel_bemerkung_text").toHaveText("Angebot folgt");
+    expect(".o_wb_voip_anlagen_bemerkung_eingabe").toHaveCount(0);
+    expect(".o_wb_voip_anlagen_bemerkung_text").toHaveText("Angebot folgt");
 });
 
 test("Bemerkung: Fehler bleibt sichtbar, Abbrechen ruft den Server nicht", async () => {
@@ -139,14 +139,14 @@ test("Bemerkung: Fehler bleibt sichtbar, Abbrechen ruft den Server nicht", async
     await mountWithCleanup(Softphone);
     await reiterOeffnen();
     expect.verifySteps(["liste"]);
-    await click(".o_wb_voip_ansitel_bemerkung");
+    await click(".o_wb_voip_anlagen_bemerkung");
     await animationFrame();
-    await click(".o_wb_voip_ansitel_bemerkung_speichern");
+    await click(".o_wb_voip_anlagen_bemerkung_speichern");
     await animationFrame();
     expect.verifySteps(["bemerkung"]);
-    expect(".o_wb_voip_ansitel_bemerkung_feld .alert").toHaveCount(1);
-    await click(".o_wb_voip_ansitel_bemerkung_abbrechen");
+    expect(".o_wb_voip_anlagen_bemerkung_feld .alert").toHaveCount(1);
+    await click(".o_wb_voip_anlagen_bemerkung_abbrechen");
     await animationFrame();
-    expect(".o_wb_voip_ansitel_bemerkung_eingabe").toHaveCount(0);
+    expect(".o_wb_voip_anlagen_bemerkung_eingabe").toHaveCount(0);
     expect.verifySteps([]);
 });
