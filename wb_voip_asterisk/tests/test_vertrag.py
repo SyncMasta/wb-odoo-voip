@@ -11,7 +11,8 @@ from odoo.addons.wb_voip_asterisk.tools.ami import ERLAUBTE_AKTIONEN, SETVAR_VAR
 
 from .common import AMI_SECRET, AsteriskCase, AsteriskTastenCase
 
-LOGGER_ADAPTER = 'odoo.addons.wb_voip_asterisk.models.asterisk_adapter'
+# ganzes Modul (Adapter und AMI-Sitzung): eine abgelehnte Lampe darf nur einmal warnen
+LOGGER_MODUL = 'odoo.addons.wb_voip_asterisk'
 # Nur Anlagen ohne Schnittstelle (Kennziffern) brauchen diese Methoden
 WAEHLAUFTRAG = {'_zustand_bestaetigt', '_waehlauftrag_merken', '_waehlauftrag_ergebnis'}
 ZIEL = '00493023125150'
@@ -153,6 +154,17 @@ class TestVertrag(AsteriskCase):
         self.api._anrufschutz_setzen(self.anlage, 'TelA', True)
         self.assertEqual(self.fake.astdb[('DND', 'TelA')], 'YES')
         self.assertNotIn('Setvar', self.aktionen())
+        # rein numerisch, aber länger als 20 Ziffern: keine Lampe (Setvar nähme sie nicht an), AstDB schon
+        lang = '1' * 21
+        self.api._anrufschutz_setzen(self.anlage, lang, True)
+        self.api._weiterleitung_setzen(self.anlage, lang, ZIEL)
+        self.assertEqual(self.fake.astdb[('DND', lang)], 'YES')
+        self.assertEqual(self.fake.astdb[('CF', lang)], ZIEL)
+        self.assertNotIn('Setvar', self.aktionen())
+        # 20 Ziffern: Lampe
+        grenze = '1' * 20
+        self.api._anrufschutz_setzen(self.anlage, grenze, True)
+        self.assertEqual(self.fake.globale[f'DEVICE_STATE(Custom:DND{grenze})'], 'BUSY')
 
     def test_lampen_schalter_nur_system(self):
         with self.assertRaises(AccessError):
@@ -161,12 +173,14 @@ class TestVertrag(AsteriskCase):
     def test_lampe_ohne_call_recht(self):
         self.lampen_an()
         self.fake.rechte = {'system'}
-        with self.assertLogs(LOGGER_ADAPTER, 'WARNING') as protokoll:
+        with self.assertLogs(LOGGER_MODUL, 'WARNING') as protokoll:
             self.api._anrufschutz_setzen(self.anlage, '1001', True)
             self.api._weiterleitung_setzen(self.anlage, '1001', ZIEL)
-        self.assertEqual(self.fake.astdb[('DND', '1001')], 'YES')
+            self.api._anrufschutz_setzen(self.anlage, '1001', False)
+        self.assertNotIn(('DND', '1001'), self.fake.astdb)
         self.assertEqual(self.fake.astdb[('CF', '1001')], ZIEL)
         self.assertEqual(self.fake.globale, {})
+        self.assertEqual(self.anzahl('Setvar'), 3)
         self.assertEqual(len(protokoll.records), 1)
         self.assertNotIn(AMI_SECRET, protokoll.output[0])
         self.assertNotIn('localhost', protokoll.output[0])
@@ -233,10 +247,12 @@ class TestVertrag(AsteriskCase):
             self.anlage.with_user(self.user_a).action_asterisk_testen()
 
     def test_fehlertexte(self):
-        # nicht erreichbar: Port ohne Dienst
+        # Gegenstelle spricht kein AMI (falsches Banner): unverständlich, nicht „nicht erreichbar“
         self.fake.stoerungen.add('falsches_banner')
         with self.assertRaises(AsteriskFehler) as fehler:
             self.api._verbindung_testen(self.anlage)
+        self.assertEqual(str(fehler.exception), 'Asterisk sent an unintelligible response.')
+        self.assertNotIsInstance(fehler.exception, AdapterNichtErreichbar)
         self.assertNotIn('localhost', str(fehler.exception))
         self.fake.stoerungen.clear()
         self.fake.rechte = set()

@@ -127,7 +127,10 @@ class AmiSitzung:
         """Log (action, kind, exception type) and return the error to raise outside ``except``."""
         if art in ARTEN_KAPUTT:
             self._kaputt = True
-        stufe = logging.DEBUG if art == 'nicht_gefunden' else logging.WARNING
+        # Fehlender Schlüssel ist Alltag; ein abgelehntes Setvar (Lampe ohne write=call) meldet der Adapter
+        # selbst einmal je Worker und Anlage, sonst stünde bei jedem Tastendruck eine Warnung im Log
+        alltag = art == 'nicht_gefunden' or (aktion == 'Setvar' and art == 'abgelehnt')
+        stufe = logging.DEBUG if alltag else logging.WARNING
         _logger.log(stufe, "[wb_voip_asterisk] AMI %s: %s (%s)", aktion, art,
                     type(ursache).__name__ if ursache is not None else 'Response')
         return AmiFehler(art)

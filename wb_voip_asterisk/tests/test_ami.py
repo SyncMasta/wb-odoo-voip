@@ -183,6 +183,20 @@ class TestAmi(BaseCase):
             self._fehler('abgelehnt', lambda: sitzung.aktion('Setvar', Variable='DEVICE_STATE(Custom:DND1001)',
                                                              Value='BUSY'))
 
+    def test_setvar_abgelehnt_nur_debug(self):
+        """A refused lamp is reported once by the adapter; the session logs it at DEBUG only."""
+        self.fake.rechte = {'system'}
+        with self._sitzung(geraetestatus=True) as sitzung:
+            with self.assertLogs(LOGGER, level='DEBUG') as logs:
+                self._fehler('abgelehnt', lambda: sitzung.aktion(
+                    'Setvar', Variable='DEVICE_STATE(Custom:DND1001)', Value='BUSY'))
+        self.assertEqual([r.levelname for r in logs.records], ['DEBUG'])
+        # andere abgelehnte Aktionen bleiben Warnungen
+        with self.assertLogs(LOGGER, level='WARNING'):
+            with self._sitzung() as sitzung:
+                self.fake.rechte = set()
+                self._fehler('abgelehnt', lambda: sitzung.aktion('DBPut', Family='CF', Key='1001', Val='1'))
+
     def test_falsches_banner(self):
         self.fake.stoerungen = {'falsches_banner'}
         self._fehler('form', lambda: self._sitzung().__enter__())

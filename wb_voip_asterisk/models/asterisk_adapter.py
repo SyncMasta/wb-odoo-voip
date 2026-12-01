@@ -32,6 +32,8 @@ ENDPUNKT_NAME = re.compile(r'[A-Za-z0-9_.@+-]{1,80}')
 LAMPE_CF = {True: 'BUSY', False: 'NOT_INUSE'}
 LAMPE_DND = {True: 'BUSY', False: 'UNAVAILABLE'}
 DND_AN = 'YES'
+# Lampe nur für Kennungen, die ``ami.SETVAR_VARIABLE`` annimmt (Custom:CF/DND + 1–20 Ziffern)
+LAMPE_KENNUNG = re.compile(r'[0-9]{1,20}')
 # (Datenbank, Anlagen-ID), für die eine abgelehnte Lampe schon gemeldet ist (je Worker)
 _LAMPE_GEWARNT = set()
 
@@ -288,7 +290,7 @@ class WbVoipAsterisk(models.AbstractModel):
                 sitzung.aktion('DBPut', Family='CF', Key=kennung, Val=ziel)
             else:
                 self._db_del(sitzung, 'CF', kennung)
-            if kennung.isascii() and kennung.isdigit():
+            if LAMPE_KENNUNG.fullmatch(kennung):
                 self._lampe(anlage, sitzung, f'CF{kennung}', LAMPE_CF[an])
         self._ami(anlage, arbeit)
 
@@ -307,7 +309,7 @@ class WbVoipAsterisk(models.AbstractModel):
                 sitzung.aktion('DBPut', Family='DND', Key=kennung, Val=DND_AN)
             else:
                 self._db_del(sitzung, 'DND', kennung)
-            if kennung.isascii() and kennung.isdigit():
+            if LAMPE_KENNUNG.fullmatch(kennung):
                 self._lampe(anlage, sitzung, f'DND{kennung}', LAMPE_DND[an])
         self._ami(anlage, arbeit)
 
