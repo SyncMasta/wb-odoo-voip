@@ -312,7 +312,7 @@ class TestLaborFaelle(AnrufgruppenCase):
     """Real CDR rows from the lab (Asterisk 22, profile ``asterisk``, 01.12.2026), anonymised.
 
     Same shape in MariaDB (``cdr_adaptive_odbc``) and PostgreSQL (``cdr_pgsql``): trunk
-    ``labor-amt`` -> ``amt1``, caller -> fictitious number, ``linkedid``/``uniqueid`` shortened.
+    -> ``amt1``, caller -> fictitious number, ``linkedid``/``uniqueid`` shortened.
     Differences to the other fakes: plain Asterisk queues ring the members directly
     (``dstchannel`` ``PJSIP/<ext>``, ``lastapp`` ``Queue``, no ``Local`` channels); a member
     leg not answered because another answered has ``duration`` 0; the mailbox is an own row
@@ -333,7 +333,7 @@ class TestLaborFaelle(AnrufgruppenCase):
             'annahmen': [{'geraet': '1002', 'dauer_s': 4, 'zeit': BASIS}], 'weiterleitung': False})
 
     def test_labor_mailbox_nach_klingeln(self):
-        # exten 710: Dial(PJSIP/1001,15), dann VoiceMail(1001@labor)
+        # exten 710: Dial(PJSIP/1001,15), dann VoiceMail(1001@default)
         g = self.gruppen([
             cdr('A8', BASIS, '710', 'PJSIP/amt1-00000005', 'PJSIP/1001-00000006', 'NO ANSWER', nummer(72),
                 duration=15, sequence=6),
@@ -344,7 +344,7 @@ class TestLaborFaelle(AnrufgruppenCase):
         self.assertEqual((g['beginn'], g['ende']), (BASIS, BASIS + timedelta(seconds=18)))
 
     def test_labor_warteschlange_direkt(self):
-        # exten 720: Queue(labor-schlange) mit Mitgliedern PJSIP/1001 und PJSIP/1002 (ringall), 1002 nimmt an
+        # exten 720: Queue(queue1) mit Mitgliedern PJSIP/1001 und PJSIP/1002 (ringall), 1002 nimmt an
         g = self.gruppen([
             cdr('A9', BASIS, '720', 'PJSIP/amt1-00000007', 'PJSIP/1002-00000008', 'ANSWERED', nummer(73),
                 billsec=4, duration=4, lastapp='Queue', sequence=9),
