@@ -39,13 +39,13 @@ ENDE = b'\r\n\r\n'
 # Feldnamen: Buchstaben, Ziffern, Bindestrich, Unterstrich; Action/ActionID setzt nur die Sitzung
 FELDNAME = re.compile(r'[A-Za-z][A-Za-z0-9_-]{0,63}')
 RESERVIERT = {'action', 'actionid'}
-# Setvar nur für die Lampen am Tischtelefon (FreePBX Custom:DND<Nst>/Custom:CF<Nst>), nur global
-SETVAR_VARIABLE = re.compile(r'DEVICE_STATE\(Custom:(DND|CF)[A-Za-z0-9_+-]{1,40}\)')
+# Setvar nur für die Lampen am Tischtelefon (FreePBX Custom:DND<Nst>/Custom:CF<Nst>), nur global,
+# Nebenstelle nur Ziffern (sonst träfe z. B. Custom:CFB1001 eine fremde Lampe)
+SETVAR_VARIABLE = re.compile(r'DEVICE_STATE\(Custom:(DND|CF)[0-9]{1,20}\)')
 SETVAR_WERTE = {'BUSY', 'NOT_INUSE', 'UNAVAILABLE'}
 CHALLENGE = re.compile(r'[A-Za-z0-9]{1,64}')
 # Fehlermeldungen der Anlage (db.c, pjsip_configuration.c, manager.c)
 MELDUNG_NICHT_GEFUNDEN = ('database entry not found', 'no endpoints found')
-MELDUNG_ABGELEHNT = 'permission denied'
 
 ARTEN = {'netz', 'anmeldung', 'abgelehnt', 'form', 'zu_gross', 'nicht_gefunden'}
 # Nach diesen Fehlern ist der Datenstrom nicht mehr verlässlich: kein Logoff, nur schließen
@@ -95,10 +95,10 @@ class AmiSitzung:
     ``adressen`` is the checked list ``[(family, ip)]`` from ``netz.adressen_pruefen``; the session
     connects to the first reachable one. ``host_name`` serves only the TLS server name and
     hostname check. ``tls_ca`` is an optional PEM text with the trusted CA certificates (else the
-    system store).
+    system store). ``geraetestatus`` must be True (lamps switched on at the PBX) for ``Setvar``.
     """
 
-    def __init__(self, adressen, port, host_name, tls, tls_ca, benutzer, secret):
+    def __init__(self, adressen, port, host_name, tls, tls_ca, benutzer, secret, *, geraetestatus=False):
         if not adressen:
             raise ValueError("no addresses")
         self._adressen = list(adressen)
@@ -106,6 +106,7 @@ class AmiSitzung:
         self._host_name = host_name
         self._tls = bool(tls)
         self._tls_ca = tls_ca or None
+        self._geraetestatus = geraetestatus is True
         # Benutzer geht als Feld auf die Leitung, also dieselbe Prüfung wie jedes Feld
         _feld_pruefen('Username', benutzer)
         self._benutzer = benutzer
@@ -152,6 +153,10 @@ class AmiSitzung:
             except OSError:
                 # nächste geprüfte Adresse; Adresse und Fehlertext bleiben hier
                 versuch.close()
+            except BaseException:
+                # auch bei jeder anderen Ausnahme keinen offenen Socket zurücklassen
+                versuch.close()
+                raise
         if sock is None:
             raise ConnectionError()
         if self._tls:
@@ -162,7 +167,7 @@ class AmiSitzung:
                 kontext.minimum_version = ssl.TLSVersion.TLSv1_2
                 sock.settimeout(self._rest())
                 sock = kontext.wrap_socket(sock, server_hostname=self._host_name)
-            except (OSError, ValueError):
+            except BaseException:
                 sock.close()
                 raise
         self._sock = sock
@@ -232,6 +237,9 @@ class AmiSitzung:
         if any(not isinstance(feld, str) or feld.lower() in RESERVIERT for feld in felder):
             raise ValueError("Action and ActionID are set by the session")
         if name == 'Setvar':
+            # Lampen sind je Anlage standardmäßig aus (braucht write=call): ohne Freigabe nie senden
+            if not self._geraetestatus:
+                raise ValueError("Setvar only with device state lamps switched on")
             _setvar_pruefen(felder)
         zeilen = [_feld_pruefen(feld, wert) for feld, wert in felder.items()]
         aid = secrets.token_hex(8)

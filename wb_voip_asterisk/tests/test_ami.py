@@ -125,12 +125,24 @@ class TestAmi(BaseCase):
         self.assertNotIn(b'Command', self.fake.roh)
 
     def test_setvar_nur_geraetestatus(self):
+        # Standard: Lampen aus, Setvar wird nie gesendet
         with self._sitzung() as sitzung:
+            with self.assertRaises(ValueError):
+                sitzung.aktion('Setvar', Variable='DEVICE_STATE(Custom:DND1001)', Value='BUSY')
+        self.assertEqual(self.fake.aktionen(), ['Challenge', 'Login', 'Logoff'])
+        self.assertNotIn(b'Setvar', self.fake.roh)
+        self.fake.aufrufe.clear()
+        with self._sitzung(geraetestatus=True) as sitzung:
             sitzung.aktion('Setvar', Variable='DEVICE_STATE(Custom:DND1001)', Value='BUSY')
             sitzung.aktion('Setvar', Variable='DEVICE_STATE(Custom:CF1001)', Value='NOT_INUSE')
             for felder in ({'Variable': 'DEVICE_STATE(Custom:DND1001)', 'Value': 'BUSY', 'Channel': 'PJSIP/1001'},
                            {'Variable': 'FOO', 'Value': 'BUSY'},
                            {'Variable': 'DEVICE_STATE(Custom:XY1001)', 'Value': 'BUSY'},
+                           {'Variable': 'DEVICE_STATE(Custom:CFB1001)', 'Value': 'BUSY'},
+                           {'Variable': 'DEVICE_STATE(Custom:CFU1001)', 'Value': 'BUSY'},
+                           {'Variable': 'DEVICE_STATE(Custom:DNDabc)', 'Value': 'BUSY'},
+                           {'Variable': 'DEVICE_STATE(Custom:DND)', 'Value': 'BUSY'},
+                           {'Variable': 'DEVICE_STATE(Custom:DND' + '1' * 21 + ')', 'Value': 'BUSY'},
                            {'Variable': 'DEVICE_STATE(Custom:DND1001)', 'Value': '${SHELL(id)}'},
                            {'Variable': 'DEVICE_STATE(Custom:DND1001)'}):
                 with self.subTest(felder=felder), self.assertRaises(ValueError):
@@ -166,7 +178,7 @@ class TestAmi(BaseCase):
         # DBGet genügt auch die Klasse reporting
         self.fake.rechte = {'reporting'}
         self.fake.astdb[('DND', '1001')] = 'YES'
-        with self._sitzung() as sitzung:
+        with self._sitzung(geraetestatus=True) as sitzung:
             self.assertEqual(sitzung.liste('DBGet', 'DBGetComplete', Family='DND', Key='1001')[0]['Val'], 'YES')
             self._fehler('abgelehnt', lambda: sitzung.aktion('Setvar', Variable='DEVICE_STATE(Custom:DND1001)',
                                                              Value='BUSY'))
@@ -248,6 +260,32 @@ class TestAmi(BaseCase):
         with self._sitzung(adressen=adressen) as sitzung:
             sitzung.aktion('Ping')
         self._fehler('netz', lambda: self._sitzung(port=zu_port).__enter__())
+
+    def test_socket_bei_jeder_ausnahme_geschlossen(self):
+        offen = []
+        echt = socket.socket
+
+        def merken(*args, **kwargs):
+            sock = echt(*args, **kwargs)
+            # nur Sockets des Clients; accept() der Fake-Anlage baut ihre mit fileno
+            if kwargs.get('fileno') is None:
+                offen.append(sock)
+            return sock
+
+        class Abbruch(BaseException):
+            """Stands for any non-OSError interruption (e.g. a worker being stopped)."""
+
+        # Abbruch beim Verbinden und beim TLS-Aufbau (kein OSError)
+        with patch.object(ami.socket, 'socket', side_effect=merken), \
+                patch.object(echt, 'connect', side_effect=Abbruch):
+            with self.assertRaises(Abbruch):
+                self._sitzung().__enter__()
+        with patch.object(ami.socket, 'socket', side_effect=merken), \
+                patch.object(ami.ssl, 'create_default_context', side_effect=RuntimeError):
+            with self.assertRaises(RuntimeError):
+                self._sitzung(tls=True).__enter__()
+        self.assertEqual(len(offen), 2)
+        self.assertTrue(all(sock.fileno() == -1 for sock in offen))
 
     def test_fehler_ohne_geheimnis(self):
         frei = socket.socket()
