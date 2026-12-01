@@ -184,6 +184,8 @@ class TestAnlageFelder(AsteriskCase):
 
     def test_loopback_parameter(self):
         parameter = self.env['ir.config_parameter'].sudo()
+        # AsteriskCase gibt Loopback für den Fake frei: hier vom ungesetzten Parameter aus prüfen
+        parameter.set_param('wb_voip_asterisk.loopback_erlaubt', False)
         self.assertFalse(self.anlage._asterisk_loopback_erlaubt())
         parameter.set_param('wb_voip_asterisk.loopback_erlaubt', '1')
         self.assertTrue(self.anlage._asterisk_loopback_erlaubt())

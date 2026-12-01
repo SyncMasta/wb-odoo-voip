@@ -44,6 +44,16 @@
                         <field name="asterisk_tz"/>
                     </group>
                 </group>
+                <!-- Verbindung testen auch für die VoIP-Verwaltung, Geräte laden nur Systemverwaltung -->
+                <div name="wb_voip_asterisk_knoepfe" class="mb-3" groups="wb_voip.group_wb_voip_manager"
+                     invisible="adapter_typ != 'asterisk' or not id or not asterisk_ami_secret_gesetzt">
+                    <field name="asterisk_ami_secret_gesetzt" invisible="1"/>
+                    <button name="action_asterisk_testen" type="object" class="btn-secondary"
+                            string="Test connection"/>
+                    <button name="action_wb_voip_asterisk_geraete_laden" type="object"
+                            class="btn-secondary ms-2" string="Load devices from PBX"
+                            groups="base.group_system"/>
+                </div>
             </xpath>
         </field>
     </record>
