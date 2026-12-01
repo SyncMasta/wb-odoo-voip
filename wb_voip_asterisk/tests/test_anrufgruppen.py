@@ -305,3 +305,58 @@ class TestAnrufgruppen(AnrufgruppenCase):
         self.assertEqual(asterisk_adapter.ANNAHME_APPS, ('Dial', 'Queue'))
         self.assertEqual(asterisk_adapter.OHNE_NUMMER, ('anonymous', 'unknown', 'restricted'))
         self.assertEqual(asterisk_adapter.MAX_LINKEDID, 128)
+
+
+@tagged('wb_voip_asterisk', 'post_install', '-at_install')
+class TestLaborFaelle(AnrufgruppenCase):
+    """Real CDR rows from the lab (Asterisk 22, profile ``asterisk``, 01.12.2026), anonymised.
+
+    Same shape in MariaDB (``cdr_adaptive_odbc``) and PostgreSQL (``cdr_pgsql``): trunk
+    ``labor-amt`` -> ``amt1``, caller -> fictitious number, ``linkedid``/``uniqueid`` shortened.
+    Differences to the other fakes: plain Asterisk queues ring the members directly
+    (``dstchannel`` ``PJSIP/<ext>``, ``lastapp`` ``Queue``, no ``Local`` channels); a member
+    leg not answered because another answered has ``duration`` 0; the mailbox is an own row
+    without ``dstchannel`` that starts when the dial leg gives up.
+    """
+
+    def test_labor_rufgruppe(self):
+        # exten 700: Dial(PJSIP/1001&PJSIP/1002,30), 1002 nimmt an
+        g = self.gruppen([
+            cdr('A7', BASIS, '700', 'PJSIP/amt1-00000002', 'PJSIP/1001-00000003', 'NO ANSWER', nummer(71),
+                duration=0, sequence=2),
+            cdr('A7', BASIS, '700', 'PJSIP/amt1-00000002', 'PJSIP/1002-00000004', 'ANSWERED', nummer(71),
+                billsec=4, duration=4, sequence=5),
+        ])['A7']
+        self.assertEqual(g, {
+            'gruppe': 'A7', 'beginn': BASIS, 'beginn_alt': None, 'ende': BASIS + timedelta(seconds=4),
+            'richtung': 'eingehend', 'von': nummer(71), 'an': '700', 'ziele': ['700'], 'geraete': ['1001', '1002'],
+            'annahmen': [{'geraet': '1002', 'dauer_s': 4, 'zeit': BASIS}], 'weiterleitung': False})
+
+    def test_labor_mailbox_nach_klingeln(self):
+        # exten 710: Dial(PJSIP/1001,15), dann VoiceMail(1001@labor)
+        g = self.gruppen([
+            cdr('A8', BASIS, '710', 'PJSIP/amt1-00000005', 'PJSIP/1001-00000006', 'NO ANSWER', nummer(72),
+                duration=15, sequence=6),
+            cdr('A8', BASIS + timedelta(seconds=15), '710', 'PJSIP/amt1-00000005', '', 'ANSWERED', nummer(72),
+                billsec=3, duration=3, lastapp='VoiceMail', sequence=8),
+        ])['A8']
+        self.assertEqual((g['annahmen'], g['weiterleitung'], g['geraete'], g['ziele']), ([], False, ['1001'], ['710']))
+        self.assertEqual((g['beginn'], g['ende']), (BASIS, BASIS + timedelta(seconds=18)))
+
+    def test_labor_warteschlange_direkt(self):
+        # exten 720: Queue(labor-schlange) mit Mitgliedern PJSIP/1001 und PJSIP/1002 (ringall), 1002 nimmt an
+        g = self.gruppen([
+            cdr('A9', BASIS, '720', 'PJSIP/amt1-00000007', 'PJSIP/1002-00000008', 'ANSWERED', nummer(73),
+                billsec=4, duration=4, lastapp='Queue', sequence=9),
+            cdr('A9', BASIS, '720', 'PJSIP/amt1-00000007', 'PJSIP/1001-00000009', 'NO ANSWER', nummer(73),
+                duration=0, lastapp='Queue', sequence=12),
+        ])['A9']
+        self.assertEqual(g['annahmen'], [{'geraet': '1002', 'dauer_s': 4, 'zeit': BASIS}])
+        self.assertEqual((g['richtung'], g['an'], g['ziele'], g['geraete'], g['ende'], g['weiterleitung']),
+                         ('eingehend', '720', ['720'], ['1001', '1002'], BASIS + timedelta(seconds=4), False))
+
+    def test_labor_besetzt_intern(self):
+        # 1003 ruft 1001 mit „Nicht stören“: Busy() ohne Zielkanal; intern, also nicht eingehend
+        g = self.gruppen([cdr('A1', BASIS, '1001', 'PJSIP/1003-00000000', '', 'BUSY', '1003', duration=0,
+                              lastapp='Busy', sequence=0)])['A1']
+        self.assertEqual((g['richtung'], g['annahmen'], g['geraete'], g['ziele']), ('ausgehend', [], [], ['1001']))
