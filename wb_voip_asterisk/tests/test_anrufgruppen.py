@@ -360,3 +360,76 @@ class TestLaborFaelle(AnrufgruppenCase):
         g = self.gruppen([cdr('A1', BASIS, '1001', 'PJSIP/1003-00000000', '', 'BUSY', '1003', duration=0,
                               lastapp='Busy', sequence=0)])['A1']
         self.assertEqual((g['richtung'], g['annahmen'], g['geraete'], g['ziele']), ('ausgehend', [], [], ['1001']))
+
+
+def freepbx(zeile, dcontext, uniqueid=None):
+    """FreePBX row: ``dcontext`` as written by FreePBX, optional own ``uniqueid`` (``Local`` ``;2`` legs)."""
+    return dict(zeile, dcontext=dcontext, uniqueid=uniqueid or zeile['uniqueid'])
+
+
+@tagged('wb_voip_asterisk', 'post_install', '-at_install')
+class TestFreepbxLabor(AnrufgruppenCase):
+    """Real CDR rows of FreePBX 17 (Asterisk 22, MariaDB ``asteriskcdrdb.cdr``) from the lab, 01.12.2026, anonymised.
+
+    Trunk -> ``amt1``, caller -> fictitious number, DIDs -> fictitious numbers (030 23125 xxx).
+    Differences to the other fakes: the ``did`` column is set only on the legs of the trunk
+    channel (``Local/...;2`` legs of a queue have an empty ``did``); ring groups dial the members
+    directly (``PJSIP/<ext>``, no ``Local``); follow-me with the own extension only rings it from
+    ``followme-check`` (no ``Local``), the no-answer leg lasts ring time plus set-up (22 s for 15 s);
+    queue members are ``Local/<ext>@from-queue`` legs (``;1`` on the trunk channel with ``lastapp``
+    ``Queue``, ``;2`` with ``Dial`` to the device) and the not answered member leg comes after the
+    answered one (higher ``sequence``).
+    """
+
+    DID_700 = '493023125700'
+    DID_710 = '493023125710'
+    DID_720 = '493023125720'
+
+    def setUp(self):
+        super().setUp()
+        self.anlage.write({'asterisk_profil': 'freepbx'})
+
+    def test_freepbx_rufgruppe(self):
+        # Rufgruppe 700 (ringall 1001, 1002) über die eingehende Route DID_700, 1002 nimmt an
+        g = self.gruppen([
+            freepbx(cdr('F7', BASIS, '700', 'PJSIP/amt1-00000003', 'PJSIP/1001-00000004', 'NO ANSWER', nummer(91),
+                        duration=0, sequence=3, did=self.DID_700), 'ext-group'),
+            freepbx(cdr('F7', BASIS, '700', 'PJSIP/amt1-00000003', 'PJSIP/1002-00000005', 'ANSWERED', nummer(91),
+                        billsec=4, duration=4, sequence=6, did=self.DID_700), 'ext-group'),
+        ])['F7']
+        self.assertEqual(g, {
+            'gruppe': 'F7', 'beginn': BASIS, 'beginn_alt': None, 'ende': BASIS + timedelta(seconds=4),
+            'richtung': 'eingehend', 'von': nummer(91), 'an': self.DID_700, 'ziele': ['700'],
+            'geraete': ['1001', '1002'], 'annahmen': [{'geraet': '1002', 'dauer_s': 4, 'zeit': BASIS}],
+            'weiterleitung': False})
+
+    def test_freepbx_followme_mailbox(self):
+        # Follow-me 1001 (15 s) über DID_710, niemand nimmt an, danach Mailbox 1001
+        g = self.gruppen([
+            freepbx(cdr('F8', BASIS, '1001', 'PJSIP/amt1-00000006', 'PJSIP/1001-00000007', 'NO ANSWER', nummer(92),
+                        duration=22, sequence=7, did=self.DID_710), 'followme-check'),
+            freepbx(cdr('F8', BASIS + timedelta(seconds=22), '1001', 'PJSIP/amt1-00000006', '', 'ANSWERED',
+                        nummer(92), billsec=3, duration=3, lastapp='VoiceMail', sequence=9, did=self.DID_710),
+                    'followme-check'),
+        ])['F8']
+        self.assertEqual((g['richtung'], g['an'], g['annahmen'], g['weiterleitung'], g['geraete'], g['ziele']),
+                         ('eingehend', self.DID_710, [], False, ['1001'], ['1001']))
+        self.assertEqual((g['beginn'], g['ende']), (BASIS, BASIS + timedelta(seconds=25)))
+
+    def test_freepbx_warteschlange(self):
+        # Warteschlange 720 (ringall, Mitglieder Local/1001 und Local/1002 @from-queue) über DID_720, 1002 nimmt an
+        g = self.gruppen([
+            freepbx(cdr('F9', BASIS, '720', 'PJSIP/amt1-00000008', 'Local/1002@from-queue-00000000;1', 'ANSWERED',
+                        nummer(93), billsec=4, duration=4, lastapp='Queue', sequence=10, did=self.DID_720),
+                    'ext-queues'),
+            freepbx(cdr('F9', BASIS, '1002', 'Local/1002@from-queue-00000000;2', 'PJSIP/1002-00000009', 'ANSWERED',
+                        nummer(93), billsec=3, duration=3, sequence=12), 'from-internal', uniqueid='F9.17'),
+            freepbx(cdr('F9', BASIS, '1001', 'Local/1001@from-queue-00000001;2', 'PJSIP/1001-0000000a', 'NO ANSWER',
+                        nummer(93), duration=0, sequence=14), 'ext-local', uniqueid='F9.19'),
+            freepbx(cdr('F9', BASIS, '720', 'PJSIP/amt1-00000008', 'Local/1001@from-queue-00000001;1', 'NO ANSWER',
+                        nummer(93), duration=0, lastapp='Queue', sequence=15, did=self.DID_720), 'ext-queues'),
+        ])['F9']
+        self.assertEqual(g['annahmen'], [{'geraet': '1002', 'dauer_s': 3, 'zeit': BASIS}])
+        self.assertEqual((g['richtung'], g['von'], g['an'], g['ziele'], g['geraete'], g['ende'], g['weiterleitung']),
+                         ('eingehend', nummer(93), self.DID_720, ['1001', '1002', '720'], ['1001', '1002'],
+                          BASIS + timedelta(seconds=4), False))
