@@ -15,6 +15,11 @@
                         <field name="asterisk_ami_host" placeholder="pbx.example.com"/>
                         <field name="asterisk_ami_port"/>
                         <field name="asterisk_ami_tls"/>
+                        <!-- TLS ist Bedingung für write=system (Entscheidung 01.12.2026): ohne TLS deutlich warnen -->
+                        <div colspan="2" class="alert alert-warning" role="alert"
+                             invisible="adapter_typ != 'asterisk' or asterisk_ami_tls">
+                            Without TLS the AMI login and all forwarding targets travel unprotected. Switch TLS on.
+                        </div>
                         <field name="asterisk_ami_tls_ca" invisible="not asterisk_ami_tls"
                                placeholder="-----BEGIN CERTIFICATE-----"/>
                         <field name="asterisk_ami_benutzer"/>
@@ -39,6 +44,10 @@
                             Password saved – enter again to change
                         </div>
                         <field name="asterisk_cdr_tls"/>
+                        <div colspan="2" class="alert alert-warning" role="alert"
+                             invisible="adapter_typ != 'asterisk' or not asterisk_cdr_host or asterisk_cdr_tls">
+                            Without TLS the CDR password can be intercepted (MySQL caching_sha2 fetches the server key unprotected).
+                        </div>
                         <field name="asterisk_cdr_tls_ca" invisible="not asterisk_cdr_tls"
                                placeholder="-----BEGIN CERTIFICATE-----"/>
                         <field name="asterisk_tz"/>

@@ -32,6 +32,8 @@ GEHEIMNIS_ZIEL = {
 }
 GEHEIMNIS_FELDER = frozenset(GEHEIMNIS_ZIEL)
 CDR_STANDARD_PORT = {'mysql': 3306, 'postgresql': 5432}
+# Standardport des AMI ohne bzw. mit TLS (manager.conf: port, tlsbindaddr)
+AMI_STANDARD_PORT = {False: 5038, True: 5039}
 LOOPBACK_PARAMETER = 'wb_voip_asterisk.loopback_erlaubt'
 
 
@@ -51,11 +53,12 @@ class WbVoipAnlage(models.Model):
     asterisk_ami_host = fields.Char(
         string='AMI host', copy=False, groups='base.group_system',
         help="Host name or IP address of the Asterisk Manager Interface, without scheme and port.")
+    # TLS standardmäßig an: Bedingung für write=system (Entscheidung 01.12.2026), Port passend dazu
     asterisk_ami_port = fields.Integer(
-        string='AMI port', default=5038, copy=False, groups='base.group_system',
+        string='AMI port', default=AMI_STANDARD_PORT[True], copy=False, groups='base.group_system',
         help="Usually 5038, with TLS usually 5039.")
     asterisk_ami_tls = fields.Boolean(
-        string='AMI with TLS', copy=False, groups='base.group_system',
+        string='AMI with TLS', default=True, copy=False, groups='base.group_system',
         help="Recommended. The certificate and the host name are checked.")
     asterisk_ami_tls_ca = fields.Text(
         string='AMI CA certificate', copy=False, groups='base.group_system',
@@ -69,6 +72,8 @@ class WbVoipAnlage(models.Model):
         store=False, copy=False, groups='base.group_system')
     asterisk_ami_secret_enc = fields.Char(
         string='AMI secret (encrypted)', copy=False, groups='base.group_system')
+    # Ohne groups (wie ansitel_token_gesetzt): verrät nur, ob ein Geheimnis gespeichert ist; die VoIP-Verwaltung
+    # braucht es im Formular (Knopf „Verbindung testen“)
     asterisk_ami_secret_gesetzt = fields.Boolean(
         string='AMI secret saved', compute='_compute_asterisk_ami_secret_gesetzt')
     asterisk_geraetestatus = fields.Boolean(
@@ -101,10 +106,12 @@ class WbVoipAnlage(models.Model):
         inverse='_inverse_asterisk_cdr_passwort', store=False, copy=False, groups='base.group_system')
     asterisk_cdr_passwort_enc = fields.Char(
         string='CDR database password (encrypted)', copy=False, groups='base.group_system')
+    # Ohne groups wie asterisk_ami_secret_gesetzt: nur „gespeichert ja/nein“, nie der Wert
     asterisk_cdr_passwort_gesetzt = fields.Boolean(
         string='CDR database password saved', compute='_compute_asterisk_cdr_passwort_gesetzt')
     asterisk_cdr_tls = fields.Boolean(
-        string='CDR database with TLS', copy=False, groups='base.group_system')
+        string='CDR database with TLS', default=True, copy=False, groups='base.group_system',
+        help="Recommended. Without TLS the password can be intercepted.")
     asterisk_cdr_tls_ca = fields.Text(
         string='CDR database CA certificate', copy=False, groups='base.group_system',
         help="Optional: CA certificate (PEM) for a certificate of your own CA. Empty: system CAs.")
@@ -185,6 +192,13 @@ class WbVoipAnlage(models.Model):
         """Propose the standard port of the chosen database type (form only)."""
         if self.asterisk_cdr_typ:
             self.asterisk_cdr_port = CDR_STANDARD_PORT[self.asterisk_cdr_typ]
+
+    @api.onchange('asterisk_ami_tls')
+    def _onchange_asterisk_ami_tls(self):
+        """Propose 5039 with TLS and 5038 without, only while the port still has the other default (form only)."""
+        tls = bool(self.asterisk_ami_tls)
+        if self.asterisk_ami_port == AMI_STANDARD_PORT[not tls]:
+            self.asterisk_ami_port = AMI_STANDARD_PORT[tls]
 
     # --- Prüfungen ---
 

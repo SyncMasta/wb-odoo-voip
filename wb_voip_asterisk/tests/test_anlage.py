@@ -19,8 +19,10 @@ class TestAnlageFelder(AsteriskCase):
     def test_standardwerte(self):
         anlage = self._neu()
         self.assertEqual(anlage.asterisk_profil, 'freepbx')
-        self.assertEqual(anlage.asterisk_ami_port, 5038)
-        self.assertFalse(anlage.asterisk_ami_tls)
+        # TLS ist Standard (Bedingung für write=system), Port passend dazu
+        self.assertEqual(anlage.asterisk_ami_port, 5039)
+        self.assertTrue(anlage.asterisk_ami_tls)
+        self.assertTrue(anlage.asterisk_cdr_tls)
         self.assertFalse(anlage.asterisk_geraetestatus)
         self.assertEqual(anlage.asterisk_cdr_datenbank, 'asteriskcdrdb')
         self.assertEqual(anlage.asterisk_cdr_tabelle, 'cdr')
@@ -175,6 +177,32 @@ class TestAnlageFelder(AsteriskCase):
         anlage.asterisk_cdr_typ = 'mysql'
         anlage._onchange_asterisk_cdr_typ()
         self.assertEqual(anlage.asterisk_cdr_port, 3306)
+
+    def test_ami_port_onchange(self):
+        anlage = self._neu()
+        # TLS aus: 5039 (Standard mit TLS) wird zu 5038
+        anlage.asterisk_ami_tls = False
+        anlage._onchange_asterisk_ami_tls()
+        self.assertEqual(anlage.asterisk_ami_port, 5038)
+        anlage.asterisk_ami_tls = True
+        anlage._onchange_asterisk_ami_tls()
+        self.assertEqual(anlage.asterisk_ami_port, 5039)
+        # eigener Port bleibt
+        anlage.asterisk_ami_port = 15038
+        anlage.asterisk_ami_tls = False
+        anlage._onchange_asterisk_ami_tls()
+        self.assertEqual(anlage.asterisk_ami_port, 15038)
+
+    def test_formular_warnt_ohne_tls(self):
+        arch = self.env['wb.voip.anlage'].get_view(view_type='form')['arch']
+        for text, bedingung in (
+                ('Without TLS the AMI login and all forwarding targets travel unprotected. Switch TLS on.',
+                 "adapter_typ != 'asterisk' or asterisk_ami_tls"),
+                ('Without TLS the CDR password can be intercepted (MySQL caching_sha2 fetches the server key '
+                 'unprotected).', "adapter_typ != 'asterisk' or not asterisk_cdr_host or asterisk_cdr_tls")):
+            with self.subTest(text=text):
+                self.assertIn(text, arch)
+                self.assertIn(bedingung, arch)
 
     def test_tz_nur_system(self):
         with self.assertRaises(AccessError):

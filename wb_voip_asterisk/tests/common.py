@@ -26,7 +26,9 @@ class AsteriskCase(WbVoipCase):
         cls.addClassCleanup(cls.fake.stop)
         cls.anlage.write({
             'adapter_typ': 'asterisk', 'adapter_aktiv': True,
-            'asterisk_ami_host': 'localhost', 'asterisk_ami_port': cls.fake.port,
+            # Der Fake spricht ohne TLS (TLS prüft test_ami eigens); Standard ist TLS an
+            'asterisk_ami_host': 'localhost', 'asterisk_ami_port': cls.fake.port, 'asterisk_ami_tls': False,
+            'asterisk_cdr_tls': False,
             'asterisk_ami_benutzer': AMI_BENUTZER, 'asterisk_ami_secret': AMI_SECRET,
             'asterisk_cdr_typ': 'mysql', 'asterisk_cdr_host': CDR_HOST,
             'asterisk_cdr_benutzer': 'odoo_cdr', 'asterisk_cdr_passwort': CDR_PASSWORT,
