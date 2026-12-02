@@ -441,7 +441,7 @@ msgstr "Nur die Systemverwaltung darf die Anlagen-Schnittstelle ändern."
 #. odoo-python
 #: code:addons/wb_voip_anlagen/models/wb_voip_anlage.py:0
 msgid "Only system administrators may load devices."
-msgstr "Nur Systemadministratoren dürfen Geräte laden."
+msgstr "Geräte laden darf nur die Systemverwaltung."
 
 #. module: wb_voip_anlagen
 #. odoo-python
