@@ -578,7 +578,8 @@ write = system        ; nur mit eingeschalteten Lampen: write = system,call
   Lampen zusätzlich `Setvar`, und nie eine andere Aktion (Positivliste im Code).
 - Den Zugang deshalb wie ein Administratorkennwort behandeln: `permit` nur für die IP des Odoo-Servers (läuft Odoo in
   Docker hinter NAT, sieht die Anlage die Adresse des Hosts), TLS einschalten (`[general]`: `tlsenable = yes`,
-  üblich Port 5039, Zertifikat der Anlage). In Odoo liegt das Secret verschlüsselt und nur für die Systemverwaltung.
+  üblich Port 5039, Zertifikat der Anlage). In Odoo ist TLS deshalb Standard (Port 5039); ohne TLS warnt das Formular.
+  In Odoo liegt das Secret verschlüsselt und nur für die Systemverwaltung.
 - Die **Lampen am Tischtelefon** (Schalter „Lampen am Telefon (Gerätestatus)“ an der Anlage, nur Profil FreePBX,
   Standard aus) setzen `Custom:DND<Nebenstelle>` und `Custom:CF<Nebenstelle>` und brauchen zusätzlich `write = call`.
   Sie gehen nur für rein numerische Nebenstellen mit höchstens 20 Ziffern. Scheitert das Setzen, schreibt das Log eine
@@ -605,8 +606,12 @@ write = system        ; nur mit eingeschalteten Lampen: write = system,call
 
   In `pg_hba.conf` nur eine Zeile `hostssl <cdr-datenbank> wbvoip_cdr <Odoo-IP>/32 scram-sha-256`.
 
-Odoo setzt die Sitzung selbst auf nur lesend und begrenzt jede Abfrage auf 15 Sekunden (PostgreSQL
-`statement_timeout`, MariaDB `max_statement_time`, MySQL `max_execution_time`).
+Odoo setzt die Sitzung selbst auf nur lesend und begrenzt jede Abfrage: PostgreSQL 15 Sekunden (`statement_timeout`),
+MariaDB/MySQL 12 Sekunden (`max_statement_time` bzw. `max_execution_time`), also vor dem Lese-Zeitlimit von 15 Sekunden
+auf der Odoo-Seite. Bricht der Server ab, verkleinert der Abgleich das Zeitfenster. Bei einer selbst angelegten
+CDR-Tabelle einen **Index auf `calldate`** anlegen (die Abfrage filtert und sortiert danach), z. B.
+`CREATE INDEX cdr_calldate ON cdr (calldate);`, falls er fehlt. Ohne Index liest der Server bei jedem Lauf die ganze
+Tabelle und erreicht bei großen Tabellen das Zeitlimit.
 
 **3. Firewall:** AMI (5038/5039) und Datenbank (3306/5432) nur von der IP des Odoo-Servers erreichbar machen, nie aus
 dem Internet.
@@ -614,13 +619,16 @@ dem Internet.
 **4. In Odoo** (Systemverwaltung, Anlage › „PBX-Schnittstelle“ = „Asterisk / FreePBX“, „Schnittstelle aktiv“):
 
 1. **Asterisk-Profil:** „FreePBX“ oder „Asterisk“ (reines Asterisk mit eigenem Wählplan).
-2. **AMI:** Host (Name oder IP, ohne Schema und Port), Port, „AMI mit TLS“ (empfohlen; Zertifikat und Hostname werden
-   geprüft, für eine eigene CA das CA-Zertifikat im PEM-Format eintragen), AMI-Benutzer und AMI-Secret.
+2. **AMI:** Host (Name oder IP, ohne Schema und Port), Port, „AMI mit TLS“ (Standard an, Port 5039; Zertifikat und
+   Hostname werden geprüft, für eine eigene CA das CA-Zertifikat im PEM-Format eintragen), AMI-Benutzer und AMI-Secret.
+   Wer TLS ausschaltet, bekommt im Formular den Port 5038 vorgeschlagen (nur, solange noch 5039 eingetragen ist) und eine
+   Warnung: Ohne TLS gehen die AMI-Anmeldung und alle Weiterleitungsziele ungeschützt über das Netz.
 3. **Amtsleitungen:** die Namen der PJSIP-Endpunkte der Trunks, einer je Zeile (FreePBX: Connectivity › Trunks).
    Kanäle der Techniken `DAHDI` und `IAX2` zählen immer als Amt. **Ohne Eintrag gibt es keinen Abgleich mit der
    Anrufliste**, denn die CDR-Zeilen von Asterisk nennen keine Richtung.
 4. **CDR-Datenbank:** Art (MySQL/MariaDB oder PostgreSQL), Host, Port, Datenbank, Tabelle (wahlweise mit Schema, z. B.
-   `public.cdr`), Benutzer, Passwort, TLS mit optionalem CA-Zertifikat und die **Zeitzone der CDR-Daten** (unten).
+   `public.cdr`), Benutzer, Passwort, TLS (Standard an) mit optionalem CA-Zertifikat und die **Zeitzone der CDR-Daten**
+   (unten).
 5. **„Verbindung testen“** (auch VoIP-Administratoren): meldet sich am AMI an, zählt die Endpunkte und liest danach die
    CDR-Tabelle. Den CDR-Teil prüft Odoo nur, wenn das AMI funktioniert.
 6. **„Geräte aus der Anlage laden“** (nur Systemverwaltung): legt für jeden PJSIP-Endpunkt außer den Amtsleitungen ein
@@ -655,7 +663,11 @@ dem Internet.
     prüft PyMySQL den Hostnamen und verbindet deshalb über den Namen; zwischen Prüfung und Verbindung bleibt ein kleines
     Rebinding-Fenster.
   - PostgreSQL: Mit TLS `sslmode=verify-full` gegen das eingetragene CA-Zertifikat (sonst die CAs des Systems). Ein
-    Zertifikatsfehler erscheint derzeit nur als „Die CDR-Datenbank ist nicht erreichbar.“.
+    Zertifikatsfehler erscheint derzeit nur als „Die CDR-Datenbank ist nicht erreichbar.“. PostgreSQL mit TLS ist nicht
+    im Labor geprüft.
+  - Ohne TLS lässt sich das Passwort der CDR-Datenbank im Netz abfangen; bei MySQL mit `caching_sha2_password` holt der
+    Client sogar den Server-Schlüssel ungeschützt. Das Formular warnt deshalb, sobald ein CDR-Host eingetragen und TLS
+    aus ist. TLS nur im abgeschotteten Netz (eigenes VLAN, Firewall) ausschalten.
 - **Abgleich:** Wie bei Ansitel (Abschnitt oben: Fenster, Ruhezeit, Zuordnung, Datenschutz). Reines Asterisk ruft die
   Mitglieder einer Warteschlange direkt an, FreePBX über `Local`-Kanäle; beides wird erkannt. Eine Handy-Mailbox hinter
   einer Weiterleitung zählt als Weiterleitung (wie bei Ansitel). Abweichende Wählplan-Formen ergeben im Zweifel
@@ -692,6 +704,12 @@ FreePBX 17 mit Asterisk 22.12.0 (MariaDB), siehe [kompatibilitaet.md](kompatibil
 | Ansitel: AB-Taste grau | Kein persönlicher Token und keine Freigabe für den zentralen Token (Abschnitt 10, Punkt 3). |
 | Ansitel: Anrufe fehlen im Abgleich | Cron aktiv? Nebenstelle und Gerätezuordnung am Benutzer prüfen; Zeitzone der Anrufliste; Log nach übersprungenen Fenstern durchsuchen. |
 | Asterisk: „Asterisk lehnt die AMI-Anmeldung ab.“ oder „Asterisk ist nicht erreichbar.“ | AMI-Benutzer, Secret und `permit` (IP, die die Anlage von Odoo sieht) prüfen; Firewall für 5038/5039; bei TLS Zertifikat, Hostname und CA-Zertifikat. „Die Adresse der Anlage ist nicht erlaubt.“ bzw. „… der CDR-Datenbank …“: Loopback oder gesperrter Adressbereich (Abschnitt 10). |
+| Asterisk: „TLS zu Asterisk gescheitert (Zertifikat ungültig oder auf diesem Port kein TLS).“ | „AMI mit TLS“ ist an, aber der Port spricht kein TLS (5038 statt 5039, `tlsenable` fehlt), das Zertifikat ist abgelaufen oder von einer unbekannten CA (CA-Zertifikat im PEM-Format eintragen), oder der Hostname im Feld passt nicht zum Zertifikat. Ein neuer Versuch hilft nicht, die Einrichtung ändern. |
+| Asterisk: „Asterisk hat die Aktion abgelehnt (Rechte des AMI-Benutzers prüfen: Klasse system, für die Lampen call).“ | Dem AMI-Benutzer fehlt `write = system` (Lampen: `system,call`), oder die Anlage lehnt die Aktion aus einem anderen Grund ab (Modul nicht geladen, z. B. `res_pjsip` für `PJSIPShowEndpoints`). Nach einer Änderung an `manager.conf` bzw. `manager_custom.conf` `manager reload`. |
+| Asterisk: „Asterisk hat unverständlich geantwortet.“ | Am eingetragenen Port antwortet kein AMI (anderer Dienst, z. B. SSH oder HTTP), oder ein Proxy verändert die Antwort. Host und Port prüfen (AMI: 5038, mit TLS 5039). |
+| Asterisk: „Das Ziel der Rufumleitung ist für Asterisk nicht gültig.“ | Das Ziel der Taste bzw. „Mein Handy“ hat nach dem Umwandeln in die Wählform mehr als 32 Zeichen oder andere Zeichen als Ziffern, `*`, `#` und `+`. Ziel an der Taste oder am Benutzer korrigieren. |
+| Asterisk: „Die CDR-Zeitzone ist auf dem Server unbekannt.“ | Auf dem Odoo-Server fehlt die gewählte Zeitzone (Paket `tzdata` bzw. Python-Paket `tzdata`). Paket installieren oder eine andere Zone wählen. |
+| Asterisk: „TLS zur CDR-Datenbank gescheitert (nicht angeboten oder Zertifikat ungültig).“ | MySQL/MariaDB bietet kein TLS an (`have_ssl`, Zertifikat in der Serverkonfiguration), das Zertifikat ist abgelaufen oder von einer unbekannten CA, oder der Hostname passt nicht. Odoo sendet dann keine Anmeldedaten. PostgreSQL meldet Zertifikatsfehler derzeit als „nicht erreichbar“. |
 | Asterisk: Tasten grau | Nebenstelle am Benutzer entspricht keinem PJSIP-Endpunkt (Kennung = Endpunktname), oder das AMI ist nicht erreichbar. Eine AB-Taste gibt es bei Asterisk nicht. |
 | Asterisk: Anrufe fehlen im Abgleich | Amtsleitungen eingetragen? „Verbindung testen“ meldet „Anrufliste lesbar“? Zeitzone der CDR-Daten gegen `/etc/localtime` der Anlage prüfen (nach einer Änderung Asterisk neu starten); bei MySQL/MariaDB PyMySQL auf dem Server. |
 | Team zeigt „Die Team-Übersicht ist ausgeschaltet.“ | Schalter je Firma unter Einstellungen › WB VoIP (aktive Firma beachten). |

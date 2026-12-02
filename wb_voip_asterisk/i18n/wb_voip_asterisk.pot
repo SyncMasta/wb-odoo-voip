@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 19.0-20261123\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-01 21:49+0000\n"
-"PO-Revision-Date: 2026-12-01 21:49+0000\n"
+"POT-Creation-Date: 2026-12-02 00:23+0000\n"
+"PO-Revision-Date: 2026-12-02 00:23+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "MIME-Version: 1.0\n"
@@ -146,6 +146,14 @@ msgstr ""
 #. module: wb_voip_asterisk
 #: model:ir.model.fields,field_description:wb_voip_asterisk.field_wb_voip_anlage__asterisk_profil
 msgid "Asterisk profile"
+msgstr ""
+
+#. module: wb_voip_asterisk
+#. odoo-python
+#: code:addons/wb_voip_asterisk/models/asterisk_adapter.py:0
+msgid ""
+"Asterisk refused the action (check the permissions of the AMI user: class "
+"system, and call for lamps)."
 msgstr ""
 
 #. module: wb_voip_asterisk
@@ -362,6 +370,11 @@ msgid "Recommended. The certificate and the host name are checked."
 msgstr ""
 
 #. module: wb_voip_asterisk
+#: model:ir.model.fields,help:wb_voip_asterisk.field_wb_voip_anlage__asterisk_cdr_tls
+msgid "Recommended. Without TLS the password can be intercepted."
+msgstr ""
+
+#. module: wb_voip_asterisk
 #: model_terms:ir.ui.view,arch_db:wb_voip_asterisk.wb_voip_anlage_view_form_asterisk
 msgid "Secret saved – enter again to change"
 msgstr ""
@@ -370,6 +383,20 @@ msgstr ""
 #. odoo-python
 #: code:addons/wb_voip_asterisk/models/wb_voip_anlage.py:0
 msgid "Stored Asterisk access data unreadable, please enter it again."
+msgstr ""
+
+#. module: wb_voip_asterisk
+#. odoo-python
+#: code:addons/wb_voip_asterisk/models/asterisk_adapter.py:0
+msgid ""
+"TLS to Asterisk failed (certificate not valid or TLS not offered on this "
+"port)."
+msgstr ""
+
+#. module: wb_voip_asterisk
+#. odoo-python
+#: code:addons/wb_voip_asterisk/models/asterisk_adapter.py:0
+msgid "TLS to the CDR database failed (not offered or certificate not valid)."
 msgstr ""
 
 #. module: wb_voip_asterisk
@@ -384,12 +411,6 @@ msgstr ""
 
 #. module: wb_voip_asterisk
 #. odoo-python
-#: code:addons/wb_voip_asterisk/models/asterisk_adapter.py:0
-msgid "The AMI user lacks the permission class system (and call for lamps)."
-msgstr ""
-
-#. module: wb_voip_asterisk
-#. odoo-python
 #: code:addons/wb_voip_asterisk/models/wb_voip_anlage.py:0
 msgid ""
 "The AMI user may only contain letters, digits and . _ @ - (at most 80 "
@@ -400,12 +421,6 @@ msgstr ""
 #. odoo-python
 #: code:addons/wb_voip_asterisk/models/asterisk_adapter.py:0
 msgid "The CDR database address is not allowed."
-msgstr ""
-
-#. module: wb_voip_asterisk
-#. odoo-python
-#: code:addons/wb_voip_asterisk/models/asterisk_adapter.py:0
-msgid "TLS to the CDR database failed (not offered or certificate not valid)."
 msgstr ""
 
 #. module: wb_voip_asterisk
@@ -504,6 +519,20 @@ msgstr ""
 #. module: wb_voip_asterisk
 #: model:ir.model.fields,help:wb_voip_asterisk.field_wb_voip_anlage__asterisk_ami_port
 msgid "Usually 5038, with TLS usually 5039."
+msgstr ""
+
+#. module: wb_voip_asterisk
+#: model_terms:ir.ui.view,arch_db:wb_voip_asterisk.wb_voip_anlage_view_form_asterisk
+msgid ""
+"Without TLS the AMI login and all forwarding targets travel unprotected. "
+"Switch TLS on."
+msgstr ""
+
+#. module: wb_voip_asterisk
+#: model_terms:ir.ui.view,arch_db:wb_voip_asterisk.wb_voip_anlage_view_form_asterisk
+msgid ""
+"Without TLS the CDR password can be intercepted (MySQL caching_sha2 fetches "
+"the server key unprotected)."
 msgstr ""
 
 #. module: wb_voip_asterisk

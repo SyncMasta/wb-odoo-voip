@@ -247,8 +247,10 @@ am richtigen Datensatz.
   PostgreSQL) mit Nur-Lese-Benutzer
 - AMI-Secret und Datenbank-Passwort nur als Fernet-Chiffrat und nur für die Systemverwaltung; Odoo sendet nur eine feste
   Liste von AMI-Aktionen und liest die Datenbank nur
-- Im Labor geprüft gegen reines Asterisk 22.10.1 und FreePBX 17 (Asterisk 22.12.0); Einrichtung, Rechte des AMI-Benutzers,
-  Restrisiko und Grenzen in [`docs/einrichtung.md`](docs/einrichtung.md), Abschnitt 10
+- TLS für AMI und CDR-Datenbank ist Standard; ohne TLS warnt das Formular
+- Im Labor geprüft gegen reines Asterisk 22.10.1 und FreePBX 17 (Asterisk 22.12.0); nicht geprüft: PostgreSQL mit TLS
+  (siehe [`docs/kompatibilitaet.md`](docs/kompatibilitaet.md)). Einrichtung, Rechte des AMI-Benutzers, Restrisiko und
+  Grenzen in [`docs/einrichtung.md`](docs/einrichtung.md), Abschnitt 10
 
 **Rufnummer zuordnen**
 - Unbekannte Nummer einem Kontakt zuordnen und auf Wunsch in dessen Telefonfeld speichern; danach erkennt

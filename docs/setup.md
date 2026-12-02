@@ -543,7 +543,8 @@ write = system        ; only with lamps switched on: write = system,call
   and never any other action (allow list in the code).
 - Treat the account like an administrator password: `permit` only for the IP of the Odoo server (if Odoo runs in Docker
   behind NAT, the PBX sees the host's address), switch on TLS (`[general]`: `tlsenable = yes`, usually port 5039,
-  certificate of the PBX). In Odoo the secret is stored encrypted and only for system administrators.
+  certificate of the PBX). In Odoo TLS is therefore the default (port 5039); without TLS the form shows a warning. In
+  Odoo the secret is stored encrypted and only for system administrators.
 - The **lamps on the desk phone** (switch "Device state lamps" on the PBX, profile FreePBX only, default off) set
   `Custom:DND<extension>` and `Custom:CF<extension>` and additionally need `write = call`. They only work for purely
   numeric extensions with at most 20 digits. If setting them fails, the log shows a warning; the AstDB stays
@@ -570,8 +571,11 @@ write = system        ; only with lamps switched on: write = system,call
 
   In `pg_hba.conf` only one line `hostssl <cdr database> wbvoip_cdr <Odoo IP>/32 scram-sha-256`.
 
-Odoo itself sets the session to read-only and limits every query to 15 seconds (PostgreSQL `statement_timeout`, MariaDB
-`max_statement_time`, MySQL `max_execution_time`).
+Odoo itself sets the session to read-only and limits every query: PostgreSQL 15 seconds (`statement_timeout`),
+MariaDB/MySQL 12 seconds (`max_statement_time` or `max_execution_time`), i.e. before Odoo's own read timeout of 15
+seconds. If the server aborts, the sync shrinks the time window. For a CDR table you created yourself, add an **index on
+`calldate`** if it is missing (the query filters and sorts by it), e.g. `CREATE INDEX cdr_calldate ON cdr (calldate);`.
+Without the index the server reads the whole table on every run and hits the time limit on large tables.
 
 **3. Firewall:** make AMI (5038/5039) and the database (3306/5432) reachable only from the IP of the Odoo server, never
 from the internet.
@@ -579,13 +583,15 @@ from the internet.
 **4. In Odoo** (system administrators, PBX › "PBX interface" = "Asterisk / FreePBX", "Interface active"):
 
 1. **Asterisk profile:** "FreePBX" or "Asterisk" (plain Asterisk with your own dial plan).
-2. **AMI:** host (name or IP, without scheme and port), port, "AMI with TLS" (recommended; certificate and host name are
-   checked, for your own CA enter its CA certificate in PEM format), AMI user and AMI secret.
+2. **AMI:** host (name or IP, without scheme and port), port, "AMI with TLS" (on by default, port 5039; certificate and
+   host name are checked, for your own CA enter its CA certificate in PEM format), AMI user and AMI secret. Switching TLS
+   off proposes port 5038 in the form (only while 5039 is still entered) and shows a warning: without TLS the AMI login
+   and all forwarding targets travel unprotected.
 3. **Trunks:** the names of the PJSIP endpoints of the trunks, one per line (FreePBX: Connectivity › Trunks). Channels
    of the technologies `DAHDI` and `IAX2` always count as trunk. **Without an entry there is no call-list sync**, because
    Asterisk CDR rows carry no direction.
 4. **CDR database:** type (MySQL/MariaDB or PostgreSQL), host, port, database, table (optionally with schema, e.g.
-   `public.cdr`), user, password, TLS with an optional CA certificate and the **CDR time zone** (below).
+   `public.cdr`), user, password, TLS (on by default) with an optional CA certificate and the **CDR time zone** (below).
 5. **"Test connection"** (VoIP administrators too): logs in to the AMI, counts the endpoints and then reads the CDR
    table. Odoo checks the CDR part only if the AMI works.
 6. **"Load devices from PBX"** (system administrators only): creates a device for every PJSIP endpoint except the trunks
@@ -619,7 +625,10 @@ from the internet.
     verifies the host name and therefore connects by name; a small rebinding window remains between check and
     connection.
   - PostgreSQL: with TLS `sslmode=verify-full` against the entered CA certificate (otherwise the system CAs). A
-    certificate error currently only shows as "The CDR database is unreachable.".
+    certificate error currently only shows as "The CDR database is unreachable.". PostgreSQL with TLS is not lab-tested.
+  - Without TLS the CDR password can be intercepted on the network; with MySQL `caching_sha2_password` the client even
+    fetches the server key unprotected. The form therefore warns as soon as a CDR host is entered and TLS is off. Switch
+    TLS off only in a sealed-off network (own VLAN, firewall).
 - **Sync:** as for Ansitel (section above: window, quiet time, matching, privacy). Plain Asterisk rings queue members
   directly, FreePBX through `Local` channels; both are recognized. A mobile voicemail behind a forwarding counts as
   forwarding (as with Ansitel). Dial plan shapes that differ result in "missed" instead of "answered elsewhere" when in
@@ -656,6 +665,12 @@ FreePBX 17 with Asterisk 22.12.0 (MariaDB), see [kompatibilitaet.md](kompatibili
 | Ansitel: voicemail key grey | No personal token and no release for the central token (section 10, step 3). |
 | Ansitel: calls missing from the sync | Is the cron active? Check extension and device assignment on the user, the call-list time zone, and search the log for skipped windows. |
 | Asterisk: "Asterisk rejects the AMI login." or "Asterisk is unreachable." | Check AMI user, secret and `permit` (the IP the PBX sees for Odoo); firewall for 5038/5039; with TLS the certificate, host name and CA certificate. "The PBX address is not allowed." or "The CDR database address is not allowed.": loopback or a blocked address range (section 10). |
+| Asterisk: "TLS to Asterisk failed (certificate not valid or TLS not offered on this port)." | "AMI with TLS" is on, but the port does not speak TLS (5038 instead of 5039, `tlsenable` missing), the certificate is expired or from an unknown CA (enter the CA certificate in PEM format), or the host name in the field does not match the certificate. Retrying does not help; change the setup. |
+| Asterisk: "Asterisk refused the action (check the permissions of the AMI user: class system, and call for lamps)." | The AMI user lacks `write = system` (lamps: `system,call`), or the PBX refuses the action for another reason (module not loaded, e.g. `res_pjsip` for `PJSIPShowEndpoints`). After changing `manager.conf` or `manager_custom.conf` run `manager reload`. |
+| Asterisk: "Asterisk sent an unintelligible response." | No AMI answers on the entered port (another service, e.g. SSH or HTTP), or a proxy alters the answer. Check host and port (AMI: 5038, with TLS 5039). |
+| Asterisk: "The call forwarding target is not valid for Asterisk." | The target of the key or of "My mobile phone" has, in dialling form, more than 32 characters or characters other than digits, `*`, `#` and `+`. Correct the target on the key or on the user. |
+| Asterisk: "The CDR time zone is unknown on the server." | The chosen time zone is missing on the Odoo server (system package `tzdata` or Python package `tzdata`). Install it or choose another zone. |
+| Asterisk: "TLS to the CDR database failed (not offered or certificate not valid)." | MySQL/MariaDB offers no TLS (`have_ssl`, certificate in the server configuration), the certificate is expired or from an unknown CA, or the host name does not match. Odoo then sends no login data. PostgreSQL currently reports certificate errors as "unreachable". |
 | Asterisk: keys grey | The user's extension matches no PJSIP endpoint (identifier = endpoint name), or the AMI is unreachable. There is no voicemail key for Asterisk. |
 | Asterisk: calls missing from the sync | Trunks entered? Does "Test connection" report "Call list readable"? Check the CDR time zone against the PBX's `/etc/localtime` (restart Asterisk after changing it); for MySQL/MariaDB PyMySQL on the server. |
 | Team shows "The team overview is switched off." | Switch per company under Settings › WB VoIP (mind the active company). |

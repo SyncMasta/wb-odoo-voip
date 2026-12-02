@@ -55,7 +55,8 @@ Bekannte Grenzen
 * Kennung = Endpunktname = Nebenstelle; benannte Endpunkte ohne passende Nebenstelle ergeben graue Tasten.
 * Die Zeitzone der CDR-Daten muss zu ``/etc/localtime`` der Anlage passen (Asterisk ignoriert ``TZ``); nach einer
   Änderung Asterisk neu starten; bei ``usegmtime = yes`` bzw. ``timezone = UTC`` die Zone UTC wählen.
+* TLS für AMI und CDR-Datenbank ist Standard; ohne TLS warnt das Formular.
 * MySQL/MariaDB mit TLS: PyMySQL verbindet über den Namen, es bleibt ein kleines DNS-Rebinding-Fenster. PostgreSQL:
-  ein Zertifikatsfehler erscheint als „nicht erreichbar“.
+  ein Zertifikatsfehler erscheint als „nicht erreichbar“; PostgreSQL mit TLS ist nicht im Labor geprüft.
 * Hostnamen nur ASCII (IDN als ``xn--…``), keine IPv6-Zonen-IDs; NAT64-/6to4-Adressen werden nicht entpackt.
 * Eine Handy-Mailbox hinter einer Weiterleitung zählt als Weiterleitung.
