@@ -193,6 +193,9 @@ class TestCdrDb(AsteriskCase):
         self.assertEqual(cdr_db.spalten_fuer('freepbx'), cdr_db.SPALTEN_FREEPBX)
         self.assertEqual(cdr_db.spalten_fuer('asterisk'), cdr_db.SPALTEN)
         self.assertEqual((cdr_db.CDR_MAX_ZEILEN, cdr_db.CDR_TIMEOUT, cdr_db.VERBINDEN_TIMEOUT), (50_000, 15, 5))
+        # der Server bricht vor dem read_timeout des Clients ab (kein Wettlauf 2013 gegen 1969/3024)
+        self.assertEqual(cdr_db.CDR_SERVER_LIMIT, 12)
+        self.assertLess(cdr_db.CDR_SERVER_LIMIT, cdr_db.CDR_TIMEOUT)
 
     def test_bezeichner_abgelehnt(self):
         verbindung = FakeVerbindung()
@@ -390,7 +393,7 @@ class TestCdrDb(AsteriskCase):
         # CA in einer Temp-Datei 0600, danach gelöscht
         self.assertEqual(modus, 0o600)
         self.assertFalse(os.path.exists(ca))
-        self.assertEqual(verbindung.ausfuehrungen[0], ('SET SESSION max_statement_time = 15', None))
+        self.assertEqual(verbindung.ausfuehrungen[0], ('SET SESSION max_statement_time = 12', None))
         self.assertEqual(modul.anmeldungen, [{'ssl': True}])
         text, parameter = verbindung.ausfuehrungen[1]
         self.assertIsInstance(parameter, tuple)
@@ -582,7 +585,7 @@ class TestCdrDb(AsteriskCase):
         verbindung = FakeVerbindung()
         with patch.dict(sys.modules, {'pymysql': fake_pymysql(verbindung, server_version='8.0.36')}):
             self.api._cdr_lesen(self.anlage, *zeitraum)
-        self.assertEqual(verbindung.ausfuehrungen[0], ('SET SESSION max_execution_time = 15000', None))
+        self.assertEqual(verbindung.ausfuehrungen[0], ('SET SESSION max_execution_time = 12000', None))
         # unbekannte Variable: ignoriert, die Abfrage läuft
         verbindung = FakeVerbindung([zeile(datetime(2026, 7, 1, 10), src='1001')])
         modul = fake_pymysql(verbindung)

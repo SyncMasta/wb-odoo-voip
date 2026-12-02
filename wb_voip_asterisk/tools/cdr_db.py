@@ -31,6 +31,9 @@ SPALTEN = ('calldate', 'src', 'dst', 'dcontext', 'channel', 'dstchannel', 'lasta
 SPALTEN_FREEPBX = SPALTEN + ('did',)
 CDR_MAX_ZEILEN = 50_000
 CDR_TIMEOUT = 15
+# Zeitlimit je Abfrage auf dem MySQL/MariaDB-Server, kürzer als read_timeout (CDR_TIMEOUT): sonst wettlaufen
+# der Serverabbruch (1969/3024, kleineres Fenster) und der Lesefehler des Clients (2013, „nicht erreichbar“)
+CDR_SERVER_LIMIT = CDR_TIMEOUT - 3
 VERBINDEN_TIMEOUT = 5
 TYPEN = ('mysql', 'postgresql')
 ARTEN = frozenset({'netz', 'anmeldung', 'abfrage', 'treiber', 'zu_viele', 'tls'})
@@ -353,15 +356,18 @@ def _mysql_verbinden(adresse, host_name, port, datenbank, benutzer, passwort, tl
 
 
 def _mysql_zeitlimit(verbindung, pymysql):
-    """Limit every statement on the server to ``CDR_TIMEOUT`` (MariaDB seconds, MySQL milliseconds).
+    """Limit every statement on the server to ``CDR_SERVER_LIMIT`` (MariaDB seconds, MySQL milliseconds).
+
+    Shorter than ``read_timeout`` so that the server aborts first (kind ``zu_viele``: the core
+    shrinks the window) instead of the client giving up (kind ``netz``).
 
     An unknown variable (other server, old version) is ignored: ``read_timeout`` still applies.
     """
     version = str(getattr(verbindung, 'server_version', '') or '')
     if 'mariadb' in version.lower():
-        befehl = f'SET SESSION max_statement_time = {CDR_TIMEOUT}'
+        befehl = f'SET SESSION max_statement_time = {CDR_SERVER_LIMIT}'
     else:
-        befehl = f'SET SESSION max_execution_time = {CDR_TIMEOUT * 1000}'
+        befehl = f'SET SESSION max_execution_time = {CDR_SERVER_LIMIT * 1000}'
     cursor = verbindung.cursor()
     try:
         cursor.execute(befehl)

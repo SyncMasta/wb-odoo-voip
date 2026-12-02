@@ -16,8 +16,8 @@ extension per user live in WB VoIP PBX adapters (wb_voip_anlagen).
     'website': 'https://www.wissen-beratung.de',
     'license': 'OPL-1',
     'depends': ['wb_voip_anlagen'],
-    # PyMySQL ist bewusst nicht aufgeführt: optional, nur für eine CDR-Datenbank unter MySQL/MariaDB
-    'external_dependencies': {'python': ['phonenumbers']},
+    # Keine eigenen Python-Abhängigkeiten. PyMySQL ist bewusst nicht aufgeführt: optional, nur für eine
+    # CDR-Datenbank unter MySQL/MariaDB
     'data': [
         'views/wb_voip_anlage_views.xml',
     ],
