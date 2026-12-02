@@ -1,6 +1,6 @@
 {
     'name': 'WB VoIP Asterisk / FreePBX',
-    'version': '19.0.1.0.0',
+    'version': '19.0.1.0.1',
     'category': 'Productivity/VoIP',
     'summary': 'Quick keys, devices and call list reconciliation for Asterisk and FreePBX PBXs',
     'description': """
@@ -15,12 +15,14 @@ extension per user live in WB VoIP PBX adapters (wb_voip_anlagen).
     'author': 'WISSEN BERATUNG (Tobias Wissen)',
     'website': 'https://www.wissen-beratung.de',
     'license': 'OPL-1',
+    # braucht wb_voip_anlagen ab 19.0.1.0.1 (gemeinsames Laden der Geräte); Odoo prüft keine Versionen
     'depends': ['wb_voip_anlagen'],
     # Keine eigenen Python-Abhängigkeiten. PyMySQL ist bewusst nicht aufgeführt: optional, nur für eine
     # CDR-Datenbank unter MySQL/MariaDB
     'data': [
         'views/wb_voip_anlage_views.xml',
     ],
+    'images': ['static/description/banner.png'],
     'installable': True,
     'application': False,
     'auto_install': False,

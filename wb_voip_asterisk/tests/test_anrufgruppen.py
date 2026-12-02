@@ -75,6 +75,12 @@ class TestKanal(AsteriskCase):
         self.assertEqual(ep('DAHDI/1-1'), ('DAHDI', '1'))
         self.assertEqual(ep(''), ('', None))
         self.assertEqual(ep(None), ('', None))
+        # IAX2-Trunk: Name vor dem Kanalzähler
+        self.assertEqual(ep('IAX2/name-123'), ('IAX2', 'name'))
+        # Müll ohne '/': Technik ist der ganze Text, kein Name (also nie Gerät und nie eingetragenes Amt)
+        self.assertEqual(ep('kaputt'), ('kaputt', None))
+        self.assertIsNone(self.api._kanal_geraet(self.anlage, 'kaputt'))
+        self.assertFalse(self.api._ist_amt(self.anlage, 'kaputt'))
 
     def test_kanal_geraet(self):
         geraet = self.api._kanal_geraet
@@ -207,6 +213,27 @@ class TestAnrufgruppen(AnrufgruppenCase):
                               billsec=15)])['L13']
         self.assertTrue(g['weiterleitung'])
         self.assertEqual(g['annahmen'][0]['dauer_s'], 15)
+
+    def test_weiterleitung_eingehend_auf_amt_zwei_zweige(self):
+        # Zwei Zeilen derselben Gruppe: erster Versuch aufs Amt unbeantwortet, zweiter angenommen;
+        # beide sind eingehende Zweige (Amt -> Amt), einer davon ist der angenommene Amt-Zweig
+        erster = cdr('L17', BASIS, ZIEL, 'PJSIP/amt1-02', 'PJSIP/amt1-03', 'NO ANSWER', nummer(17))
+        g = self.gruppen([
+            erster,
+            cdr('L17', BASIS + timedelta(seconds=20), ZIEL, 'PJSIP/amt1-02', 'PJSIP/amt1-04', 'ANSWERED',
+                nummer(17), billsec=25),
+        ])['L17']
+        self.assertTrue(g['weiterleitung'])
+        self.assertEqual(g['annahmen'], [{'geraet': WEITERLEITUNG, 'dauer_s': 25,
+                                          'zeit': BASIS + timedelta(seconds=32)}])
+        self.assertEqual((g['richtung'], g['geraete']), ('eingehend', []))
+        # angenommen, aber ohne Gespräch (billsec 0): keine Annahme
+        g = self.gruppen([
+            erster,
+            cdr('L17', BASIS + timedelta(seconds=20), ZIEL, 'PJSIP/amt1-02', 'PJSIP/amt1-04', 'ANSWERED',
+                nummer(17), billsec=0),
+        ])['L17']
+        self.assertEqual((g['annahmen'], g['weiterleitung']), ([], False))
 
     def test_weiterleitung_ohne_gespraech(self):
         g = self.gruppen([
