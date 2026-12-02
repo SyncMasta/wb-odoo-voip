@@ -146,6 +146,11 @@ class TestAnlageFelder(AsteriskCase):
             {'asterisk_cdr_tabelle': 'a.b.c'},
             {'asterisk_cdr_datenbank': 'asterisk cdr'},
             {'asterisk_cdr_benutzer': "x' OR '1"},
+            {'asterisk_cdr_benutzer': 'cdr leser'},
+            {'asterisk_cdr_benutzer': 'cdr\rleser'},
+            {'asterisk_cdr_benutzer': 'cdr\nleser'},
+            {'asterisk_cdr_benutzer': 'cdr;leser'},
+            {'asterisk_cdr_benutzer': 'a' * 81},
             {'asterisk_ami_benutzer': 'odoo\r\nAction: Command'},
             {'asterisk_amtsleitungen': 'trunk1\ntr unk'},
             {'asterisk_amtsleitungen': 'a' * 81},
@@ -164,6 +169,16 @@ class TestAnlageFelder(AsteriskCase):
             'asterisk_amtsleitungen': 'trunk_1\n\n  sip.provider-2  \n',
         })
         self.assertEqual(self.anlage._asterisk_amt(), frozenset({'trunk_1', 'sip.provider-2'}))
+
+    def test_cdr_benutzer_wie_ami_benutzer(self):
+        for name in ('wbvoip-cdr', 'cdr.leser', 'cdr_leser@host', 'a' * 80):
+            with self.subTest(name=name):
+                self.anlage.write({'asterisk_cdr_benutzer': name})
+                self.assertEqual(self.anlage.asterisk_cdr_benutzer, name)
+        # Datenbank und Tabelle bleiben streng (kein Bindestrich)
+        for werte in ({'asterisk_cdr_datenbank': 'cdr-db'}, {'asterisk_cdr_tabelle': 'cdr-tabelle'}):
+            with self.subTest(werte=werte), self.assertRaises(ValidationError), self.env.cr.savepoint():
+                self.anlage.write(werte)
 
     def test_amt_leer(self):
         self.anlage.asterisk_amtsleitungen = False

@@ -16,6 +16,9 @@ from .asterisk_adapter import AsteriskFehler
 BEZEICHNER = re.compile(r'^[A-Za-z_][A-Za-z0-9_]{0,62}(\.[A-Za-z_][A-Za-z0-9_]{0,62})?$')
 # AMI-Benutzer (Abschnitt in manager.conf): kein Leerzeichen, kein Zeilenumbruch (Kopfzeilen des Protokolls)
 AMI_BENUTZER = re.compile(r'^[A-Za-z0-9_.@-]{1,80}$')
+# Benutzer der CDR-Datenbank: dieselben Zeichen (z. B. wbvoip-cdr). Geht nur als Verbindungsparameter an den
+# Treiber (psycopg2/PyMySQL ``user``), nie in SQL-Text, libpq-``options`` oder das Log
+CDR_BENUTZER = AMI_BENUTZER
 # Amtsleitung = Name des PJSIP-Endpunkts des Trunks, eine je Zeile
 AMTSLEITUNG = re.compile(r'^[A-Za-z0-9_.-]{1,80}$')
 PEM_ANFANG = '-----BEGIN CERTIFICATE-----'
@@ -220,15 +223,22 @@ class WbVoipAnlage(models.Model):
                         '"%s" must be between 1 and 65535.',
                         anlage._fields[feld].get_description(self.env)['string']))
 
-    @api.constrains('asterisk_cdr_datenbank', 'asterisk_cdr_tabelle', 'asterisk_cdr_benutzer')
+    @api.constrains('asterisk_cdr_datenbank', 'asterisk_cdr_tabelle')
     def _check_asterisk_bezeichner(self):
         for anlage in self.sudo():
-            for feld in ('asterisk_cdr_datenbank', 'asterisk_cdr_tabelle', 'asterisk_cdr_benutzer'):
+            for feld in ('asterisk_cdr_datenbank', 'asterisk_cdr_tabelle'):
                 if anlage[feld] and not BEZEICHNER.fullmatch(anlage[feld]):
                     raise ValidationError(self.env._(
                         '"%s" may only contain letters, digits and underscores (at most 63 characters, '
                         'optionally with a schema and a dot in front) and must not start with a digit.',
                         anlage._fields[feld].get_description(self.env)['string']))
+
+    @api.constrains('asterisk_cdr_benutzer')
+    def _check_asterisk_cdr_benutzer(self):
+        for anlage in self.sudo():
+            if anlage.asterisk_cdr_benutzer and not CDR_BENUTZER.fullmatch(anlage.asterisk_cdr_benutzer):
+                raise ValidationError(self.env._(
+                    "The CDR database user may only contain letters, digits and . _ @ - (at most 80 characters)."))
 
     @api.constrains('asterisk_ami_benutzer')
     def _check_asterisk_ami_benutzer(self):
