@@ -699,7 +699,7 @@ class TestCdrDb(AsteriskCase):
 
     def test_testen_cdr_ohne_ami(self):
         """AMI not set up: the call list is still checked; readable counts as success."""
-        self.anlage.write({'asterisk_ami_secret': False})
+        self.anlage.write({'asterisk_ami_secret': False, 'asterisk_ami_host': False, 'asterisk_ami_benutzer': False})
         verbindung = FakeVerbindung()
         with self._verbinden_durch(verbindung):
             self.assertEqual(self.api._verbindung_testen(self.anlage),
@@ -772,3 +772,20 @@ class TestCdrDb(AsteriskCase):
                 self.assertLogs(LOGGER_MODUL, 'WARNING'), self.assertRaises(AsteriskFehler) as fehler:
             self.api._cdr(self.anlage, arbeit)
         self.assertEqual(str(fehler.exception), 'The CDR database is not set up.')
+
+    def test_testen_ami_teilweise_warnung(self):
+        """AMI fields partly filled (host and user, no secret) and call list readable: warning, not success."""
+        self.anlage.write({'asterisk_ami_secret': False})
+        self.assertTrue(self.api._ami_teilweise(self.anlage))
+        with self._verbinden_durch(FakeVerbindung()):
+            params = self.anlage.with_user(self.user_manager).action_asterisk_testen()['params']
+        self.assertEqual((params['type'], params['message']),
+                         ('warning', 'AMI: Asterisk is not set up. Call list readable.'))
+        # nur der Host fehlt: ebenso
+        self.anlage.write({'asterisk_ami_secret': 'x', 'asterisk_ami_host': False})
+        self.assertTrue(self.api._ami_teilweise(self.anlage))
+        # alles leer oder alles gesetzt: keine Teil-Einrichtung
+        self.anlage.write({'asterisk_ami_secret': False, 'asterisk_ami_benutzer': False})
+        self.assertFalse(self.api._ami_teilweise(self.anlage))
+        self.anlage.write({'asterisk_ami_host': 'localhost', 'asterisk_ami_benutzer': 'odoo', 'asterisk_ami_secret': 'x'})
+        self.assertFalse(self.api._ami_teilweise(self.anlage))

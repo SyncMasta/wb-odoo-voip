@@ -307,10 +307,16 @@ class WbVoipAnlage(models.Model):
 
     @nur_voip_manager
     def action_asterisk_testen(self):
-        """Log in to the AMI, ``Ping`` and count the endpoints; show the result as a notification."""
+        """Log in to the AMI, ``Ping`` and count the endpoints; show the result as a notification.
+
+        Success with partly filled AMI fields (e.g. host without secret) shows as ``warning``: the call
+        list works, but the AMI part was probably meant to be set up.
+        """
         self.ensure_one()
+        adapter = self.env['wb.voip.asterisk']
         try:
-            art, text = 'success', self.env['wb.voip.asterisk']._verbindung_testen(self)
+            text = adapter._verbindung_testen(self)
+            art = 'warning' if adapter._ami_teilweise(self) else 'success'
         except UserError as fehler:
             art, text = 'danger', str(fehler)
         return {

@@ -135,6 +135,14 @@ class WbVoipAsterisk(models.AbstractModel):
         return bool(anlage._asterisk_aktiv() and anlage.asterisk_ami_host and anlage.asterisk_ami_benutzer
                     and anlage.asterisk_ami_secret_enc)
 
+    @staticmethod
+    def _ami_teilweise(anlage):
+        """True if some, but not all of host, user and secret are stored (sudo)."""
+        anlage = anlage.sudo()
+        gesetzt = [bool(anlage.asterisk_ami_host), bool(anlage.asterisk_ami_benutzer),
+                   bool(anlage.asterisk_ami_secret_enc)]
+        return any(gesetzt) and not all(gesetzt)
+
     def _ami(self, anlage, arbeit):
         """Open one AMI session to ``anlage``, run ``arbeit(sitzung)`` and return its result.
 
