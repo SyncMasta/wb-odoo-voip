@@ -1,0 +1,559 @@
+# Translation of Odoo Server.
+# This file contains the translation of the following modules:
+# 	* wb_voip_asterisk
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo Server 19.0-20261123\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-02 05:39+0000\n"
+"PO-Revision-Date: 2026-12-02 05:39+0000\n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: \n"
+"Plural-Forms: \n"
+
+#. module: wb_voip_asterisk
+#. odoo-python
+#: code:addons/wb_voip_asterisk/models/wb_voip_anlage.py:0
+msgid ""
+"\"%s\" may only contain letters, digits and underscores (at most 63 "
+"characters, optionally with a schema and a dot in front) and must not start "
+"with a digit."
+msgstr ""
+
+#. module: wb_voip_asterisk
+#. odoo-python
+#: code:addons/wb_voip_asterisk/models/wb_voip_anlage.py:0
+msgid "\"%s\" must be a certificate in PEM format (-----BEGIN CERTIFICATE-----)."
+msgstr ""
+
+#. module: wb_voip_asterisk
+#. odoo-python
+#: code:addons/wb_voip_asterisk/models/wb_voip_anlage.py:0
+msgid ""
+"\"%s\" must be a host name or IP address, without scheme, port, path, user "
+"or spaces."
+msgstr ""
+
+#. module: wb_voip_asterisk
+#. odoo-python
+#: code:addons/wb_voip_asterisk/models/wb_voip_anlage.py:0
+msgid "\"%s\" must be between 1 and 65535."
+msgstr ""
+
+#. module: wb_voip_asterisk
+#. odoo-python
+#: code:addons/wb_voip_asterisk/models/asterisk_adapter.py:0
+msgid "%(ami)s Call list not readable: %(cdr)s"
+msgstr ""
+
+#. module: wb_voip_asterisk
+#. odoo-python
+#: code:addons/wb_voip_asterisk/models/asterisk_adapter.py:0
+msgid "%s Call list readable."
+msgstr ""
+
+#. module: wb_voip_asterisk
+#. odoo-python
+#: code:addons/wb_voip_asterisk/models/wb_voip_anlage.py:0
+msgid "%s new devices created."
+msgstr ""
+
+#. module: wb_voip_asterisk
+#: model_terms:ir.ui.view,arch_db:wb_voip_asterisk.wb_voip_anlage_view_form_asterisk
+msgid "-----BEGIN CERTIFICATE-----"
+msgstr ""
+
+#. module: wb_voip_asterisk
+#: model:ir.model.fields,field_description:wb_voip_asterisk.field_wb_voip_anlage__asterisk_ami_tls_ca
+msgid "AMI CA certificate"
+msgstr ""
+
+#. module: wb_voip_asterisk
+#. odoo-python
+#: code:addons/wb_voip_asterisk/models/asterisk_adapter.py:0
+msgid "AMI connected, %s endpoints."
+msgstr ""
+
+#. module: wb_voip_asterisk
+#: model:ir.model.fields,field_description:wb_voip_asterisk.field_wb_voip_anlage__asterisk_ami_host
+msgid "AMI host"
+msgstr ""
+
+#. module: wb_voip_asterisk
+#: model:ir.model.fields,field_description:wb_voip_asterisk.field_wb_voip_anlage__asterisk_ami_port
+msgid "AMI port"
+msgstr ""
+
+#. module: wb_voip_asterisk
+#: model:ir.model.fields,field_description:wb_voip_asterisk.field_wb_voip_anlage__asterisk_ami_secret
+msgid "AMI secret"
+msgstr ""
+
+#. module: wb_voip_asterisk
+#: model:ir.model.fields,field_description:wb_voip_asterisk.field_wb_voip_anlage__asterisk_ami_secret_enc
+msgid "AMI secret (encrypted)"
+msgstr ""
+
+#. module: wb_voip_asterisk
+#: model:ir.model.fields,field_description:wb_voip_asterisk.field_wb_voip_anlage__asterisk_ami_secret_gesetzt
+msgid "AMI secret saved"
+msgstr ""
+
+#. module: wb_voip_asterisk
+#: model:ir.model.fields,field_description:wb_voip_asterisk.field_wb_voip_anlage__asterisk_ami_benutzer
+msgid "AMI user"
+msgstr ""
+
+#. module: wb_voip_asterisk
+#: model:ir.model.fields,field_description:wb_voip_asterisk.field_wb_voip_anlage__asterisk_ami_tls
+msgid "AMI with TLS"
+msgstr ""
+
+#. module: wb_voip_asterisk
+#. odoo-python
+#: code:addons/wb_voip_asterisk/models/wb_voip_anlage.py:0
+#: model:ir.model.fields.selection,name:wb_voip_asterisk.selection__wb_voip_anlage__asterisk_profil__asterisk
+msgid "Asterisk"
+msgstr ""
+
+#. module: wb_voip_asterisk
+#: model:ir.model.fields.selection,name:wb_voip_asterisk.selection__wb_voip_anlage__adapter_typ__asterisk
+#: model_terms:ir.ui.view,arch_db:wb_voip_asterisk.wb_voip_anlage_view_form_asterisk
+msgid "Asterisk / FreePBX"
+msgstr ""
+
+#. module: wb_voip_asterisk
+#: model:ir.model,name:wb_voip_asterisk.model_wb_voip_asterisk
+msgid "Asterisk / FreePBX adapter"
+msgstr ""
+
+#. module: wb_voip_asterisk
+#. odoo-python
+#: code:addons/wb_voip_asterisk/models/asterisk_adapter.py:0
+msgid "Asterisk is not set up."
+msgstr ""
+
+#. module: wb_voip_asterisk
+#. odoo-python
+#: code:addons/wb_voip_asterisk/models/asterisk_adapter.py:0
+msgid "Asterisk is unreachable."
+msgstr ""
+
+#. module: wb_voip_asterisk
+#: model:ir.model.fields,field_description:wb_voip_asterisk.field_wb_voip_anlage__asterisk_profil
+msgid "Asterisk profile"
+msgstr ""
+
+#. module: wb_voip_asterisk
+#. odoo-python
+#: code:addons/wb_voip_asterisk/models/asterisk_adapter.py:0
+msgid ""
+"Asterisk refused the action (check the permissions of the AMI user: class "
+"system, and call for lamps)."
+msgstr ""
+
+#. module: wb_voip_asterisk
+#. odoo-python
+#: code:addons/wb_voip_asterisk/models/asterisk_adapter.py:0
+msgid "Asterisk rejects the AMI login."
+msgstr ""
+
+#. module: wb_voip_asterisk
+#. odoo-python
+#: code:addons/wb_voip_asterisk/models/asterisk_adapter.py:0
+msgid "Asterisk sent an unintelligible response."
+msgstr ""
+
+#. module: wb_voip_asterisk
+#: model:ir.model.fields,field_description:wb_voip_asterisk.field_wb_voip_anlage__asterisk_cdr_datenbank
+msgid "CDR database"
+msgstr ""
+
+#. module: wb_voip_asterisk
+#: model_terms:ir.ui.view,arch_db:wb_voip_asterisk.wb_voip_anlage_view_form_asterisk
+msgid "CDR database (call list)"
+msgstr ""
+
+#. module: wb_voip_asterisk
+#: model:ir.model.fields,field_description:wb_voip_asterisk.field_wb_voip_anlage__asterisk_cdr_tls_ca
+msgid "CDR database CA certificate"
+msgstr ""
+
+#. module: wb_voip_asterisk
+#: model:ir.model.fields,field_description:wb_voip_asterisk.field_wb_voip_anlage__asterisk_cdr_host
+msgid "CDR database host"
+msgstr ""
+
+#. module: wb_voip_asterisk
+#: model:ir.model.fields,field_description:wb_voip_asterisk.field_wb_voip_anlage__asterisk_cdr_passwort
+msgid "CDR database password"
+msgstr ""
+
+#. module: wb_voip_asterisk
+#: model:ir.model.fields,field_description:wb_voip_asterisk.field_wb_voip_anlage__asterisk_cdr_passwort_enc
+msgid "CDR database password (encrypted)"
+msgstr ""
+
+#. module: wb_voip_asterisk
+#: model:ir.model.fields,field_description:wb_voip_asterisk.field_wb_voip_anlage__asterisk_cdr_passwort_gesetzt
+msgid "CDR database password saved"
+msgstr ""
+
+#. module: wb_voip_asterisk
+#: model:ir.model.fields,field_description:wb_voip_asterisk.field_wb_voip_anlage__asterisk_cdr_port
+msgid "CDR database port"
+msgstr ""
+
+#. module: wb_voip_asterisk
+#: model:ir.model.fields,field_description:wb_voip_asterisk.field_wb_voip_anlage__asterisk_cdr_typ
+msgid "CDR database type"
+msgstr ""
+
+#. module: wb_voip_asterisk
+#: model:ir.model.fields,field_description:wb_voip_asterisk.field_wb_voip_anlage__asterisk_cdr_benutzer
+msgid "CDR database user"
+msgstr ""
+
+#. module: wb_voip_asterisk
+#: model:ir.model.fields,field_description:wb_voip_asterisk.field_wb_voip_anlage__asterisk_cdr_tls
+msgid "CDR database with TLS"
+msgstr ""
+
+#. module: wb_voip_asterisk
+#: model:ir.model.fields,field_description:wb_voip_asterisk.field_wb_voip_anlage__asterisk_cdr_tabelle
+msgid "CDR table"
+msgstr ""
+
+#. module: wb_voip_asterisk
+#: model:ir.model.fields,field_description:wb_voip_asterisk.field_wb_voip_anlage__asterisk_tz
+msgid "CDR time zone"
+msgstr ""
+
+#. module: wb_voip_asterisk
+#: model:ir.model.fields,field_description:wb_voip_asterisk.field_wb_voip_anlage__asterisk_geraetestatus
+msgid "Device state lamps"
+msgstr ""
+
+#. module: wb_voip_asterisk
+#: model:ir.model.fields,field_description:wb_voip_asterisk.field_wb_voip_anlage__display_name
+#: model:ir.model.fields,field_description:wb_voip_asterisk.field_wb_voip_asterisk__display_name
+msgid "Display Name"
+msgstr ""
+
+#. module: wb_voip_asterisk
+#: model_terms:ir.ui.view,arch_db:wb_voip_asterisk.wb_voip_anlage_view_form_asterisk
+msgid "Enter new password"
+msgstr ""
+
+#. module: wb_voip_asterisk
+#: model_terms:ir.ui.view,arch_db:wb_voip_asterisk.wb_voip_anlage_view_form_asterisk
+msgid "Enter new secret"
+msgstr ""
+
+#. module: wb_voip_asterisk
+#: model:ir.model.fields.selection,name:wb_voip_asterisk.selection__wb_voip_anlage__asterisk_profil__freepbx
+msgid "FreePBX"
+msgstr ""
+
+#. module: wb_voip_asterisk
+#: model:ir.model.fields,help:wb_voip_asterisk.field_wb_voip_anlage__asterisk_profil
+msgid ""
+"FreePBX: AstDB keys and device states of the FreePBX feature codes. "
+"Asterisk: plain Asterisk with the same AstDB keys in its dial plan."
+msgstr ""
+
+#. module: wb_voip_asterisk
+#: model:ir.model.fields,help:wb_voip_asterisk.field_wb_voip_anlage__asterisk_ami_host
+msgid ""
+"Host name or IP address of the Asterisk Manager Interface, without scheme "
+"and port."
+msgstr ""
+
+#. module: wb_voip_asterisk
+#: model:ir.model.fields,help:wb_voip_asterisk.field_wb_voip_anlage__asterisk_cdr_host
+msgid "Host name or IP address of the CDR database, without scheme and port."
+msgstr ""
+
+#. module: wb_voip_asterisk
+#: model:ir.model.fields,help:wb_voip_asterisk.field_wb_voip_anlage__adapter_typ
+msgid ""
+"How quick keys and the call list are served for this PBX. Empty: no "
+"interface. 'Feature codes': the softphone dials the codes of the PBX (e.g. "
+"*72 + target); the PBX does not report the state."
+msgstr ""
+
+#. module: wb_voip_asterisk
+#: model:ir.model.fields,field_description:wb_voip_asterisk.field_wb_voip_anlage__id
+#: model:ir.model.fields,field_description:wb_voip_asterisk.field_wb_voip_asterisk__id
+msgid "ID"
+msgstr ""
+
+#. module: wb_voip_asterisk
+#: model_terms:ir.ui.view,arch_db:wb_voip_asterisk.wb_voip_anlage_view_form_asterisk
+msgid "Load devices from PBX"
+msgstr ""
+
+#. module: wb_voip_asterisk
+#: model_terms:ir.ui.view,arch_db:wb_voip_asterisk.wb_voip_anlage_view_form_asterisk
+msgid "Manager Interface (AMI)"
+msgstr ""
+
+#. module: wb_voip_asterisk
+#: model:ir.model.fields.selection,name:wb_voip_asterisk.selection__wb_voip_anlage__asterisk_cdr_typ__mysql
+msgid "MySQL / MariaDB"
+msgstr ""
+
+#. module: wb_voip_asterisk
+#: model:ir.model.fields,help:wb_voip_asterisk.field_wb_voip_anlage__asterisk_amtsleitungen
+msgid ""
+"Names of the PJSIP endpoints of the trunks, one per line. Without an entry "
+"the call list is not reconciled."
+msgstr ""
+
+#. module: wb_voip_asterisk
+#: model:ir.model.fields,help:wb_voip_asterisk.field_wb_voip_anlage__asterisk_geraetestatus
+msgid "Needs write=call for the AMI user."
+msgstr ""
+
+#. module: wb_voip_asterisk
+#. odoo-python
+#: code:addons/wb_voip_asterisk/models/wb_voip_anlage.py:0
+msgid "Only system administrators may load devices."
+msgstr ""
+
+#. module: wb_voip_asterisk
+#: model:ir.model.fields,help:wb_voip_asterisk.field_wb_voip_anlage__asterisk_ami_tls_ca
+#: model:ir.model.fields,help:wb_voip_asterisk.field_wb_voip_anlage__asterisk_cdr_tls_ca
+msgid ""
+"Optional: CA certificate (PEM) for a certificate of your own CA. Empty: "
+"system CAs."
+msgstr ""
+
+#. module: wb_voip_asterisk
+#: model:ir.model,name:wb_voip_asterisk.model_wb_voip_anlage
+msgid "PBX"
+msgstr ""
+
+#. module: wb_voip_asterisk
+#: model:ir.model.fields,field_description:wb_voip_asterisk.field_wb_voip_anlage__adapter_typ
+msgid "PBX interface"
+msgstr ""
+
+#. module: wb_voip_asterisk
+#: model_terms:ir.ui.view,arch_db:wb_voip_asterisk.wb_voip_anlage_view_form_asterisk
+msgid "Password saved – enter again to change"
+msgstr ""
+
+#. module: wb_voip_asterisk
+#: model:ir.model.fields.selection,name:wb_voip_asterisk.selection__wb_voip_anlage__asterisk_cdr_typ__postgresql
+msgid "PostgreSQL"
+msgstr ""
+
+#. module: wb_voip_asterisk
+#. odoo-python
+#: code:addons/wb_voip_asterisk/models/asterisk_adapter.py:0
+msgid "Python package PyMySQL is missing on the server."
+msgstr ""
+
+#. module: wb_voip_asterisk
+#: model:ir.model.fields,help:wb_voip_asterisk.field_wb_voip_anlage__asterisk_cdr_benutzer
+msgid "Read-only user (SELECT on the CDR table only)."
+msgstr ""
+
+#. module: wb_voip_asterisk
+#: model:ir.model.fields,help:wb_voip_asterisk.field_wb_voip_anlage__asterisk_ami_tls
+msgid "Recommended. The certificate and the host name are checked."
+msgstr ""
+
+#. module: wb_voip_asterisk
+#: model:ir.model.fields,help:wb_voip_asterisk.field_wb_voip_anlage__asterisk_cdr_tls
+msgid "Recommended. Without TLS the password can be intercepted."
+msgstr ""
+
+#. module: wb_voip_asterisk
+#: model_terms:ir.ui.view,arch_db:wb_voip_asterisk.wb_voip_anlage_view_form_asterisk
+msgid "Secret saved – enter again to change"
+msgstr ""
+
+#. module: wb_voip_asterisk
+#. odoo-python
+#: code:addons/wb_voip_asterisk/models/wb_voip_anlage.py:0
+msgid "Stored Asterisk access data unreadable, please enter it again."
+msgstr ""
+
+#. module: wb_voip_asterisk
+#. odoo-python
+#: code:addons/wb_voip_asterisk/models/asterisk_adapter.py:0
+msgid ""
+"TLS to Asterisk failed (certificate not valid or TLS not offered on this "
+"port)."
+msgstr ""
+
+#. module: wb_voip_asterisk
+#. odoo-python
+#: code:addons/wb_voip_asterisk/models/asterisk_adapter.py:0
+msgid "TLS to the CDR database failed (not offered or certificate not valid)."
+msgstr ""
+
+#. module: wb_voip_asterisk
+#: model:ir.model.fields,help:wb_voip_asterisk.field_wb_voip_anlage__asterisk_cdr_tabelle
+msgid "Table name, optionally with schema (e.g. public.cdr)."
+msgstr ""
+
+#. module: wb_voip_asterisk
+#: model_terms:ir.ui.view,arch_db:wb_voip_asterisk.wb_voip_anlage_view_form_asterisk
+msgid "Test connection"
+msgstr ""
+
+#. module: wb_voip_asterisk
+#. odoo-python
+#: code:addons/wb_voip_asterisk/models/wb_voip_anlage.py:0
+msgid ""
+"The AMI user may only contain letters, digits and . _ @ - (at most 80 "
+"characters)."
+msgstr ""
+
+#. module: wb_voip_asterisk
+#. odoo-python
+#: code:addons/wb_voip_asterisk/models/asterisk_adapter.py:0
+msgid "The CDR database address is not allowed."
+msgstr ""
+
+#. module: wb_voip_asterisk
+#. odoo-python
+#: code:addons/wb_voip_asterisk/models/asterisk_adapter.py:0
+msgid "The CDR database driver reports an error."
+msgstr ""
+
+#. module: wb_voip_asterisk
+#. odoo-python
+#: code:addons/wb_voip_asterisk/models/asterisk_adapter.py:0
+msgid "The CDR database is not set up."
+msgstr ""
+
+#. module: wb_voip_asterisk
+#. odoo-python
+#: code:addons/wb_voip_asterisk/models/asterisk_adapter.py:0
+msgid "The CDR database is unreachable."
+msgstr ""
+
+#. module: wb_voip_asterisk
+#. odoo-python
+#: code:addons/wb_voip_asterisk/models/asterisk_adapter.py:0
+msgid "The CDR database rejects the login."
+msgstr ""
+
+#. module: wb_voip_asterisk
+#. odoo-python
+#: code:addons/wb_voip_asterisk/models/asterisk_adapter.py:0
+msgid "The CDR database returns too many calls at once."
+msgstr ""
+
+#. module: wb_voip_asterisk
+#. odoo-python
+#: code:addons/wb_voip_asterisk/models/wb_voip_anlage.py:0
+msgid ""
+"The CDR database user may only contain letters, digits and . _ @ - (at most "
+"80 characters)."
+msgstr ""
+
+#. module: wb_voip_asterisk
+#. odoo-python
+#: code:addons/wb_voip_asterisk/models/asterisk_adapter.py:0
+msgid "The CDR table cannot be read (table, columns or SELECT permission)."
+msgstr ""
+
+#. module: wb_voip_asterisk
+#. odoo-python
+#: code:addons/wb_voip_asterisk/models/asterisk_adapter.py:0
+msgid "The CDR time zone is unknown on the server."
+msgstr ""
+
+#. module: wb_voip_asterisk
+#. odoo-python
+#: code:addons/wb_voip_asterisk/models/asterisk_adapter.py:0
+msgid "The PBX address is not allowed."
+msgstr ""
+
+#. module: wb_voip_asterisk
+#. odoo-python
+#: code:addons/wb_voip_asterisk/models/asterisk_adapter.py:0
+msgid "The answering machine cannot be switched on Asterisk."
+msgstr ""
+
+#. module: wb_voip_asterisk
+#. odoo-python
+#: code:addons/wb_voip_asterisk/models/asterisk_adapter.py:0
+msgid "The call forwarding target is not valid for Asterisk."
+msgstr ""
+
+#. module: wb_voip_asterisk
+#. odoo-python
+#: code:addons/wb_voip_asterisk/models/asterisk_adapter.py:0
+msgid "The extension does not exist on the PBX."
+msgstr ""
+
+#. module: wb_voip_asterisk
+#: model:ir.model.fields,help:wb_voip_asterisk.field_wb_voip_anlage__asterisk_tz
+msgid ""
+"Time zone of the times in the CDR database. Choose UTC if Asterisk writes "
+"them in UTC (usegmtime=yes or timezone=UTC)."
+msgstr ""
+
+#. module: wb_voip_asterisk
+#: model:ir.model.fields,field_description:wb_voip_asterisk.field_wb_voip_anlage__asterisk_amtsleitungen
+msgid "Trunks"
+msgstr ""
+
+#. module: wb_voip_asterisk
+#. odoo-python
+#: code:addons/wb_voip_asterisk/models/wb_voip_anlage.py:0
+msgid ""
+"Trunks (one endpoint name per line), \"%s\": only letters, digits and . _ - "
+"are allowed, at most 80 characters."
+msgstr ""
+
+#. module: wb_voip_asterisk
+#: model:ir.model.fields,help:wb_voip_asterisk.field_wb_voip_anlage__asterisk_ami_benutzer
+msgid ""
+"User from manager.conf; restrict its permit to the address of the Odoo "
+"server."
+msgstr ""
+
+#. module: wb_voip_asterisk
+#: model:ir.model.fields,help:wb_voip_asterisk.field_wb_voip_anlage__asterisk_ami_port
+msgid "Usually 5038, with TLS usually 5039."
+msgstr ""
+
+#. module: wb_voip_asterisk
+#: model_terms:ir.ui.view,arch_db:wb_voip_asterisk.wb_voip_anlage_view_form_asterisk
+msgid ""
+"Without TLS the AMI login and all forwarding targets travel unprotected. "
+"Switch TLS on."
+msgstr ""
+
+#. module: wb_voip_asterisk
+#: model_terms:ir.ui.view,arch_db:wb_voip_asterisk.wb_voip_anlage_view_form_asterisk
+msgid ""
+"Without TLS the CDR password can be intercepted (MySQL caching_sha2 fetches "
+"the server key unprotected)."
+msgstr ""
+
+#. module: wb_voip_asterisk
+#: model_terms:ir.ui.view,arch_db:wb_voip_asterisk.wb_voip_anlage_view_form_asterisk
+msgid "cdr.example.com"
+msgstr ""
+
+#. module: wb_voip_asterisk
+#: model_terms:ir.ui.view,arch_db:wb_voip_asterisk.wb_voip_anlage_view_form_asterisk
+msgid "e.g. trunk-provider (one per line)"
+msgstr ""
+
+#. module: wb_voip_asterisk
+#: model_terms:ir.ui.view,arch_db:wb_voip_asterisk.wb_voip_anlage_view_form_asterisk
+msgid "pbx.example.com"
+msgstr ""

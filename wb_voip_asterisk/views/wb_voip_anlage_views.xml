@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Zugang zur Asterisk-/FreePBX-Anlage hinter der allgemeinen Gruppe „PBX interface“ von wb_voip_anlagen;
+         alle Felder nur Systemverwaltung -->
+    <record id="wb_voip_anlage_view_form_asterisk" model="ir.ui.view">
+        <field name="name">wb.voip.anlage.form.asterisk</field>
+        <field name="model">wb.voip.anlage</field>
+        <field name="inherit_id" ref="wb_voip_anlagen.wb_voip_anlage_view_form_anlagen"/>
+        <field name="arch" type="xml">
+            <xpath expr="//group[@name='wb_voip_anlagen']" position="after">
+                <group string="Asterisk / FreePBX" name="wb_voip_asterisk" groups="base.group_system"
+                       invisible="adapter_typ != 'asterisk'">
+                    <group string="Manager Interface (AMI)" name="wb_voip_asterisk_ami">
+                        <field name="asterisk_profil"/>
+                        <field name="asterisk_ami_host" placeholder="pbx.example.com"/>
+                        <field name="asterisk_ami_port"/>
+                        <field name="asterisk_ami_tls"/>
+                        <!-- TLS ist Bedingung für write=system (Entscheidung 01.12.2026): ohne TLS deutlich warnen -->
+                        <div colspan="2" class="alert alert-warning" role="alert"
+                             invisible="adapter_typ != 'asterisk' or asterisk_ami_tls">
+                            Without TLS the AMI login and all forwarding targets travel unprotected. Switch TLS on.
+                        </div>
+                        <field name="asterisk_ami_tls_ca" invisible="not asterisk_ami_tls"
+                               placeholder="-----BEGIN CERTIFICATE-----"/>
+                        <field name="asterisk_ami_benutzer"/>
+                        <field name="asterisk_ami_secret_gesetzt" invisible="1"/>
+                        <field name="asterisk_ami_secret" password="True" placeholder="Enter new secret"/>
+                        <div colspan="2" class="text-muted" invisible="not asterisk_ami_secret_gesetzt">
+                            Secret saved – enter again to change
+                        </div>
+                        <field name="asterisk_geraetestatus" invisible="asterisk_profil != 'freepbx'"/>
+                        <field name="asterisk_amtsleitungen" placeholder="e.g. trunk-provider (one per line)"/>
+                    </group>
+                    <group string="CDR database (call list)" name="wb_voip_asterisk_cdr">
+                        <field name="asterisk_cdr_typ"/>
+                        <field name="asterisk_cdr_host" placeholder="cdr.example.com"/>
+                        <field name="asterisk_cdr_port"/>
+                        <field name="asterisk_cdr_datenbank"/>
+                        <field name="asterisk_cdr_tabelle"/>
+                        <field name="asterisk_cdr_benutzer"/>
+                        <field name="asterisk_cdr_passwort_gesetzt" invisible="1"/>
+                        <field name="asterisk_cdr_passwort" password="True" placeholder="Enter new password"/>
+                        <div colspan="2" class="text-muted" invisible="not asterisk_cdr_passwort_gesetzt">
+                            Password saved – enter again to change
+                        </div>
+                        <field name="asterisk_cdr_tls"/>
+                        <div colspan="2" class="alert alert-warning" role="alert"
+                             invisible="adapter_typ != 'asterisk' or not asterisk_cdr_host or asterisk_cdr_tls">
+                            Without TLS the CDR password can be intercepted (MySQL caching_sha2 fetches the server key unprotected).
+                        </div>
+                        <field name="asterisk_cdr_tls_ca" invisible="not asterisk_cdr_tls"
+                               placeholder="-----BEGIN CERTIFICATE-----"/>
+                        <field name="asterisk_tz"/>
+                    </group>
+                </group>
+                <!-- Verbindung testen auch für die VoIP-Verwaltung, Geräte laden nur Systemverwaltung -->
+                <div name="wb_voip_asterisk_knoepfe" class="mb-3" groups="wb_voip.group_wb_voip_manager"
+                     invisible="adapter_typ != 'asterisk' or not id or not asterisk_ami_secret_gesetzt">
+                    <field name="asterisk_ami_secret_gesetzt" invisible="1"/>
+                    <button name="action_asterisk_testen" type="object" class="btn-secondary"
+                            string="Test connection"/>
+                    <button name="action_wb_voip_asterisk_geraete_laden" type="object"
+                            class="btn-secondary ms-2" string="Load devices from PBX"
+                            groups="base.group_system"/>
+                </div>
+            </xpath>
+        </field>
+    </record>
+</odoo>
