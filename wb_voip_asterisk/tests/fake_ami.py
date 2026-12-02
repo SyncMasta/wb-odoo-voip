@@ -204,6 +204,13 @@ class _Verbindung(socketserver.BaseRequestHandler):
         self._fremd()
         self._block('Event: DBGetResponse', f'Family: {family}', f'Key: {key}', f'Val: {fake.astdb[family, key]}',
                     *([f'ActionID: {aid}'] if aid is not None else []))
+        if 'ohne_dbgetcomplete' in fake.stoerungen:
+            # ältere Asterisk-Versionen (16/18, FreePBX 15/16) beenden DBGet ohne DBGetComplete
+            return True
+        if 'dbgetcomplete_spaet' in fake.stoerungen:
+            # DBGetComplete erst kurz nach der Antwort: der Client wartet nicht darauf, die nächste Aktion
+            # überspringt den Block mit der alten ActionID
+            time.sleep(0.2)
         self._block('Event: DBGetComplete', *([f'ActionID: {aid}'] if aid is not None else []),
                     'EventList: Complete', 'ListItems: 1')
         return True
@@ -266,8 +273,10 @@ class FakeAmi:
     ``astdb`` maps ``(family, key)`` to values, ``endpunkte`` lists PJSIP endpoint names,
     ``rechte`` holds the write classes of the AMI user, ``aufrufe`` records every received
     block, ``roh`` every received byte. ``stoerungen`` switches faults on: ``byteweise``,
-    ``fremde_ereignisse``, ``falsches_banner``, ``login_falsch``, ``haengt``, ``riesig``, ``tls``
-    and ``langsam`` (one byte every 0.1 s, for the overall time limit).
+    ``fremde_ereignisse``, ``falsches_banner``, ``login_falsch``, ``haengt``, ``riesig``, ``tls``,
+    ``langsam`` (one byte every 0.1 s, for the overall time limit), ``ohne_dbgetcomplete`` (DBGet
+    ends with ``DBGetResponse`` only, like Asterisk 16/18) and ``dbgetcomplete_spaet``
+    (``DBGetComplete`` 0.2 s after the response).
     """
 
     def __init__(self, benutzer, secret):

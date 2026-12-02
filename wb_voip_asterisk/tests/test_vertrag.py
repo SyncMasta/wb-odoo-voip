@@ -1,4 +1,5 @@
 import socket
+import time
 
 from odoo.exceptions import AccessError
 from odoo.tests import tagged
@@ -264,11 +265,36 @@ class TestVertrag(AsteriskCase):
         self.fake.rechte = set()
         with self.assertRaises(AsteriskFehler) as fehler:
             self.api._weiterleitung_lesen(self.anlage, '1001')
-        self.assertEqual(str(fehler.exception), 'The AMI user lacks the permission class system (and call for lamps).')
+        self.assertEqual(str(fehler.exception), 'Asterisk refused the action (check the permissions of the AMI user: '
+                                                'class system, and call for lamps).')
         self.anlage.adapter_aktiv = False
         with self.assertRaises(AsteriskFehler) as fehler:
             self.api._weiterleitung_lesen(self.anlage, '1001')
         self.assertEqual(str(fehler.exception), 'Asterisk is not set up.')
+
+    def test_tls_fehlertext(self):
+        # TLS an, die Gegenstelle spricht aber ohne TLS: eigener Text, kein „nicht erreichbar“ (kein neuer Versuch)
+        self.anlage.write({'asterisk_ami_tls': True})
+        with self.assertRaises(AsteriskFehler) as fehler:
+            self.api._weiterleitung_lesen(self.anlage, '1001')
+        self.assertEqual(str(fehler.exception),
+                         'TLS to Asterisk failed (certificate not valid or TLS not offered on this port).')
+        self.assertNotIsInstance(fehler.exception, AdapterNichtErreichbar)
+        self.assertNotIn('localhost', str(fehler.exception))
+        self.assertNotIn('Login', self.aktionen())
+
+    def test_dbget_ohne_dbgetcomplete(self):
+        """Asterisk 16/18 (FreePBX 15/16) may end DBGet without DBGetComplete: keys still read at once."""
+        self.fake.astdb[('CF', '1001')] = ZIEL
+        self.fake.astdb[('DND', '1001')] = 'YES'
+        for stoerungen in ({'ohne_dbgetcomplete'}, {'dbgetcomplete_spaet'}):
+            with self.subTest(stoerungen=stoerungen):
+                self.fake.stoerungen.clear()
+                self.fake.stoerungen.update(stoerungen)
+                beginn = time.monotonic()
+                self.assertEqual(self.api._weiterleitung_lesen(self.anlage, '1001'), ZIEL)
+                self.assertTrue(self.api._anrufschutz_lesen(self.anlage, '1001'))
+                self.assertLess(time.monotonic() - beginn, 3)
 
     def test_nicht_erreichbar(self):
         # freier Port ohne Dienst (wird mit dem Test zurückgerollt)

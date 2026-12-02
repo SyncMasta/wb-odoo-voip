@@ -90,6 +90,36 @@ class TestAmi(BaseCase):
             self.assertEqual(sitzung.aktion('Ping')['Ping'], 'Pong')
         self.assertEqual(self.fake.aktionen()[-1], 'Logoff')
 
+    def test_dbget_ohne_dbgetcomplete(self):
+        """Asterisk 16/18 may end DBGet with ``DBGetResponse`` only: ``max_ereignisse=1`` does not wait."""
+        self.fake.astdb[('CF', '1001')] = '0049301234567'
+        for stoerungen in (set(), {'ohne_dbgetcomplete'}, {'dbgetcomplete_spaet'},
+                           {'ohne_dbgetcomplete', 'fremde_ereignisse', 'byteweise'},
+                           {'dbgetcomplete_spaet', 'fremde_ereignisse'}):
+            with self.subTest(stoerungen=stoerungen):
+                self.fake.stoerungen = stoerungen
+                self.fake.aufrufe.clear()
+                beginn = time.monotonic()
+                with patch.object(ami, 'AMI_TIMEOUT', 1.0), self._sitzung() as sitzung:
+                    for _ in range(2):
+                        ereignisse = sitzung.liste('DBGet', 'DBGetComplete', max_ereignisse=1,
+                                                   Family='CF', Key='1001')
+                        self.assertEqual([e['Val'] for e in ereignisse], ['0049301234567'])
+                        self.assertEqual(ereignisse[0]['Event'], 'DBGetResponse')
+                    # ein spätes DBGetComplete der alten ActionID gilt der nächsten Aktion als fremd
+                    self.assertEqual(sitzung.aktion('Ping')['Ping'], 'Pong')
+                self.assertLess(time.monotonic() - beginn, 1.5)
+                self.assertEqual(self.fake.aktionen(), ['Challenge', 'Login', 'DBGet', 'DBGet', 'Ping', 'Logoff'])
+        # ohne max_ereignisse wartet die Liste auf DBGetComplete: bei Asterisk 16/18 ein Zeitlimit
+        self.fake.stoerungen = {'ohne_dbgetcomplete'}
+        with patch.object(ami, 'AMI_TIMEOUT', 0.5), self._sitzung() as sitzung:
+            self._fehler('netz', lambda: sitzung.liste('DBGet', 'DBGetComplete', Family='CF', Key='1001'))
+        # nur positive ganze Zahlen
+        with self._sitzung() as sitzung:
+            for falsch in (0, -1, True, '1', 1.0):
+                with self.subTest(max_ereignisse=falsch), self.assertRaises(ValueError):
+                    sitzung.liste('DBGet', 'DBGetComplete', max_ereignisse=falsch, Family='CF', Key='1001')
+
     def test_pjsip_endpunkte_liste(self):
         self.fake.endpunkte = ['1001', '1002', 'trunk1']
         with self._sitzung() as sitzung:
@@ -251,15 +281,22 @@ class TestAmi(BaseCase):
         cert_pem, key_pem = selbstsigniert(AMI_HOST)
         self.fake.tls_cert_pem, self.fake.tls_key_pem = cert_pem, key_pem
         self.fake.stoerungen = {'tls'}
-        # ohne passende CA: Zertifikat nicht vertrauenswürdig
-        self._fehler('netz', lambda: self._sitzung(tls=True).__enter__())
+        # ohne passende CA: Zertifikat nicht vertrauenswürdig (eigene Art, kein Netzfehler)
+        with self.assertLogs(LOGGER, level='WARNING') as logs:
+            self._fehler('tls', lambda: self._sitzung(tls=True).__enter__())
+        self.assertIn('SSLCertVerificationError', logs.output[0])
         # passende CA, aber anderer Hostname
-        self._fehler('netz', lambda: self._sitzung(tls=True, tls_ca=cert_pem, host_name='anders.example.invalid')
+        self._fehler('tls', lambda: self._sitzung(tls=True, tls_ca=cert_pem, host_name='anders.example.invalid')
                      .__enter__())
-        # ohne TLS gegen einen TLS-Port: kein Banner, Zeitlimit
+        # ohne TLS gegen einen TLS-Port: kein Banner, Zeitlimit (bleibt 'netz')
         with patch.object(ami, 'AMI_TIMEOUT', 0.5):
             self._fehler('netz', lambda: self._sitzung().__enter__())
         self.assertNotIn('Login', self.fake.aktionen())
+        # mit TLS gegen einen Port ohne TLS: Handshake scheitert sofort ('tls')
+        self.fake.stoerungen = set()
+        self._fehler('tls', lambda: self._sitzung(tls=True, tls_ca=cert_pem).__enter__())
+        self.assertNotIn('Login', self.fake.aktionen())
+        self.fake.stoerungen = {'tls'}
         with self._sitzung(tls=True, tls_ca=cert_pem) as sitzung:
             self.assertEqual(sitzung.aktion('Ping')['Ping'], 'Pong')
         self.assertEqual(self.fake.aktionen(), ['Challenge', 'Login', 'Ping', 'Logoff'])
@@ -326,7 +363,7 @@ class TestAmi(BaseCase):
 
         faelle = [
             ('netz', mit(set(), anmelden, port=zu_port)),
-            ('netz', mit({'tls'}, anmelden, tls=True)),
+            ('tls', mit({'tls'}, anmelden, tls=True)),
             ('anmeldung', mit({'login_falsch'}, anmelden)),
             ('form', mit({'falsches_banner'}, anmelden)),
             ('form', mit(set(), in_sitzung(lambda s: s.aktion('DBGet', Family='CF', Key=AMI_SECRET + '\n')))),

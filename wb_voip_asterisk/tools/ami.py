@@ -47,9 +47,10 @@ CHALLENGE = re.compile(r'[A-Za-z0-9]{1,64}')
 # Fehlermeldungen der Anlage (db.c, pjsip_configuration.c, manager.c)
 MELDUNG_NICHT_GEFUNDEN = ('database entry not found', 'no endpoints found')
 
-ARTEN = {'netz', 'anmeldung', 'abgelehnt', 'form', 'zu_gross', 'nicht_gefunden'}
+# 'tls': Zertifikat oder Handshake beim Verbinden gescheitert (kein Netzfehler, ein neuer Versuch hilft nicht)
+ARTEN = {'netz', 'tls', 'anmeldung', 'abgelehnt', 'form', 'zu_gross', 'nicht_gefunden'}
 # Nach diesen Fehlern ist der Datenstrom nicht mehr verlässlich: kein Logoff, nur schließen
-ARTEN_KAPUTT = {'netz', 'form', 'zu_gross'}
+ARTEN_KAPUTT = {'netz', 'tls', 'form', 'zu_gross'}
 
 
 class AmiFehler(Exception):
@@ -131,8 +132,11 @@ class AmiSitzung:
         # selbst einmal je Worker und Anlage, sonst stünde bei jedem Tastendruck eine Warnung im Log
         alltag = art == 'nicht_gefunden' or (aktion == 'Setvar' and art == 'abgelehnt')
         stufe = logging.DEBUG if alltag else logging.WARNING
-        _logger.log(stufe, "[wb_voip_asterisk] AMI %s: %s (%s)", aktion, art,
-                    type(ursache).__name__ if ursache is not None else 'Response')
+        if isinstance(ursache, _Tls) and ursache.args:
+            typ = ursache.args[0]
+        else:
+            typ = type(ursache).__name__ if ursache is not None else 'Response'
+        _logger.log(stufe, "[wb_voip_asterisk] AMI %s: %s (%s)", aktion, art, typ)
         return AmiFehler(art)
 
     # --- Netz ---
@@ -163,6 +167,7 @@ class AmiSitzung:
         if sock is None:
             raise ConnectionError()
         if self._tls:
+            tls_fehler = None
             try:
                 kontext = ssl.create_default_context(cadata=self._tls_ca)
                 kontext.check_hostname = True
@@ -170,9 +175,17 @@ class AmiSitzung:
                 kontext.minimum_version = ssl.TLSVersion.TLSv1_2
                 sock.settimeout(self._rest())
                 sock = kontext.wrap_socket(sock, server_hostname=self._host_name)
+            except ssl.SSLError as exc:
+                # Zertifikat ungültig, Name falsch oder kein TLS auf dem Port (auch SSLCertVerificationError);
+                # ein Zeitlimit im Handshake ist kein SSLError und bleibt 'netz'
+                sock.close()
+                tls_fehler = exc
             except BaseException:
                 sock.close()
                 raise
+            if tls_fehler is not None:
+                # außerhalb des except-Blocks: nur der Typ geht weiter (Log), nie der Text
+                raise _Tls(type(tls_fehler).__name__)
         self._sock = sock
 
     def _schicken(self, daten):
@@ -226,9 +239,11 @@ class AmiSitzung:
 
     # --- Aktionen ---
 
-    def _ausfuehren(self, name, felder, ende=None):
+    def _ausfuehren(self, name, felder, ende=None, max_ereignisse=None):
         """Send one action and collect its answer (and the events up to ``ende``).
 
+        With ``max_ereignisse`` the list also ends after that many events (the end event is then
+        not awaited; a late one carries this ActionID and the next action skips it as foreign).
         Blocks with another or without ``ActionID`` are skipped. Returns ``(antwort, ereignisse)``.
         """
         if self._sock is None:
@@ -265,6 +280,8 @@ class AmiSitzung:
                     if block['Event'] == ende:
                         break
                     ereignisse.append(block)
+                    if max_ereignisse is not None and len(ereignisse) >= max_ereignisse:
+                        break
         except _ZuGross as exc:
             art, ursache = 'zu_gross', exc
         except _Form as exc:
@@ -288,11 +305,19 @@ class AmiSitzung:
             raise ValueError("session actions are run by the session itself")
         return self._ausfuehren(name, felder)[0]
 
-    def liste(self, name, ende, **felder):
-        """Run one list action and return its events up to (without) the event ``ende``."""
+    def liste(self, name, ende, max_ereignisse=None, **felder):
+        """Run one list action and return its events up to (without) the event ``ende``.
+
+        ``max_ereignisse`` (keyword, AMI fields are capitalised): stop after that many events
+        without waiting for ``ende``. ``DBGet`` uses 1, because Asterisk 16/18 (FreePBX 15/16)
+        may send ``DBGetResponse`` without a following ``DBGetComplete``.
+        """
         if name in SITZUNGS_AKTIONEN:
             raise ValueError("session actions are run by the session itself")
-        return self._ausfuehren(name, felder, ende=ende)[1]
+        if max_ereignisse is not None and (not isinstance(max_ereignisse, int) or isinstance(max_ereignisse, bool)
+                                           or max_ereignisse < 1):
+            raise ValueError("max_ereignisse must be a positive integer")
+        return self._ausfuehren(name, felder, ende=ende, max_ereignisse=max_ereignisse)[1]
 
     # --- Sitzung ---
 
@@ -310,6 +335,8 @@ class AmiSitzung:
             art, ursache = 'zu_gross', exc
         except _Form as exc:
             art, ursache = 'form', exc
+        except _Tls as exc:
+            art, ursache = 'tls', exc
         except (OSError, ValueError) as exc:
             art, ursache = 'netz', exc
         if art:
@@ -357,3 +384,10 @@ class _ZuGross(Exception):
 
 class _Form(Exception):
     """Internal: the peer does not speak AMI (banner, framing)."""
+
+
+class _Tls(Exception):
+    """Internal: TLS handshake or certificate check failed while connecting.
+
+    The only argument is the type name of the ``ssl`` error (never its text: it can name the host).
+    """

@@ -94,6 +94,10 @@ class TestKanal(AsteriskCase):
         for kanal in ('PJSIP/1001-01', 'Local/amt1@x-1;1', '', None):
             with self.subTest(kanal=kanal):
                 self.assertFalse(ist_amt(self.anlage, kanal))
+        # vorab berechnete Amtsleitungen gehen vor (ein Lauf rechnet sie nur einmal)
+        self.assertFalse(ist_amt(self.anlage, 'PJSIP/amt1-00000002', frozenset()))
+        self.assertTrue(ist_amt(self.anlage, 'PJSIP/1001-01', frozenset({'1001'})))
+        self.assertIsNone(self.api._kanal_geraet(self.anlage, 'PJSIP/1001-01', frozenset({'1001'})))
 
 
 @tagged('wb_voip_asterisk', 'post_install', '-at_install')
@@ -107,6 +111,20 @@ class TestAnrufgruppen(AnrufgruppenCase):
             'gruppe': 'L1', 'beginn': BASIS, 'beginn_alt': None, 'ende': BASIS + timedelta(seconds=12),
             'richtung': 'eingehend', 'von': nummer(1), 'an': '1001', 'ziele': ['1001'], 'geraete': ['1001'],
             'annahmen': [], 'weiterleitung': False})
+
+    def test_amtsleitungen_einmal_je_lauf(self):
+        """The trunk set is computed once per ``_anrufgruppen`` run, not per channel check."""
+        anlage_klasse = type(self.anlage)
+        echt = anlage_klasse._asterisk_amt
+        with patch.object(anlage_klasse, '_asterisk_amt', autospec=True, side_effect=echt) as amt:
+            g = self.gruppen([
+                cdr('L40', BASIS, '1001', 'PJSIP/amt1-40', 'PJSIP/1001-41', 'NO ANSWER', nummer(40)),
+                cdr('L40', BASIS, '1002', 'PJSIP/amt1-40', 'PJSIP/1002-42', 'ANSWERED', nummer(40), billsec=30),
+                cdr('L41', BASIS, ZIEL, 'PJSIP/1001-43', 'PJSIP/amt1-44', 'ANSWERED', '1001', billsec=10),
+            ])
+        self.assertEqual(amt.call_count, 1)
+        self.assertEqual((g['L40']['richtung'], g['L40']['annahmen'][0]['geraet'], g['L41']['richtung']),
+                         ('eingehend', '1002', 'ausgehend'))
 
     def test_dial_eigenes_softphone(self):
         g = self.gruppen([cdr('L6', BASIS, '1001', 'PJSIP/amt1-07', 'PJSIP/1001-08', 'ANSWERED', nummer(6),
@@ -275,10 +293,11 @@ class TestAnrufgruppen(AnrufgruppenCase):
     def test_fehler_einer_gruppe_beim_deuten(self):
         original = type(self.api)._annahme
 
-        def annahme(modell, anlage, zweige):
+        # Signatur wie das Original (Amtsleitungen kommen einmal je Lauf mit)
+        def annahme(modell, anlage, zweige, amt=None):
             if zweige[0]['linkedid'] == 'L1':
                 raise TypeError(nummer(1))
-            return original(modell, anlage, zweige)
+            return original(modell, anlage, zweige, amt)
 
         zeilen = [cdr('L1', BASIS, '1001', 'PJSIP/amt1-01', 'PJSIP/1001-02', 'NO ANSWER', nummer(1)),
                   cdr('L2', BASIS, '1001', 'PJSIP/amt1-03', 'PJSIP/1001-04', 'NO ANSWER', nummer(2))]

@@ -120,7 +120,9 @@ class WbVoipAsterisk(models.AbstractModel):
         return {
             'netz': _("Asterisk is unreachable."),
             'anmeldung': _("Asterisk rejects the AMI login."),
-            'abgelehnt': _("The AMI user lacks the permission class system (and call for lamps)."),
+            'tls': _("TLS to Asterisk failed (certificate not valid or TLS not offered on this port)."),
+            'abgelehnt': _("Asterisk refused the action (check the permissions of the AMI user: class system, "
+                           "and call for lamps)."),
             'form': _("Asterisk sent an unintelligible response."),
             'eingerichtet': _("Asterisk is not set up."),
             'gesperrt': _("The PBX address is not allowed."),
@@ -175,9 +177,13 @@ class WbVoipAsterisk(models.AbstractModel):
 
     @staticmethod
     def _db_get(sitzung, familie, schluessel):
-        """Return the AstDB value or ``None`` if the key does not exist (within a session)."""
+        """Return the AstDB value or ``None`` if the key does not exist (within a session).
+
+        Ends on the first ``DBGetResponse``: Asterisk 16/18 (FreePBX 15/16) may not send
+        ``DBGetComplete``; a late one is skipped by the next action (other ActionID).
+        """
         try:
-            ereignisse = sitzung.liste('DBGet', 'DBGetComplete', Family=familie, Key=schluessel)
+            ereignisse = sitzung.liste('DBGet', 'DBGetComplete', max_ereignisse=1, Family=familie, Key=schluessel)
         except AmiFehler as exc:
             if exc.art == 'nicht_gefunden':
                 return None
@@ -583,6 +589,8 @@ class WbVoipAsterisk(models.AbstractModel):
         errors propagate.
         """
         gruppen = {}
+        # Amtsleitungen einmal je Lauf, nicht je Kanalprüfung
+        amt = anlage._asterisk_amt()
         for zeile in self._cdr_lesen(anlage, von_utc, bis_utc):
             lid = _text(zeile.get('linkedid'))[:MAX_LINKEDID]
             if lid:
@@ -590,7 +598,7 @@ class WbVoipAsterisk(models.AbstractModel):
         ergebnis = []
         for lid, zweige in gruppen.items():
             try:
-                ergebnis.append(self._anrufgruppe(anlage, lid, zweige))
+                ergebnis.append(self._anrufgruppe(anlage, lid, zweige, amt))
             except (*WIEDERHOLBAR, AdapterFehler):
                 raise
             except Exception as fehler:  # noqa: BLE001 - eine Gruppe hält den Abgleich nicht auf
@@ -616,39 +624,48 @@ class WbVoipAsterisk(models.AbstractModel):
         name = rest.rsplit('-', 1)[0] if '-' in rest else rest
         return technik, name.strip() or None
 
-    def _ist_amt(self, anlage, kanal):
-        """True if the channel is a trunk: endpoint in the trunk list or technique in ``AMT_TECHNIK``."""
-        technik, name = self._kanal_endpunkt(kanal)
-        return technik in AMT_TECHNIK or (name is not None and name in anlage._asterisk_amt())
+    @staticmethod
+    def _amt_von(anlage, amt):
+        """Return ``amt`` if given (computed once per run), else the trunk names of ``anlage``."""
+        return amt if amt is not None else anlage._asterisk_amt()
 
-    def _kanal_geraet(self, anlage, kanal):
+    def _ist_amt(self, anlage, kanal, amt=None):
+        """True if the channel is a trunk: endpoint in the trunk list or technique in ``AMT_TECHNIK``.
+
+        ``amt``: trunk names of ``anlage`` (frozenset), computed by the caller once per run.
+        """
+        technik, name = self._kanal_endpunkt(kanal)
+        return technik in AMT_TECHNIK or (name is not None and name in self._amt_von(anlage, amt))
+
+    def _kanal_geraet(self, anlage, kanal, amt=None):
         """Return the device (endpoint name) of a channel.
 
         ``Local/...`` gives ``WEITERLEITUNG``. Trunks, ``AMT_TECHNIK``, empty channels, other
-        techniques and names that are no plain endpoint name give ``None``.
+        techniques and names that are no plain endpoint name give ``None``. ``amt`` as in ``_ist_amt``.
         """
         technik, name = self._kanal_endpunkt(kanal)
         if technik == 'Local':
             return WEITERLEITUNG
         if technik not in GERAETE_TECHNIK or not name or not ENDPUNKT_NAME.fullmatch(name):
             return None
-        if name in anlage._asterisk_amt():
+        if name in self._amt_von(anlage, amt):
             return None
         return name
 
-    def _anrufgruppe(self, anlage, lid, zweige):
+    def _anrufgruppe(self, anlage, lid, zweige, amt=None):
         """Interpret the legs of one ``linkedid`` as call group of the contract.
 
         A leg is incoming if its ``channel`` is a trunk; the group is ``'eingehend'`` if one leg
         is, else ``'ausgehend'`` (internal calls included; the core reconciles only incoming
         groups). Start: first leg by time and ``sequence``. Caller: ``src`` of the first incoming
         leg (suppressed numbers count as none). Called number: in profile ``freepbx`` the ``did``
-        of that leg if set, else its ``dst``. Who answered: ``_annahme``.
+        of that leg if set, else its ``dst``. Who answered: ``_annahme``. ``amt`` as in ``_ist_amt``.
         """
+        amt = self._amt_von(anlage, amt)
         zweige = sorted(zweige, key=lambda z: (z['zeit_utc'], _ganzzahl(z.get('sequence'))))
         erster = zweige[0]
         # eingehende Zweige zuerst, sonst zeitlich (stabil sortiert)
-        eingehend_je_zweig = [self._ist_amt(anlage, z.get('channel')) for z in zweige]
+        eingehend_je_zweig = [self._ist_amt(anlage, z.get('channel'), amt) for z in zweige]
         eingehend = any(eingehend_je_zweig)
         zweige = [z for _ein, z in sorted(zip(eingehend_je_zweig, zweige), key=lambda p: not p[0])]
         kopf = zweige[0]
@@ -659,7 +676,7 @@ class WbVoipAsterisk(models.AbstractModel):
         if anlage.sudo().asterisk_profil == 'freepbx' and _text(kopf.get('did')):
             an = _text(kopf.get('did'))
         # Nur eingehende Gruppen gleicht der Kern ab: die Annahme sonst nicht deuten
-        geraet, dauer, zeit = self._annahme(anlage, zweige) if eingehend else (None, 0, None)
+        geraet, dauer, zeit = self._annahme(anlage, zweige, amt) if eingehend else (None, 0, None)
         return {
             'gruppe': lid,
             'beginn': erster['zeit_utc'],
@@ -669,17 +686,17 @@ class WbVoipAsterisk(models.AbstractModel):
             'von': src,
             'an': an,
             'ziele': sorted({_text(z.get('dst')) for z in zweige} - {'', ZIEL_START}),
-            'geraete': sorted({self._kanal_geraet(anlage, z.get('dstchannel')) for z in zweige}
+            'geraete': sorted({self._kanal_geraet(anlage, z.get('dstchannel'), amt) for z in zweige}
                               - {None, WEITERLEITUNG}),
             'annahmen': [{'geraet': geraet, 'dauer_s': dauer, 'zeit': zeit}] if geraet else [],
             'weiterleitung': geraet == WEITERLEITUNG,
         }
 
-    def _annahme(self, anlage, zweige):
+    def _annahme(self, anlage, zweige, amt=None):
         """Return ``(device, talk seconds, answer time)``; device ``WEITERLEITUNG`` or ``None``.
 
         Answer time (UTC) = start + (``duration`` − ``billsec``) of the answering leg.
-        ``zweige``: incoming legs first.
+        ``zweige``: incoming legs first. ``amt`` as in ``_ist_amt``.
 
         * Answered on a device: leg with ``ANSWERED``, ``lastapp`` in ``ANNAHME_APPS`` and a
           device as ``dstchannel`` (no trunk, no ``Local``). This covers FreePBX queues and ring
@@ -690,8 +707,9 @@ class WbVoipAsterisk(models.AbstractModel):
           not answered. Known limit: a mobile mailbox behind a forwarding answers from the
           PBX's point of view and counts as forwarding.
         """
+        amt = self._amt_von(anlage, amt)
         for zweig in zweige:
-            geraet = self._kanal_geraet(anlage, zweig.get('dstchannel'))
+            geraet = self._kanal_geraet(anlage, zweig.get('dstchannel'), amt)
             if geraet and geraet != WEITERLEITUNG and _angenommen(zweig) \
                     and _text(zweig.get('lastapp')) in ANNAHME_APPS:
                 return geraet, _ganzzahl(zweig.get('billsec')), _annahmezeit(zweig)
@@ -701,11 +719,11 @@ class WbVoipAsterisk(models.AbstractModel):
 
         umgeleitet = any(
             ist_local(z.get('channel')) or ist_local(z.get('dstchannel'))
-            or (self._ist_amt(anlage, z.get('channel')) and self._ist_amt(anlage, z.get('dstchannel')))
+            or (self._ist_amt(anlage, z.get('channel'), amt) and self._ist_amt(anlage, z.get('dstchannel'), amt))
             for z in zweige)
         if umgeleitet:
             for zweig in zweige:
-                if self._ist_amt(anlage, zweig.get('dstchannel')) and _angenommen(zweig) \
+                if self._ist_amt(anlage, zweig.get('dstchannel'), amt) and _angenommen(zweig) \
                         and _ganzzahl(zweig.get('billsec')) > 0:
                     return WEITERLEITUNG, _ganzzahl(zweig.get('billsec')), _annahmezeit(zweig)
         return None, 0, None
