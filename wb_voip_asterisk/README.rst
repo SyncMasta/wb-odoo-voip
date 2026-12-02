@@ -14,7 +14,8 @@ es gilt die WB-VoIP-Lizenz.
 * Geräte aus ``PJSIPShowEndpoints``; Knopf „Geräte aus der Anlage laden“ (nur Systemverwaltung).
 * Abgleich mit der Anrufliste aus der CDR-Datenbank (MySQL/MariaDB über PyMySQL, PostgreSQL über ``psycopg2``) mit
   einem Nur-Lese-Benutzer. Voraussetzung: Amtsleitungen (Endpunktnamen der Trunks) an der Anlage eingetragen.
-* Knopf „Verbindung testen“ (VoIP-Administratoren): AMI-Anmeldung, ``Ping``, Zahl der Endpunkte, danach die CDR-Tabelle.
+* Knopf „Verbindung testen“ (VoIP-Administratoren): AMI-Anmeldung, ``Ping``, Zahl der Endpunkte, danach die CDR-Tabelle
+  (auch wenn das AMI nicht eingerichtet ist oder scheitert; die Meldung nennt beide Teile).
 
 Sicherheit
 ----------

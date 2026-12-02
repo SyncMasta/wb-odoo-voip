@@ -57,12 +57,6 @@ msgid "%s Call list readable."
 msgstr ""
 
 #. module: wb_voip_asterisk
-#. odoo-python
-#: code:addons/wb_voip_asterisk/models/wb_voip_anlage.py:0
-msgid "%s new devices created."
-msgstr ""
-
-#. module: wb_voip_asterisk
 #: model_terms:ir.ui.view,arch_db:wb_voip_asterisk.wb_voip_anlage_view_form_asterisk
 msgid "-----BEGIN CERTIFICATE-----"
 msgstr ""
@@ -111,6 +105,12 @@ msgstr ""
 #. module: wb_voip_asterisk
 #: model:ir.model.fields,field_description:wb_voip_asterisk.field_wb_voip_anlage__asterisk_ami_tls
 msgid "AMI with TLS"
+msgstr ""
+
+#. module: wb_voip_asterisk
+#. odoo-python
+#: code:addons/wb_voip_asterisk/models/asterisk_adapter.py:0
+msgid "AMI: %s"
 msgstr ""
 
 #. module: wb_voip_asterisk
@@ -317,12 +317,6 @@ msgstr ""
 #. module: wb_voip_asterisk
 #: model:ir.model.fields,help:wb_voip_asterisk.field_wb_voip_anlage__asterisk_geraetestatus
 msgid "Needs write=call for the AMI user."
-msgstr ""
-
-#. module: wb_voip_asterisk
-#. odoo-python
-#: code:addons/wb_voip_asterisk/models/wb_voip_anlage.py:0
-msgid "Only system administrators may load devices."
 msgstr ""
 
 #. module: wb_voip_asterisk

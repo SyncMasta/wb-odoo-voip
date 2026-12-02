@@ -306,19 +306,27 @@ class WbVoipAsterisk(models.AbstractModel):
         """Open one CDR connection, return ``arbeit(verbindung)`` and always close the connection.
 
         ``CdrFehler`` becomes ``AsteriskNichtErreichbar`` (``netz``), ``AsteriskZuVieleAnrufe``
-        (``zu_viele``) or ``AsteriskFehler`` with a fixed text.
+        (``zu_viele``) or ``AsteriskFehler`` with a fixed text. A ``ValueError`` of the set-up
+        (connection arguments, table, columns) becomes "not set up"; the query is built once before
+        ``arbeit`` for that check. A ``ValueError`` raised by ``arbeit`` itself propagates (a bug in
+        the processing must not look like a set-up problem).
         """
         art = None
         verbindung = None
         try:
-            verbindung = self._cdr_verbinden(anlage)
-            return arbeit(verbindung)
+            try:
+                verbindung = self._cdr_verbinden(anlage)
+                daten = anlage.sudo()
+                cdr_db.abfrage(daten.asterisk_cdr_typ, daten.asterisk_cdr_tabelle,
+                               cdr_db.spalten_fuer(daten.asterisk_profil))
+            except ValueError as exc:
+                # ungültige Tabelle, Spalten oder Zeitzone (die Felder prüfen das schon): nur der Typ ins Log
+                _logger.warning("[wb_voip_asterisk] CDR: Einrichtung ungültig (%s)", type(exc).__name__)
+                art = 'eingerichtet'
+            if art is None:
+                return arbeit(verbindung)
         except cdr_db.CdrFehler as exc:
             art = exc.art
-        except ValueError as exc:
-            # ungültige Tabelle, Spalten oder Zeitzone (die Felder prüfen das schon): nur der Typ ins Log
-            _logger.warning("[wb_voip_asterisk] CDR: Einrichtung ungültig (%s)", type(exc).__name__)
-            art = 'eingerichtet'
         finally:
             if verbindung is not None:
                 cdr_db.schliessen(verbindung)
@@ -474,28 +482,50 @@ class WbVoipAsterisk(models.AbstractModel):
         return faehig
 
     def _verbindung_testen(self, anlage):
-        """Log in, ``Ping`` and count the endpoints in one session; with a CDR database also read it.
+        """Test the AMI and, if set up, the CDR database; return the result of both parts.
 
-        The CDR check runs the query with ``LIMIT 0`` (permission and columns). Raises
-        ``AsteriskFehler`` on failure; the message never names host, user or password.
+        AMI: log in, ``Ping`` and count the endpoints in one session. CDR: run the query with
+        ``LIMIT 0`` (permission and columns). The CDR part runs even if the AMI is not set up or
+        fails, so a PBX used only for the call list can be tested too. Returns the text if every
+        configured part works (an AMI that is not set up next to a readable call list counts as
+        working); raises ``AsteriskFehler`` otherwise. Without CDR database the AMI error is raised
+        unchanged. The message only ever contains the fixed texts, never host, user or password.
         """
-        def arbeit(sitzung):
-            sitzung.aktion('Ping')
-            return len(self._endpunkte_lesen(sitzung))
-        text = self.env._("AMI connected, %s endpoints.", self._ami(anlage, arbeit))
-        if not self._cdr_konfiguriert(anlage):
-            return text
+        _ = self.env._
+        cdr_eingerichtet = self._cdr_konfiguriert(anlage)
+        ami_fehler = None
+        if self._ami_bereit(anlage) or not cdr_eingerichtet:
+            def arbeit(sitzung):
+                sitzung.aktion('Ping')
+                return len(self._endpunkte_lesen(sitzung))
+            try:
+                ami_text = _("AMI connected, %s endpoints.", self._ami(anlage, arbeit))
+            except AsteriskFehler as exc:
+                if not cdr_eingerichtet:
+                    raise
+                ami_fehler = exc
+                ami_text = _("AMI: %s", str(exc))
+        else:
+            # Nur die Anrufliste eingerichtet: kein Fehler, der CDR-Teil entscheidet
+            ami_text = _("AMI: %s", self._ami_texte()['eingerichtet'])
+        if not cdr_eingerichtet:
+            return ami_text
         daten = anlage.sudo()
         typ, tabelle = daten.asterisk_cdr_typ, daten.asterisk_cdr_tabelle
         spalten = cdr_db.spalten_fuer(daten.asterisk_profil)
-        fehler = None
+        cdr_fehler = None
         try:
             self._cdr(anlage, lambda verbindung: cdr_db.pruefen(verbindung, typ, tabelle, spalten))
         except AsteriskFehler as exc:
-            fehler = exc
-        if fehler is None:
-            return self.env._("%s Call list readable.", text)
-        raise type(fehler)(self.env._("%(ami)s Call list not readable: %(cdr)s", ami=text, cdr=str(fehler)))
+            cdr_fehler = exc
+        # außerhalb der except-Blöcke: keine verkettete Ausnahme
+        if cdr_fehler is None:
+            text = _("%s Call list readable.", ami_text)
+            if ami_fehler is not None:
+                raise type(ami_fehler)(text)
+            return text
+        raise type(ami_fehler or cdr_fehler)(
+            _("%(ami)s Call list not readable: %(cdr)s", ami=ami_text, cdr=str(cdr_fehler)))
 
     def _nebenstelle_kennung(self, anlage, nebenstelle):
         """Return the endpoint name if it equals the extension and is no trunk, else ``None``.
@@ -635,6 +665,9 @@ class WbVoipAsterisk(models.AbstractModel):
         ``amt``: trunk names of ``anlage`` (frozenset), computed by the caller once per run.
         """
         technik, name = self._kanal_endpunkt(kanal)
+        # Die eingetragenen Amtsleitungen gelten für jede Technik, nicht nur für GERAETE_TECHNIK: eine
+        # Amtsleitung kann ein PJSIP-, chan_sip- oder IAX2-Trunk sein, und der Systemverwalter trägt nur
+        # ihren Namen ein. Ein Gerät mit diesem Namen gibt es dann nicht (``_kanal_geraet`` schließt es aus).
         return technik in AMT_TECHNIK or (name is not None and name in self._amt_von(anlage, amt))
 
     def _kanal_geraet(self, anlage, kanal, amt=None):
@@ -702,7 +735,10 @@ class WbVoipAsterisk(models.AbstractModel):
           device as ``dstchannel`` (no trunk, no ``Local``). This covers FreePBX queues and ring
           groups that ring the members via ``Local/...;2`` -> ``PJSIP/<ext>``.
         * Forwarding: a ``Local/...`` leg or an incoming leg with a trunk as ``dstchannel``, and
-          a leg to a trunk with ``ANSWERED`` and ``billsec`` > 0 in the same group.
+          a leg to a trunk with ``ANSWERED`` and ``billsec`` > 0 in the same group. Unlike the
+          Ansitel adapter, the incoming leg itself may be that answered trunk leg: Asterisk writes
+          a direct forwarding (``Dial`` from the incoming route straight to the trunk) as a single
+          CDR row; with two rows (e.g. a first attempt, then the answered dial) either may answer.
         * Otherwise (voicemail, queue nobody answered, ``Local`` without answered trunk leg):
           not answered. Known limit: a mobile mailbox behind a forwarding answers from the
           PBX's point of view and counts as forwarding.

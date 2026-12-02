@@ -630,7 +630,9 @@ dem Internet.
    `public.cdr`), Benutzer, Passwort, TLS (Standard an) mit optionalem CA-Zertifikat und die **Zeitzone der CDR-Daten**
    (unten).
 5. **„Verbindung testen“** (auch VoIP-Administratoren): meldet sich am AMI an, zählt die Endpunkte und liest danach die
-   CDR-Tabelle. Den CDR-Teil prüft Odoo nur, wenn das AMI funktioniert.
+   CDR-Tabelle. Den CDR-Teil prüft Odoo auch, wenn das AMI nicht eingerichtet ist oder scheitert; die Meldung nennt dann
+   beide Teile, z. B. „AMI: Asterisk lehnt die AMI-Anmeldung ab. Anrufliste lesbar.“ Ist nur die CDR-Datenbank
+   eingerichtet (kein AMI), gilt „AMI: Asterisk ist nicht eingerichtet. Anrufliste lesbar.“ als Erfolg.
 6. **„Geräte aus der Anlage laden“** (nur Systemverwaltung): legt für jeden PJSIP-Endpunkt außer den Amtsleitungen ein
    Gerät an und ordnet es über SIP-Benutzer oder Nebenstelle einem Benutzer zu.
 7. **Nebenstellen und Tasten** wie bei Ansitel (oben, Schritte 2 und 5). Die Nebenstelle am Benutzer muss der

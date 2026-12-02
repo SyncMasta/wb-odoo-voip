@@ -690,3 +690,85 @@ class TestCdrDb(AsteriskCase):
             self.api._verbindung_testen(self.anlage)
         self.assertEqual(str(fehler.exception),
                          'AMI connected, 4 endpoints. Call list not readable: The CDR database is not set up.')
+
+    # --- Verbindung testen: CDR-Teil auch ohne AMI ---
+
+    def _cdr_scheitert(self):
+        return patch.object(WbVoipAsterisk, '_cdr_verbinden', autospec=True,
+                            side_effect=cdr_db.CdrFehler('anmeldung'))
+
+    def test_testen_cdr_ohne_ami(self):
+        """AMI not set up: the call list is still checked; readable counts as success."""
+        self.anlage.write({'asterisk_ami_secret': False})
+        verbindung = FakeVerbindung()
+        with self._verbinden_durch(verbindung):
+            self.assertEqual(self.api._verbindung_testen(self.anlage),
+                             'AMI: Asterisk is not set up. Call list readable.')
+            params = self.anlage.with_user(self.user_manager).action_asterisk_testen()['params']
+        self.assertEqual((params['type'], params['message']),
+                         ('success', 'AMI: Asterisk is not set up. Call list readable.'))
+        # Prüfabfrage mit LIMIT 0, Verbindung geschlossen; die Anlage bekam keine AMI-Aktion
+        self.assertEqual(verbindung.ausfuehrungen[0][1][2], 0)
+        self.assertEqual(verbindung.geschlossen, 2)
+        self.assertEqual(self.aktionen(), [])
+        # Anrufliste nicht lesbar: Fehler mit beiden Teilen
+        with self._cdr_scheitert(), self.assertRaises(AsteriskFehler) as fehler:
+            self.api._verbindung_testen(self.anlage)
+        self.assertEqual(str(fehler.exception), 'AMI: Asterisk is not set up. Call list not readable: '
+                                                'The CDR database rejects the login.')
+        self.assertIsNone(fehler.exception.__context__)
+
+    def test_testen_cdr_trotz_ami_fehler(self):
+        """AMI fails: the call list is checked anyway and the message names both parts."""
+        self.fake.stoerungen.add('login_falsch')
+        with self._verbinden_durch(FakeVerbindung()):
+            with self.assertRaises(AsteriskFehler) as fehler:
+                self.api._verbindung_testen(self.anlage)
+            self.assertEqual(str(fehler.exception), 'AMI: Asterisk rejects the AMI login. Call list readable.')
+            self.assertIsNone(fehler.exception.__context__)
+            params = self.anlage.with_user(self.user_manager).action_asterisk_testen()['params']
+        self.assertEqual((params['type'], params['message']),
+                         ('danger', 'AMI: Asterisk rejects the AMI login. Call list readable.'))
+        with self._cdr_scheitert(), self.assertRaises(AsteriskFehler) as fehler:
+            self.api._verbindung_testen(self.anlage)
+        meldung = str(fehler.exception)
+        self.assertEqual(meldung, 'AMI: Asterisk rejects the AMI login. Call list not readable: '
+                                  'The CDR database rejects the login.')
+        # feste Texte: weder Host noch Benutzer noch Geheimnis
+        for wert in ('localhost', str(self.fake.port), 'odoo_cdr', CDR_PASSWORT, 'geheim'):
+            self.assertNotIn(wert, meldung)
+
+    def test_testen_ami_nicht_erreichbar_cdr_lesbar(self):
+        """An unreachable AMI keeps its error class (retry semantics) next to a readable call list."""
+        with socket.socket() as frei:
+            frei.bind(('127.0.0.1', 0))
+            port = frei.getsockname()[1]
+        self.anlage.write({'asterisk_ami_port': port})
+        with self._verbinden_durch(FakeVerbindung()), self.assertRaises(AdapterNichtErreichbar) as fehler:
+            self.api._verbindung_testen(self.anlage)
+        self.assertEqual(str(fehler.exception), 'AMI: Asterisk is unreachable. Call list readable.')
+
+    def test_cdr_verarbeitungsfehler_nicht_verschluckt(self):
+        """A ``ValueError`` of the processing (``arbeit``) propagates; only set-up errors become "not set up"."""
+        verbindung = FakeVerbindung()
+
+        def arbeit(_verbindung):
+            raise ValueError('Fehler in der Verarbeitung')
+        with self._verbinden_durch(verbindung), self.assertRaises(ValueError) as fehler:
+            self.api._cdr(self.anlage, arbeit)
+        self.assertEqual(str(fehler.exception), 'Fehler in der Verarbeitung')
+        self.assertEqual(verbindung.geschlossen, 1)
+        # ungültige Einrichtung (Spalten): weiterhin der feste Text, ``arbeit`` läuft nicht
+        verbindung = FakeVerbindung()
+        with patch.object(cdr_db, 'spalten_fuer', return_value=('calldate', 'password')), \
+                self._verbinden_durch(verbindung), self.assertLogs(LOGGER_MODUL, 'WARNING'), \
+                self.assertRaises(AsteriskFehler) as fehler:
+            self.api._cdr(self.anlage, arbeit)
+        self.assertEqual(str(fehler.exception), 'The CDR database is not set up.')
+        self.assertEqual((verbindung.ausfuehrungen, verbindung.geschlossen), ([], 1))
+        # ungültige Zeitzone beim Verbinden: ebenso
+        with patch.object(cdr_db, 'verbinden', side_effect=ValueError('invalid time zone')), \
+                patch.object(cdr_db, 'treiber_vorhanden', return_value=True), \
+                self.assertLogs(LOGGER_MODUL, 'WARNING'), self.assertRaises(AsteriskFehler) as fehler:
+            self.api._cdr(self.anlage, arbeit)
+        self.assertEqual(str(fehler.exception), 'The CDR database is not set up.')

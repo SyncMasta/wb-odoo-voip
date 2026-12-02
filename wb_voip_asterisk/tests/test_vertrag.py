@@ -254,6 +254,8 @@ class TestVertrag(AsteriskCase):
             self.anlage.with_user(self.user_a).action_asterisk_testen()
 
     def test_fehlertexte(self):
+        # nur AMI: ohne CDR-Datenbank meldet „Verbindung testen“ den AMI-Fehler unverändert (beide Teile: test_cdr_db)
+        self.anlage.write({'asterisk_cdr_host': False})
         # Gegenstelle spricht kein AMI (falsches Banner): unverständlich, nicht „nicht erreichbar“
         self.fake.stoerungen.add('falsches_banner')
         with self.assertRaises(AsteriskFehler) as fehler:
@@ -309,7 +311,8 @@ class TestVertrag(AsteriskCase):
         self.assertNotIn(str(port), str(fehler.exception))
 
     def test_ziel_gesperrt(self):
-        self.anlage.write({'asterisk_ami_host': '169.254.169.254'})
+        # nur AMI: ohne CDR-Datenbank meldet „Verbindung testen“ den AMI-Fehler unverändert
+        self.anlage.write({'asterisk_ami_host': '169.254.169.254', 'asterisk_cdr_host': False})
         self.assertTrue(self.anlage.sudo().asterisk_ami_secret_enc)
         with self.assertRaises(AsteriskFehler) as fehler:
             self.api._verbindung_testen(self.anlage)
