@@ -1,6 +1,6 @@
 {
     'name': 'WB VoIP Ansitel',
-    'version': '19.0.4.0.0',
+    'version': '19.0.4.0.1',
     'category': 'Productivity/VoIP',
     'summary': 'Quick keys and call list reconciliation for Ansitel PBXs',
     'description': """
@@ -16,6 +16,7 @@ WB VoIP PBX adapters (wb_voip_anlagen).
     'author': 'WISSEN BERATUNG (Tobias Wissen)',
     'website': 'https://www.wissen-beratung.de',
     'license': 'OPL-1',
+    # braucht wb_voip_anlagen ab 19.0.1.0.1 (gemeinsames Laden der Geräte); Odoo prüft keine Versionen
     'depends': ['wb_voip_anlagen'],
     'external_dependencies': {'python': ['phonenumbers']},
     'data': [

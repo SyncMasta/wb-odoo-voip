@@ -1,6 +1,6 @@
 {
     'name': 'WB VoIP PBX adapters',
-    'version': '19.0.1.0.0',
+    'version': '19.0.1.0.1',
     'category': 'Productivity/VoIP',
     'summary': 'PBX-neutral quick keys and call list reconciliation for WB VoIP',
     'description': """

@@ -7,3 +7,4 @@ from . import test_abgleich
 from . import test_neutral
 from . import test_kennziffern
 from . import test_js
+from . import test_geraete

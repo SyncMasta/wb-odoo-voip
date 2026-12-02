@@ -18,12 +18,6 @@ msgstr ""
 #. module: wb_voip_ansitel
 #. odoo-python
 #: code:addons/wb_voip_ansitel/models/wb_voip_anlage.py:0
-msgid "%s new devices created."
-msgstr ""
-
-#. module: wb_voip_ansitel
-#. odoo-python
-#: code:addons/wb_voip_ansitel/models/wb_voip_anlage.py:0
 #: model:ir.model.fields.selection,name:wb_voip_ansitel.selection__wb_voip_anlage__adapter_typ__ansitel
 #: model_terms:ir.ui.view,arch_db:wb_voip_ansitel.wb_voip_ansitel_res_users_view_form
 msgid "Ansitel"
@@ -172,12 +166,6 @@ msgstr ""
 #. odoo-python
 #: code:addons/wb_voip_ansitel/models/wb_voip_anlage.py:0
 msgid "Only system administrators may change the time zone of the call list."
-msgstr ""
-
-#. module: wb_voip_ansitel
-#. odoo-python
-#: code:addons/wb_voip_ansitel/models/wb_voip_anlage.py:0
-msgid "Only system administrators may load devices."
 msgstr ""
 
 #. module: wb_voip_ansitel
