@@ -34,9 +34,24 @@ _LEERRAUM = ' \t\n\r'
 _ISO_DATUM = re.compile(r'[0-9]{4}-[0-9]{2}-[0-9]{2}')
 
 
+class BedingungFehler(ValidationError):
+    """``ValidationError`` that keeps the lazy message, so models can translate it with ``env._``."""
+
+    def __init__(self, lazy):
+        super().__init__(str(lazy))
+        self.lazy = lazy
+
+
+def meldung(fehler, env):
+    """Return the message of ``fehler`` in the language of ``env``."""
+    if isinstance(fehler, BedingungFehler):
+        return env._(fehler.lazy)
+    return str(fehler)
+
+
 def _fehler(text):
-    """Return a ``ValidationError`` with ``text`` translated into the language of the request."""
-    return ValidationError(str(text))
+    """Return a ``BedingungFehler`` for the lazy ``text`` (models translate it via ``meldung``)."""
+    return BedingungFehler(text)
 
 
 def _ist_zahl(wert):
@@ -103,6 +118,13 @@ def _struktur(baum):
             raise _fehler(_lt("Invalid value in condition."))
         keys.add(frage)
     return keys
+
+
+def aus_feld(wert):
+    """Return the condition stored in a Json field (empty field or ``{}`` = no condition: ``None``)."""
+    if wert is None or wert is False or wert == {}:
+        return None
+    return wert
 
 
 def validieren(baum, erlaubte_keys):

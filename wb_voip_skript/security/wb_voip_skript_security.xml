@@ -5,4 +5,98 @@
         <field name="comment">May create and edit call scripts.</field>
         <field name="implied_ids" eval="[(4, ref('wb_voip.group_wb_voip_user'))]"/>
     </record>
+
+    <!-- Mehrfirmen: Skripte und ihr Inhalt nur in den erlaubten Firmen (für alle Benutzer) -->
+    <record id="regel_skript_firma" model="ir.rule">
+        <field name="name">WB VoIP Skript: skript – erlaubte Firmen</field>
+        <field name="model_id" ref="model_wb_voip_skript"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="regel_fassung_firma" model="ir.rule">
+        <field name="name">WB VoIP Skript: fassung – erlaubte Firmen</field>
+        <field name="model_id" ref="model_wb_voip_skript_fassung"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="regel_schritt_firma" model="ir.rule">
+        <field name="name">WB VoIP Skript: schritt – erlaubte Firmen</field>
+        <field name="model_id" ref="model_wb_voip_skript_schritt"/>
+        <field name="domain_force">[('fassung_id.company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="regel_frage_firma" model="ir.rule">
+        <field name="name">WB VoIP Skript: frage – erlaubte Firmen</field>
+        <field name="model_id" ref="model_wb_voip_skript_frage"/>
+        <field name="domain_force">[('fassung_id.company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="regel_uebergang_firma" model="ir.rule">
+        <field name="name">WB VoIP Skript: uebergang – erlaubte Firmen</field>
+        <field name="model_id" ref="model_wb_voip_skript_uebergang"/>
+        <field name="domain_force">[('fassung_id.company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="regel_einwand_firma" model="ir.rule">
+        <field name="name">WB VoIP Skript: einwand – erlaubte Firmen</field>
+        <field name="model_id" ref="model_wb_voip_skript_einwand"/>
+        <field name="domain_force">[('fassung_id.company_id', 'in', company_ids)]</field>
+    </record>
+
+    <!-- Benutzer lesen nur veröffentlichte und alte Fassungen; Entwürfe sieht nur der Editor -->
+    <record id="regel_fassung_benutzer" model="ir.rule">
+        <field name="name">WB VoIP Skript: fassung – veröffentlicht (Benutzer)</field>
+        <field name="model_id" ref="model_wb_voip_skript_fassung"/>
+        <field name="domain_force">[('zustand', '!=', 'entwurf')]</field>
+        <field name="groups" eval="[(4, ref('wb_voip.group_wb_voip_user'))]"/>
+    </record>
+    <record id="regel_fassung_editor" model="ir.rule">
+        <field name="name">WB VoIP Skript: fassung – alle (Editor)</field>
+        <field name="model_id" ref="model_wb_voip_skript_fassung"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('group_editor'))]"/>
+    </record>
+    <record id="regel_schritt_benutzer" model="ir.rule">
+        <field name="name">WB VoIP Skript: schritt – veröffentlicht (Benutzer)</field>
+        <field name="model_id" ref="model_wb_voip_skript_schritt"/>
+        <field name="domain_force">[('fassung_id.zustand', '!=', 'entwurf')]</field>
+        <field name="groups" eval="[(4, ref('wb_voip.group_wb_voip_user'))]"/>
+    </record>
+    <record id="regel_schritt_editor" model="ir.rule">
+        <field name="name">WB VoIP Skript: schritt – alle (Editor)</field>
+        <field name="model_id" ref="model_wb_voip_skript_schritt"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('group_editor'))]"/>
+    </record>
+    <record id="regel_frage_benutzer" model="ir.rule">
+        <field name="name">WB VoIP Skript: frage – veröffentlicht (Benutzer)</field>
+        <field name="model_id" ref="model_wb_voip_skript_frage"/>
+        <field name="domain_force">[('fassung_id.zustand', '!=', 'entwurf')]</field>
+        <field name="groups" eval="[(4, ref('wb_voip.group_wb_voip_user'))]"/>
+    </record>
+    <record id="regel_frage_editor" model="ir.rule">
+        <field name="name">WB VoIP Skript: frage – alle (Editor)</field>
+        <field name="model_id" ref="model_wb_voip_skript_frage"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('group_editor'))]"/>
+    </record>
+    <record id="regel_uebergang_benutzer" model="ir.rule">
+        <field name="name">WB VoIP Skript: uebergang – veröffentlicht (Benutzer)</field>
+        <field name="model_id" ref="model_wb_voip_skript_uebergang"/>
+        <field name="domain_force">[('fassung_id.zustand', '!=', 'entwurf')]</field>
+        <field name="groups" eval="[(4, ref('wb_voip.group_wb_voip_user'))]"/>
+    </record>
+    <record id="regel_uebergang_editor" model="ir.rule">
+        <field name="name">WB VoIP Skript: uebergang – alle (Editor)</field>
+        <field name="model_id" ref="model_wb_voip_skript_uebergang"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('group_editor'))]"/>
+    </record>
+    <record id="regel_einwand_benutzer" model="ir.rule">
+        <field name="name">WB VoIP Skript: einwand – veröffentlicht (Benutzer)</field>
+        <field name="model_id" ref="model_wb_voip_skript_einwand"/>
+        <field name="domain_force">[('fassung_id.zustand', '!=', 'entwurf')]</field>
+        <field name="groups" eval="[(4, ref('wb_voip.group_wb_voip_user'))]"/>
+    </record>
+    <record id="regel_einwand_editor" model="ir.rule">
+        <field name="name">WB VoIP Skript: einwand – alle (Editor)</field>
+        <field name="model_id" ref="model_wb_voip_skript_einwand"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('group_editor'))]"/>
+    </record>
 </odoo>

@@ -1,2 +1,8 @@
 # Lizenzprodukt dieses Moduls; zusätzlich zu 'VOIP' bei jeder öffentlichen Methode geprüft
 PRODUKT_CODE = 'VOIPSKRIPT'
+
+from . import fassung  # noqa: E402
+from . import skript  # noqa: E402
+from . import schritt  # noqa: E402
+from . import frage  # noqa: E402
+from . import einwand  # noqa: E402
