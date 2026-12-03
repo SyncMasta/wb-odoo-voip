@@ -78,6 +78,15 @@
         </field>
     </record>
 
+    <!-- Eigenes Hauptmenü: der Kern hat für WB VoIP nur das Menü in den Einstellungen (Manager),
+         Editoren brauchen keinen Einstellungszugang -->
+    <menuitem id="wb_voip_skript_menu_root" name="Call scripts" sequence="60"
+              web_icon="wb_voip,static/description/icon.png"
+              groups="wb_voip_skript.group_editor"/>
+    <menuitem id="wb_voip_skript_menu_skripte" name="Call scripts" parent="wb_voip_skript_menu_root"
+              action="wb_voip_skript_action" sequence="10"
+              groups="wb_voip_skript.group_editor"/>
+    <!-- Zusätzlich bei den übrigen WB-VoIP-Einstellungen (nur sichtbar, wer dort hinkommt) -->
     <menuitem id="wb_voip_skript_menu" name="Call scripts" parent="wb_voip.wb_voip_menu_root"
               action="wb_voip_skript_action" sequence="70"
               groups="wb_voip_skript.group_editor"/>

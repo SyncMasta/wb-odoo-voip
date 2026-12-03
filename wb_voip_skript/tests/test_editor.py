@@ -33,7 +33,12 @@ def _uebergang(ref, ziel, **werte):
 
 class TestEditor(FassungCase):
 
+    def _stand(self, fassung):
+        return fassung.with_user(self.editor).wb_voip_skript_editor_laden()['fassung']['stand']
+
     def _speichern(self, fassung, aenderungen, benutzer=None):
+        if isinstance(aenderungen, dict) and 'stand' not in aenderungen:
+            aenderungen = dict(aenderungen, stand=self._stand(fassung))
         return fassung.with_user(benutzer or self.editor).wb_voip_skript_editor_speichern(aenderungen)
 
     def _zwei_schritte(self):
@@ -136,6 +141,20 @@ class TestEditor(FassungCase):
                 _schritt(start.id, 'Start', standard_nachfolger_id=ende.id),
                 _schritt(ende.id, 'Ende', ist_ende=True,
                          fragen=[_frage(start.frage_ids.id, 'raucher')])]},
+            # Ziel eines Übergangs aus einer anderen Fassung
+            {'start_schritt_id': start.id, 'einwaende': [], 'schritte': [
+                _schritt(start.id, 'Start', standard_nachfolger_id=ende.id,
+                         uebergaenge=[_uebergang('neu_1', fremd_start.id)]),
+                _schritt(ende.id, 'Ende', ist_ende=True)]},
+            # Einwand-Sprung in eine andere Fassung
+            {'start_schritt_id': start.id, 'schritte': [
+                _schritt(start.id, 'Start', standard_nachfolger_id=ende.id),
+                _schritt(ende.id, 'Ende', ist_ende=True)],
+             'einwaende': [{'id': 'neu_1', 'name': 'x', 'antwort': '', 'sprung_id': fremd_start.id}]},
+            # Start in einer anderen Fassung (als Zahl)
+            {'start_schritt_id': fremd_start.id, 'einwaende': [], 'schritte': [
+                _schritt(start.id, 'Start', standard_nachfolger_id=ende.id),
+                _schritt(ende.id, 'Ende', ist_ende=True)]},
             # Unbekannte vorläufige Id als Ziel
             {'start_schritt_id': 'neu_9', 'einwaende': [], 'schritte': [
                 _schritt(start.id, 'Start', standard_nachfolger_id=ende.id),
@@ -174,6 +193,31 @@ class TestEditor(FassungCase):
             lambda d: d['schritte'][0]['fragen'][0].update(besondere_kategorie=True,
                                                            ziel_modell='res.partner',
                                                            ziel_feld='comment'),
+            # Typen vor dem Vergleich prüfen (Listen/Objekte sind nicht hashbar)
+            lambda d: d['schritte'][0]['fragen'][0].update(typ=['janein']),
+            lambda d: d['schritte'][0]['fragen'][0].update(ziel_modell=['crm.lead'], ziel_feld='name'),
+            lambda d: d['schritte'][0]['fragen'][0].update(ziel_modell={'a': 1}),
+            lambda d: d['schritte'][0]['fragen'][0].update(ziel_feld=['name']),
+            lambda d: d['schritte'][0]['fragen'][0].update(key=['raucher']),
+            # Optionen: nur bei Auswahl, Liste verschiedener Texte, Anzahl und Länge begrenzt
+            lambda d: d['schritte'][0]['fragen'][0].update(optionen=['ja']),
+            lambda d: d['schritte'][0]['fragen'][0].update(typ='auswahl', optionen=[]),
+            lambda d: d['schritte'][0]['fragen'][0].update(typ='auswahl', optionen='ja'),
+            lambda d: d['schritte'][0]['fragen'][0].update(typ='auswahl', optionen=[1, 2]),
+            lambda d: d['schritte'][0]['fragen'][0].update(typ='auswahl', optionen=[['a']]),
+            lambda d: d['schritte'][0]['fragen'][0].update(typ='auswahl', optionen=['a', 'a']),
+            lambda d: d['schritte'][0]['fragen'][0].update(typ='auswahl', optionen=['x' * 201]),
+            lambda d: d['schritte'][0]['fragen'][0].update(
+                typ='auswahl', optionen=[f'o{i}' for i in range(51)]),
+            # Steuer- und Bidi-Zeichen in Namen, Fragen, Knöpfen und Optionen
+            lambda d: d['schritte'][0].update(name='Start\x00'),
+            lambda d: d['schritte'][0].update(name='Start\u202e'),
+            lambda d: d['schritte'][0]['fragen'][0].update(text='Raucher\u2028?'),
+            lambda d: d['schritte'][0]['uebergaenge'].append(
+                _uebergang('neu_9', 'neu_2', knopf_text='Weiter\u2066')),
+            lambda d: d['schritte'][0]['fragen'][0].update(typ='auswahl', optionen=['a\x1b']),
+            lambda d: d['einwaende'].append(
+                {'id': 'neu_8', 'name': 'Zeit\x07', 'antwort': '', 'sprung_id': False}),
             lambda d: d.update(schritte='alles'),
             lambda d: d.update(einwaende=[{'id': 'neu_7', 'name': 'x', 'antwort': '',
                                            'sprung_id': 99999999}]),
@@ -188,6 +232,84 @@ class TestEditor(FassungCase):
         self.assertFalse(fassung.schritt_ids)
         with self.assertRaises(UserError):
             self._speichern(fassung, 'kaputt')
+        # Gültige Auswahl mit Optionen wird angenommen
+        daten = self._zwei_schritte()
+        daten['schritte'][0]['fragen'][0].update(typ='auswahl', optionen=['ja', 'nein'])
+        self._speichern(fassung, daten)
+        self.assertEqual(fassung.schritt_ids.frage_ids.optionen, ['ja', 'nein'])
+
+    def test_editor_ids_je_art(self):
+        """Ids of steps, questions, transitions and objections overlap; each kind is checked alone."""
+        _skript, fassung = self._skript()
+        cr = self.env.cr
+        tabellen = ['wb_voip_skript_schritt', 'wb_voip_skript_frage', 'wb_voip_skript_uebergang',
+                    'wb_voip_skript_einwand']
+        hoechste = 0
+        for tabelle in tabellen:
+            cr.execute(f"SELECT last_value FROM {tabelle}_id_seq")  # noqa: S608 (feste Namen)
+            hoechste = max(hoechste, cr.fetchone()[0])
+        for tabelle in tabellen:
+            cr.execute("SELECT setval(%s, %s)", [f'{tabelle}_id_seq', hoechste + 10])
+        ende = self._schritt(fassung, 'Ende', ist_ende=True)
+        start = self._schritt(fassung, 'Start', standard_nachfolger_id=ende.id)
+        fassung.start_schritt_id = start
+        # Gleiche Ids in allen Arten
+        cr.execute("SELECT setval(%s, %s)", ['wb_voip_skript_frage_id_seq', start.id - 1])
+        frage = self._frage(start, 'raucher', typ='janein')
+        cr.execute("SELECT setval(%s, %s)", ['wb_voip_skript_uebergang_id_seq', start.id - 1])
+        uebergang = self._uebergang(start, ende, None, knopf_text='Ende')
+        cr.execute("SELECT setval(%s, %s)", ['wb_voip_skript_einwand_id_seq', start.id - 1])
+        einwand = self.env['wb.voip.skript.einwand'].with_user(self.editor).create(
+            {'fassung_id': fassung.id, 'name': 'Keine Zeit'})
+        self.assertEqual({frage.id, uebergang.id, einwand.id}, {start.id})
+        daten = fassung.with_user(self.editor).wb_voip_skript_editor_laden()
+        payload = {key: daten['fassung'][key] for key in ('stand', 'start_schritt_id')}
+        payload.update(schritte=daten['schritte'], einwaende=daten['einwaende'])
+        self._speichern(fassung, payload)
+        self.assertTrue(frage.exists() and uebergang.exists() and einwand.exists())
+        # Frage weglassen: nur sie wird gelöscht
+        daten = fassung.with_user(self.editor).wb_voip_skript_editor_laden()
+        for schritt in daten['schritte']:
+            schritt['fragen'] = []
+        payload = {key: daten['fassung'][key] for key in ('stand', 'start_schritt_id')}
+        payload.update(schritte=daten['schritte'], einwaende=daten['einwaende'])
+        self._speichern(fassung, payload)
+        self.assertFalse(frage.exists())
+        self.assertTrue(uebergang.exists() and einwand.exists() and start.exists())
+
+    def test_editor_uebergang_umhaengen_und_ziel_loeschen(self):
+        _skript, fassung, start, ende = self._einfach()
+        mitte = self._schritt(fassung, 'Mitte', standard_nachfolger_id=ende.id)
+        uebergang = self._uebergang(start, mitte, None, knopf_text='Weiter')
+        daten = fassung.with_user(self.editor).wb_voip_skript_editor_laden()
+        schritte = [s for s in daten['schritte'] if s['id'] != mitte.id]
+        for s in schritte:
+            for u in s['uebergaenge']:
+                u['ziel_id'] = ende.id
+        self._speichern(fassung, {'stand': daten['fassung']['stand'],
+                                  'start_schritt_id': start.id, 'schritte': schritte,
+                                  'einwaende': []})
+        self.assertFalse(mitte.exists())
+        self.assertTrue(uebergang.exists())
+        self.assertEqual(uebergang.ziel_id, ende)
+
+    def test_editor_optimistische_sperre(self):
+        _skript, fassung = self._skript()
+        stand = self._stand(fassung)
+        self._speichern(fassung, dict(self._zwei_schritte(), stand=stand))
+        # Zweites Fenster mit dem alten Stand: abgelehnt, nichts geändert
+        daten = self._zwei_schritte()
+        daten['schritte'][0]['name'] = 'Anders'
+        with self.assertRaisesRegex(UserError, 'changed in the meantime'):
+            self._speichern(fassung, dict(daten, stand=stand))
+        self.assertNotIn('Anders', fassung.schritt_ids.mapped('name'))
+        # Auch eine Änderung außerhalb des Editors ändert den Stand
+        stand = self._stand(fassung)
+        fassung.schritt_ids[:1].with_user(self.editor).write({'name': 'Von Hand'})
+        with self.assertRaises(UserError):
+            self._speichern(fassung, dict(self._zwei_schritte(), stand=stand))
+        with self.assertRaises(UserError):
+            self._speichern(fassung, dict(self._zwei_schritte(), stand=None))
 
     def test_editor_feldzuordnung_erlaubt(self):
         _skript, fassung = self._skript()

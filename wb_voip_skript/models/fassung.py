@@ -13,7 +13,7 @@ from ..tools import bedingung, zuordnung
 
 # Felder, die nur der Server beim Anlegen und Veröffentlichen setzt
 ZUSTANDSFELDER = frozenset({'skript_id', 'company_id', 'nummer', 'zustand',
-                            'veroeffentlicht_am', 'veroeffentlicht_von'})
+                            'veroeffentlicht_am', 'veroeffentlicht_von', 'inhalt_stand'})
 
 
 def nur_entwurf(fassungen):
@@ -35,10 +35,13 @@ def fassungen_sperren(env, fassung_ids):
     ids = tuple(sorted(set(fassung_ids)))
     if not ids:
         return
+    # inhalt_stand zählt jede Inhaltsänderung (optimistische Sperre des Editors; write_date ist
+    # innerhalb einer Transaktion immer gleich)
     env.cr.execute(SQL(
-        "UPDATE wb_voip_skript_fassung SET write_uid = %s, write_date = (now() at time zone 'UTC') "
-        "WHERE id IN %s", env.uid, ids))
-    env['wb.voip.skript.fassung'].browse(ids).invalidate_recordset(['write_uid', 'write_date'])
+        "UPDATE wb_voip_skript_fassung SET write_uid = %s, write_date = (now() at time zone 'UTC'), "
+        "inhalt_stand = COALESCE(inhalt_stand, 0) + 1 WHERE id IN %s", env.uid, ids))
+    env['wb.voip.skript.fassung'].browse(ids).invalidate_recordset(
+        ['write_uid', 'write_date', 'inhalt_stand'])
 
 
 def bedingung_struktur(datensatz, wert):
@@ -162,6 +165,8 @@ class WbVoipSkriptFassung(models.Model):
     veroeffentlicht_am = fields.Datetime(string='Published on', readonly=True, copy=False)
     veroeffentlicht_von = fields.Many2one(
         'res.users', string='Published by', readonly=True, copy=False, ondelete='set null')
+    # Zähler jeder Inhaltsänderung (nur per SQL in fassungen_sperren geschrieben)
+    inhalt_stand = fields.Integer(string='Content revision', readonly=True, copy=False)
 
     _nummer_eindeutig = models.Constraint(
         'UNIQUE(skript_id, nummer)', "Each version number exists only once per script.")
@@ -206,9 +211,13 @@ class WbVoipSkriptFassung(models.Model):
     def write(self, vals):
         if set(vals) & ZUSTANDSFELDER and not self.env.su:
             raise UserError(self.env._("The state of a version is set by publishing."))
-        if set(vals) - ZUSTANDSFELDER:
+        inhalt = bool(set(vals) - ZUSTANDSFELDER)
+        if inhalt:
             nur_entwurf(self)
-        return super().write(vals)
+        ergebnis = super().write(vals)
+        if inhalt:
+            fassungen_sperren(self.env, self.ids)
+        return ergebnis
 
     def unlink(self):
         nur_entwurf(self)

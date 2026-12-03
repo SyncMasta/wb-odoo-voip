@@ -14,7 +14,7 @@ from odoo.addons.wb_voip.models.wb_voip_anruf import FINALE_ZUSTAENDE
 from odoo.addons.wb_voip.tools.rechte import nur_voip_benutzer
 
 from . import PRODUKT_CODE
-from ..tools import bedingung, platzhalter
+from ..tools import bedingung, platzhalter, zeichen
 
 # Grenzen gegen unbegrenzt wachsende Läufe (Schleifen, Einwand-Sprünge) und große Eingaben
 MAX_PFAD = 200
@@ -24,10 +24,7 @@ MAX_ANTWORT_TEXT = 2000
 LAUF_HOECHSTDAUER = datetime.timedelta(hours=4)
 _LEERRAUM = ' \t\n\r'
 _ISO_DATUM = re.compile(r'[0-9]{4}-[0-9]{2}-[0-9]{2}')
-# Steuerzeichen außer Tab und Zeilenumbruch (NUL scheitert in PostgreSQL, andere stören die Anzeige)
-# sowie C1-Steuerzeichen, Zeilen-/Absatztrenner und Bidi-Steuerung (Text, der anders aussieht als er ist)
-_STEUERZEICHEN = re.compile(
-    '[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f\u2028\u2029\u202a-\u202e\u2066-\u2069]')
+_STEUERZEICHEN = zeichen.STEUERZEICHEN
 
 
 def _id_pruefen(env, wert, pflicht=False):

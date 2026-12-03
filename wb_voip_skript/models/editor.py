@@ -10,8 +10,9 @@ from odoo.addons.wb_voip.models import PRODUKT_CODE as VOIP_CODE
 from odoo.addons.wb_voip.tools.rechte import nur_voip_benutzer
 
 from . import PRODUKT_CODE
+from .frage import MAX_OPTIONEN, TYPEN_MIT_OPTIONEN
 from .lauf import _antwort_normalisieren, _id_pruefen
-from ..tools import bedingung, zuordnung
+from ..tools import bedingung, zeichen, zuordnung
 
 GRUPPE_EDITOR = 'wb_voip_skript.group_editor'
 # Vorläufige Ids neuer Datensätze aus dem Editor (z. B. „neu_3“)
@@ -38,7 +39,7 @@ FRAGE_FELDER = frozenset({
     'ziel_modell', 'ziel_feld'})
 UEBERGANG_FELDER = frozenset({'id', 'ziel_id', 'bedingung', 'knopf_text', 'pflicht_ignorieren'})
 EINWAND_FELDER = frozenset({'id', 'name', 'antwort', 'sprung_id'})
-OBERSTE_FELDER = frozenset({'start_schritt_id', 'schritte', 'einwaende'})
+OBERSTE_FELDER = frozenset({'stand', 'start_schritt_id', 'schritte', 'einwaende'})
 
 
 class _Eingabe:
@@ -60,13 +61,33 @@ class _Eingabe:
             raise self.fehler()
         return wert
 
-    def text(self, wert, maximum, pflicht=False):
+    def text(self, wert, maximum, pflicht=False, html=False):
+        """Return ``wert`` as text; plain texts must not contain control or bidi characters."""
         if wert is False or wert is None:
             wert = ''
         if not isinstance(wert, str) or len(wert) > maximum:
             raise self.fehler()
+        if not html and zeichen.STEUERZEICHEN.search(wert):
+            raise UserError(self.env._("Texts must not contain control characters."))
         if pflicht and not wert.strip():
             raise UserError(self.env._("Please fill in all names and texts."))
+        return wert
+
+    def optionen(self, typ, wert):
+        """Return the options of a question (list of distinct texts, only for choice types)."""
+        if typ not in TYPEN_MIT_OPTIONEN:
+            if wert not in (None, False, []):
+                raise self.fehler()
+            return False
+        if (not isinstance(wert, list) or not 1 <= len(wert) <= MAX_OPTIONEN
+                or not all(isinstance(o, str) and o.strip() and len(o) <= bedingung.MAX_TEXT
+                           for o in wert)
+                or len(set(wert)) != len(wert)):
+            raise UserError(self.env._(
+                "A choice question needs 1 to %(max)s different options, each a text of at "
+                "most %(laenge)s characters.", max=MAX_OPTIONEN, laenge=bedingung.MAX_TEXT))
+        for option in wert:
+            self.text(option, bedingung.MAX_TEXT)
         return wert
 
     def wahr(self, wert):
@@ -163,12 +184,25 @@ class WbVoipSkriptFassungEditor(models.Model):
                 'zustand': self.zustand,
                 'bearbeitbar': self.zustand == 'entwurf' and self.has_access('write'),
                 'start_schritt_id': self.start_schritt_id.id or False,
+                'stand': self._editor_stand(),
             },
             'schritte': schritte,
             'einwaende': einwaende,
             'befunde': self._befunde(),
             'felder': self._editor_felder(),
         }
+
+    def _editor_stand(self):
+        """Return a token for the current content of the version (optimistic locking).
+
+        Jede Inhaltsänderung erhöht ``inhalt_stand`` (``fassungen_sperren``, per SQL); gelesen
+        ebenfalls per SQL, damit der Wert nicht aus dem Cache kommt.
+        """
+        self.flush_recordset()
+        self.env.cr.execute(SQL(
+            'SELECT inhalt_stand FROM wb_voip_skript_fassung WHERE id = %s', self.id))
+        zeile = self.env.cr.fetchone()
+        return str(zeile[0] or 0) if zeile else ''
 
     def _editor_felder(self):
         """Return the fields answers may be written to, per model, with the fitting question types."""
@@ -220,6 +254,12 @@ class WbVoipSkriptFassungEditor(models.Model):
         if self.zustand != 'entwurf':
             raise UserError(self.env._(
                 "A published version of a call script cannot be changed. Create a new draft instead."))
+        if not isinstance(aenderungen, dict) or not isinstance(aenderungen.get('stand'), str):
+            raise _Eingabe(self.env).fehler()
+        # Optimistische Sperre: nur auf den Stand speichern, den der Editor geladen hat
+        if aenderungen['stand'] != self._editor_stand():
+            raise UserError(self.env._(
+                "The draft has been changed in the meantime. Please reload it."))
         plan = self._editor_plan(aenderungen)
         ids = self._editor_anwenden(plan)
         daten = self._editor_daten()
@@ -239,14 +279,21 @@ class WbVoipSkriptFassungEditor(models.Model):
             'uebergang': {u.id: u for u in self.schritt_ids.uebergang_ids},
             'einwand': {e.id: e for e in self.einwand_ids},
         }
-        gesehen = set()
+        # Ids je Art (Schritt-, Frage-, … Ids überschneiden sich); vorläufige Ids über alle Arten
+        gesehen = {art: set() for art in vorhanden}
+        neu_gesehen = set()
 
         def eigene_id(art, wert):
             ref = eingabe.ref(wert, leer_erlaubt=False)
-            # Jede Id nur einmal; bestehende Ids nur aus dieser Fassung
-            if ref in gesehen or (isinstance(ref, int) and ref not in vorhanden[art]):
-                raise eingabe.fehler()
-            gesehen.add(ref)
+            if isinstance(ref, int):
+                # Jede Id nur einmal; bestehende Ids nur aus dieser Fassung
+                if ref in gesehen[art] or ref not in vorhanden[art]:
+                    raise eingabe.fehler()
+                gesehen[art].add(ref)
+            else:
+                if ref in neu_gesehen:
+                    raise eingabe.fehler()
+                neu_gesehen.add(ref)
             return ref
 
         schritte = []
@@ -294,7 +341,7 @@ class WbVoipSkriptFassungEditor(models.Model):
                 raise UserError(self.env._("A step cannot be its own default next step."))
             schritt['vals'] = {
                 'name': eingabe.text(roh['name'], MAX_NAME, pflicht=True),
-                'text': eingabe.text(roh['text'], MAX_HTML),
+                'text': eingabe.text(roh['text'], MAX_HTML, html=True),
                 'ist_ende': eingabe.wahr(roh['ist_ende']),
                 'abschluss_vorschlag': eingabe.text(roh['abschluss_vorschlag'], MAX_KURZ) or False,
                 'sichtbar_wenn': eingabe.bedingung(roh['sichtbar_wenn'], keys),
@@ -321,7 +368,7 @@ class WbVoipSkriptFassungEditor(models.Model):
                 'sprung': schritt_ref(roh['sprung_id']),
                 'vals': {
                     'name': eingabe.text(roh['name'], MAX_NAME, pflicht=True),
-                    'antwort': eingabe.text(roh['antwort'], MAX_HTML),
+                    'antwort': eingabe.text(roh['antwort'], MAX_HTML, html=True),
                 },
             })
         return {
@@ -334,12 +381,14 @@ class WbVoipSkriptFassungEditor(models.Model):
 
     def _editor_frage_vals(self, eingabe, roh, key, keys):
         typ = roh['typ']
-        if typ not in dict(self.env['wb.voip.skript.frage']._fields['typ'].selection):
+        # Erst Typ prüfen, dann vergleichen (Listen/Objekte sind nicht hashbar)
+        if not isinstance(typ, str) or typ not in dict(
+                self.env['wb.voip.skript.frage']._fields['typ'].selection):
             raise eingabe.fehler()
-        optionen = roh['optionen']
-        if optionen is not None and not isinstance(optionen, list):
-            raise eingabe.fehler()
+        optionen = eingabe.optionen(typ, roh['optionen'])
         ziel_modell = roh['ziel_modell'] or False
+        if ziel_modell is not False and not isinstance(ziel_modell, str):
+            raise eingabe.fehler()
         ziel_feld = eingabe.text(roh['ziel_feld'], 64) or False
         besondere = eingabe.wahr(roh['besondere_kategorie'])
         if ziel_feld:
@@ -355,8 +404,7 @@ class WbVoipSkriptFassungEditor(models.Model):
             'key': key,
             'text': eingabe.text(roh['text'], MAX_FRAGE_TEXT, pflicht=True),
             'typ': typ,
-            # Form der Optionen prüft das Modell (Constraint mit Meldung)
-            'optionen': optionen or False,
+            'optionen': optionen,
             'pflicht': eingabe.wahr(roh['pflicht']),
             'sichtbar_wenn': eingabe.bedingung(roh['sichtbar_wenn'], keys),
             'besondere_kategorie': besondere,
@@ -373,13 +421,13 @@ class WbVoipSkriptFassungEditor(models.Model):
         vorhanden, gesehen = plan['vorhanden'], plan['gesehen']
 
         def weg(art, modell):
-            return modell.browse([i for i in vorhanden[art] if i not in gesehen])
+            return modell.browse([i for i in vorhanden[art] if i not in gesehen[art]])
 
-        # Erst löschen (frei werdende Keys), Inhalte vor ihren Schritten
+        # Inhalte zuerst löschen (frei werdende Keys). Schritte erst am Ende: ihr Löschen kaskadiert
+        # auf Übergänge, die auf sie zeigen; gehaltene Übergänge sind bis dahin umgehängt
         weg('uebergang', Uebergang).unlink()
         weg('frage', Frage).unlink()
         weg('einwand', Einwand).unlink()
-        weg('schritt', Schritt).unlink()
 
         neu = {}
         schritte = {}
@@ -421,6 +469,7 @@ class WbVoipSkriptFassungEditor(models.Model):
             else:
                 neu[einwand['id']] = Einwand.create(dict(vals, fassung_id=self.id)).id
         self.write({'start_schritt_id': aufloesen(plan['start'])})
+        weg('schritt', Schritt).unlink()
         return neu
 
     # --- Vorschau -------------------------------------------------------------------------------

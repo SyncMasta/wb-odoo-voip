@@ -44,6 +44,7 @@ msgstr "Ein Anruf hat je Skriptfassung nur einen Lauf."
 
 #. module: wb_voip_skript
 #. odoo-python
+#: code:addons/wb_voip_skript/models/editor.py:0
 #: code:addons/wb_voip_skript/models/frage.py:0
 #, python-format
 msgid ""
@@ -265,6 +266,8 @@ msgstr "Fassung eines Gesprächsskripts"
 #. module: wb_voip_skript
 #: model:ir.actions.act_window,name:wb_voip_skript.wb_voip_skript_action
 #: model:ir.ui.menu,name:wb_voip_skript.wb_voip_skript_menu
+#: model:ir.ui.menu,name:wb_voip_skript.wb_voip_skript_menu_root
+#: model:ir.ui.menu,name:wb_voip_skript.wb_voip_skript_menu_skripte
 #: model_terms:ir.ui.view,arch_db:wb_voip_skript.wb_voip_skript_view_list
 msgid "Call scripts"
 msgstr "Gesprächsskripte"
@@ -332,6 +335,11 @@ msgid "Content cannot be moved to another version or step."
 msgstr ""
 "Inhalte lassen sich nicht in eine andere Fassung oder einen anderen Schritt "
 "verschieben."
+
+#. module: wb_voip_skript
+#: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_fassung__inhalt_stand
+msgid "Content revision"
+msgstr "Inhaltsstand"
 
 #. module: wb_voip_skript
 #: model_terms:ir.actions.act_window,help:wb_voip_skript.wb_voip_skript_action
@@ -977,6 +985,12 @@ msgstr "Neu laden"
 #. module: wb_voip_skript
 #. odoo-javascript
 #: code:addons/wb_voip_skript/static/src/editor/editor.xml:0
+msgid "Reload (discards unsaved changes)"
+msgstr "Neu laden (verwirft ungespeicherte Änderungen)"
+
+#. module: wb_voip_skript
+#. odoo-javascript
+#: code:addons/wb_voip_skript/static/src/editor/editor.xml:0
 msgid "Remove objection"
 msgstr "Einwand entfernen"
 
@@ -1005,6 +1019,18 @@ msgstr "Pflicht"
 #: code:addons/wb_voip_skript/static/src/editor/editor.xml:0
 msgid "Save"
 msgstr "Speichern"
+
+#. module: wb_voip_skript
+#. odoo-javascript
+#: code:addons/wb_voip_skript/static/src/editor/editor.js:0
+msgid "Save and test"
+msgstr "Speichern und testen"
+
+#. module: wb_voip_skript
+#. odoo-javascript
+#: code:addons/wb_voip_skript/static/src/editor/editor.js:0
+msgid "Save and test?"
+msgstr "Speichern und testen?"
 
 #. module: wb_voip_skript
 #. odoo-javascript
@@ -1212,6 +1238,12 @@ msgid "Text visible if"
 msgstr "Text sichtbar, wenn"
 
 #. module: wb_voip_skript
+#. odoo-python
+#: code:addons/wb_voip_skript/models/editor.py:0
+msgid "Texts must not contain control characters."
+msgstr "Texte dürfen keine Steuerzeichen enthalten."
+
+#. module: wb_voip_skript
 #. odoo-javascript
 #: code:addons/wb_voip_skript/static/src/skript_lauf/skript_lauf.js:0
 msgid "The answers to these questions will be discarded: %s"
@@ -1280,6 +1312,12 @@ msgstr "Die Bedingung verweist auf eine unbekannte Frage: %s"
 #: code:addons/wb_voip_skript/models/lauf.py:0
 msgid "The contact was not found."
 msgstr "Der Kontakt wurde nicht gefunden."
+
+#. module: wb_voip_skript
+#. odoo-python
+#: code:addons/wb_voip_skript/models/editor.py:0
+msgid "The draft has been changed in the meantime. Please reload it."
+msgstr "Der Entwurf wurde inzwischen geändert, bitte neu laden."
 
 #. module: wb_voip_skript
 #. odoo-python
@@ -1371,6 +1409,14 @@ msgstr "Den Zustand einer Fassung setzt das Veröffentlichen."
 #: code:addons/wb_voip_skript/models/editor.py:0
 msgid "The step was not found in this version."
 msgstr "Der Schritt wurde in dieser Fassung nicht gefunden."
+
+#. module: wb_voip_skript
+#. odoo-javascript
+#: code:addons/wb_voip_skript/static/src/editor/editor.js:0
+msgid "The test runs the saved draft. Your changes will be saved first."
+msgstr ""
+"Der Test nutzt den gespeicherten Entwurf. Ihre Änderungen werden vorher "
+"gespeichert."
 
 #. module: wb_voip_skript
 #. odoo-python

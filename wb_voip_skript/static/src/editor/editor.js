@@ -1,4 +1,5 @@
 import { Component, onWillStart, useExternalListener, useState } from "@odoo/owl";
+import { ConfirmationDialog } from "@web/core/confirmation_dialog/confirmation_dialog";
 import { _t } from "@web/core/l10n/translation";
 import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
@@ -64,6 +65,7 @@ export class SkriptEditor extends Component {
 
     setup() {
         this.orm = useService("orm");
+        this.dialog = useService("dialog");
         this.zaehler = 0;
         this.ziehen = null;
         this.typen = TYPEN();
@@ -265,6 +267,8 @@ export class SkriptEditor extends Component {
     nutzlast() {
         const daten = this.state.daten;
         return {
+            // Stand beim Laden: der Server lehnt ab, wenn der Entwurf inzwischen geändert wurde
+            stand: daten.fassung.stand,
             start_schritt_id: daten.fassung.start_schritt_id || false,
             schritte: daten.schritte.map((s) => ({
                 id: s.id,
@@ -323,10 +327,26 @@ export class SkriptEditor extends Component {
         return true;
     }
 
-    async testen() {
-        if (this.state.geaendert && !(await this.speichern())) {
+    /** Testet den gespeicherten Stand; ungespeicherte Änderungen erst nach Rückfrage speichern. */
+    testen() {
+        if (!this.state.geaendert || !this.bearbeitbar) {
+            this.testStarten();
             return;
         }
+        this.dialog.add(ConfirmationDialog, {
+            title: _t("Save and test?"),
+            body: _t("The test runs the saved draft. Your changes will be saved first."),
+            confirmLabel: _t("Save and test"),
+            confirm: async () => {
+                if (await this.speichern()) {
+                    this.testStarten();
+                }
+            },
+            cancel: () => {},
+        });
+    }
+
+    testStarten() {
         this.state.test = true;
         this.state.testNr++;
     }

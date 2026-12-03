@@ -2,7 +2,7 @@ import { describe, expect, test } from "@odoo/hoot";
 import { click, edit, queryAllTexts, select, waitFor } from "@odoo/hoot-dom";
 import { animationFrame } from "@odoo/hoot-mock";
 import { defineMailModels } from "@mail/../tests/mail_test_helpers";
-import { getService, mountWithCleanup, onRpc } from "@web/../tests/web_test_helpers";
+import { getService, makeServerError, mountWithCleanup, onRpc } from "@web/../tests/web_test_helpers";
 import { WebClient } from "@web/webclient/webclient";
 
 import "@wb_voip_skript/editor/editor";
@@ -35,7 +35,7 @@ function schritt(id, name, extra = {}) {
 /** Daten wie ``wb_voip_skript_editor_laden``: Start mit Frage, daneben B ohne Nachfolger. */
 function daten(extra = {}) {
     return {
-        fassung: { id: 3, name: "Testskript – version 1 (Draft)", zustand: "entwurf", bearbeitbar: true, start_schritt_id: 1 },
+        fassung: { id: 3, name: "Testskript – version 1 (Draft)", zustand: "entwurf", bearbeitbar: true, start_schritt_id: 1, stand: "4" },
         schritte: [
             schritt(1, "Start", {
                 fragen: [
@@ -57,7 +57,8 @@ function daten(extra = {}) {
 async function oeffnen(geladen = daten()) {
     onRpc(FASSUNG, "wb_voip_skript_editor_laden", ({ args }) => {
         expect.step(`laden ${JSON.stringify(args)}`);
-        return geladen;
+        // Jedes Laden liefert frische Daten (der Editor ändert sein Objekt)
+        return structuredClone(geladen);
     });
     await mountWithCleanup(WebClient);
     await getService("action").doAction({
@@ -101,6 +102,7 @@ test("schritt_anlegen_und_verbinden", async () => {
     expect(".o_wb_voip_skript_editor_pfeil").toHaveText(/Interesse/);
     await click(".o_wb_voip_skript_editor_speichern");
     await animationFrame();
+    expect(gesendet.stand).toBe("4");
     expect(gesendet.start_schritt_id).toBe(1);
     expect(gesendet.schritte.map((s) => s.id)).toEqual([1, 2, "neu_1"]);
     expect(gesendet.schritte[2].name).toBe("Zwei");
@@ -177,4 +179,64 @@ test("Fassung ohne Bearbeitung: nur ansehen", async () => {
     await click(`${KASTEN}[data-id='1']`);
     await animationFrame();
     expect(".o_wb_voip_skript_editor_name").toHaveAttribute("disabled");
+});
+
+function vorschauZustand() {
+    return {
+        lauf_id: false,
+        beendet: false,
+        schritt: { id: 1, name: "Start", text: "", ist_ende: false, abschluss_vorschlag: false, fragen: [], knoepfe: [] },
+        einwaende: [],
+        antworten_frueher: {},
+        antworten_unlesbar: [],
+        pflicht_offen: [],
+        kann_zurueck: false,
+        vorschau: { antworten: {} },
+    };
+}
+
+test("Testen mit ungespeicherten Änderungen fragt und speichert vorher", async () => {
+    onRpc(FASSUNG, "wb_voip_skript_editor_speichern", () => {
+        expect.step("speichern");
+        return { ...daten(), ids: {} };
+    });
+    onRpc(FASSUNG, "wb_voip_skript_vorschau", () => {
+        expect.step("vorschau");
+        return vorschauZustand();
+    });
+    await oeffnen();
+    await click(".o_wb_voip_skript_editor_neu");
+    await animationFrame();
+    await click(".o_wb_voip_skript_editor_testen");
+    await waitFor(".modal");
+    expect.verifySteps([]);
+    // Abbrechen: weder speichern noch testen
+    await click(".modal .btn-secondary");
+    await animationFrame();
+    expect(".modal").toHaveCount(0);
+    expect(".o_wb_voip_skript_editor_test").toHaveCount(0);
+    expect.verifySteps([]);
+    await click(".o_wb_voip_skript_editor_testen");
+    await waitFor(".modal");
+    await click(".modal .btn-primary");
+    await waitFor(".o_wb_voip_skript_editor_test .o_wb_voip_skript_lauf");
+    expect.verifySteps(["speichern", "vorschau"]);
+});
+
+test("Konflikt beim Speichern: Meldung mit Neu laden", async () => {
+    onRpc(FASSUNG, "wb_voip_skript_editor_speichern", () => {
+        throw makeServerError({ message: "The draft has been changed in the meantime. Please reload it." });
+    });
+    await oeffnen();
+    await click(".o_wb_voip_skript_editor_neu");
+    await animationFrame();
+    expect(KASTEN).toHaveCount(3);
+    await click(".o_wb_voip_skript_editor_speichern");
+    await animationFrame();
+    expect(".o_wb_voip_skript_editor_fehler").toHaveText(/changed in the meantime/);
+    await click(".o_wb_voip_skript_editor_neu_laden");
+    await animationFrame();
+    expect.verifySteps(["laden [[3]]"]);
+    expect(".o_wb_voip_skript_editor_fehler").toHaveCount(0);
+    expect(KASTEN).toHaveCount(2);
 });
