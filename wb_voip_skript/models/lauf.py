@@ -22,6 +22,8 @@ MAX_EINWAENDE = 500
 MAX_ANTWORT_TEXT = 2000
 _LEERRAUM = ' \t\n\r'
 _ISO_DATUM = re.compile(r'[0-9]{4}-[0-9]{2}-[0-9]{2}')
+# Steuerzeichen außer Tab und Zeilenumbruch (NUL scheitert in PostgreSQL, andere stören die Anzeige)
+_STEUERZEICHEN = re.compile(r'[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]')
 
 
 def _id_pruefen(env, wert, pflicht=False):
@@ -68,7 +70,7 @@ def _antwort_normalisieren(frage, wert):
             if teil not in auswahl:
                 auswahl.append(teil)
         return auswahl or None
-    if not isinstance(wert, str):
+    if not isinstance(wert, str) or _STEUERZEICHEN.search(wert):
         raise ValueError
     if not wert.strip(_LEERRAUM):
         return None
@@ -117,10 +119,7 @@ class WbVoipSkriptLauf(models.Model):
         'wb.voip.skript.schritt', string='Current step', readonly=True, ondelete='restrict')
     beendet = fields.Boolean(string='Finished', readonly=True, copy=False, index=True)
     einwand_log = fields.Json(string='Objections used', readonly=True, copy=False)
-    # Vorläufiger Antwortspeicher (Schlüssel → Wert), nur über _antworten*() benutzt; Task 5 ersetzt
-    # ihn durch eigene Antwort-Datensätze. Feldgruppe: per RPC für niemanden lesbar (Art. 9 DSGVO)
-    antworten_speicher = fields.Json(
-        string='Answers (internal)', readonly=True, copy=False, groups='base.group_system')
+    antwort_ids = fields.One2many('wb.voip.skript.antwort', 'lauf_id', string='Answers')
 
     _anruf_fassung_eindeutig = models.UniqueIndex(
         '(anruf_id, fassung_id) WHERE anruf_id IS NOT NULL',
@@ -160,36 +159,74 @@ class WbVoipSkriptLauf(models.Model):
     def _sichtbar(baum, antworten):
         return bedingung.pruefen(bedingung.aus_feld(baum), antworten)
 
-    # --- Antworten (Haken für das Speichern in eigenen Datensätzen) ----------------------------
+    # --- Antworten ------------------------------------------------------------------------------
+
+    def _antwort_datensaetze(self):
+        """Return all answer records of the run (sudo, for the server's own logic)."""
+        self.ensure_one()
+        # sudo: Antworten des Laufs für Pfad, Bedingungen und Pflichtfragen; der Aufrufer hat den
+        # Lauf geprüft. Werte gehen nur über _zustand (mit Benutzerrechten) an den Client
+        return self.env['wb.voip.skript.antwort'].sudo().search([('lauf_id', '=', self.id)])
 
     def _antworten(self):
         """Return the stored answers of the run as ``{key: value}`` (empty answers are missing)."""
-        self.ensure_one()
-        # sudo: interner Speicher, Zugriff auf den Lauf ist vom Aufrufer geprüft
-        return dict(self.sudo().antworten_speicher or {})
+        return {antwort.key: antwort._wert() for antwort in self._antwort_datensaetze()}
 
     def _antworten_speichern(self, schritt, werte):
-        """Store the answers to the questions of ``schritt``.
+        """Store the answers to the questions of ``schritt`` and write mapped fields.
 
         :param werte: ``{key: value}`` for every question of the step, already validated and
             normalized; ``None`` means "no answer" (remove a stored one)
         """
         self.ensure_one()
-        antworten = self._antworten()
-        for key, wert in werte.items():
+        Antwort = self.env['wb.voip.skript.antwort'].sudo()
+        bisher = {antwort.frage_id.id: antwort for antwort in self._antwort_datensaetze()}
+        jetzt = fields.Datetime.now()
+        for frage in schritt.frage_ids.sorted(lambda f: (f.sequence, f.id)):
+            if frage.key not in werte:
+                continue
+            wert = werte[frage.key]
+            antwort = bisher.get(frage.id, Antwort)
             if wert is None:
-                antworten.pop(key, None)
+                # sudo-Löschen: Antworten schreibt und löscht nur der Server (Lauf geprüft)
+                antwort.unlink()
+                continue
+            vals = Antwort._werte_vals(frage.typ, wert)
+            if antwort:
+                if antwort._wert() == wert:
+                    continue
+                vals.update({'datum': jetzt, 'user_id': self.user_id.id})
+                antwort.write(vals)
             else:
-                antworten[key] = wert
-        self.sudo().antworten_speicher = antworten
+                vals.update({
+                    'lauf_id': self.id,
+                    'fassung_id': self.fassung_id.id,
+                    'frage_id': frage.id,
+                    'key': frage.key,
+                    'frage_text': frage.text,
+                    'typ': frage.typ,
+                    'lead_id': self.lead_id.id,
+                    'partner_id': self.partner_id.id,
+                    'anruf_id': self.anruf_id.id,
+                    'user_id': self.user_id.id,
+                    'datum': jetzt,
+                })
+                antwort = Antwort.create(vals)
+            # Feld mit den Rechten des Agenten schreiben (nie bei besonderen Kategorien)
+            antwort._feld_schreiben(frage, wert, self.user_id)
 
     def _antworten_verwerfen(self, keys):
         """Remove the answers to the questions ``keys`` (going back over a step)."""
         self.ensure_one()
-        antworten = self._antworten()
-        for key in keys:
-            antworten.pop(key, None)
-        self.sudo().antworten_speicher = antworten
+        # sudo-Löschen: siehe _antwort_datensaetze
+        self._antwort_datensaetze().filtered(lambda a: a.key in keys).unlink()
+
+    def _antworten_lesbar(self):
+        """Return ``{key: value}`` of the run's answers the current user may read (for the client)."""
+        self.ensure_one()
+        antworten = self.env['wb.voip.skript.antwort'].sudo(False).search(
+            [('lauf_id', '=', self.id)])
+        return {antwort.key: antwort._wert() for antwort in antworten}
 
     # --- Zustand --------------------------------------------------------------------------------
 
@@ -213,6 +250,8 @@ class WbVoipSkriptLauf(models.Model):
         self.ensure_one()
         lauf = self.sudo()
         antworten = lauf._antworten()
+        # Werte nur, soweit der Benutzer sie lesen darf (besondere Kategorien: Regeln der Antwort)
+        lesbar = self.sudo(False)._antworten_lesbar()
         schritt = lauf.aktueller_schritt_id
         # Vorgang und Kontakt mit den Rechten des Benutzers lesen (Platzhalter prüfen Leserechte)
         lead = self.env['crm.lead'].sudo(False).browse(lauf.lead_id.id)
@@ -223,10 +262,7 @@ class WbVoipSkriptLauf(models.Model):
                 schritt.text, lead, partner, {'agent': self.env.user.name}))
         fragen = []
         for frage in schritt.frage_ids.sorted(lambda f: (f.sequence, f.id)):
-            wert = antworten.get(frage.key)
-            # Besondere Kategorien (Art. 9 DSGVO) sieht der Agent nur bis zum Gesprächsende
-            if lauf.beendet and frage.besondere_kategorie:
-                wert = None
+            wert = lesbar.get(frage.key)
             fragen.append({
                 'key': frage.key,
                 'text': frage.text,
@@ -237,7 +273,8 @@ class WbVoipSkriptLauf(models.Model):
                 'wert': wert,
             })
         knoepfe = [
-            {'id': u.id, 'text': u.knopf_text, 'bedingung': bedingung.aus_feld(u.bedingung)}
+            {'id': u.id, 'text': u.knopf_text, 'bedingung': bedingung.aus_feld(u.bedingung),
+             'pflicht_ignorieren': u.pflicht_ignorieren}
             for u in schritt.uebergang_ids.sorted(lambda u: (u.sequence, u.id)) if u.knopf_text
         ]
         einwaende = [
@@ -358,6 +395,10 @@ class WbVoipSkriptLauf(models.Model):
         if schritt_id and schritt_id != schritt.id:
             raise UserError(self.env._(
                 "The script has moved on in another window. Please reload it."))
+        knopf = schritt.uebergang_ids.filtered(
+            lambda u: u.id == knopf_uebergang_id and u.knopf_text)
+        if knopf_uebergang_id and not knopf:
+            raise UserError(self.env._("This button cannot be used in this step."))
         fragen = schritt.frage_ids.sorted(lambda f: (f.sequence, f.id))
         nach_key = {frage.key: frage for frage in fragen}
         if not isinstance(antworten, dict) or len(antworten) > len(nach_key):
@@ -383,7 +424,8 @@ class WbVoipSkriptLauf(models.Model):
                 neu.pop(frage.key, None)
             elif frage.pflicht and frage.key not in neu:
                 offen.append(frage.text)
-        if offen:
+        # Knöpfe wie „Kein Interesse“ gehen ohne Pflichtfragen (Spec 8.1)
+        if offen and not knopf.pflicht_ignorieren:
             raise UserError(self.env._(
                 "Please answer the required questions: %(fragen)s", fragen=', '.join(offen)))
         lauf._antworten_speichern(schritt, {key: neu.get(key) for key in nach_key})

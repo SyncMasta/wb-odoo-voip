@@ -1,4 +1,9 @@
-from odoo.exceptions import AccessError, UserError
+from types import SimpleNamespace
+from unittest.mock import patch
+
+import psycopg2
+
+from odoo.exceptions import AccessError, UserError, ValidationError
 
 from .test_fassung import FassungCase
 
@@ -101,7 +106,8 @@ class TestLauf(LaufCase):
         zustand = lauf.wb_voip_skript_weiter({'raucher': False}, False)
         self.assertEqual(zustand['schritt']['id'], self.s5a.id)
         self.assertEqual(zustand['schritt']['knoepfe'],
-                         [{'id': self.knopf.id, 'text': 'Termin vereinbart', 'bedingung': None}])
+                         [{'id': self.knopf.id, 'text': 'Termin vereinbart', 'bedingung': None,
+                           'pflicht_ignorieren': False}])
         # Knopf führt zum Ende; Weiter auf dem Ende-Schritt beendet den Lauf
         zustand = lauf.wb_voip_skript_weiter({'sport': 'ja'}, self.knopf.id)
         self.assertEqual(zustand['schritt']['id'], self.ende.id)
@@ -332,6 +338,94 @@ class TestLauf(LaufCase):
             lauf.wb_voip_skript_zurueck(True)
         with self.assertRaises(UserError):
             lauf.wb_voip_skript_einwand(self.einwand_teuer.id)
+
+    def test_ohne_lizenz_nur_skript(self):
+        lauf, _zustand = self._starten(self._anruf())
+        # Nur der Skript-Code fehlt, VOIP ist gültig
+        info = {code: SimpleNamespace(is_valid=code != 'VOIPSKRIPT', max_users=0,
+                                      user_message='' if code != 'VOIPSKRIPT' else 'fehlt')
+                for code in ('VOIP', 'VOIPSKRIPT')}
+        with patch.object(type(self.env['wb.license.client']), 'check_license',
+                          side_effect=lambda code, **_kw: info[code]):
+            with self.assertRaises(UserError):
+                self._starten(self._anruf())
+            with self.assertRaises(UserError):
+                lauf.wb_voip_skript_weiter({'raucher': False}, False)
+        self.assertEqual(lauf.aktueller_schritt_id, self.start)
+
+    def test_knopf_mit_falscher_bedingung_abgelehnt(self):
+        bedingt = self._knopf_fassung({'frage': 'raucher', 'op': 'gleich', 'wert': True})
+        lauf, _zustand = self._starten(self._anruf(), fassung=bedingt)
+        knopf = lauf.aktueller_schritt_id.uebergang_ids.filtered('knopf_text')
+        with self.assertRaises(UserError):
+            lauf.wb_voip_skript_weiter({'raucher': False}, knopf.id)
+        self.assertEqual(len(lauf.pfad), 1)
+        lauf.wb_voip_skript_weiter({'raucher': True}, knopf.id)
+        self.assertEqual(lauf.aktueller_schritt_id, knopf.ziel_id)
+
+    def test_bedingter_uebergang_vor_standard_nachfolger(self):
+        lauf, _zustand = self._starten(self._anruf())
+        # Standard-Nachfolger von Start ist 5a, der bedingte Übergang (raucher = ja) führt nach 5b
+        self.assertEqual(self.start.standard_nachfolger_id, self.s5a)
+        zustand = lauf.wb_voip_skript_weiter({'raucher': True, 'seit_wann': '2010'}, False)
+        self.assertEqual(zustand['schritt']['id'], self.s5b.id)
+
+    def test_doppelstart_gleichzeitig(self):
+        anruf = self._anruf()
+        Lauf = type(self.env['wb.voip.skript.lauf'])
+        original = Lauf.create
+
+        def create(records, vals_list):
+            original(records, vals_list)
+            # Wie ein gleichzeitig angelegter Lauf desselben Anrufs, der hier noch unsichtbar ist
+            raise psycopg2.errors.UniqueViolation()
+
+        with patch.object(Lauf, 'create', create), self.assertRaises(UserError) as fehler:
+            self._starten(anruf)
+        self.assertIn('another window', str(fehler.exception))
+        # Der Savepoint hat den halben Lauf zurückgenommen
+        self.assertFalse(self.env['wb.voip.skript.lauf'].sudo().search([('anruf_id', '=', anruf.id)]))
+
+    def test_knopf_ohne_pflichtfragen(self):
+        _skript, fassung = self._skript('Kein Interesse')
+        ende = self._schritt(fassung, 'Ende', ist_ende=True)
+        ablehnung = self._schritt(fassung, 'Ablehnung', ist_ende=True)
+        start = self._schritt(fassung, 'Start', standard_nachfolger_id=ende.id)
+        self._frage(start, 'budget', typ='zahl', pflicht=True)
+        termin = self._uebergang(start, ende, None, knopf_text='Termin', sequence=1)
+        kein = self._uebergang(start, ablehnung, None, knopf_text='Kein Interesse', sequence=2,
+                               pflicht_ignorieren=True)
+        fassung.start_schritt_id = start
+        fassung.with_user(self.editor).action_veroeffentlichen()
+        lauf, zustand = self._starten(self._anruf(), fassung=fassung)
+        self.assertEqual(
+            [(k['text'], k['pflicht_ignorieren']) for k in zustand['schritt']['knoepfe']],
+            [('Termin', False), ('Kein Interesse', True)])
+        with self.assertRaises(UserError):
+            lauf.wb_voip_skript_weiter({}, termin.id)
+        with self.assertRaises(UserError):
+            lauf.wb_voip_skript_weiter({}, False)
+        zustand = lauf.wb_voip_skript_weiter({}, kein.id)
+        self.assertEqual(zustand['schritt']['id'], ablehnung.id)
+        self.assertEqual(zustand['pflicht_offen'], ['budget'])
+        # Teil der Fassung: nach dem Veröffentlichen unveränderlich
+        with self.assertRaises(UserError):
+            kein.with_user(self.editor).write({'pflicht_ignorieren': False})
+
+    def test_pflicht_ignorieren_nur_an_knopf(self):
+        _skript, fassung, start, ende = self._einfach()
+        with self.assertRaises(ValidationError):
+            self._uebergang(start, ende, None, pflicht_ignorieren=True)
+
+    def _knopf_fassung(self, bedingung):
+        _skript, fassung = self._skript('Knopf')
+        ende = self._schritt(fassung, 'Ende', ist_ende=True)
+        start = self._schritt(fassung, 'Start', standard_nachfolger_id=ende.id)
+        self._frage(start, 'raucher', typ='janein')
+        self._uebergang(start, ende, bedingung, knopf_text='Weiter als Raucher')
+        fassung.start_schritt_id = start
+        fassung.with_user(self.editor).action_veroeffentlichen()
+        return fassung
 
     def test_nur_voip_benutzer(self):
         with self.assertRaises(AccessError):

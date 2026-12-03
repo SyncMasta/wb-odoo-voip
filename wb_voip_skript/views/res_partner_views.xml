@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_partner_view_form_wb_voip_skript" model="ir.ui.view">
+        <field name="name">res.partner.form.wb_voip_skript</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="base.view_partner_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//notebook" position="inside">
+                <page name="wb_voip_skript_gespraechsdaten" string="Call data" groups="base.group_user"
+                      invisible="not wb_voip_skript_antwort_ids">
+                    <field name="wb_voip_skript_antwort_ids" readonly="1"
+                           context="{'list_view_ref': 'wb_voip_skript.wb_voip_skript_antwort_view_list'}"/>
+                </page>
+            </xpath>
+        </field>
+    </record>
+</odoo>

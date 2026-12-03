@@ -57,6 +57,10 @@ class WbVoipSkriptUebergang(models.Model):
     sequence = fields.Integer(string='Sequence', default=10)
     bedingung = fields.Json(string='Condition')
     knopf_text = fields.Char(string='Button text')
+    pflicht_ignorieren = fields.Boolean(
+        string='Skip required questions',
+        help="The button may be used even if required questions of the step are unanswered "
+             "(e.g. \"Not interested\").")
     ziel_id = fields.Many2one(
         'wb.voip.skript.schritt', string='Next step', required=True, ondelete='cascade',
         domain="[('fassung_id', '=', fassung_id)]")
@@ -72,3 +76,10 @@ class WbVoipSkriptUebergang(models.Model):
     def _check_bedingung(self):
         for uebergang in self:
             bedingung_struktur(uebergang, uebergang.bedingung)
+
+    @api.constrains('pflicht_ignorieren', 'knopf_text')
+    def _check_pflicht_ignorieren(self):
+        for uebergang in self:
+            if uebergang.pflicht_ignorieren and not uebergang.knopf_text:
+                raise ValidationError(self.env._(
+                    "Only a button can skip required questions."))

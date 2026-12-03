@@ -5,3 +5,4 @@ from . import test_platzhalter
 from . import test_zuordnung
 from . import test_js
 from . import test_lauf
+from . import test_antwort

@@ -1,0 +1,279 @@
+from datetime import timedelta
+
+from odoo import fields
+from odoo.exceptions import AccessError, UserError
+from odoo.tools import SQL
+
+from .test_lauf import LaufCase
+
+
+class AntwortCase(LaufCase):
+    """A published script whose start step maps answers to fields and asks a special category."""
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        Users = cls.env['res.users'].with_context(no_reset_password=True)
+        voip = cls.env.ref('wb_voip.group_wb_voip_user')
+        # Agent ohne Schreibrecht an Kontakten (nur interner Benutzer + VoIP)
+        cls.user_c = Users.create({
+            'name': 'VoIP Benutzer C', 'login': 'wb_voip_skript_c', 'lang': 'en_US',
+            'email': 'wb_voip_skript_c@example.com',
+            'group_ids': [(6, 0, [cls.env.ref('base.group_user').id, voip.id])],
+        })
+        # Verkäufer des Vorgangs: Vertrieb (eigene Vorgänge), ohne VoIP
+        cls.verkaeufer = Users.create({
+            'name': 'Verkäufer', 'login': 'wb_voip_skript_verkaeufer', 'lang': 'en_US',
+            'email': 'wb_voip_skript_verkaeufer@example.com',
+            'group_ids': [(6, 0, [cls.env.ref('base.group_user').id,
+                                  cls.env.ref('sales_team.group_sale_salesman').id])],
+        })
+        cls.lead.user_id = cls.verkaeufer
+        # Agent B liest alle Vorgänge (normale Antworten sichtbar, Art. 9 nicht)
+        cls.user_b.group_ids = [(4, cls.env.ref('sales_team.group_sale_salesman_all_leads').id)]
+
+    def setUp(self):
+        super().setUp()
+        self.skript_a, fassung = self._skript('Antworten')
+        ende = self._schritt(fassung, 'Ende', ist_ende=True)
+        start = self._schritt(fassung, 'Start', standard_nachfolger_id=ende.id)
+        self.f_beruf = self._frage(start, 'beruf', sequence=1, ziel_modell='res.partner',
+                                   ziel_feld='function')
+        self.f_gesundheit = self._frage(start, 'gesundheit', sequence=2, besondere_kategorie=True)
+        self.f_kinder = self._frage(start, 'kinder', typ='zahl', sequence=3)
+        self.f_themen = self._frage(start, 'themen', typ='mehrfach', sequence=4,
+                                    optionen=['kfz', 'haus'])
+        self.f_rueckruf = self._frage(start, 'rueckruf', typ='datum', sequence=5)
+        self.f_kunde = self._frage(start, 'kunde', typ='janein', sequence=6)
+        fassung.start_schritt_id = start
+        fassung.with_user(self.editor).action_veroeffentlichen()
+        self.fassung_a, self.start_a, self.ende_a = fassung, start, ende
+        self.Antwort = self.env['wb.voip.skript.antwort']
+
+    def _lauf(self, benutzer=None, lead=None, partner=None, anruf=True):
+        benutzer = benutzer or self.user_a
+        Lauf = self.env['wb.voip.skript.lauf'].with_user(benutzer)
+        anruf_id = self._anruf(benutzer).id if anruf else False
+        lead = self.lead if lead is None else lead
+        zustand = Lauf.wb_voip_skript_starten(
+            self.fassung_a.id, anruf_id, lead.id if lead else False,
+            partner.id if partner else False)
+        return Lauf.browse(zustand['lauf_id'])
+
+    def _alle(self, lauf):
+        return self.Antwort.sudo().search([('lauf_id', '=', lauf.id)])
+
+
+class TestAntwort(AntwortCase):
+
+    def test_antwort_gespeichert_je_fassung(self):
+        lauf = self._lauf()
+        lauf.wb_voip_skript_weiter({
+            'beruf': 'Bäcker', 'gesundheit': 'Allergie', 'kinder': 2, 'themen': ['haus', 'kfz'],
+            'rueckruf': '2026-12-24', 'kunde': False}, False)
+        antworten = self._alle(lauf)
+        self.assertEqual(len(antworten), 6)
+        nach_key = {a.key: a for a in antworten}
+        beruf = nach_key['beruf']
+        self.assertEqual(beruf.fassung_id, self.fassung_a)
+        self.assertEqual(beruf.frage_id, self.f_beruf)
+        self.assertEqual(beruf.lead_id, self.lead)
+        self.assertEqual(beruf.partner_id, self.kontakt)
+        self.assertEqual(beruf.user_id, self.user_a)
+        self.assertEqual(beruf.anruf_id, lauf.anruf_id)
+        self.assertTrue(beruf.datum)
+        self.assertEqual(beruf.wert_text, 'Bäcker')
+        self.assertEqual(nach_key['kinder'].wert_zahl, 2)
+        self.assertEqual(nach_key['rueckruf'].wert_datum, fields.Date.to_date('2026-12-24'))
+        self.assertEqual(nach_key['themen'].wert_json, ['haus', 'kfz'])
+        self.assertIs(nach_key['kunde'].wert_json, False)
+        self.assertTrue(nach_key['gesundheit'].besondere_kategorie)
+        self.assertFalse(beruf.besondere_kategorie)
+        self.assertEqual(lauf._antworten(), {
+            'beruf': 'Bäcker', 'gesundheit': 'Allergie', 'kinder': 2, 'themen': ['haus', 'kfz'],
+            'rueckruf': '2026-12-24', 'kunde': False})
+        self.assertNotIn('antworten_speicher', self.env['wb.voip.skript.lauf']._fields)
+        # Anzeige am Vorgang
+        self.assertEqual(nach_key['themen'].wert_anzeige, 'haus, kfz')
+        self.assertIn(nach_key['beruf'], self.lead.wb_voip_skript_antwort_ids)
+        self.assertIn(nach_key['beruf'], self.kontakt.wb_voip_skript_antwort_ids)
+
+    def test_antwort_leeren_loescht(self):
+        lauf = self._lauf()
+        lauf.wb_voip_skript_weiter({'beruf': 'Bäcker', 'kinder': 2}, False)
+        lauf.wb_voip_skript_zurueck(True)
+        lauf.wb_voip_skript_weiter({'beruf': 'Bäcker', 'kinder': None}, False)
+        self.assertEqual(self._alle(lauf).mapped('key'), ['beruf'])
+
+    def test_zwei_tabs_eine_antwort(self):
+        lauf = self._lauf()
+        lauf.wb_voip_skript_weiter({'beruf': 'Bäcker'}, False)
+        lauf.wb_voip_skript_zurueck(True)
+        lauf.wb_voip_skript_weiter({'beruf': 'Konditor'}, False)
+        beruf = self._alle(lauf).filtered(lambda a: a.key == 'beruf')
+        self.assertEqual(len(beruf), 1)
+        self.assertEqual(beruf.wert_text, 'Konditor')
+        self.assertEqual(self.kontakt.function, 'Konditor')
+
+    def test_feld_geschrieben_mit_rechten(self):
+        lauf = self._lauf()
+        lauf.wb_voip_skript_weiter({'beruf': 'Bäcker'}, False)
+        beruf = self._alle(lauf)
+        self.assertEqual(self.kontakt.function, 'Bäcker')
+        self.assertTrue(beruf.feld_geschrieben)
+        self.assertFalse(beruf.feld_hinweis)
+        self.assertEqual(self.kontakt.write_uid, self.user_a)
+
+    def test_feldzuordnung_ohne_schreibrecht(self):
+        self.assertFalse(self.kontakt.with_user(self.user_c).has_access('write'))
+        self.kontakt.function = 'Vorher'
+        lauf = self._lauf(self.user_c, lead=False, partner=self.kontakt)
+        lauf.wb_voip_skript_weiter({'beruf': 'Bäcker'}, False)
+        beruf = self._alle(lauf)
+        self.assertEqual(beruf.wert_text, 'Bäcker')
+        self.assertFalse(beruf.feld_geschrieben)
+        self.assertTrue(beruf.feld_hinweis)
+        self.assertEqual(self.kontakt.function, 'Vorher')
+
+    def test_feldzuordnung_ohne_ziel(self):
+        lauf = self._lauf(lead=False, anruf=False)
+        lauf.wb_voip_skript_weiter({'beruf': 'Bäcker'}, False)
+        beruf = self._alle(lauf)
+        self.assertFalse(beruf.feld_geschrieben)
+        self.assertTrue(beruf.feld_hinweis)
+
+    def test_steuerzeichen_abgelehnt(self):
+        lauf = self._lauf()
+        for wert in ('a\x00b', 'a\x1bb', 'a\x7fb'):
+            with self.assertRaises(UserError):
+                lauf.wb_voip_skript_weiter({'beruf': wert}, False)
+        lauf.wb_voip_skript_weiter({'beruf': 'Bäcker\tund\r\nKonditor'}, False)
+        self.assertEqual(self._alle(lauf).wert_text, 'Bäcker\tund\r\nKonditor')
+
+    def test_antwort_nicht_direkt_schreibbar(self):
+        lauf = self._lauf()
+        lauf.wb_voip_skript_weiter({'beruf': 'Bäcker'}, False)
+        antwort = self._alle(lauf).with_user(self.user_a)
+        with self.assertRaises(AccessError):
+            antwort.write({'wert_text': 'Anders'})
+        with self.assertRaises(AccessError):
+            antwort.unlink()
+        with self.assertRaises(AccessError):
+            self.Antwort.with_user(self.user_a).create({
+                'fassung_id': self.fassung_a.id, 'frage_id': self.f_beruf.id})
+
+    def test_loeschen_folgt_vorgang(self):
+        lauf = self._lauf()
+        lauf.wb_voip_skript_weiter({'beruf': 'Bäcker', 'gesundheit': 'x'}, False)
+        antworten = self._alle(lauf)
+        self.assertEqual(len(antworten), 2)
+        self.lead.unlink()
+        self.assertFalse(antworten.exists())
+
+    def test_loeschen_folgt_kontakt(self):
+        kontakt = self.env['res.partner'].create({'name': 'Wegwerf'})
+        lauf = self._lauf(lead=False, partner=kontakt)
+        lauf.wb_voip_skript_weiter({'kinder': 1}, False)
+        antworten = self._alle(lauf)
+        self.assertTrue(antworten)
+        kontakt.unlink()
+        self.assertFalse(antworten.exists())
+
+    def test_antworten_bleiben_ohne_lauf_und_benutzer(self):
+        lauf = self._lauf()
+        lauf.wb_voip_skript_weiter({'beruf': 'Bäcker'}, False)
+        antwort = self._alle(lauf)
+        # Lauf und Agent werden gelöscht (z. B. Aufräumen); die Gesprächsdaten am Vorgang bleiben
+        lauf.sudo().unlink()
+        self.assertTrue(antwort.exists())
+        self.assertFalse(antwort.lauf_id)
+        self.assertEqual(antwort.lead_id, self.lead)
+
+
+class TestArt9(AntwortCase):
+
+    def _mit_art9(self, **werte):
+        lauf = self._lauf(**werte)
+        lauf.wb_voip_skript_weiter({'beruf': 'Bäcker', 'gesundheit': 'Diabetes'}, False)
+        return lauf
+
+    def _sichtbar(self, benutzer):
+        return self.Antwort.with_user(benutzer).search([('lead_id', '=', self.lead.id)])
+
+    def test_art9_unsichtbar_fuer_anderen_agenten(self):
+        lauf = self._mit_art9()
+        sichtbar = self._sichtbar(self.user_b)
+        self.assertEqual(sichtbar.mapped('key'), ['beruf'])
+        self.assertEqual(self.Antwort.with_user(self.user_b).search_count(
+            [('besondere_kategorie', '=', True)]), 0)
+        gesundheit = self._alle(lauf).filtered('besondere_kategorie')
+        with self.assertRaises(AccessError):
+            gesundheit.with_user(self.user_b).read(['wert_text'])
+        # Auch nicht über den Reiter am Vorgang
+        self.assertEqual(
+            self.lead.with_user(self.user_b).wb_voip_skript_antwort_ids.mapped('key'), ['beruf'])
+        # Gruppierte Auswertung zählt sie ebenfalls nicht
+        gruppen = self.Antwort.with_user(self.user_b)._read_group(
+            [], groupby=['key'], aggregates=['__count'])
+        self.assertEqual({key for key, _anzahl in gruppen}, {'beruf'})
+
+    def test_art9_sichtbar_fuer_verkaeufer(self):
+        anruf_lauf = self._mit_art9()
+        anruf_lauf.anruf_id.sudo().write({'zustand': 'beendet'})
+        self.assertTrue(anruf_lauf.beendet)
+        sichtbar = self._sichtbar(self.verkaeufer)
+        self.assertEqual(set(sichtbar.mapped('key')), {'beruf', 'gesundheit'})
+        self.assertEqual(sichtbar.filtered('besondere_kategorie').wert_text, 'Diabetes')
+
+    def test_art9_sichtbar_fuer_editor(self):
+        self.editor.group_ids = [(4, self.env.ref('sales_team.group_sale_salesman_all_leads').id)]
+        lauf = self._mit_art9()
+        lauf.anruf_id.sudo().write({'zustand': 'beendet'})
+        self.assertEqual(set(self._sichtbar(self.editor).mapped('key')), {'beruf', 'gesundheit'})
+
+    def test_art9_nicht_fuer_admin_ohne_rolle(self):
+        admin = self.env.ref('base.user_admin')
+        admin.group_ids = [(3, self.env.ref('wb_voip_skript.group_editor').id)]
+        lauf = self._mit_art9()
+        lauf.anruf_id.sudo().write({'zustand': 'beendet'})
+        self.assertEqual(self._sichtbar(admin).mapped('key'), ['beruf'])
+
+    def test_art9_nach_lauf_ende_unsichtbar_fuer_agent(self):
+        lauf = self._mit_art9()
+        lauf.wb_voip_skript_zurueck(True)
+        # Während des Gesprächs sieht der Agent seine Antwort (auch im Zustand)
+        self.assertEqual(set(self._sichtbar(self.user_a).mapped('key')), {'beruf', 'gesundheit'})
+        zustand = lauf._zustand()
+        werte = {f['key']: f['wert'] for f in zustand['schritt']['fragen']}
+        self.assertEqual(werte['gesundheit'], 'Diabetes')
+        lauf.anruf_id.sudo().write({'zustand': 'beendet'})
+        self.assertEqual(self._sichtbar(self.user_a).mapped('key'), ['beruf'])
+        werte = {f['key']: f['wert'] for f in lauf._zustand()['schritt']['fragen']}
+        self.assertIsNone(werte['gesundheit'])
+        self.assertEqual(werte['beruf'], 'Bäcker')
+
+    def test_art9_offener_lauf_ohne_anruf_zeitlich_begrenzt(self):
+        lauf = self._mit_art9(anruf=False)
+        lauf.wb_voip_skript_zurueck(True)
+        self.assertIn('gesundheit', self._sichtbar(self.user_a).mapped('key'))
+        # Lange keine Bewegung im Lauf: Gespräch gilt für die Leserechte als vorbei
+        alt = fields.Datetime.now() - timedelta(days=1)
+        self.env.flush_all()
+        self.env.cr.execute(SQL('UPDATE wb_voip_skript_lauf SET write_date = %s WHERE id = %s',
+                                alt, lauf.id))
+        lauf.invalidate_recordset()
+        self.assertEqual(self._sichtbar(self.user_a).mapped('key'), ['beruf'])
+        werte = {f['key']: f['wert'] for f in lauf._zustand()['schritt']['fragen']}
+        self.assertIsNone(werte['gesundheit'])
+        self.assertEqual(werte['beruf'], 'Bäcker')
+
+    def test_art9_nicht_im_chatter(self):
+        lauf = self._mit_art9()
+        lauf.anruf_id.sudo().write({'zustand': 'beendet'})
+        Message = self.env['mail.message'].sudo()
+        self.assertFalse(Message.search([('body', 'ilike', 'Diabetes')]))
+        tracking = self.env['mail.tracking.value'].sudo().search([
+            '|', ('old_value_char', 'ilike', 'Diabetes'), ('new_value_char', 'ilike', 'Diabetes')])
+        self.assertFalse(tracking)
+        # Antworten haben keinen Chatter (kein mail.thread, also auch kein Tracking)
+        self.assertFalse(hasattr(self.Antwort, 'message_post'))

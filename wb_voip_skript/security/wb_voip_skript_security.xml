@@ -113,4 +113,12 @@
         <field name="domain_force">[('company_id', 'in', company_ids)]</field>
         <field name="groups" eval="[(4, ref('group_editor'))]"/>
     </record>
+
+    <!-- Antworten: Firma hier; Leserecht über Vorgang/Kontakt und besondere Kategorien (Art. 9 DSGVO)
+         prüft das Modell selbst (_search/_check_access), weil Regel-Domains als Superuser laufen -->
+    <record id="regel_antwort_firma" model="ir.rule">
+        <field name="name">WB VoIP Skript: antwort – erlaubte Firmen</field>
+        <field name="model_id" ref="model_wb_voip_skript_antwort"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
 </odoo>
