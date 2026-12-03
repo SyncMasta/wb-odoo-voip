@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 19.0-20261123\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-03 21:15+0000\n"
-"PO-Revision-Date: 2026-12-03 21:15+0000\n"
+"POT-Creation-Date: 2026-12-03 21:32+0000\n"
+"PO-Revision-Date: 2026-12-03 21:32+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "MIME-Version: 1.0\n"
@@ -230,6 +230,11 @@ msgid "Call script objection"
 msgstr ""
 
 #. module: wb_voip_skript
+#: model:ir.model,name:wb_voip_skript.model_wb_voip_skript_einwand_statistik
+msgid "Call script objection statistics"
+msgstr ""
+
+#. module: wb_voip_skript
 #: model:ir.model,name:wb_voip_skript.model_wb_voip_skript_frage
 msgid "Call script question"
 msgstr ""
@@ -297,6 +302,7 @@ msgstr ""
 #. module: wb_voip_skript
 #: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript__company_id
 #: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_antwort__company_id
+#: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_einwand_statistik__company_id
 #: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_fassung__company_id
 #: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_lauf__company_id
 msgid "Company"
@@ -328,6 +334,11 @@ msgstr ""
 #. module: wb_voip_skript
 #: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_fassung__inhalt_stand
 msgid "Content revision"
+msgstr ""
+
+#. module: wb_voip_skript
+#: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_einwand_statistik__anzahl
+msgid "Count"
 msgstr ""
 
 #. module: wb_voip_skript
@@ -367,13 +378,20 @@ msgstr ""
 #. module: wb_voip_skript
 #. odoo-javascript
 #: code:addons/wb_voip_skript/static/src/editor/editor.js:0
+#: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_einwand_statistik__datum
 #: model:ir.model.fields.selection,name:wb_voip_skript.selection__wb_voip_skript_frage__typ__datum
+#: model_terms:ir.ui.view,arch_db:wb_voip_skript.wb_voip_skript_einwand_statistik_view_search
 msgid "Date"
 msgstr ""
 
 #. module: wb_voip_skript
 #: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_antwort__wert_datum
 msgid "Date value"
+msgstr ""
+
+#. module: wb_voip_skript
+#: model_terms:ir.ui.view,arch_db:wb_voip_skript.wb_voip_skript_einwand_statistik_view_search
+msgid "Day"
 msgstr ""
 
 #. module: wb_voip_skript
@@ -397,6 +415,7 @@ msgstr ""
 #: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript__display_name
 #: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_antwort__display_name
 #: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_einwand__display_name
+#: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_einwand_statistik__display_name
 #: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_entwurf_mixin__display_name
 #: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_fassung__display_name
 #: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_frage__display_name
@@ -447,6 +466,11 @@ msgstr ""
 #: code:addons/wb_voip_skript/static/src/editor/editor.xml:0
 #: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_schritt__ist_ende
 msgid "End step"
+msgstr ""
+
+#. module: wb_voip_skript
+#: model_terms:ir.actions.act_window,help:wb_voip_skript.wb_voip_skript_einwand_statistik_action
+msgid "Every objection an agent opens during a script run is counted here."
 msgstr ""
 
 #. module: wb_voip_skript
@@ -524,6 +548,7 @@ msgstr ""
 #: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript__id
 #: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_antwort__id
 #: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_einwand__id
+#: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_einwand_statistik__id
 #: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_entwurf_mixin__id
 #: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_fassung__id
 #: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_frage__id
@@ -720,6 +745,11 @@ msgid "No next step applies. Please choose a button."
 msgstr ""
 
 #. module: wb_voip_skript
+#: model_terms:ir.actions.act_window,help:wb_voip_skript.wb_voip_skript_einwand_statistik_action
+msgid "No objections used yet"
+msgstr ""
+
+#. module: wb_voip_skript
 #. odoo-python
 #: code:addons/wb_voip_skript/models/antwort.py:0
 msgid "No opportunity to write the field to."
@@ -754,6 +784,8 @@ msgstr ""
 #. odoo-javascript
 #: code:addons/wb_voip_skript/static/src/editor/editor.xml:0
 #: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_einwand__name
+#: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_einwand_statistik__einwand_id
+#: model_terms:ir.ui.view,arch_db:wb_voip_skript.wb_voip_skript_einwand_statistik_view_search
 msgid "Objection"
 msgstr ""
 
@@ -761,7 +793,12 @@ msgstr ""
 #. odoo-javascript
 #: code:addons/wb_voip_skript/static/src/editor/editor.xml:0
 #: code:addons/wb_voip_skript/static/src/skript_lauf/skript_lauf.xml:0
+#: model:ir.actions.act_window,name:wb_voip_skript.wb_voip_skript_einwand_statistik_action
 #: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_fassung__einwand_ids
+#: model:ir.ui.menu,name:wb_voip_skript.wb_voip_skript_menu_einwand_statistik
+#: model_terms:ir.ui.view,arch_db:wb_voip_skript.wb_voip_skript_einwand_statistik_view_graph
+#: model_terms:ir.ui.view,arch_db:wb_voip_skript.wb_voip_skript_einwand_statistik_view_pivot
+#: model_terms:ir.ui.view,arch_db:wb_voip_skript.wb_voip_skript_einwand_statistik_view_search
 msgid "Objections"
 msgstr ""
 
@@ -980,6 +1017,11 @@ msgid "Remove transition"
 msgstr ""
 
 #. module: wb_voip_skript
+#: model:ir.ui.menu,name:wb_voip_skript.wb_voip_skript_menu_auswertung
+msgid "Reporting"
+msgstr ""
+
+#. module: wb_voip_skript
 #. odoo-javascript
 #: code:addons/wb_voip_skript/static/src/editor/editor.xml:0
 #: code:addons/wb_voip_skript/static/src/skript_lauf/skript_lauf.xml:0
@@ -1012,8 +1054,10 @@ msgid "Saved."
 msgstr ""
 
 #. module: wb_voip_skript
+#: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_einwand_statistik__skript_id
 #: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_fassung__skript_id
 #: model:wb.voip.aktion,name:wb_voip_skript.wb_voip_aktion_skript
+#: model_terms:ir.ui.view,arch_db:wb_voip_skript.wb_voip_skript_einwand_statistik_view_search
 msgid "Script"
 msgstr ""
 
@@ -1503,10 +1547,12 @@ msgstr ""
 #. module: wb_voip_skript
 #: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_antwort__fassung_id
 #: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_einwand__fassung_id
+#: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_einwand_statistik__fassung_id
 #: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_frage__fassung_id
 #: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_lauf__fassung_id
 #: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_schritt__fassung_id
 #: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_uebergang__fassung_id
+#: model_terms:ir.ui.view,arch_db:wb_voip_skript.wb_voip_skript_einwand_statistik_view_search
 msgid "Version"
 msgstr ""
 
@@ -1530,6 +1576,11 @@ msgstr ""
 #. module: wb_voip_skript
 #: model:res.groups,name:wb_voip_skript.group_editor
 msgid "WB VoIP Scripts: Editor"
+msgstr ""
+
+#. module: wb_voip_skript
+#: model:ir.actions.server,name:wb_voip_skript.cron_aufbewahrung_ir_actions_server
+msgid "WB VoIP Scripts: delete old script runs"
 msgstr ""
 
 #. module: wb_voip_skript
