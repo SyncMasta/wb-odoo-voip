@@ -4,7 +4,7 @@ WB VoIP Call Scripts
 
 Call scripts for the WB VoIP softphone: editable steps with answer options and branching that guide a
 conversation and write the result back to the opportunity. Requires ``wb_voip_crm``; licence products
-``VOIP`` and ``VOIPSKRIPT``.
+``VOIP`` and ``VSKR``.
 
 Rights
 ------
@@ -126,5 +126,5 @@ Licence
 
 OPL-1. Every public method of the script run, the flow editor and the preview (start, next, back,
 objection, load, save, test, publish, new draft) requires a WB VoIP user and valid licences for the products
-``VOIP`` and ``VOIPSKRIPT`` (``wb_license_client``). Reading the objection report is not bound to a licence:
+``VOIP`` and ``VSKR`` (``wb_license_client``). Reading the objection report is not bound to a licence:
 it only shows data recorded while the licence was valid.

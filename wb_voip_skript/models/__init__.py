@@ -1,5 +1,5 @@
 # Lizenzprodukt dieses Moduls; zusätzlich zu 'VOIP' bei jeder öffentlichen Methode geprüft
-PRODUKT_CODE = 'VOIPSKRIPT'
+PRODUKT_CODE = 'VSKR'
 
 from . import fassung  # noqa: E402
 from . import skript  # noqa: E402

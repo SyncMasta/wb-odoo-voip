@@ -342,9 +342,9 @@ class TestLauf(LaufCase):
     def test_ohne_lizenz_nur_skript(self):
         lauf, _zustand = self._starten(self._anruf())
         # Nur der Skript-Code fehlt, VOIP ist gültig
-        info = {code: SimpleNamespace(is_valid=code != 'VOIPSKRIPT', max_users=0,
-                                      user_message='' if code != 'VOIPSKRIPT' else 'fehlt')
-                for code in ('VOIP', 'VOIPSKRIPT')}
+        info = {code: SimpleNamespace(is_valid=code != 'VSKR', max_users=0,
+                                      user_message='' if code != 'VSKR' else 'fehlt')
+                for code in ('VOIP', 'VSKR')}
         with patch.object(type(self.env['wb.license.client']), 'check_license',
                           side_effect=lambda code, **_kw: info[code]):
             with self.assertRaises(UserError):

@@ -13,4 +13,4 @@ class TestGeruest(SkriptCase):
 
     def test_produktcode(self):
         from odoo.addons.wb_voip_skript.models import PRODUKT_CODE
-        self.assertEqual(PRODUKT_CODE, 'VOIPSKRIPT')
+        self.assertEqual(PRODUKT_CODE, 'VSKR')
