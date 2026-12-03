@@ -40,9 +40,6 @@ FRAGE_FELDER = frozenset({
 UEBERGANG_FELDER = frozenset({'id', 'ziel_id', 'bedingung', 'knopf_text', 'pflicht_ignorieren'})
 EINWAND_FELDER = frozenset({'id', 'name', 'antwort', 'sprung_id'})
 OBERSTE_FELDER = frozenset({'stand', 'start_schritt_id', 'schritte', 'einwaende'})
-# In HTML-Texten erlaubt (Tab, Zeilenumbruch); andere C0-Steuerzeichen, vor allem NUL, lehnt
-# PostgreSQL bzw. der HTML-Parser ab
-HTML_STEUERZEICHEN = re.compile('[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]')
 
 
 class EditorKonflikt(UserError):
@@ -74,7 +71,7 @@ class _Eingabe:
             wert = ''
         if not isinstance(wert, str) or len(wert) > maximum:
             raise self.fehler()
-        if (HTML_STEUERZEICHEN if html else zeichen.STEUERZEICHEN).search(wert):
+        if (zeichen.HTML_STEUERZEICHEN if html else zeichen.STEUERZEICHEN).search(wert):
             raise UserError(self.env._("Texts must not contain control characters."))
         if pflicht and not wert.strip():
             raise UserError(self.env._("Please fill in all names and texts."))
