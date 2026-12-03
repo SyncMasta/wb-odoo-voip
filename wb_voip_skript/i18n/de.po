@@ -805,13 +805,6 @@ msgstr "Das Feld kann nicht verwendet werden."
 
 #. module: wb_voip_skript
 #. odoo-python
-#: code:addons/wb_voip_skript/models/antwort.py:0
-#, python-format
-msgid "The field was not changed: %(fehler)s"
-msgstr "Das Feld wurde nicht geändert: %(fehler)s"
-
-#. module: wb_voip_skript
-#. odoo-python
 #: code:addons/wb_voip_skript/models/einwand.py:0
 msgid "The jump target must belong to the same version."
 msgstr "Das Sprungziel muss zur selben Fassung gehören."
@@ -1002,6 +995,11 @@ msgstr "Sichtbar, wenn"
 #: model:res.groups,name:wb_voip_skript.group_editor
 msgid "WB VoIP Scripts: Editor"
 msgstr "WB VoIP Skripte: Bearbeiter"
+
+#. module: wb_voip_skript
+#: model:ir.actions.server,name:wb_voip_skript.cron_laeufe_beenden_ir_actions_server
+msgid "WB VoIP Scripts: end stale script runs"
+msgstr "WB VoIP Skripte: liegengebliebene Skriptläufe beenden"
 
 #. module: wb_voip_skript
 #: model:ir.model,name:wb_voip_skript.model_wb_voip_anruf

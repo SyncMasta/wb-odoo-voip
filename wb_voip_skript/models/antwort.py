@@ -1,6 +1,5 @@
 import functools
 import logging
-from datetime import timedelta
 
 import psycopg2
 
@@ -13,9 +12,6 @@ from ..tools import zuordnung
 
 _logger = logging.getLogger(__name__)
 
-# Ohne Bewegung im Lauf gilt ein Gespräch nach dieser Zeit für die Leserechte an besonderen
-# Kategorien als vorbei (Läufe ohne Anruf enden sonst nie, und ein verlorenes Auflegen auch nicht)
-ART9_FRIST = timedelta(hours=4)
 # Grenzen der Ganzzahlfelder in PostgreSQL (int4)
 _INT4 = 2 ** 31
 _MAX_HINWEIS = 250
@@ -133,19 +129,19 @@ class WbVoipSkriptAntwort(models.Model):
         """Return the domain of special-category answers the current user may read.
 
         Readers are the salesperson of the opportunity, script editors and the agent who recorded
-        the answer while the run is open and active (see ``ART9_FRIST``). Extensions (e.g. call
-        lists) add readers by OR-ing their own domain with ``super()``.
+        the answer while the run is open (runs end with the call or by the cron after
+        ``lauf.LAUF_HOECHSTDAUER``). Extensions (e.g. call lists) add readers by OR-ing their own
+        domain with ``super()``.
         """
         if self.env.user.has_group('wb_voip_skript.group_editor'):
             return Domain.TRUE
         uid = self.env.uid
-        grenze = fields.Datetime.now() - ART9_FRIST
         # 'any!': nur Vergleich mit dem eigenen Benutzer bzw. dem Zustand des Laufs; Läufe sind für
         # Verkäufer ohne VoIP-Recht nicht lesbar, das soll die Prüfung nicht scheitern lassen
         return (
             Domain('lead_id', 'any!', [('user_id', '=', uid)])
             | (Domain('user_id', '=', uid)
-               & Domain('lauf_id', 'any!', [('beendet', '=', False), ('write_date', '>=', grenze)]))
+               & Domain('lauf_id', 'any!', [('beendet', '=', False)]))
         )
 
     @api.model
@@ -176,10 +172,11 @@ class WbVoipSkriptAntwort(models.Model):
 
     def _check_access(self, operation):
         result = super()._check_access(operation)
-        if result or self.env.su or not self._ids:
+        # Wie der Kern: neue Datensätze (NewId im onchange) nicht gegen die Datenbank prüfen
+        if result or self.env.su or not any(self._ids):
             return result
         # _search ergänzt die Zugriffsdomain; was dort fehlt, ist verboten
-        erlaubt = self.with_context(active_test=False).search([('id', 'in', self._ids)])
+        erlaubt = self.with_context(active_test=False).search([('id', 'in', self.ids)])
         verboten = self - erlaubt
         if verboten:
             return verboten, functools.partial(
@@ -216,10 +213,9 @@ class WbVoipSkriptAntwort(models.Model):
                     ziel.flush_recordset([frage.ziel_feld])
             except AccessError:
                 hinweis = _("You are not allowed to change this record.")
-            except (UserError, ValidationError) as fehler:
-                hinweis = _("The field was not changed: %(fehler)s", fehler=str(fehler))
-            except (ValueError, psycopg2.Error) as fehler:
-                # Nur Art des Fehlers loggen: Datenbankmeldungen können den Wert enthalten (DSGVO)
+            except (UserError, ValidationError, ValueError, psycopg2.Error) as fehler:
+                # Meldungen des Zielmodells bzw. der Datenbank können Werte enthalten (DSGVO):
+                # nur ein allgemeiner Hinweis, ins Log nur die Art des Fehlers
                 _logger.info("Skript-Antwort %s: Feld %s.%s nicht geschrieben (%s)", self.id,
                              frage.ziel_modell, frage.ziel_feld, type(fehler).__name__)
                 hinweis = _("The value does not fit the field.")

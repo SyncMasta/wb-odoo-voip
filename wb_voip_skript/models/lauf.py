@@ -20,10 +20,14 @@ from ..tools import bedingung, platzhalter
 MAX_PFAD = 200
 MAX_EINWAENDE = 500
 MAX_ANTWORT_TEXT = 2000
+# Läufe, die so lange nach dem Start noch offen sind, schließt der Cron (Art.-9-Sicht des Agenten endet)
+LAUF_HOECHSTDAUER = datetime.timedelta(hours=4)
 _LEERRAUM = ' \t\n\r'
 _ISO_DATUM = re.compile(r'[0-9]{4}-[0-9]{2}-[0-9]{2}')
 # Steuerzeichen außer Tab und Zeilenumbruch (NUL scheitert in PostgreSQL, andere stören die Anzeige)
-_STEUERZEICHEN = re.compile(r'[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]')
+# sowie C1-Steuerzeichen, Zeilen-/Absatztrenner und Bidi-Steuerung (Text, der anders aussieht als er ist)
+_STEUERZEICHEN = re.compile(
+    '[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f\u2028\u2029\u202a-\u202e\u2066-\u2069]')
 
 
 def _id_pruefen(env, wert, pflicht=False):
@@ -155,6 +159,13 @@ class WbVoipSkriptLauf(models.Model):
         """Mark the runs as finished (end step done or call ended); hook for extensions."""
         self.filtered(lambda lauf: not lauf.beendet).write({'beendet': True})
 
+    @api.model
+    def _cron_laeufe_beenden(self):
+        """End runs still open ``LAUF_HOECHSTDAUER`` after their start (no call end, lost hang-up)."""
+        grenze = fields.Datetime.now() - LAUF_HOECHSTDAUER
+        # sudo: Cron des Servers über alle Läufe; schreibt nur den Zustand „beendet“
+        self.sudo().search([('beendet', '=', False), ('create_date', '<', grenze)])._beenden()
+
     @staticmethod
     def _sichtbar(baum, antworten):
         return bedingung.pruefen(bedingung.aus_feld(baum), antworten)
@@ -188,6 +199,9 @@ class WbVoipSkriptLauf(models.Model):
             wert = werte[frage.key]
             antwort = bisher.get(frage.id, Antwort)
             if wert is None:
+                if antwort and not antwort.with_user(self.user_id).has_access('read'):
+                    # Der Agent sieht den Wert nicht (z. B. Art. 9): „leer“ heißt hier nicht löschen
+                    continue
                 # sudo-Löschen: Antworten schreibt und löscht nur der Server (Lauf geprüft)
                 antwort.unlink()
                 continue
@@ -404,6 +418,10 @@ class WbVoipSkriptLauf(models.Model):
         if not isinstance(antworten, dict) or len(antworten) > len(nach_key):
             raise UserError(self.env._("Invalid answers."))
         neu = lauf._antworten()
+        # Gespeicherte Antworten, die der Benutzer nicht lesen darf, bekommt der Client als leer; eine
+        # leere Rückgabe dafür bedeutet „unverändert“, nicht „löschen“
+        gespeichert = dict(neu)
+        unlesbar = set(gespeichert) - set(self._antworten_lesbar())
         for key, wert in antworten.items():
             frage = nach_key.get(key) if isinstance(key, str) else None
             if not frage:
@@ -414,7 +432,10 @@ class WbVoipSkriptLauf(models.Model):
                 raise UserError(self.env._(
                     'Invalid answer to the question "%(frage)s".', frage=frage.text)) from None
             if neu[key] is None:
-                del neu[key]
+                if key in unlesbar:
+                    neu[key] = gespeichert[key]
+                else:
+                    del neu[key]
 
         # Sichtbarkeit in Reihenfolge: Bedingungen nutzen nur frühere Fragen. Antworten auf
         # ausgeblendete Fragen verfallen, damit nichts Unsichtbares gespeichert wird.

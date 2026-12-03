@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 19.0-20261123\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-03 19:31+0000\n"
-"PO-Revision-Date: 2026-12-03 19:31+0000\n"
+"POT-Creation-Date: 2026-12-03 19:48+0000\n"
+"PO-Revision-Date: 2026-12-03 19:48+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "MIME-Version: 1.0\n"
@@ -770,12 +770,6 @@ msgstr ""
 
 #. module: wb_voip_skript
 #. odoo-python
-#: code:addons/wb_voip_skript/models/antwort.py:0
-msgid "The field was not changed: %(fehler)s"
-msgstr ""
-
-#. module: wb_voip_skript
-#. odoo-python
 #: code:addons/wb_voip_skript/models/einwand.py:0
 msgid "The jump target must belong to the same version."
 msgstr ""
@@ -957,6 +951,11 @@ msgstr ""
 #. module: wb_voip_skript
 #: model:res.groups,name:wb_voip_skript.group_editor
 msgid "WB VoIP Scripts: Editor"
+msgstr ""
+
+#. module: wb_voip_skript
+#: model:ir.actions.server,name:wb_voip_skript.cron_laeufe_beenden_ir_actions_server
+msgid "WB VoIP Scripts: end stale script runs"
 msgstr ""
 
 #. module: wb_voip_skript

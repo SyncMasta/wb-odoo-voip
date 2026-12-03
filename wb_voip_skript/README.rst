@@ -18,13 +18,13 @@ Call data
 Every answer of a script run is stored as ``wb.voip.skript.antwort`` and shown in the "Call data" tab of
 the opportunity and the contact. Answers are written only by the server; nobody edits or deletes them
 directly. They are deleted together with their opportunity or contact; deleting a script run or a user
-keeps them.
+keeps them, and merging opportunities moves them to the resulting opportunity.
 
 * Normal answers are readable by everybody who may read the opportunity (without one: the contact;
   without both: the agent who recorded them).
 * Answers to questions marked as special category (Art. 9 GDPR) are in addition readable only by the
-  salesperson of the opportunity, script editors and the recording agent while the run is open and has
-  been active within the last four hours. Extensions add readers by overriding
+  salesperson of the opportunity, script editors and the recording agent while the run is open. A run
+  ends with its call, at its end step, or at the latest four hours after its start (hourly cron). Extensions add readers by overriding
   ``_wb_voip_leser_domain()``. Such answers never go to fields, chatter or tracking.
 * A question can map its answer to a field of the opportunity or contact. The field is written with the
   agent's rights; if that fails, the answer is kept and the reason is noted on it. Fields with change

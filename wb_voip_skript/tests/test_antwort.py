@@ -4,6 +4,8 @@ from odoo import fields
 from odoo.exceptions import AccessError, UserError
 from odoo.tools import SQL
 
+from odoo.addons.wb_voip_skript.models.lauf import LAUF_HOECHSTDAUER
+
 from .test_lauf import LaufCase
 
 
@@ -144,7 +146,8 @@ class TestAntwort(AntwortCase):
 
     def test_steuerzeichen_abgelehnt(self):
         lauf = self._lauf()
-        for wert in ('a\x00b', 'a\x1bb', 'a\x7fb'):
+        for wert in ('a\x00b', 'a\x1bb', 'a\x7fb', 'a\x85b', 'a\u2028b', 'a\u2029b',
+                     'a\u202eb', 'a\u2066b', 'a\u2069b'):
             with self.assertRaises(UserError):
                 lauf.wb_voip_skript_weiter({'beruf': wert}, False)
         lauf.wb_voip_skript_weiter({'beruf': 'Bäcker\tund\r\nKonditor'}, False)
@@ -252,20 +255,87 @@ class TestArt9(AntwortCase):
         self.assertIsNone(werte['gesundheit'])
         self.assertEqual(werte['beruf'], 'Bäcker')
 
-    def test_art9_offener_lauf_ohne_anruf_zeitlich_begrenzt(self):
-        lauf = self._mit_art9(anruf=False)
-        lauf.wb_voip_skript_zurueck(True)
-        self.assertIn('gesundheit', self._sichtbar(self.user_a).mapped('key'))
-        # Lange keine Bewegung im Lauf: Gespräch gilt für die Leserechte als vorbei
-        alt = fields.Datetime.now() - timedelta(days=1)
+    def _alt_machen(self, lauf):
+        alt = fields.Datetime.now() - LAUF_HOECHSTDAUER - timedelta(minutes=1)
         self.env.flush_all()
-        self.env.cr.execute(SQL('UPDATE wb_voip_skript_lauf SET write_date = %s WHERE id = %s',
+        self.env.cr.execute(SQL('UPDATE wb_voip_skript_lauf SET create_date = %s WHERE id = %s',
                                 alt, lauf.id))
         lauf.invalidate_recordset()
-        self.assertEqual(self._sichtbar(self.user_a).mapped('key'), ['beruf'])
+
+    def test_art9_cron_beendet_alten_lauf(self):
+        lauf = self._mit_art9(anruf=False)
+        lauf.wb_voip_skript_zurueck(True)
+        frisch = self._mit_art9(anruf=False)
+        frisch.wb_voip_skript_zurueck(True)
+        self._alt_machen(lauf)
+        self.env['wb.voip.skript.lauf']._cron_laeufe_beenden()
+        self.assertTrue(lauf.beendet)
+        self.assertFalse(frisch.beendet)
         werte = {f['key']: f['wert'] for f in lauf._zustand()['schritt']['fragen']}
         self.assertIsNone(werte['gesundheit'])
         self.assertEqual(werte['beruf'], 'Bäcker')
+        with self.assertRaises(UserError):
+            lauf.wb_voip_skript_zurueck(True)
+        with self.assertRaises(UserError):
+            lauf.wb_voip_skript_weiter({'gesundheit': 'x'}, False)
+        gesundheit = self._alle(lauf).filtered('besondere_kategorie')
+        with self.assertRaises(AccessError):
+            gesundheit.with_user(self.user_a).read(['wert_text'])
+        # Der frische Lauf zeigt seine Antwort weiter
+        werte = {f['key']: f['wert'] for f in frisch._zustand()['schritt']['fragen']}
+        self.assertEqual(werte['gesundheit'], 'Diabetes')
+
+    def test_unlesbare_antwort_nicht_geloescht(self):
+        lauf = self._mit_art9()
+        lauf.wb_voip_skript_zurueck(True)
+        # Agent verliert das Leserecht am Vorgang: er sieht keine Werte mehr
+        self.user_a.group_ids = [
+            (3, self.env.ref('sales_team.group_sale_salesman_all_leads').id),
+            (3, self.env.ref('sales_team.group_sale_salesman').id)]
+        werte = {f['key']: f['wert'] for f in lauf._zustand()['schritt']['fragen']}
+        self.assertIsNone(werte['gesundheit'])
+        lauf.wb_voip_skript_weiter({'beruf': None, 'gesundheit': None}, False)
+        nach_key = {a.key: a for a in self._alle(lauf)}
+        self.assertEqual(nach_key['gesundheit'].wert_text, 'Diabetes')
+        self.assertEqual(nach_key['beruf'].wert_text, 'Bäcker')
+
+    def test_orakel_ueber_vorgang_und_kontakt(self):
+        lauf = self._mit_art9()
+        lauf.anruf_id.sudo().write({'zustand': 'beendet'})
+        suche = [('wb_voip_skript_antwort_ids.wert_text', 'ilike', 'Diabetes')]
+        self.assertFalse(self.env['crm.lead'].with_user(self.user_b).search(suche))
+        self.assertFalse(self.env['res.partner'].with_user(self.user_b).search(suche))
+        self.assertEqual(self.env['crm.lead'].with_user(self.verkaeufer).search(suche), self.lead)
+        # Normale Antworten bleiben durchsuchbar
+        self.assertEqual(self.env['crm.lead'].with_user(self.user_b).search(
+            [('wb_voip_skript_antwort_ids.wert_text', 'ilike', 'Bäcker')]), self.lead)
+
+    def test_auswertung_name_search_export_ohne_fremde_art9(self):
+        lauf = self._mit_art9()
+        lauf.anruf_id.sudo().write({'zustand': 'beendet'})
+        self.user_b.group_ids = [(4, self.env.ref('base.group_allow_export').id)]
+        Antwort = self.Antwort.with_user(self.user_b)
+        gruppen = Antwort.formatted_read_group([], ['key'], ['__count'])
+        self.assertEqual({g['key'] for g in gruppen}, {'beruf'})
+        self.assertFalse(Antwort.name_search('gesundheit'))
+        export = Antwort.search([]).export_data(['key', 'wert_text'])['datas']
+        self.assertEqual(export, [['beruf', 'Bäcker']])
+        gesundheit = self._alle(lauf).filtered('besondere_kategorie')
+        with self.assertRaises(AccessError):
+            gesundheit.with_user(self.user_b).export_data(['wert_text'])
+
+    def test_zusammenfuehren_behaelt_antworten(self):
+        lauf = self._mit_art9()
+        antworten = self._alle(lauf)
+        kopf = self.env['crm.lead'].create({
+            'name': 'Kopf', 'type': 'opportunity', 'partner_id': self.kontakt.id,
+            'probability': 90})
+        ergebnis = (kopf | self.lead)._merge_opportunity(auto_unlink=True)
+        self.assertEqual(ergebnis, kopf)
+        self.assertFalse(self.lead.exists())
+        self.assertEqual(len(antworten.exists()), 2)
+        self.assertEqual(antworten.lead_id, kopf)
+        self.assertEqual(lauf.sudo().lead_id, kopf)
 
     def test_art9_nicht_im_chatter(self):
         lauf = self._mit_art9()
