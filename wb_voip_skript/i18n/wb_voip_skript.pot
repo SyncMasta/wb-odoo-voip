@@ -20,3 +20,38 @@ msgstr ""
 #: model:res.groups,comment:wb_voip_skript.group_editor
 msgid "May create and edit call scripts."
 msgstr ""
+
+#. module: wb_voip_skript
+#: code:addons/wb_voip_skript/tools/bedingung.py:0
+msgid "A condition may be nested at most %s levels deep."
+msgstr ""
+
+#. module: wb_voip_skript
+#: code:addons/wb_voip_skript/tools/bedingung.py:0
+msgid "A condition may have at most %s parts."
+msgstr ""
+
+#. module: wb_voip_skript
+#: code:addons/wb_voip_skript/tools/bedingung.py:0
+msgid "Invalid answers."
+msgstr ""
+
+#. module: wb_voip_skript
+#: code:addons/wb_voip_skript/tools/bedingung.py:0
+msgid "Invalid condition."
+msgstr ""
+
+#. module: wb_voip_skript
+#: code:addons/wb_voip_skript/tools/bedingung.py:0
+msgid "Invalid value in condition."
+msgstr ""
+
+#. module: wb_voip_skript
+#: code:addons/wb_voip_skript/tools/bedingung.py:0
+msgid "The condition refers to an unknown question: %s"
+msgstr ""
+
+#. module: wb_voip_skript
+#: code:addons/wb_voip_skript/tools/bedingung.py:0
+msgid "Unknown comparison in condition: %s"
+msgstr ""

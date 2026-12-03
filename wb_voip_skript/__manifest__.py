@@ -17,6 +17,14 @@ WB VoIP softphone and write the result back to the opportunity.
         'security/wb_voip_skript_security.xml',
         'security/ir.model.access.csv',
     ],
+    'assets': {
+        'web.assets_backend': [
+            'wb_voip_skript/static/src/**/*',
+        ],
+        'web.assets_unit_tests': [
+            'wb_voip_skript/static/tests/**/*',
+        ],
+    },
     'installable': True,
     'application': False,
     'auto_install': False,

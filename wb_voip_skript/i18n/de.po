@@ -21,3 +21,38 @@ msgstr "WB VoIP Skripte: Bearbeiter"
 #: model:res.groups,comment:wb_voip_skript.group_editor
 msgid "May create and edit call scripts."
 msgstr "Darf Gesprächsskripte anlegen und bearbeiten."
+
+#. module: wb_voip_skript
+#: code:addons/wb_voip_skript/tools/bedingung.py:0
+msgid "A condition may be nested at most %s levels deep."
+msgstr "Eine Bedingung darf höchstens %s Ebenen tief verschachtelt sein."
+
+#. module: wb_voip_skript
+#: code:addons/wb_voip_skript/tools/bedingung.py:0
+msgid "A condition may have at most %s parts."
+msgstr "Eine Bedingung darf höchstens %s Teile haben."
+
+#. module: wb_voip_skript
+#: code:addons/wb_voip_skript/tools/bedingung.py:0
+msgid "Invalid answers."
+msgstr "Ungültige Antworten."
+
+#. module: wb_voip_skript
+#: code:addons/wb_voip_skript/tools/bedingung.py:0
+msgid "Invalid condition."
+msgstr "Ungültige Bedingung."
+
+#. module: wb_voip_skript
+#: code:addons/wb_voip_skript/tools/bedingung.py:0
+msgid "Invalid value in condition."
+msgstr "Ungültiger Wert in der Bedingung."
+
+#. module: wb_voip_skript
+#: code:addons/wb_voip_skript/tools/bedingung.py:0
+msgid "The condition refers to an unknown question: %s"
+msgstr "Die Bedingung verweist auf eine unbekannte Frage: %s"
+
+#. module: wb_voip_skript
+#: code:addons/wb_voip_skript/tools/bedingung.py:0
+msgid "Unknown comparison in condition: %s"
+msgstr "Unbekannter Vergleich in der Bedingung: %s"
