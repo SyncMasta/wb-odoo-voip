@@ -281,9 +281,24 @@ class WbVoipSkriptFassung(models.Model):
 
     def _pruefen(self):
         """Raise ``ValidationError`` listing every problem that prevents publishing this version."""
+        befunde = self._befunde()
+        if befunde:
+            raise ValidationError('\n'.join(
+                [self.env._("The version cannot be published:")]
+                + ['• ' + befund['text'] for befund in befunde]))
+
+    def _befunde(self):
+        """Return every problem that prevents publishing as ``[{'schritt_id', 'text'}]``.
+
+        ``schritt_id`` is the step the problem belongs to (``False`` for the whole version).
+        """
         self.ensure_one()
         _ = self.env._
         befunde = []
+
+        def befund(schritt, text):
+            befunde.append({'schritt_id': schritt.id if schritt else False, 'text': text})
+
         schritte = self.schritt_ids
         ids = set(schritte.ids)
         # Kanten: Standard-Nachfolger und Übergänge (Einwand-Sprünge sind kein verlässlicher Weg)
@@ -293,38 +308,36 @@ class WbVoipSkriptFassung(models.Model):
             for s in schritte
         }
         if not schritte:
-            befunde.append(_("The version has no steps."))
+            befund(None, _("The version has no steps."))
         if not self.start_schritt_id:
-            befunde.append(_("No start step is set."))
+            befund(None, _("No start step is set."))
         for schritt in schritte:
             if not schritt.ist_ende and not kanten[schritt.id]:
-                befunde.append(_('Step "%(schritt)s" has no successor and is not an end step.',
-                                 schritt=schritt.name))
+                befund(schritt, _('Step "%(schritt)s" has no successor and is not an end step.',
+                                  schritt=schritt.name))
         if self.start_schritt_id:
             # Einwand-Sprünge sind von jedem Schritt aus möglich, ihre Ziele also erreichbar
             anfang = {self.start_schritt_id.id} | (set(self.einwand_ids.sprung_id.ids) & ids)
             erreichbar = _erreichbar(anfang, kanten)
             for schritt in schritte:
                 if schritt.id not in erreichbar:
-                    befunde.append(_('Step "%(schritt)s" cannot be reached from the start step.',
-                                     schritt=schritt.name))
+                    befund(schritt, _('Step "%(schritt)s" cannot be reached from the start step.',
+                                      schritt=schritt.name))
         ende = set(schritte.filtered('ist_ende').ids)
         for komponente in _komponenten(schritte.ids, kanten):
             menge = set(komponente)
             schleife = len(komponente) > 1 or komponente[0] in kanten[komponente[0]]
             ausgang = any(z not in menge for k in komponente for z in kanten[k])
             if schleife and not ausgang and not (menge & ende):
-                namen = schritte.browse(sorted(komponente)).mapped('name')
-                befunde.append(_("Loop without a way to an end step: %(schritte)s",
-                                 schritte=', '.join(namen)))
+                schleife_schritte = schritte.browse(sorted(komponente))
+                befund(schleife_schritte[:1], _("Loop without a way to an end step: %(schritte)s",
+                                                schritte=', '.join(schleife_schritte.mapped('name'))))
         befunde += self._pruefen_bedingungen(schritte, kanten)
         befunde += self._pruefen_fragen(schritte.frage_ids)
-        if befunde:
-            raise ValidationError('\n'.join(
-                [_("The version cannot be published:")] + ['• ' + b for b in befunde]))
+        return befunde
 
     def _pruefen_bedingungen(self, schritte, kanten):
-        """Return findings for conditions that use questions not asked before."""
+        """Return findings (see ``_befunde``) for conditions that use questions not asked before."""
         _ = self.env._
         befunde = []
         vorgaenger = {s: set() for s in kanten}
@@ -337,13 +350,14 @@ class WbVoipSkriptFassung(models.Model):
             try:
                 verwendet = bedingung.verwendete_keys(bedingung.aus_feld(wert))
             except ValidationError as fehler:
-                befunde.append(_('Step "%(schritt)s": %(fehler)s', schritt=schritt.name,
-                                 fehler=bedingung.meldung(fehler, self.env)))
+                befunde.append({'schritt_id': schritt.id, 'text': _(
+                    'Step "%(schritt)s": %(fehler)s', schritt=schritt.name,
+                    fehler=bedingung.meldung(fehler, self.env))})
                 return
             for key in sorted(verwendet - erlaubt):
-                befunde.append(_(
+                befunde.append({'schritt_id': schritt.id, 'text': _(
                     'Step "%(schritt)s": the condition uses question "%(frage)s", '
-                    'which is not asked before.', schritt=schritt.name, frage=key))
+                    'which is not asked before.', schritt=schritt.name, frage=key)})
 
         for schritt in schritte:
             # Fragen aller Schritte, von denen aus dieser Schritt erreichbar ist (auch über Schleifen)
@@ -360,16 +374,19 @@ class WbVoipSkriptFassung(models.Model):
         return befunde
 
     def _pruefen_fragen(self, fragen):
-        """Return findings for field mappings that are not allowed."""
+        """Return findings (see ``_befunde``) for field mappings that are not allowed."""
         _ = self.env._
         befunde = []
         for frage in fragen:
             if not frage.ziel_feld:
                 continue
             if frage.besondere_kategorie:
-                befunde.append(_('Question "%(frage)s": answers of special categories must not be '
-                                 'written to a field.', frage=frage.key))
+                text = _('Question "%(frage)s": answers of special categories must not be '
+                         'written to a field.', frage=frage.key)
             elif not zuordnung.erlaubt(self.env, frage.ziel_modell, frage.ziel_feld, frage.typ):
-                befunde.append(_('Question "%(frage)s": field "%(feld)s" cannot be used.',
-                                 frage=frage.key, feld=frage.ziel_feld))
+                text = _('Question "%(frage)s": field "%(feld)s" cannot be used.',
+                         frage=frage.key, feld=frage.ziel_feld)
+            else:
+                continue
+            befunde.append({'schritt_id': frage.schritt_id.id, 'text': text})
         return befunde

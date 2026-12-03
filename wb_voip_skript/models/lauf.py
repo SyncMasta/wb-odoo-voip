@@ -269,10 +269,33 @@ class WbVoipSkriptLauf(models.Model):
         antworten = lauf._antworten()
         # Werte nur, soweit der Benutzer sie lesen darf (besondere Kategorien: Regeln der Antwort)
         lesbar = self.sudo(False)._antworten_lesbar()
-        schritt = lauf.aktueller_schritt_id
         # Vorgang und Kontakt mit den Rechten des Benutzers lesen (Platzhalter prüfen Leserechte)
         lead = self.env['crm.lead'].sudo(False).browse(lauf.lead_id.id)
         partner = self.env['res.partner'].sudo(False).browse(lauf.partner_id.id)
+        daten = self._schritt_daten(lauf.aktueller_schritt_id, antworten, lesbar, lead, partner)
+        einwaende = [
+            {'id': e.id, 'name': e.name, 'antwort': str(e.antwort or '')}
+            for e in lauf.fassung_id.einwand_ids.sorted(lambda e: (e.sequence, e.id))
+        ]
+        return {
+            'lauf_id': self.id,
+            'beendet': lauf.beendet,
+            'schritt': daten['schritt'],
+            'einwaende': einwaende,
+            'antworten_frueher': daten['antworten_frueher'],
+            'antworten_unlesbar': daten['antworten_unlesbar'],
+            'pflicht_offen': lauf._pflicht_offen(),
+            'kann_zurueck': not lauf.beendet and len(lauf.pfad or []) > 1,
+        }
+
+    @api.model
+    def _schritt_daten(self, schritt, antworten, lesbar, lead, partner):
+        """Return the client data of ``schritt`` (also used by the editor's preview).
+
+        :param antworten: all answers so far ``{key: value}`` (decide the visibility of the text)
+        :param lesbar: the answers the user may read (only these values go to the client)
+        :return: ``{'schritt': {...}, 'antworten_frueher': {...}, 'antworten_unlesbar': [...]}``
+        """
         text = ''
         if self._sichtbar(schritt.sichtbar_wenn, antworten):
             text = str(platzhalter.ersetzen(
@@ -304,13 +327,7 @@ class WbVoipSkriptLauf(models.Model):
         # Beantwortet, aber nicht lesbar: der Browser zeigt davon abhängige Fragen und Knöpfe
         # sicherheitshalber (nur die Keys, keine Werte); maßgeblich bleibt der Server
         unlesbar = sorted(k for k in (benutzt - eigene) if k in antworten and k not in lesbar)
-        einwaende = [
-            {'id': e.id, 'name': e.name, 'antwort': str(e.antwort or '')}
-            for e in lauf.fassung_id.einwand_ids.sorted(lambda e: (e.sequence, e.id))
-        ]
         return {
-            'lauf_id': self.id,
-            'beendet': lauf.beendet,
             'schritt': {
                 'id': schritt.id,
                 'name': schritt.name,
@@ -320,11 +337,8 @@ class WbVoipSkriptLauf(models.Model):
                 'fragen': fragen,
                 'knoepfe': knoepfe,
             },
-            'einwaende': einwaende,
             'antworten_frueher': frueher,
             'antworten_unlesbar': unlesbar,
-            'pflicht_offen': lauf._pflicht_offen(),
-            'kann_zurueck': not lauf.beendet and len(lauf.pfad or []) > 1,
         }
 
     # --- Öffentliche Methoden -------------------------------------------------------------------

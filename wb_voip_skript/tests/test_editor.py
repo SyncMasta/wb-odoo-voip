@@ -1,0 +1,286 @@
+from odoo.exceptions import AccessError, UserError
+
+from .test_fassung import FassungCase
+
+
+def _schritt(ref, name, **werte):
+    """Return a step as the editor sends it (all keys, no questions or transitions)."""
+    daten = {
+        'id': ref, 'name': name, 'text': '', 'ist_ende': False, 'abschluss_vorschlag': False,
+        'standard_nachfolger_id': False, 'sichtbar_wenn': None, 'pos_x': 0, 'pos_y': 0,
+        'fragen': [], 'uebergaenge': [],
+    }
+    daten.update(werte)
+    return daten
+
+
+def _frage(ref, key, **werte):
+    daten = {
+        'id': ref, 'key': key, 'text': key, 'typ': 'text', 'optionen': None, 'pflicht': False,
+        'sichtbar_wenn': None, 'besondere_kategorie': False, 'ziel_modell': False,
+        'ziel_feld': False,
+    }
+    daten.update(werte)
+    return daten
+
+
+def _uebergang(ref, ziel, **werte):
+    daten = {'id': ref, 'ziel_id': ziel, 'bedingung': None, 'knopf_text': False,
+             'pflicht_ignorieren': False}
+    daten.update(werte)
+    return daten
+
+
+class TestEditor(FassungCase):
+
+    def _speichern(self, fassung, aenderungen, benutzer=None):
+        return fassung.with_user(benutzer or self.editor).wb_voip_skript_editor_speichern(aenderungen)
+
+    def _zwei_schritte(self):
+        """Payload: start (question ``raucher``) → end, both new."""
+        return {
+            'start_schritt_id': 'neu_1',
+            'schritte': [
+                _schritt('neu_1', 'Start', pos_x=40, pos_y=60, standard_nachfolger_id='neu_2',
+                         fragen=[_frage('neu_3', 'raucher', typ='janein', pflicht=True)]),
+                _schritt('neu_2', 'Ende', ist_ende=True, pos_x=300, pos_y=60),
+            ],
+            'einwaende': [],
+        }
+
+    def test_editor_speichert_neue_schritte_und_uebergaenge(self):
+        _skript, fassung = self._skript()
+        daten = self._zwei_schritte()
+        daten['schritte'][0]['uebergaenge'] = [_uebergang(
+            'neu_4', 'neu_2', bedingung={'frage': 'raucher', 'op': 'gleich', 'wert': True},
+            knopf_text='Raucher')]
+        daten['einwaende'] = [{'id': 'neu_5', 'name': 'Keine Zeit', 'antwort': '<p>Kurz</p>',
+                               'sprung_id': 'neu_2'}]
+        ergebnis = self._speichern(fassung, daten)
+        ids = ergebnis['ids']
+        start = self.env['wb.voip.skript.schritt'].browse(ids['neu_1'])
+        ende = self.env['wb.voip.skript.schritt'].browse(ids['neu_2'])
+        self.assertEqual(fassung.start_schritt_id, start)
+        self.assertEqual((start.pos_x, start.pos_y), (40, 60))
+        self.assertEqual(start.standard_nachfolger_id, ende)
+        self.assertEqual(start.frage_ids.key, 'raucher')
+        self.assertEqual(start.uebergang_ids.ziel_id, ende)
+        self.assertEqual(start.uebergang_ids.knopf_text, 'Raucher')
+        self.assertEqual(fassung.einwand_ids.sprung_id, ende)
+        # Ergebnis enthält den neuen Stand (wie Laden) ohne Befunde: veröffentlichbar
+        self.assertEqual([s['id'] for s in ergebnis['schritte']], [start.id, ende.id])
+        self.assertEqual(ergebnis['befunde'], [])
+        fassung.with_user(self.editor).action_veroeffentlichen()
+
+    def test_editor_aendert_und_loescht(self):
+        _skript, fassung, start, ende = self._einfach()
+        alt = self._schritt(fassung, 'Weg damit')
+        daten = fassung.with_user(self.editor).wb_voip_skript_editor_laden()
+        self.assertEqual({s['name'] for s in daten['schritte']}, {'Start', 'Ende', 'Weg damit'})
+        schritte = [s for s in daten['schritte'] if s['id'] != alt.id]
+        for s in schritte:
+            if s['id'] == start.id:
+                s['name'] = 'Begrüßung'
+                s['pos_x'] = 500
+                s['fragen'] = []
+        self._speichern(fassung, {'start_schritt_id': start.id, 'schritte': schritte,
+                                  'einwaende': []})
+        self.assertFalse(alt.exists())
+        self.assertEqual(start.name, 'Begrüßung')
+        self.assertEqual(start.pos_x, 500)
+        self.assertFalse(start.frage_ids)
+        self.assertEqual(ende.name, 'Ende')
+
+    def test_editor_nur_entwurf(self):
+        _skript, fassung, start, _ende = self._einfach()
+        fassung.with_user(self.editor).action_veroeffentlichen()
+        daten = fassung.with_user(self.editor).wb_voip_skript_editor_laden()
+        self.assertFalse(daten['fassung']['bearbeitbar'])
+        daten['schritte'][0]['name'] = 'Neu'
+        with self.assertRaises(UserError):
+            self._speichern(fassung, {'start_schritt_id': start.id, 'schritte': daten['schritte'],
+                                      'einwaende': []})
+        self.assertEqual(start.name, 'Start')
+
+    def test_editor_nur_editor(self):
+        _skript, fassung, _start, _ende = self._einfach()
+        with self.assertRaises(AccessError):
+            self._speichern(fassung, self._zwei_schritte(), benutzer=self.user_a)
+        with self.assertRaises(AccessError):
+            fassung.with_user(self.user_a).wb_voip_skript_editor_laden()
+        # Auch eine veröffentlichte Fassung (für Agenten lesbar) lädt der Editor nur für Editoren
+        fassung.with_user(self.editor).action_veroeffentlichen()
+        with self.assertRaises(AccessError):
+            fassung.with_user(self.user_a).wb_voip_skript_editor_laden()
+
+    def test_editor_lehnt_fremde_ids_ab(self):
+        _skript, fassung, start, ende = self._einfach()
+        _skript2, fremd, fremd_start, _fremd_ende = self._einfach()
+        faelle = [
+            # Schritt einer anderen Fassung
+            {'start_schritt_id': start.id, 'einwaende': [], 'schritte': [
+                _schritt(start.id, 'Start', standard_nachfolger_id=ende.id),
+                _schritt(ende.id, 'Ende', ist_ende=True),
+                _schritt(fremd_start.id, 'Fremd', ist_ende=True)]},
+            # Nachfolger in einer anderen Fassung
+            {'start_schritt_id': start.id, 'einwaende': [], 'schritte': [
+                _schritt(start.id, 'Start', standard_nachfolger_id=fremd_start.id),
+                _schritt(ende.id, 'Ende', ist_ende=True)]},
+            # Frage einer anderen Fassung
+            {'start_schritt_id': start.id, 'einwaende': [], 'schritte': [
+                _schritt(start.id, 'Start', standard_nachfolger_id=ende.id,
+                         fragen=[_frage(fremd_start.frage_ids.id, 'raucher')]),
+                _schritt(ende.id, 'Ende', ist_ende=True)]},
+            # Frage eines anderen Schritts derselben Fassung (Verschieben ist nicht erlaubt)
+            {'start_schritt_id': start.id, 'einwaende': [], 'schritte': [
+                _schritt(start.id, 'Start', standard_nachfolger_id=ende.id),
+                _schritt(ende.id, 'Ende', ist_ende=True,
+                         fragen=[_frage(start.frage_ids.id, 'raucher')])]},
+            # Unbekannte vorläufige Id als Ziel
+            {'start_schritt_id': 'neu_9', 'einwaende': [], 'schritte': [
+                _schritt(start.id, 'Start', standard_nachfolger_id=ende.id),
+                _schritt(ende.id, 'Ende', ist_ende=True)]},
+            # Dieselbe Id zweimal
+            {'start_schritt_id': start.id, 'einwaende': [], 'schritte': [
+                _schritt(start.id, 'Start', standard_nachfolger_id=ende.id),
+                _schritt(start.id, 'Start 2', ist_ende=True),
+                _schritt(ende.id, 'Ende', ist_ende=True)]},
+        ]
+        for daten in faelle:
+            with self.subTest(daten=daten), self.assertRaises(UserError):
+                self._speichern(fassung, daten)
+        # Nichts geändert, auch nicht an der fremden Fassung
+        self.assertEqual(fassung.schritt_ids, start | ende)
+        self.assertEqual(start.frage_ids.key, 'raucher')
+        self.assertEqual(fremd_start.name, 'Start')
+        self.assertEqual(fremd.schritt_ids.fassung_id, fremd)
+
+    def test_editor_prueft_eingaben(self):
+        _skript, fassung = self._skript()
+        faelle = []
+        for aenderung in [
+            lambda d: d['schritte'][0].update(name=''),
+            lambda d: d['schritte'][0].update(name='x' * 201),
+            lambda d: d['schritte'][0].update(pos_x='10'),
+            lambda d: d['schritte'][0].update(ist_ende='ja'),
+            lambda d: d['schritte'][0].update(unbekannt=1),
+            lambda d: d['schritte'][0].update(sichtbar_wenn={'frage': 'gibtsnicht', 'op': 'leer'}),
+            lambda d: d['schritte'][0].update(sichtbar_wenn={'frage': 'raucher', 'op': 'eval'}),
+            lambda d: d['schritte'][0]['fragen'][0].update(typ='sql'),
+            lambda d: d['schritte'][0]['fragen'][0].update(ziel_modell='crm.lead',
+                                                           ziel_feld='user_id'),
+            lambda d: d['schritte'][0]['fragen'][0].update(ziel_modell='res.users',
+                                                           ziel_feld='name'),
+            lambda d: d['schritte'][0]['fragen'][0].update(besondere_kategorie=True,
+                                                           ziel_modell='res.partner',
+                                                           ziel_feld='comment'),
+            lambda d: d.update(schritte='alles'),
+            lambda d: d.update(einwaende=[{'id': 'neu_7', 'name': 'x', 'antwort': '',
+                                           'sprung_id': 99999999}]),
+            lambda d: d.update(start_schritt_id=True),
+        ]:
+            daten = self._zwei_schritte()
+            aenderung(daten)
+            faelle.append(daten)
+        for daten in faelle:
+            with self.subTest(daten=daten), self.assertRaises(UserError):
+                self._speichern(fassung, daten)
+        self.assertFalse(fassung.schritt_ids)
+        with self.assertRaises(UserError):
+            self._speichern(fassung, 'kaputt')
+
+    def test_editor_feldzuordnung_erlaubt(self):
+        _skript, fassung = self._skript()
+        daten = self._zwei_schritte()
+        daten['schritte'][0]['fragen'].append(
+            _frage('neu_8', 'funktion', ziel_modell='res.partner', ziel_feld='function'))
+        self._speichern(fassung, daten)
+        frage = fassung.schritt_ids.frage_ids.filtered(lambda f: f.key == 'funktion')
+        self.assertEqual((frage.ziel_modell, frage.ziel_feld), ('res.partner', 'function'))
+        felder = fassung.with_user(self.editor).wb_voip_skript_editor_laden()['felder']
+        self.assertIn('function', [f['name'] for f in felder['res.partner']])
+        self.assertNotIn('user_id', [f['name'] for f in felder['crm.lead']])
+
+    def test_editor_befunde_mit_schritt(self):
+        _skript, fassung = self._skript()
+        sackgasse = self._schritt(fassung, 'Sackgasse')
+        start = self._schritt(fassung, 'Start', standard_nachfolger_id=sackgasse.id)
+        fassung.start_schritt_id = start
+        befunde = fassung.with_user(self.editor).wb_voip_skript_editor_laden()['befunde']
+        self.assertIn(sackgasse.id, [b['schritt_id'] for b in befunde])
+        self.assertTrue(any('Sackgasse' in b['text'] for b in befunde))
+
+    def test_ablauf_bearbeiten_oeffnet_editor_am_entwurf(self):
+        skript, fassung, _start, _ende = self._einfach()
+        fassung.with_user(self.editor).action_veroeffentlichen()
+        aktion = skript.with_user(self.editor).action_ablauf_bearbeiten()
+        self.assertEqual(aktion['tag'], 'wb_voip_skript.editor')
+        self.assertEqual(aktion['params']['fassung_id'], skript.entwurf_id.id)
+        self.assertNotEqual(skript.entwurf_id, fassung)
+        with self.assertRaises(AccessError):
+            skript.with_user(self.user_a).action_ablauf_bearbeiten()
+
+
+class TestVorschau(FassungCase):
+
+    def setUp(self):
+        super().setUp()
+        _skript, self.fassung, self.start, self.ende = self._einfach()
+        self.mitte = self._schritt(self.fassung, 'Mitte', standard_nachfolger_id=self.ende.id)
+        self._frage(self.mitte, 'menge', typ='zahl', pflicht=True)
+        self.start.frage_ids.pflicht = True
+        self.knopf = self._uebergang(self.start, self.mitte, None, knopf_text='Weiter zur Menge')
+        self.einwand = self.env['wb.voip.skript.einwand'].with_user(self.editor).create({
+            'fassung_id': self.fassung.id, 'name': 'Keine Zeit', 'sprung_id': self.ende.id})
+        self.Vorschau = self.fassung.with_user(self.editor)
+
+    def _zaehlen(self):
+        return (self.env['wb.voip.skript.lauf'].sudo().search_count([]),
+                self.env['wb.voip.skript.antwort'].sudo().search_count([]))
+
+    def test_vorschau_schreibt_nichts(self):
+        vorher = self._zaehlen()
+        zustand = self.Vorschau.wb_voip_skript_vorschau(False, {})
+        self.assertEqual(zustand['schritt']['id'], self.start.id)
+        self.assertFalse(zustand['lauf_id'])
+        self.assertEqual({e['id']: e['sprung_id'] for e in zustand['einwaende']},
+                         {self.einwand.id: self.ende.id})
+        # Pflichtfrage offen → Meldung, Knopf führt weiter
+        with self.assertRaises(UserError):
+            self.Vorschau.wb_voip_skript_vorschau(self.start.id, {}, False, True)
+        zustand = self.Vorschau.wb_voip_skript_vorschau(
+            self.start.id, {'raucher': True}, self.knopf.id, True)
+        self.assertEqual(zustand['schritt']['id'], self.mitte.id)
+        self.assertEqual(zustand['vorschau']['antworten'], {'raucher': True})
+        zustand = self.Vorschau.wb_voip_skript_vorschau(
+            self.mitte.id, {'raucher': True, 'menge': 3}, False, True)
+        self.assertEqual(zustand['schritt']['id'], self.ende.id)
+        self.assertFalse(zustand['beendet'])
+        zustand = self.Vorschau.wb_voip_skript_vorschau(
+            self.ende.id, zustand['vorschau']['antworten'], False, True)
+        self.assertTrue(zustand['beendet'])
+        self.assertEqual(zustand['vorschau']['antworten'], {'raucher': True, 'menge': 3})
+        self.assertEqual(self._zaehlen(), vorher)
+        # Veröffentlichte Fassung: auch Agenten dürfen testen, ebenfalls ohne Spuren
+        self.fassung.with_user(self.editor).action_veroeffentlichen()
+        zustand = self.fassung.with_user(self.user_a).wb_voip_skript_vorschau(
+            self.start.id, {'raucher': False}, False, True)
+        self.assertEqual(zustand['schritt']['id'], self.ende.id)
+        self.assertEqual(self._zaehlen(), vorher)
+
+    def test_vorschau_prueft_eingaben_und_rechte(self):
+        # Entwürfe nur für Editoren
+        with self.assertRaises(AccessError):
+            self.fassung.with_user(self.user_a).wb_voip_skript_vorschau(False, {})
+        _skript2, fremd, fremd_start, _fremd_ende = self._einfach()
+        for argumente in [
+            (fremd_start.id, {}),
+            ('1', {}),
+            (False, []),
+            (False, {'gibtsnicht': 1}),
+            (False, {'raucher': 'ja'}),
+            (self.start.id, {}, 999999, True),
+            (self.start.id, {'raucher': True}, False, 'ja'),
+        ]:
+            with self.subTest(argumente=argumente), self.assertRaises(UserError):
+                self.Vorschau.wb_voip_skript_vorschau(*argumente)

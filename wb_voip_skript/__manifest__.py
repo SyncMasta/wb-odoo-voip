@@ -22,6 +22,7 @@ WB VoIP softphone and write the result back to the opportunity.
         'views/crm_lead_views.xml',
         'views/res_partner_views.xml',
         'views/wb_voip_aktion_views.xml',
+        'views/skript_views.xml',
     ],
     'assets': {
         'web.assets_backend': [

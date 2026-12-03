@@ -5,8 +5,45 @@ import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
 
 import { pruefen, verwendeteKeys } from "@wb_voip_skript/bedingung";
+import { VorschauServer } from "./vorschau";
 
 const MODELL = "wb.voip.skript.lauf";
+
+/** Echter Lauf: jeder Schritt über ``wb.voip.skript.lauf`` (Pfad und Antworten am Server). */
+class LaufServer {
+    /** ``props`` liefert die aktuellen Props der Komponente (Owl ersetzt sie beim Neuzeichnen). */
+    constructor(orm, props) {
+        this.orm = orm;
+        this.props = props;
+    }
+
+    starten() {
+        const props = this.props();
+        return this.orm.call(MODELL, "wb_voip_skript_starten", [
+            props.fassungId,
+            props.anrufId || false,
+            props.leadId || false,
+            props.partnerId || false,
+        ]);
+    }
+
+    weiter(lauf, antworten, knopfId) {
+        return this.orm.call(MODELL, "wb_voip_skript_weiter", [
+            [lauf.lauf_id],
+            antworten,
+            knopfId || false,
+            lauf.schritt.id,
+        ]);
+    }
+
+    zurueck(lauf, bestaetigt) {
+        return this.orm.call(MODELL, "wb_voip_skript_zurueck", [[lauf.lauf_id], bestaetigt]);
+    }
+
+    einwand(lauf, einwandId) {
+        return this.orm.call(MODELL, "wb_voip_skript_einwand", [[lauf.lauf_id], einwandId]);
+    }
+}
 
 /** Server-Fehlertext für die Anzeige (nie Antworten ausgeben oder loggen). */
 function fehlertext(fehler) {
@@ -62,7 +99,9 @@ function normal(wert) {
  * über den Server (``wb.voip.skript.lauf.wb_voip_skript_*``); er ist maßgeblich.
  *
  * ``kompakt`` klappt Text und Einwände ein (z. B. im Softphone); ``onZustand`` bekommt jeden
- * neuen Zustand (z. B. für den Abschlussvorschlag am Ende).
+ * neuen Zustand (z. B. für den Abschlussvorschlag am Ende). ``vorschau`` testet die Fassung im
+ * Editor: der Server rechnet nur (``wb_voip_skript_vorschau``), Pfad und Antworten bleiben im
+ * Browser, nichts wird gespeichert.
  */
 export class SkriptLauf extends Component {
     static template = "wb_voip_skript.SkriptLauf";
@@ -73,6 +112,7 @@ export class SkriptLauf extends Component {
         partnerId: { type: [Number, Boolean], optional: true },
         kompakt: { type: Boolean, optional: true },
         onZustand: { type: Function, optional: true },
+        vorschau: { type: Boolean, optional: true },
     };
 
     setup() {
@@ -86,16 +126,10 @@ export class SkriptLauf extends Component {
             einwandId: false,
             aufgeklappt: false,
         });
-        onWillStart(() =>
-            this.aufrufen(() =>
-                this.orm.call(MODELL, "wb_voip_skript_starten", [
-                    this.props.fassungId,
-                    this.props.anrufId || false,
-                    this.props.leadId || false,
-                    this.props.partnerId || false,
-                ])
-            )
-        );
+        this.server = this.props.vorschau
+            ? new VorschauServer(this.orm, this.props.fassungId)
+            : new LaufServer(this.orm, () => this.props);
+        onWillStart(() => this.aufrufen(() => this.server.starten()));
     }
 
     // --- Anzeige ------------------------------------------------------------------------------
@@ -250,14 +284,7 @@ export class SkriptLauf extends Component {
         for (const f of this.fragen) {
             antworten[f.key] = normal(this.state.werte[f.key]);
         }
-        const ergebnis = await this.aufrufen(() =>
-            this.orm.call(MODELL, "wb_voip_skript_weiter", [
-                [lauf.lauf_id],
-                antworten,
-                knopfId || false,
-                lauf.schritt.id,
-            ])
-        );
+        const ergebnis = await this.aufrufen(() => this.server.weiter(lauf, antworten, knopfId));
         // Einwand-Antwort erst nach erfolgreichem Weiter schließen
         if (ergebnis?.schritt) {
             this.state.einwandId = false;
@@ -271,15 +298,7 @@ export class SkriptLauf extends Component {
         if (!this.props.anrufId) {
             return;
         }
-        return this.aufrufen(() =>
-            this.orm.call(MODELL, "wb_voip_skript_starten", [
-                this.props.fassungId,
-                this.props.anrufId,
-                this.props.leadId || false,
-                this.props.partnerId || false,
-            ]),
-            { behalten: true }
-        );
+        return this.aufrufen(() => this.server.starten(), { behalten: true });
     }
 
     async zurueck() {
@@ -287,9 +306,7 @@ export class SkriptLauf extends Component {
         if (!lauf?.kann_zurueck) {
             return;
         }
-        const ergebnis = await this.aufrufen(() =>
-            this.orm.call(MODELL, "wb_voip_skript_zurueck", [[lauf.lauf_id], false])
-        );
+        const ergebnis = await this.aufrufen(() => this.server.zurueck(lauf, false));
         if (!ergebnis?.rueckfrage) {
             if (ergebnis?.schritt) {
                 this.state.einwandId = false;
@@ -304,9 +321,7 @@ export class SkriptLauf extends Component {
             body: _t("The answers to these questions will be discarded: %s", texte.join(", ")),
             confirmLabel: _t("Go back"),
             confirm: async () => {
-                const neu = await this.aufrufen(() =>
-                    this.orm.call(MODELL, "wb_voip_skript_zurueck", [[lauf.lauf_id], true])
-                );
+                const neu = await this.aufrufen(() => this.server.zurueck(lauf, true));
                 if (neu?.schritt) {
                     this.state.einwandId = false;
                 }
@@ -320,10 +335,9 @@ export class SkriptLauf extends Component {
         if (!lauf || lauf.beendet) {
             return;
         }
-        const ergebnis = await this.aufrufen(() =>
-            this.orm.call(MODELL, "wb_voip_skript_einwand", [[lauf.lauf_id], einwandId]),
-            { behalten: true }
-        );
+        const ergebnis = await this.aufrufen(() => this.server.einwand(lauf, einwandId), {
+            behalten: true,
+        });
         if (ergebnis?.schritt) {
             this.state.einwandId = einwandId;
         }

@@ -1,0 +1,85 @@
+.o_wb_voip_skript_editor {
+    .o_wb_voip_skript_editor_flaeche {
+        background-image: radial-gradient(rgba($gray-500, 0.35) 1px, transparent 1px);
+        background-size: 20px 20px;
+    }
+
+    .o_wb_voip_skript_editor_befunde {
+        max-height: 30%;
+        overflow: auto;
+    }
+
+    .o_wb_voip_skript_editor_seite {
+        width: 400px;
+        flex-shrink: 0;
+    }
+
+    .o_wb_voip_skript_editor_kasten {
+        cursor: grab;
+        user-select: none;
+
+        rect {
+            fill: $white;
+            stroke: $gray-500;
+            stroke-width: 1.5;
+        }
+
+        text {
+            fill: $gray-900;
+            font-size: 13px;
+        }
+
+        .o_wb_voip_skript_editor_kasten_info {
+            fill: $gray-600;
+            font-size: 11px;
+        }
+
+        &.o_start rect {
+            stroke: $success;
+            stroke-width: 2.5;
+        }
+
+        &.o_ende rect {
+            fill: $gray-100;
+            stroke-dasharray: 6 3;
+        }
+
+        &.o_befund rect {
+            stroke: $danger;
+        }
+
+        &.o_ausgewaehlt rect {
+            stroke: $primary;
+            stroke-width: 3;
+        }
+    }
+
+    .o_wb_voip_skript_editor_pfeil {
+        path {
+            fill: none;
+            stroke: $primary;
+            stroke-width: 1.5;
+        }
+
+        text {
+            fill: $gray-800;
+            font-size: 11px;
+            paint-order: stroke;
+            stroke: $white;
+            stroke-width: 3px;
+        }
+
+        &.o_standard path {
+            stroke: $gray-600;
+            stroke-dasharray: 5 4;
+        }
+
+        &.o_knopf path {
+            stroke: $info;
+        }
+    }
+
+    #o_wb_voip_skript_spitze path {
+        fill: $gray-700;
+    }
+}

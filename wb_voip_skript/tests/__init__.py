@@ -7,3 +7,4 @@ from . import test_js
 from . import test_lauf
 from . import test_antwort
 from . import test_aktion
+from . import test_editor

@@ -27,6 +27,9 @@ class WbVoipSkriptSchritt(models.Model):
         'wb.voip.skript.schritt', string='Default next step', ondelete='set null',
         domain="[('fassung_id', '=', fassung_id), ('id', '!=', id)]")
     sichtbar_wenn = fields.Json(string='Text visible if')
+    # Lage des Kastens im Editor (Pixel); für den Ablauf ohne Bedeutung
+    pos_x = fields.Integer(string='Position X')
+    pos_y = fields.Integer(string='Position Y')
 
     @api.constrains('fassung_id', 'standard_nachfolger_id')
     def _check_nachfolger(self):

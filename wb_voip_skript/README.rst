@@ -45,4 +45,21 @@ and objections are buttons above the questions.
 
 The Owl component ``SkriptLauf`` (registry ``wb_voip_skript``, key ``lauf``) can be embedded elsewhere
 with the props ``fassungId``, ``anrufId``, ``leadId``, ``partnerId``, ``kompakt`` (folds text and
-objections) and ``onZustand`` (receives every new state).
+objections), ``onZustand`` (receives every new state) and ``vorschau`` (test run without saving, see
+below).
+
+Editing scripts
+---------------
+
+Settings › WB VoIP › Call scripts (editors only; the WB VoIP menu sits in the settings, so editors need
+access to them). "Edit flow" opens the draft of the script in the flow editor, creating it from the
+published version if needed. Steps are boxes that can be dragged; default next steps are dashed arrows,
+transitions solid arrows labelled with their button text and condition. The side panel edits the selected
+step (text, questions, field mapping, transitions) or, without a selection, the objections. Simple
+conditions (one question, one comparison) have a form, combinations with "und"/"oder" are entered as JSON.
+
+"Save" sends the whole draft; the server validates every value (lengths, types, ids of this version,
+conditions, field mapping) and writes everything in one transaction. The problems that prevent publishing
+are listed below the flow; a click selects the step. "Test" runs the saved draft in the side panel
+without storing a run, answers or fields (``wb.voip.skript.fassung.wb_voip_skript_vorschau``); "Publish"
+checks and publishes it. Published and old versions open read-only.

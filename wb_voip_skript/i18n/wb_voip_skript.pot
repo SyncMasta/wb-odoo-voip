@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 19.0-20261123\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-03 20:30+0000\n"
-"PO-Revision-Date: 2026-12-03 20:30+0000\n"
+"POT-Creation-Date: 2026-12-03 20:56+0000\n"
+"PO-Revision-Date: 2026-12-03 20:56+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "MIME-Version: 1.0\n"
@@ -19,6 +19,24 @@ msgstr ""
 #. odoo-python
 #: code:addons/wb_voip_skript/models/fassung.py:0
 msgid "%(skript)s – version %(nummer)s (%(zustand)s)"
+msgstr ""
+
+#. module: wb_voip_skript
+#. odoo-javascript
+#: code:addons/wb_voip_skript/static/src/editor/editor.js:0
+msgid "%s question(s)"
+msgstr ""
+
+#. module: wb_voip_skript
+#. odoo-javascript
+#: code:addons/wb_voip_skript/static/src/editor/editor.js:0
+msgid "(no name)"
+msgstr ""
+
+#. module: wb_voip_skript
+#. odoo-javascript
+#: code:addons/wb_voip_skript/static/src/editor/editor.xml:0
+msgid "(updated when saving)"
 msgstr ""
 
 #. module: wb_voip_skript
@@ -48,6 +66,7 @@ msgstr ""
 
 #. module: wb_voip_skript
 #. odoo-python
+#: code:addons/wb_voip_skript/models/editor.py:0
 #: code:addons/wb_voip_skript/models/fassung.py:0
 msgid ""
 "A published version of a call script cannot be changed. Create a new draft "
@@ -77,8 +96,38 @@ msgid ""
 msgstr ""
 
 #. module: wb_voip_skript
+#. odoo-python
+#: code:addons/wb_voip_skript/models/editor.py:0
+msgid "A step cannot be its own default next step."
+msgstr ""
+
+#. module: wb_voip_skript
 #: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript__active
 msgid "Active"
+msgstr ""
+
+#. module: wb_voip_skript
+#. odoo-javascript
+#: code:addons/wb_voip_skript/static/src/editor/editor.xml:0
+msgid "Add objection"
+msgstr ""
+
+#. module: wb_voip_skript
+#. odoo-javascript
+#: code:addons/wb_voip_skript/static/src/editor/editor.xml:0
+msgid "Add question"
+msgstr ""
+
+#. module: wb_voip_skript
+#. odoo-javascript
+#: code:addons/wb_voip_skript/static/src/editor/editor.xml:0
+msgid "Add transition"
+msgstr ""
+
+#. module: wb_voip_skript
+#. odoo-javascript
+#: code:addons/wb_voip_skript/static/src/editor/editor.xml:0
+msgid "Advanced (JSON)"
 msgstr ""
 
 #. module: wb_voip_skript
@@ -94,15 +143,34 @@ msgid "Answer"
 msgstr ""
 
 #. module: wb_voip_skript
+#. odoo-javascript
+#: code:addons/wb_voip_skript/static/src/editor/editor.xml:0
+msgid "Answer (HTML allowed)"
+msgstr ""
+
+#. module: wb_voip_skript
 #: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_lauf__antwort_ids
 msgid "Answers"
 msgstr ""
 
 #. module: wb_voip_skript
 #. odoo-python
+#: code:addons/wb_voip_skript/models/editor.py:0
 #: code:addons/wb_voip_skript/models/frage.py:0
 msgid ""
 "Answers of special categories (Art. 9 GDPR) must not be written to a field."
+msgstr ""
+
+#. module: wb_voip_skript
+#: model_terms:ir.ui.view,arch_db:wb_voip_skript.wb_voip_skript_view_form
+#: model_terms:ir.ui.view,arch_db:wb_voip_skript.wb_voip_skript_view_search
+msgid "Archived"
+msgstr ""
+
+#. module: wb_voip_skript
+#. odoo-javascript
+#: code:addons/wb_voip_skript/static/src/editor/editor.xml:0
+msgid "Ask if"
 msgstr ""
 
 #. module: wb_voip_skript
@@ -114,6 +182,12 @@ msgstr ""
 #. module: wb_voip_skript
 #: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_uebergang__knopf_text
 msgid "Button text"
+msgstr ""
+
+#. module: wb_voip_skript
+#. odoo-javascript
+#: code:addons/wb_voip_skript/static/src/editor/editor.xml:0
+msgid "Button text (optional)"
 msgstr ""
 
 #. module: wb_voip_skript
@@ -135,6 +209,7 @@ msgstr ""
 #: model:ir.model,name:wb_voip_skript.model_wb_voip_skript
 #: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_aktion__skript_id
 #: model:ir.model.fields.selection,name:wb_voip_skript.selection__wb_voip_aktion__art__skript
+#: model_terms:ir.ui.view,arch_db:wb_voip_skript.wb_voip_skript_view_form
 msgid "Call script"
 msgstr ""
 
@@ -179,8 +254,41 @@ msgid "Call script version"
 msgstr ""
 
 #. module: wb_voip_skript
+#: model:ir.actions.act_window,name:wb_voip_skript.wb_voip_skript_action
+#: model:ir.ui.menu,name:wb_voip_skript.wb_voip_skript_menu
+#: model_terms:ir.ui.view,arch_db:wb_voip_skript.wb_voip_skript_view_list
+msgid "Call scripts"
+msgstr ""
+
+#. module: wb_voip_skript
+#. odoo-javascript
+#: code:addons/wb_voip_skript/static/src/editor/editor.xml:0
+msgid "Check before publishing"
+msgstr ""
+
+#. module: wb_voip_skript
+#. odoo-javascript
+#: code:addons/wb_voip_skript/static/src/editor/editor.js:0
 #: model:ir.model.fields.selection,name:wb_voip_skript.selection__wb_voip_skript_frage__typ__auswahl
 msgid "Choice"
+msgstr ""
+
+#. module: wb_voip_skript
+#. odoo-javascript
+#: code:addons/wb_voip_skript/static/src/editor/editor.xml:0
+msgid "Choose a field"
+msgstr ""
+
+#. module: wb_voip_skript
+#. odoo-javascript
+#: code:addons/wb_voip_skript/static/src/editor/editor.xml:0
+msgid "Choose the next step"
+msgstr ""
+
+#. module: wb_voip_skript
+#. odoo-javascript
+#: code:addons/wb_voip_skript/static/src/editor/editor.xml:0
+msgid "Close"
 msgstr ""
 
 #. module: wb_voip_skript
@@ -192,11 +300,15 @@ msgid "Company"
 msgstr ""
 
 #. module: wb_voip_skript
+#. odoo-javascript
+#: code:addons/wb_voip_skript/static/src/editor/editor.xml:0
 #: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_uebergang__bedingung
 msgid "Condition"
 msgstr ""
 
 #. module: wb_voip_skript
+#. odoo-javascript
+#: code:addons/wb_voip_skript/static/src/editor/editor.xml:0
 #: model:ir.model,name:wb_voip_skript.model_res_partner
 #: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_antwort__partner_id
 #: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_lauf__partner_id
@@ -208,6 +320,11 @@ msgstr ""
 #. odoo-python
 #: code:addons/wb_voip_skript/models/fassung.py:0
 msgid "Content cannot be moved to another version or step."
+msgstr ""
+
+#. module: wb_voip_skript
+#: model_terms:ir.actions.act_window,help:wb_voip_skript.wb_voip_skript_action
+msgid "Create a call script"
 msgstr ""
 
 #. module: wb_voip_skript
@@ -240,6 +357,8 @@ msgid "Current step"
 msgstr ""
 
 #. module: wb_voip_skript
+#. odoo-javascript
+#: code:addons/wb_voip_skript/static/src/editor/editor.js:0
 #: model:ir.model.fields.selection,name:wb_voip_skript.selection__wb_voip_skript_frage__typ__datum
 msgid "Date"
 msgstr ""
@@ -250,8 +369,16 @@ msgid "Date value"
 msgstr ""
 
 #. module: wb_voip_skript
+#. odoo-javascript
+#: code:addons/wb_voip_skript/static/src/editor/editor.xml:0
 #: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_schritt__standard_nachfolger_id
 msgid "Default next step"
+msgstr ""
+
+#. module: wb_voip_skript
+#. odoo-javascript
+#: code:addons/wb_voip_skript/static/src/editor/editor.xml:0
+msgid "Delete step"
 msgstr ""
 
 #. module: wb_voip_skript
@@ -272,9 +399,23 @@ msgid "Display Name"
 msgstr ""
 
 #. module: wb_voip_skript
+#. odoo-javascript
+#: code:addons/wb_voip_skript/static/src/editor/editor.xml:0
+msgid "Do not write to a field"
+msgstr ""
+
+#. module: wb_voip_skript
 #: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript__entwurf_id
 #: model:ir.model.fields.selection,name:wb_voip_skript.selection__wb_voip_skript_fassung__zustand__entwurf
+#: model_terms:ir.ui.view,arch_db:wb_voip_skript.wb_voip_skript_view_form
+#: model_terms:ir.ui.view,arch_db:wb_voip_skript.wb_voip_skript_view_list
 msgid "Draft"
+msgstr ""
+
+#. module: wb_voip_skript
+#. odoo-python
+#: code:addons/wb_voip_skript/models/editor.py:0
+msgid "Each question key may be used only once per version."
 msgstr ""
 
 #. module: wb_voip_skript
@@ -283,6 +424,19 @@ msgid "Each version number exists only once per script."
 msgstr ""
 
 #. module: wb_voip_skript
+#: model_terms:ir.ui.view,arch_db:wb_voip_skript.wb_voip_skript_view_form
+msgid "Edit flow"
+msgstr ""
+
+#. module: wb_voip_skript
+#. odoo-javascript
+#: code:addons/wb_voip_skript/static/src/editor/editor.js:0
+msgid "End"
+msgstr ""
+
+#. module: wb_voip_skript
+#. odoo-javascript
+#: code:addons/wb_voip_skript/static/src/editor/editor.xml:0
 #: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_schritt__ist_ende
 msgid "End step"
 msgstr ""
@@ -310,6 +464,18 @@ msgstr ""
 
 #. module: wb_voip_skript
 #. odoo-javascript
+#: code:addons/wb_voip_skript/static/src/editor/editor.xml:0
+msgid "Flow of the script"
+msgstr ""
+
+#. module: wb_voip_skript
+#. odoo-python
+#: code:addons/wb_voip_skript/models/editor.py:0
+msgid "For call script editors only."
+msgstr ""
+
+#. module: wb_voip_skript
+#. odoo-javascript
 #: code:addons/wb_voip_skript/static/src/skript_lauf/skript_lauf.js:0
 msgid "Go back"
 msgstr ""
@@ -318,6 +484,14 @@ msgstr ""
 #. odoo-javascript
 #: code:addons/wb_voip_skript/static/src/skript_lauf/skript_lauf.js:0
 msgid "Go back?"
+msgstr ""
+
+#. module: wb_voip_skript
+#. odoo-javascript
+#: code:addons/wb_voip_skript/static/src/editor/editor.xml:0
+msgid ""
+"HTML allowed; placeholders: {name}, {vorname}, {nachname}, {firma}, "
+"{vorgang}, {agent}."
 msgstr ""
 
 #. module: wb_voip_skript
@@ -353,12 +527,14 @@ msgstr ""
 
 #. module: wb_voip_skript
 #. odoo-python
+#: code:addons/wb_voip_skript/models/editor.py:0
 #: code:addons/wb_voip_skript/models/lauf.py:0
 msgid "Invalid answer to the question \"%(frage)s\"."
 msgstr ""
 
 #. module: wb_voip_skript
 #. odoo-python
+#: code:addons/wb_voip_skript/models/editor.py:0
 #: code:addons/wb_voip_skript/models/lauf.py:0
 #: code:addons/wb_voip_skript/tools/bedingung.py:0
 msgid "Invalid answers."
@@ -372,6 +548,12 @@ msgstr ""
 
 #. module: wb_voip_skript
 #. odoo-python
+#: code:addons/wb_voip_skript/models/editor.py:0
+msgid "Invalid editor data."
+msgstr ""
+
+#. module: wb_voip_skript
+#. odoo-python
 #: code:addons/wb_voip_skript/models/frage.py:0
 msgid ""
 "Invalid question key \"%(key)s\": use 1 to 40 characters a-z, 0-9 and _, "
@@ -380,6 +562,7 @@ msgstr ""
 
 #. module: wb_voip_skript
 #. odoo-python
+#: code:addons/wb_voip_skript/models/editor.py:0
 #: code:addons/wb_voip_skript/models/lauf.py:0
 msgid "Invalid request."
 msgstr ""
@@ -399,6 +582,12 @@ msgstr ""
 #: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_antwort__key
 #: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_frage__key
 msgid "Key"
+msgstr ""
+
+#. module: wb_voip_skript
+#. odoo-javascript
+#: code:addons/wb_voip_skript/static/src/editor/editor.xml:0
+msgid "Key (a-z, 0-9, _)"
 msgstr ""
 
 #. module: wb_voip_skript
@@ -437,9 +626,21 @@ msgid "Loading the script…"
 msgstr ""
 
 #. module: wb_voip_skript
+#. odoo-javascript
+#: code:addons/wb_voip_skript/static/src/editor/editor.xml:0
+msgid "Loading…"
+msgstr ""
+
+#. module: wb_voip_skript
 #. odoo-python
 #: code:addons/wb_voip_skript/models/fassung.py:0
 msgid "Loop without a way to an end step: %(schritte)s"
+msgstr ""
+
+#. module: wb_voip_skript
+#. odoo-javascript
+#: code:addons/wb_voip_skript/static/src/editor/editor.xml:0
+msgid "Make start step"
 msgstr ""
 
 #. module: wb_voip_skript
@@ -448,6 +649,8 @@ msgid "May create and edit call scripts."
 msgstr ""
 
 #. module: wb_voip_skript
+#. odoo-javascript
+#: code:addons/wb_voip_skript/static/src/editor/editor.js:0
 #: model:ir.model.fields.selection,name:wb_voip_skript.selection__wb_voip_skript_frage__typ__mehrfach
 msgid "Multiple choice"
 msgstr ""
@@ -456,6 +659,19 @@ msgstr ""
 #: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript__name
 #: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_schritt__name
 msgid "Name"
+msgstr ""
+
+#. module: wb_voip_skript
+#. odoo-javascript
+#: code:addons/wb_voip_skript/static/src/editor/editor.js:0
+msgid "New objection"
+msgstr ""
+
+#. module: wb_voip_skript
+#. odoo-javascript
+#: code:addons/wb_voip_skript/static/src/editor/editor.js:0
+#: code:addons/wb_voip_skript/static/src/editor/editor.xml:0
+msgid "New step"
 msgstr ""
 
 #. module: wb_voip_skript
@@ -502,12 +718,20 @@ msgid "No opportunity to write the field to."
 msgstr ""
 
 #. module: wb_voip_skript
+#. odoo-javascript
+#: code:addons/wb_voip_skript/static/src/editor/editor.xml:0
+msgid "No problems found."
+msgstr ""
+
+#. module: wb_voip_skript
 #. odoo-python
 #: code:addons/wb_voip_skript/models/fassung.py:0
 msgid "No start step is set."
 msgstr ""
 
 #. module: wb_voip_skript
+#. odoo-javascript
+#: code:addons/wb_voip_skript/static/src/editor/editor.js:0
 #: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_fassung__nummer
 #: model:ir.model.fields.selection,name:wb_voip_skript.selection__wb_voip_skript_frage__typ__zahl
 msgid "Number"
@@ -519,12 +743,15 @@ msgid "Number value"
 msgstr ""
 
 #. module: wb_voip_skript
+#. odoo-javascript
+#: code:addons/wb_voip_skript/static/src/editor/editor.xml:0
 #: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_einwand__name
 msgid "Objection"
 msgstr ""
 
 #. module: wb_voip_skript
 #. odoo-javascript
+#: code:addons/wb_voip_skript/static/src/editor/editor.xml:0
 #: code:addons/wb_voip_skript/static/src/skript_lauf/skript_lauf.xml:0
 #: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_fassung__einwand_ids
 msgid "Objections"
@@ -538,6 +765,12 @@ msgstr ""
 #. module: wb_voip_skript
 #: model:ir.model.fields.selection,name:wb_voip_skript.selection__wb_voip_skript_fassung__zustand__alt
 msgid "Old"
+msgstr ""
+
+#. module: wb_voip_skript
+#. odoo-javascript
+#: code:addons/wb_voip_skript/static/src/editor/editor.xml:0
+msgid "One option per line"
 msgstr ""
 
 #. module: wb_voip_skript
@@ -560,6 +793,12 @@ msgstr ""
 
 #. module: wb_voip_skript
 #. odoo-python
+#: code:addons/wb_voip_skript/models/editor.py:0
+msgid "Only the draft or the published version can be tested."
+msgstr ""
+
+#. module: wb_voip_skript
+#. odoo-python
 #: code:addons/wb_voip_skript/models/lauf.py:0
 msgid "Only the published version of a call script can be started."
 msgstr ""
@@ -571,6 +810,14 @@ msgid "Only whole numbers fit this field."
 msgstr ""
 
 #. module: wb_voip_skript
+#. odoo-javascript
+#: code:addons/wb_voip_skript/static/src/editor/editor.xml:0
+msgid "Open the editor from a call script (\"Edit flow\")."
+msgstr ""
+
+#. module: wb_voip_skript
+#. odoo-javascript
+#: code:addons/wb_voip_skript/static/src/editor/editor.xml:0
 #: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_antwort__lead_id
 #: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_lauf__lead_id
 #: model:ir.model.fields.selection,name:wb_voip_skript.selection__wb_voip_skript_frage__ziel_modell__crm_lead
@@ -594,6 +841,7 @@ msgstr ""
 
 #. module: wb_voip_skript
 #. odoo-python
+#: code:addons/wb_voip_skript/models/editor.py:0
 #: code:addons/wb_voip_skript/models/lauf.py:0
 msgid "Please answer the required questions: %(fragen)s"
 msgstr ""
@@ -605,7 +853,30 @@ msgid "Please choose a call script."
 msgstr ""
 
 #. module: wb_voip_skript
+#. odoo-python
+#: code:addons/wb_voip_skript/models/editor.py:0
+msgid "Please fill in all names and texts."
+msgstr ""
+
+#. module: wb_voip_skript
+#: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_schritt__pos_x
+msgid "Position X"
+msgstr ""
+
+#. module: wb_voip_skript
+#: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_schritt__pos_y
+msgid "Position Y"
+msgstr ""
+
+#. module: wb_voip_skript
+#. odoo-javascript
+#: code:addons/wb_voip_skript/static/src/editor/editor.xml:0
+msgid "Publish"
+msgstr ""
+
+#. module: wb_voip_skript
 #: model:ir.model.fields.selection,name:wb_voip_skript.selection__wb_voip_skript_fassung__zustand__veroeffentlicht
+#: model_terms:ir.ui.view,arch_db:wb_voip_skript.wb_voip_skript_view_list
 msgid "Published"
 msgstr ""
 
@@ -621,10 +892,13 @@ msgstr ""
 
 #. module: wb_voip_skript
 #: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript__aktuelle_id
+#: model_terms:ir.ui.view,arch_db:wb_voip_skript.wb_voip_skript_view_form
 msgid "Published version"
 msgstr ""
 
 #. module: wb_voip_skript
+#. odoo-javascript
+#: code:addons/wb_voip_skript/static/src/editor/editor.xml:0
 #: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_antwort__frage_id
 #: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_frage__text
 msgid "Question"
@@ -650,8 +924,16 @@ msgid "Question text"
 msgstr ""
 
 #. module: wb_voip_skript
+#. odoo-javascript
+#: code:addons/wb_voip_skript/static/src/editor/editor.xml:0
 #: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_schritt__frage_ids
 msgid "Questions"
+msgstr ""
+
+#. module: wb_voip_skript
+#. odoo-javascript
+#: code:addons/wb_voip_skript/static/src/editor/editor.xml:0
+msgid "Read only"
 msgstr ""
 
 #. module: wb_voip_skript
@@ -667,9 +949,40 @@ msgstr ""
 
 #. module: wb_voip_skript
 #. odoo-javascript
+#: code:addons/wb_voip_skript/static/src/editor/editor.xml:0
+msgid "Remove objection"
+msgstr ""
+
+#. module: wb_voip_skript
+#. odoo-javascript
+#: code:addons/wb_voip_skript/static/src/editor/editor.xml:0
+msgid "Remove question"
+msgstr ""
+
+#. module: wb_voip_skript
+#. odoo-javascript
+#: code:addons/wb_voip_skript/static/src/editor/editor.xml:0
+msgid "Remove transition"
+msgstr ""
+
+#. module: wb_voip_skript
+#. odoo-javascript
+#: code:addons/wb_voip_skript/static/src/editor/editor.xml:0
 #: code:addons/wb_voip_skript/static/src/skript_lauf/skript_lauf.xml:0
 #: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_frage__pflicht
 msgid "Required"
+msgstr ""
+
+#. module: wb_voip_skript
+#. odoo-javascript
+#: code:addons/wb_voip_skript/static/src/editor/editor.xml:0
+msgid "Save"
+msgstr ""
+
+#. module: wb_voip_skript
+#. odoo-javascript
+#: code:addons/wb_voip_skript/static/src/editor/editor.js:0
+msgid "Saved."
 msgstr ""
 
 #. module: wb_voip_skript
@@ -689,6 +1002,12 @@ msgid "Script shown during the call; its published version is started."
 msgstr ""
 
 #. module: wb_voip_skript
+#. odoo-javascript
+#: code:addons/wb_voip_skript/static/src/editor/editor.xml:0
+msgid "Select a step to edit it. Objections are available in every step."
+msgstr ""
+
+#. module: wb_voip_skript
 #: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_einwand__sequence
 #: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_frage__sequence
 #: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_schritt__sequence
@@ -703,6 +1022,18 @@ msgid "Show text and objections"
 msgstr ""
 
 #. module: wb_voip_skript
+#. odoo-javascript
+#: code:addons/wb_voip_skript/static/src/editor/editor.xml:0
+msgid "Show the text if"
+msgstr ""
+
+#. module: wb_voip_skript
+#. odoo-javascript
+#: code:addons/wb_voip_skript/static/src/editor/editor.xml:0
+msgid "Simple"
+msgstr ""
+
+#. module: wb_voip_skript
 #: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_uebergang__pflicht_ignorieren
 msgid "Skip required questions"
 msgstr ""
@@ -713,11 +1044,21 @@ msgid "Special category"
 msgstr ""
 
 #. module: wb_voip_skript
+#. odoo-javascript
+#: code:addons/wb_voip_skript/static/src/editor/editor.xml:0
 #: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_frage__besondere_kategorie
 msgid "Special category (Art. 9 GDPR)"
 msgstr ""
 
 #. module: wb_voip_skript
+#. odoo-javascript
+#: code:addons/wb_voip_skript/static/src/editor/editor.js:0
+msgid "Start"
+msgstr ""
+
+#. module: wb_voip_skript
+#. odoo-javascript
+#: code:addons/wb_voip_skript/static/src/editor/editor.xml:0
 #: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_fassung__start_schritt_id
 msgid "Start step"
 msgstr ""
@@ -725,6 +1066,12 @@ msgstr ""
 #. module: wb_voip_skript
 #: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_fassung__zustand
 msgid "State"
+msgstr ""
+
+#. module: wb_voip_skript
+#. odoo-javascript
+#: code:addons/wb_voip_skript/static/src/editor/editor.xml:0
+msgid "Stay in the step"
 msgstr ""
 
 #. module: wb_voip_skript
@@ -760,11 +1107,24 @@ msgid ""
 msgstr ""
 
 #. module: wb_voip_skript
+#. odoo-javascript
+#: code:addons/wb_voip_skript/static/src/editor/editor.xml:0
+msgid "Step name"
+msgstr ""
+
+#. module: wb_voip_skript
 #: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_fassung__schritt_ids
 msgid "Steps"
 msgstr ""
 
 #. module: wb_voip_skript
+#: model_terms:ir.actions.act_window,help:wb_voip_skript.wb_voip_skript_action
+msgid "Steps, questions and branches guide the conversation in the softphone."
+msgstr ""
+
+#. module: wb_voip_skript
+#. odoo-javascript
+#: code:addons/wb_voip_skript/static/src/editor/editor.xml:0
 #: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_schritt__abschluss_vorschlag
 msgid "Suggested outcome"
 msgstr ""
@@ -775,9 +1135,29 @@ msgid "Technical name of the answer, unique per version (a-z, 0-9, _)."
 msgstr ""
 
 #. module: wb_voip_skript
+#. odoo-javascript
+#: code:addons/wb_voip_skript/static/src/editor/editor.xml:0
+msgid "Test"
+msgstr ""
+
+#. module: wb_voip_skript
+#. odoo-javascript
+#: code:addons/wb_voip_skript/static/src/editor/editor.xml:0
+msgid "Test run (nothing is saved)"
+msgstr ""
+
+#. module: wb_voip_skript
+#. odoo-javascript
+#: code:addons/wb_voip_skript/static/src/editor/editor.js:0
 #: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_schritt__text
 #: model:ir.model.fields.selection,name:wb_voip_skript.selection__wb_voip_skript_frage__typ__text
 msgid "Text"
+msgstr ""
+
+#. module: wb_voip_skript
+#. odoo-javascript
+#: code:addons/wb_voip_skript/static/src/editor/editor.xml:0
+msgid "Text to read out"
 msgstr ""
 
 #. module: wb_voip_skript
@@ -864,6 +1244,7 @@ msgstr ""
 
 #. module: wb_voip_skript
 #. odoo-python
+#: code:addons/wb_voip_skript/models/editor.py:0
 #: code:addons/wb_voip_skript/models/frage.py:0
 msgid "The field \"%(feld)s\" cannot be used for this question."
 msgstr ""
@@ -942,6 +1323,12 @@ msgstr ""
 
 #. module: wb_voip_skript
 #. odoo-python
+#: code:addons/wb_voip_skript/models/editor.py:0
+msgid "The step was not found in this version."
+msgstr ""
+
+#. module: wb_voip_skript
+#. odoo-python
 #: code:addons/wb_voip_skript/models/antwort.py:0
 msgid "The text is too long for this field."
 msgstr ""
@@ -971,6 +1358,12 @@ msgid "The version cannot be published:"
 msgstr ""
 
 #. module: wb_voip_skript
+#. odoo-javascript
+#: code:addons/wb_voip_skript/static/src/editor/editor.js:0
+msgid "The version has been published."
+msgstr ""
+
+#. module: wb_voip_skript
 #. odoo-python
 #: code:addons/wb_voip_skript/models/fassung.py:0
 msgid "The version has no steps."
@@ -984,8 +1377,15 @@ msgstr ""
 
 #. module: wb_voip_skript
 #. odoo-python
+#: code:addons/wb_voip_skript/models/editor.py:0
 #: code:addons/wb_voip_skript/models/lauf.py:0
 msgid "This button cannot be used in this step."
+msgstr ""
+
+#. module: wb_voip_skript
+#. odoo-javascript
+#: code:addons/wb_voip_skript/static/src/editor/editor.xml:0
+msgid "This is not valid JSON."
 msgstr ""
 
 #. module: wb_voip_skript
@@ -1013,6 +1413,8 @@ msgid "Too many objections in this run."
 msgstr ""
 
 #. module: wb_voip_skript
+#. odoo-javascript
+#: code:addons/wb_voip_skript/static/src/editor/editor.xml:0
 #: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_schritt__uebergang_ids
 msgid "Transitions"
 msgstr ""
@@ -1032,8 +1434,21 @@ msgstr ""
 
 #. module: wb_voip_skript
 #. odoo-javascript
+#: code:addons/wb_voip_skript/static/src/editor/editor.js:0
 #: code:addons/wb_voip_skript/static/src/skript_lauf/skript_lauf.js:0
 msgid "Unknown error"
+msgstr ""
+
+#. module: wb_voip_skript
+#. odoo-javascript
+#: code:addons/wb_voip_skript/static/src/editor/editor.xml:0
+msgid "Unsaved changes"
+msgstr ""
+
+#. module: wb_voip_skript
+#. odoo-javascript
+#: code:addons/wb_voip_skript/static/src/editor/editor.xml:0
+msgid "Usable without answering required questions"
 msgstr ""
 
 #. module: wb_voip_skript
@@ -1053,6 +1468,7 @@ msgstr ""
 
 #. module: wb_voip_skript
 #: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript__fassung_ids
+#: model_terms:ir.ui.view,arch_db:wb_voip_skript.wb_voip_skript_view_form
 msgid "Versions"
 msgstr ""
 
@@ -1088,6 +1504,14 @@ msgid "WB VoIP: Call button"
 msgstr ""
 
 #. module: wb_voip_skript
+#. odoo-javascript
+#: code:addons/wb_voip_skript/static/src/editor/editor.xml:0
+msgid ""
+"Without button text, a transition is taken automatically if its condition "
+"holds (in this order); otherwise the default next step follows."
+msgstr ""
+
+#. module: wb_voip_skript
 #: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_frage__ziel_modell
 msgid "Write to"
 msgstr ""
@@ -1106,6 +1530,8 @@ msgid "Yes"
 msgstr ""
 
 #. module: wb_voip_skript
+#. odoo-javascript
+#: code:addons/wb_voip_skript/static/src/editor/editor.js:0
 #: model:ir.model.fields.selection,name:wb_voip_skript.selection__wb_voip_skript_frage__typ__janein
 msgid "Yes/No"
 msgstr ""
@@ -1114,4 +1540,66 @@ msgstr ""
 #. odoo-python
 #: code:addons/wb_voip_skript/models/antwort.py:0
 msgid "You are not allowed to change this record."
+msgstr ""
+
+#. module: wb_voip_skript
+#. odoo-javascript
+#: code:addons/wb_voip_skript/static/src/editor/editor.js:0
+#: code:addons/wb_voip_skript/static/src/editor/editor.xml:0
+msgid "always"
+msgstr ""
+
+#. module: wb_voip_skript
+#. odoo-javascript
+#: code:addons/wb_voip_skript/static/src/editor/bedingung_feld.js:0
+msgid "and"
+msgstr ""
+
+#. module: wb_voip_skript
+#. odoo-javascript
+#: code:addons/wb_voip_skript/static/src/editor/bedingung_feld.js:0
+msgid "contains"
+msgstr ""
+
+#. module: wb_voip_skript
+#: model_terms:ir.ui.view,arch_db:wb_voip_skript.wb_voip_skript_view_form
+msgid "e.g. Appointment for health insurance"
+msgstr ""
+
+#. module: wb_voip_skript
+#. odoo-javascript
+#: code:addons/wb_voip_skript/static/src/editor/bedingung_feld.js:0
+msgid "is empty"
+msgstr ""
+
+#. module: wb_voip_skript
+#. odoo-javascript
+#: code:addons/wb_voip_skript/static/src/editor/bedingung_feld.js:0
+msgid "is not empty"
+msgstr ""
+
+#. module: wb_voip_skript
+#. odoo-javascript
+#: code:addons/wb_voip_skript/static/src/editor/bedingung_feld.js:0
+#: code:addons/wb_voip_skript/static/src/editor/editor.xml:0
+msgid "no"
+msgstr ""
+
+#. module: wb_voip_skript
+#. odoo-javascript
+#: code:addons/wb_voip_skript/static/src/editor/editor.xml:0
+msgid "none"
+msgstr ""
+
+#. module: wb_voip_skript
+#. odoo-javascript
+#: code:addons/wb_voip_skript/static/src/editor/bedingung_feld.js:0
+msgid "or"
+msgstr ""
+
+#. module: wb_voip_skript
+#. odoo-javascript
+#: code:addons/wb_voip_skript/static/src/editor/bedingung_feld.js:0
+#: code:addons/wb_voip_skript/static/src/editor/editor.xml:0
+msgid "yes"
 msgstr ""
