@@ -1,0 +1,339 @@
+from odoo.exceptions import AccessError, UserError
+
+from .test_fassung import FassungCase
+
+
+class LaufCase(FassungCase):
+    """A published script with branching, a hidden required question and objections."""
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        # Agent A darf alle Vorgänge lesen (sonst sieht er den Test-Vorgang nicht)
+        cls.user_a.group_ids = [(4, cls.env.ref('sales_team.group_sale_salesman_all_leads').id)]
+
+    def setUp(self):
+        super().setUp()
+        self.skript, self.fassung = self._skript('Raucher-Skript')
+        f = self.fassung
+        self.ende = self._schritt(f, 'Ende', ist_ende=True, abschluss_vorschlag='termin')
+        self.s5a = self._schritt(f, '5a Nichtraucher', standard_nachfolger_id=self.ende.id)
+        self.s5b = self._schritt(f, '5b Raucher', standard_nachfolger_id=self.ende.id)
+        self.start = self._schritt(
+            f, 'Start', text='<p>Hallo {name}, hier ist {agent}.</p>',
+            standard_nachfolger_id=self.s5a.id)
+        self._frage(self.start, 'raucher', typ='janein', pflicht=True, sequence=1)
+        self._frage(self.start, 'seit_wann', pflicht=True, sequence=2,
+                    sichtbar_wenn={'frage': 'raucher', 'op': 'gleich', 'wert': True})
+        self._frage(self.s5b, 'menge', typ='zahl', pflicht=True)
+        self._frage(self.s5a, 'sport', typ='auswahl', optionen=['ja', 'nein'])
+        self.ueb_raucher = self._uebergang(
+            self.start, self.s5b, {'frage': 'raucher', 'op': 'gleich', 'wert': True})
+        self.knopf = self._uebergang(self.s5a, self.ende, None, knopf_text='Termin vereinbart')
+        Einwand = self.env['wb.voip.skript.einwand'].with_user(self.editor)
+        self.einwand_zeit = Einwand.create({
+            'fassung_id': f.id, 'name': 'Keine Zeit', 'antwort': '<p>Nur zwei Minuten.</p>',
+            'sprung_id': self.s5a.id})
+        self.einwand_teuer = Einwand.create({
+            'fassung_id': f.id, 'name': 'Zu teuer', 'antwort': '<p>Lohnt sich.</p>'})
+        f.start_schritt_id = self.start
+        f.with_user(self.editor).action_veroeffentlichen()
+        self.Lauf = self.env['wb.voip.skript.lauf'].with_user(self.user_a)
+
+    def _anruf(self, benutzer=None, zustand='laeuft'):
+        return self.env['wb.voip.anruf'].sudo().create({
+            'user_id': (benutzer or self.user_a).id, 'richtung': 'ausgehend',
+            'nummer': '+49 170 1234567', 'zustand': zustand})
+
+    def _starten(self, anruf=None, fassung=None):
+        zustand = self.Lauf.wb_voip_skript_starten(
+            (fassung or self.fassung).id, anruf.id if anruf else False, self.lead.id, False)
+        return self.Lauf.browse(zustand['lauf_id']), zustand
+
+
+class TestLauf(LaufCase):
+
+    def test_starten_idempotent(self):
+        anruf = self._anruf()
+        lauf, zustand = self._starten(anruf)
+        self.assertEqual(zustand['schritt']['id'], self.start.id)
+        self.assertEqual(lauf.user_id, self.user_a)
+        self.assertEqual(lauf.partner_id, self.kontakt)
+        self.assertEqual(lauf.pfad, [self.start.id])
+        # Platzhalter ersetzt (Kontakt und Agent)
+        self.assertIn('Hallo Skript Kontakt', zustand['schritt']['text'])
+        self.assertIn('VoIP Benutzer A', zustand['schritt']['text'])
+        self.assertEqual([f['key'] for f in zustand['schritt']['fragen']], ['raucher', 'seit_wann'])
+        self.assertEqual({e['name'] for e in zustand['einwaende']}, {'Keine Zeit', 'Zu teuer'})
+        self.assertFalse(zustand['kann_zurueck'])
+        lauf2, _zustand = self._starten(anruf)
+        self.assertEqual(lauf2, lauf)
+        self.assertEqual(self.Lauf.search_count([('anruf_id', '=', anruf.id)]), 1)
+
+    def test_starten_nur_veroeffentlicht(self):
+        _skript, entwurf, _start, _ende = self._einfach()
+        # Agenten sehen Entwürfe nicht, Editoren dürfen sie nicht starten
+        with self.assertRaises(AccessError):
+            self._starten(self._anruf(), fassung=entwurf)
+        with self.assertRaises(UserError):
+            self.env['wb.voip.skript.lauf'].with_user(self.editor).wb_voip_skript_starten(
+                entwurf.id, False, False, False)
+
+    def test_starten_eingaben_geprueft(self):
+        with self.assertRaises(UserError):
+            self.Lauf.wb_voip_skript_starten('1', False, False, False)
+        with self.assertRaises(UserError):
+            self.Lauf.wb_voip_skript_starten(self.fassung.id, [1], False, False)
+        with self.assertRaises(UserError):
+            self.Lauf.wb_voip_skript_starten(self.fassung.id, False, True, False)
+
+    def test_weiter_folgt_bedingung(self):
+        lauf, _zustand = self._starten(self._anruf())
+        zustand = lauf.wb_voip_skript_weiter({'raucher': True, 'seit_wann': '2010'}, False)
+        self.assertEqual(zustand['schritt']['id'], self.s5b.id)
+        self.assertEqual(lauf.pfad, [self.start.id, self.s5b.id])
+        self.assertEqual(lauf.aktueller_schritt_id, self.s5b)
+        self.assertTrue(zustand['kann_zurueck'])
+        self.assertEqual(lauf._antworten(), {'raucher': True, 'seit_wann': '2010'})
+
+    def test_weiter_standard_nachfolger(self):
+        lauf, _zustand = self._starten(self._anruf())
+        zustand = lauf.wb_voip_skript_weiter({'raucher': False}, False)
+        self.assertEqual(zustand['schritt']['id'], self.s5a.id)
+        self.assertEqual(zustand['schritt']['knoepfe'],
+                         [{'id': self.knopf.id, 'text': 'Termin vereinbart', 'bedingung': None}])
+        # Knopf führt zum Ende; Weiter auf dem Ende-Schritt beendet den Lauf
+        zustand = lauf.wb_voip_skript_weiter({'sport': 'ja'}, self.knopf.id)
+        self.assertEqual(zustand['schritt']['id'], self.ende.id)
+        self.assertTrue(zustand['schritt']['ist_ende'])
+        self.assertEqual(zustand['schritt']['abschluss_vorschlag'], 'termin')
+        self.assertFalse(lauf.beendet)
+        zustand = lauf.wb_voip_skript_weiter({}, False)
+        self.assertTrue(lauf.beendet)
+        self.assertTrue(zustand['beendet'])
+        self.assertFalse(zustand['kann_zurueck'])
+        with self.assertRaises(UserError):
+            lauf.wb_voip_skript_weiter({}, False)
+
+    def test_weiter_fremder_knopf_abgelehnt(self):
+        lauf, _zustand = self._starten(self._anruf())
+        # Knopf gehört zu Schritt 5a, der Lauf steht auf Start
+        with self.assertRaises(UserError):
+            lauf.wb_voip_skript_weiter({'raucher': False}, self.knopf.id)
+        self.assertEqual(lauf.aktueller_schritt_id, self.start)
+
+    def test_weiter_antworten_geprueft(self):
+        lauf, _zustand = self._starten(self._anruf())
+        for antworten in ({'raucher': 'ja'}, {'unbekannt': 'x'}, ['raucher'],
+                          {'raucher': False, 'seit_wann': 'x' * 5000}):
+            with self.assertRaises(UserError):
+                lauf.wb_voip_skript_weiter(antworten, False)
+        self.assertEqual(lauf.aktueller_schritt_id, self.start)
+        lauf.wb_voip_skript_weiter({'raucher': False}, False)
+        with self.assertRaises(UserError):
+            lauf.wb_voip_skript_weiter({'sport': 'vielleicht'}, False)
+
+    def test_weiter_veralteter_schritt(self):
+        lauf, _zustand = self._starten(self._anruf())
+        lauf.wb_voip_skript_weiter({'raucher': False}, False, schritt_id=self.start.id)
+        # Zweiter Tab mit altem Stand: kein doppelter Schritt
+        with self.assertRaises(UserError):
+            lauf.wb_voip_skript_weiter({}, False, schritt_id=self.start.id)
+        self.assertEqual(lauf.aktueller_schritt_id, self.s5a)
+
+    def test_pflichtfrage_blockiert_weiter(self):
+        lauf, _zustand = self._starten(self._anruf())
+        with self.assertRaises(UserError) as fehler:
+            lauf.wb_voip_skript_weiter({}, False)
+        self.assertIn('raucher', str(fehler.exception))
+        # Sichtbare Pflichtfrage „seit_wann“ (raucher = ja) fehlt
+        with self.assertRaises(UserError) as fehler:
+            lauf.wb_voip_skript_weiter({'raucher': True, 'seit_wann': '  '}, False)
+        self.assertIn('seit_wann', str(fehler.exception))
+        self.assertEqual(lauf.aktueller_schritt_id, self.start)
+        self.assertEqual(lauf._pflicht_offen(), ['raucher'])
+
+    def test_ausgeblendete_pflichtfrage_blockiert_nicht(self):
+        lauf, _zustand = self._starten(self._anruf())
+        # „seit_wann“ ist bei raucher = nein ausgeblendet; eine mitgeschickte Antwort verfällt
+        zustand = lauf.wb_voip_skript_weiter({'raucher': False, 'seit_wann': '2010'}, False)
+        self.assertEqual(zustand['schritt']['id'], self.s5a.id)
+        self.assertEqual(lauf._antworten(), {'raucher': False})
+        self.assertEqual(zustand['pflicht_offen'], [])
+
+    def test_pflicht_offen_auf_pfad(self):
+        lauf, _zustand = self._starten(self._anruf())
+        lauf.wb_voip_skript_weiter({'raucher': True, 'seit_wann': '2010'}, False)
+        # Pflichtfrage „menge“ im aktuellen Schritt 5b ist noch offen
+        self.assertEqual(lauf._pflicht_offen(), ['menge'])
+
+    def test_zurueck_verwirft_abhaengige(self):
+        lauf, _zustand = self._starten(self._anruf())
+        lauf.wb_voip_skript_weiter({'raucher': True, 'seit_wann': '2010'}, False)
+        lauf.wb_voip_skript_weiter({'menge': 20}, False)
+        self.assertEqual(lauf.aktueller_schritt_id, self.ende)
+        # Zurück vom Ende nach 5b: keine Antworten im Ende-Schritt, keine Rückfrage
+        zustand = lauf.wb_voip_skript_zurueck(False)
+        self.assertEqual(zustand['schritt']['id'], self.s5b.id)
+        wert = {f['key']: f['wert'] for f in zustand['schritt']['fragen']}
+        self.assertEqual(wert['menge'], 20)
+        # Zurück von 5b nach Start: Antwort „menge“ hängt am verlassenen Schritt
+        zustand = lauf.wb_voip_skript_zurueck(False)
+        self.assertEqual(zustand, {'rueckfrage': ['menge']})
+        self.assertEqual(lauf.aktueller_schritt_id, self.s5b)
+        self.assertEqual(lauf._antworten()['menge'], 20)
+        zustand = lauf.wb_voip_skript_zurueck(True)
+        self.assertEqual(zustand['schritt']['id'], self.start.id)
+        self.assertNotIn('menge', lauf._antworten())
+        # Antworten des Schritts, auf den man zurückgeht, bleiben zum Ändern
+        self.assertEqual(lauf._antworten(), {'raucher': True, 'seit_wann': '2010'})
+        self.assertFalse(zustand['kann_zurueck'])
+        with self.assertRaises(UserError):
+            lauf.wb_voip_skript_zurueck(True)
+
+    def test_einwand_zaehlt_und_springt(self):
+        lauf, _zustand = self._starten(self._anruf())
+        zustand = lauf.wb_voip_skript_einwand(self.einwand_teuer.id)
+        self.assertEqual(zustand['schritt']['id'], self.start.id)
+        zustand = lauf.wb_voip_skript_einwand(self.einwand_zeit.id)
+        self.assertEqual(zustand['schritt']['id'], self.s5a.id)
+        self.assertEqual(lauf.pfad, [self.start.id, self.s5a.id])
+        self.assertEqual([e['einwand_id'] for e in lauf.einwand_log],
+                         [self.einwand_teuer.id, self.einwand_zeit.id])
+        self.assertTrue(all(e['zeit'] for e in lauf.einwand_log))
+        # Zurück nach dem Sprung führt wieder auf den Schritt davor
+        zustand = lauf.wb_voip_skript_zurueck(True)
+        self.assertEqual(zustand['schritt']['id'], self.start.id)
+
+    def test_einwand_fremder_fassung_abgelehnt(self):
+        lauf, _zustand = self._starten(self._anruf())
+        _skript, anders, _start, _ende = self._einfach()
+        fremd = self.env['wb.voip.skript.einwand'].with_user(self.editor).create({
+            'fassung_id': anders.id, 'name': 'Fremd'})
+        with self.assertRaises(UserError):
+            lauf.wb_voip_skript_einwand(fremd.id)
+        with self.assertRaises(UserError):
+            lauf.wb_voip_skript_einwand('1')
+        self.assertFalse(lauf.einwand_log)
+
+    def test_lauf_bleibt_auf_alter_fassung(self):
+        lauf, _zustand = self._starten(self._anruf())
+        entwurf = self.skript.with_user(self.editor)._entwurf_anlegen()
+        neuer_start = entwurf.start_schritt_id
+        neuer_start.with_user(self.editor).write({'name': 'Start neu'})
+        entwurf.with_user(self.editor).action_veroeffentlichen()
+        self.assertEqual(self.fassung.zustand, 'alt')
+        zustand = lauf.wb_voip_skript_weiter({'raucher': True, 'seit_wann': '2010'}, False)
+        self.assertEqual(lauf.fassung_id, self.fassung)
+        self.assertEqual(zustand['schritt']['id'], self.s5b.id)
+        # Derselbe Anruf mit der alten Fassung liefert den bestehenden Lauf
+        lauf2, _zustand = self._starten(lauf.anruf_id)
+        self.assertEqual(lauf2, lauf)
+        # Ein neuer Lauf auf der alten Fassung entsteht nicht mehr
+        with self.assertRaises(UserError):
+            self._starten(self._anruf())
+
+    def test_fremder_anruf_abgelehnt(self):
+        anruf_b = self._anruf(self.user_b)
+        with self.assertRaises(AccessError):
+            self._starten(anruf_b)
+
+    def test_fremder_lauf_abgelehnt(self):
+        lauf, _zustand = self._starten(self._anruf())
+        lauf_b = lauf.with_user(self.user_b)
+        with self.assertRaises(AccessError):
+            lauf_b.wb_voip_skript_weiter({'raucher': False}, False)
+        with self.assertRaises(AccessError):
+            lauf_b.wb_voip_skript_einwand(self.einwand_teuer.id)
+        self.assertFalse(self.env['wb.voip.skript.lauf'].with_user(self.user_b).search([]))
+        # Der Editor liest Läufe seiner Firma, bedient sie aber nicht
+        self.assertIn(lauf, self.env['wb.voip.skript.lauf'].with_user(self.editor).search([]))
+        with self.assertRaises(AccessError):
+            lauf.with_user(self.editor).wb_voip_skript_weiter({'raucher': False}, False)
+
+    def test_lauf_nicht_direkt_schreibbar(self):
+        lauf, _zustand = self._starten(self._anruf())
+        with self.assertRaises(AccessError):
+            lauf.write({'beendet': True})
+        with self.assertRaises(AccessError):
+            self.Lauf.create({'fassung_id': self.fassung.id})
+        with self.assertRaises(AccessError):
+            lauf.unlink()
+
+    def test_vorgang_ohne_leserecht_abgelehnt(self):
+        geheim = self.env['crm.lead'].create({'name': 'Geheim', 'type': 'opportunity'})
+        agent = self.user_b  # ohne Vertriebsgruppe: kein Leserecht an Vorgängen
+        with self.assertRaises(AccessError):
+            self.env['wb.voip.skript.lauf'].with_user(agent).wb_voip_skript_starten(
+                self.fassung.id, False, geheim.id, False)
+
+    def test_anruf_ende_beendet_lauf(self):
+        anruf = self._anruf()
+        lauf, _zustand = self._starten(anruf)
+        anruf.write({'zustand': 'beendet'})
+        self.assertTrue(lauf.beendet)
+        with self.assertRaises(UserError):
+            lauf.wb_voip_skript_weiter({'raucher': False}, False)
+        # Bestehender Lauf am beendeten Anruf bleibt abrufbar, ein neuer entsteht nicht
+        _lauf, zustand = self._starten(anruf)
+        self.assertTrue(zustand['beendet'])
+        _skript, anders, start, _ende = self._einfach()
+        anders.with_user(self.editor).action_veroeffentlichen()
+        with self.assertRaises(UserError):
+            self.Lauf.wb_voip_skript_starten(anders.id, anruf.id, False, False)
+
+    def test_besondere_kategorie_nach_ende_ohne_wert(self):
+        _skript, fassung = self._skript('Art. 9')
+        ende = self._schritt(fassung, 'Ende', ist_ende=True)
+        self._frage(ende, 'gesundheit', besondere_kategorie=True)
+        self._frage(ende, 'notiz')
+        fassung.start_schritt_id = ende
+        fassung.with_user(self.editor).action_veroeffentlichen()
+        anruf = self._anruf()
+        lauf, _zustand = self._starten(anruf, fassung=fassung)
+        zustand = lauf.wb_voip_skript_weiter({'gesundheit': 'krank', 'notiz': 'ok'}, False)
+        werte = {f['key']: f['wert'] for f in zustand['schritt']['fragen']}
+        self.assertEqual(werte, {'gesundheit': None, 'notiz': 'ok'})
+
+    def test_antwort_typen(self):
+        _skript, fassung = self._skript('Typen')
+        ende = self._schritt(fassung, 'Ende', ist_ende=True)
+        self._frage(ende, 'termin', typ='datum')
+        self._frage(ende, 'themen', typ='mehrfach', optionen=['kfz', 'haus'])
+        self._frage(ende, 'alter', typ='zahl')
+        fassung.start_schritt_id = ende
+        fassung.with_user(self.editor).action_veroeffentlichen()
+        lauf, _zustand = self._starten(self._anruf(), fassung=fassung)
+        for antworten in ({'termin': '2026-W49-1'}, {'termin': '2026-02-30'},
+                          {'themen': ['boot']}, {'themen': 'kfz'}, {'alter': float('nan')},
+                          {'alter': 2 ** 60}, {'alter': True}):
+            with self.assertRaises(UserError):
+                lauf.wb_voip_skript_weiter(antworten, False)
+        lauf.wb_voip_skript_weiter(
+            {'termin': '2026-12-03', 'themen': ['kfz', 'kfz', 'haus'], 'alter': 42}, False)
+        self.assertEqual(lauf._antworten(),
+                         {'termin': '2026-12-03', 'themen': ['kfz', 'haus'], 'alter': 42})
+
+    def test_meldung_deutsch(self):
+        self.env['res.lang']._activate_lang('de_DE')
+        lauf, _zustand = self._starten(self._anruf())
+        with self.assertRaises(UserError) as fehler:
+            lauf.with_context(lang='de_DE').wb_voip_skript_weiter({}, False)
+        self.assertIn('Bitte beantworten Sie die Pflichtfragen', str(fehler.exception))
+
+    def test_ohne_lizenz_skript(self):
+        lauf, _zustand = self._starten(self._anruf())
+        self._lizenz_fehlt()
+        with self.assertRaises(UserError):
+            self._starten(self._anruf())
+        with self.assertRaises(UserError):
+            lauf.wb_voip_skript_weiter({'raucher': False}, False)
+        with self.assertRaises(UserError):
+            lauf.wb_voip_skript_zurueck(True)
+        with self.assertRaises(UserError):
+            lauf.wb_voip_skript_einwand(self.einwand_teuer.id)
+
+    def test_nur_voip_benutzer(self):
+        with self.assertRaises(AccessError):
+            self.env['wb.voip.skript.lauf'].with_user(self.env.ref('base.public_user')) \
+                .wb_voip_skript_starten(self.fassung.id, False, False, False)

@@ -99,4 +99,18 @@
         <field name="domain_force">[(1, '=', 1)]</field>
         <field name="groups" eval="[(4, ref('group_editor'))]"/>
     </record>
+
+    <!-- Läufe: Agenten sehen nur ihre eigenen, Editoren alle ihrer Firmen -->
+    <record id="regel_lauf_benutzer" model="ir.rule">
+        <field name="name">WB VoIP Skript: lauf – eigene (Benutzer)</field>
+        <field name="model_id" ref="model_wb_voip_skript_lauf"/>
+        <field name="domain_force">[('user_id', '=', user.id)]</field>
+        <field name="groups" eval="[(4, ref('wb_voip.group_wb_voip_user'))]"/>
+    </record>
+    <record id="regel_lauf_editor" model="ir.rule">
+        <field name="name">WB VoIP Skript: lauf – Firma (Editor)</field>
+        <field name="model_id" ref="model_wb_voip_skript_lauf"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+        <field name="groups" eval="[(4, ref('group_editor'))]"/>
+    </record>
 </odoo>

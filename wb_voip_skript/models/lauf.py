@@ -1,0 +1,466 @@
+import datetime
+import math
+import re
+
+import psycopg2
+
+from odoo import api, fields, models
+from odoo.exceptions import AccessError, UserError
+from odoo.tools import SQL
+
+from odoo.addons.wb_license_client.models.wb_license_client import license_required
+from odoo.addons.wb_voip.models import PRODUKT_CODE as VOIP_CODE
+from odoo.addons.wb_voip.models.wb_voip_anruf import FINALE_ZUSTAENDE
+from odoo.addons.wb_voip.tools.rechte import nur_voip_benutzer
+
+from . import PRODUKT_CODE
+from ..tools import bedingung, platzhalter
+
+# Grenzen gegen unbegrenzt wachsende Läufe (Schleifen, Einwand-Sprünge) und große Eingaben
+MAX_PFAD = 200
+MAX_EINWAENDE = 500
+MAX_ANTWORT_TEXT = 2000
+_LEERRAUM = ' \t\n\r'
+_ISO_DATUM = re.compile(r'[0-9]{4}-[0-9]{2}-[0-9]{2}')
+
+
+def _id_pruefen(env, wert, pflicht=False):
+    """Return ``wert`` as record id (``0`` for "none"); raise ``UserError`` on anything else."""
+    if wert is False or wert is None:
+        if pflicht:
+            raise UserError(env._("Invalid request."))
+        return 0
+    # bool ist eine Unterklasse von int, gilt hier aber nicht als ID
+    if isinstance(wert, bool) or not isinstance(wert, int) or not 0 < wert < 2 ** 31:
+        raise UserError(env._("Invalid request."))
+    return wert
+
+
+def _antwort_normalisieren(frage, wert):
+    """Return the answer ``wert`` for ``frage`` in stored form, ``None`` if empty.
+
+    Raises ``ValueError`` if the value does not fit the question type.
+    """
+    if wert is None:
+        return None
+    typ = frage.typ
+    if typ == 'janein':
+        if not isinstance(wert, bool):
+            raise ValueError
+        return wert
+    if typ == 'zahl':
+        if isinstance(wert, bool) or not isinstance(wert, (int, float)):
+            raise ValueError
+        # Nur Zahlen, die JavaScript exakt darstellt (wie in den Bedingungen)
+        if isinstance(wert, float) and not math.isfinite(wert):
+            raise ValueError
+        if abs(wert) > bedingung.MAX_GANZZAHL:
+            raise ValueError
+        return wert
+    if typ == 'mehrfach':
+        if not isinstance(wert, list):
+            raise ValueError
+        optionen = frage.optionen or []
+        auswahl = []
+        for teil in wert:
+            if not isinstance(teil, str) or teil not in optionen:
+                raise ValueError
+            if teil not in auswahl:
+                auswahl.append(teil)
+        return auswahl or None
+    if not isinstance(wert, str):
+        raise ValueError
+    if not wert.strip(_LEERRAUM):
+        return None
+    if typ == 'auswahl':
+        if wert not in (frage.optionen or []):
+            raise ValueError
+        return wert
+    if typ == 'datum':
+        # Nur ISO-Datum JJJJ-MM-TT (so vergleichen auch die Bedingungen)
+        if not _ISO_DATUM.fullmatch(wert):
+            raise ValueError
+        datetime.date.fromisoformat(wert)
+        return wert
+    if len(wert) > MAX_ANTWORT_TEXT:
+        raise ValueError
+    return wert
+
+
+class WbVoipSkriptLauf(models.Model):
+    """A run of a published script version during a call: path, answers and objections."""
+
+    _name = 'wb.voip.skript.lauf'
+    _description = 'Call script run'
+    _order = 'create_date desc, id desc'
+
+    fassung_id = fields.Many2one(
+        'wb.voip.skript.fassung', string='Version', required=True, readonly=True,
+        ondelete='cascade', index=True)
+    company_id = fields.Many2one(
+        related='fassung_id.company_id', string='Company', store=True, index=True)
+    user_id = fields.Many2one(
+        'res.users', string='Agent', required=True, readonly=True, index=True,
+        ondelete='cascade', default=lambda self: self.env.user)
+    anruf_id = fields.Many2one(
+        'wb.voip.anruf', string='Call', readonly=True, ondelete='set null',
+        index='btree_not_null')
+    # Antworten folgen der Löschung von Vorgang und Kontakt
+    lead_id = fields.Many2one(
+        'crm.lead', string='Opportunity', readonly=True, ondelete='cascade',
+        index='btree_not_null')
+    partner_id = fields.Many2one(
+        'res.partner', string='Contact', readonly=True, ondelete='cascade',
+        index='btree_not_null')
+    pfad = fields.Json(string='Path', readonly=True, copy=False)
+    aktueller_schritt_id = fields.Many2one(
+        'wb.voip.skript.schritt', string='Current step', readonly=True, ondelete='restrict')
+    beendet = fields.Boolean(string='Finished', readonly=True, copy=False, index=True)
+    einwand_log = fields.Json(string='Objections used', readonly=True, copy=False)
+    # Vorläufiger Antwortspeicher (Schlüssel → Wert), nur über _antworten*() benutzt; Task 5 ersetzt
+    # ihn durch eigene Antwort-Datensätze. Feldgruppe: per RPC für niemanden lesbar (Art. 9 DSGVO)
+    antworten_speicher = fields.Json(
+        string='Answers (internal)', readonly=True, copy=False, groups='base.group_system')
+
+    _anruf_fassung_eindeutig = models.UniqueIndex(
+        '(anruf_id, fassung_id) WHERE anruf_id IS NOT NULL',
+        "A call has only one run per script version.")
+
+    # --- Hilfen ---------------------------------------------------------------------------------
+
+    def _eigener_gesperrt(self):
+        """Check that the single run belongs to the caller; lock it and return it with sudo."""
+        self.ensure_one()
+        self.check_access('read')  # Datensatzregel: fremde Läufe sind für Agenten unsichtbar
+        if self.user_id != self.env.user:
+            # Editoren lesen Läufe ihrer Firma, bedienen sie aber nicht
+            raise AccessError(self.env._("This is not your script run."))
+        # Zwei Fenster desselben Laufs nacheinander abarbeiten, nicht gleichzeitig
+        self.env.cr.execute(SQL(
+            'SELECT id FROM wb_voip_skript_lauf WHERE id = %s FOR UPDATE', self.id))
+        self.invalidate_recordset()
+        # sudo: Lauf gehört dem Aufrufer (oben geprüft); Lauf-Felder schreibt nur der Server
+        return self.sudo()
+
+    def _offen_pruefen(self):
+        if self.beendet:
+            raise UserError(self.env._("The script run has ended."))
+
+    def _pfad_erweitern(self, schritt):
+        pfad = list(self.pfad or [])
+        if len(pfad) >= MAX_PFAD:
+            raise UserError(self.env._("The script run is too long. Please start it again."))
+        self.write({'pfad': pfad + [schritt.id], 'aktueller_schritt_id': schritt.id})
+
+    def _beenden(self):
+        """Mark the runs as finished (end step done or call ended); hook for extensions."""
+        self.filtered(lambda lauf: not lauf.beendet).write({'beendet': True})
+
+    @staticmethod
+    def _sichtbar(baum, antworten):
+        return bedingung.pruefen(bedingung.aus_feld(baum), antworten)
+
+    # --- Antworten (Haken für das Speichern in eigenen Datensätzen) ----------------------------
+
+    def _antworten(self):
+        """Return the stored answers of the run as ``{key: value}`` (empty answers are missing)."""
+        self.ensure_one()
+        # sudo: interner Speicher, Zugriff auf den Lauf ist vom Aufrufer geprüft
+        return dict(self.sudo().antworten_speicher or {})
+
+    def _antworten_speichern(self, schritt, werte):
+        """Store the answers to the questions of ``schritt``.
+
+        :param werte: ``{key: value}`` for every question of the step, already validated and
+            normalized; ``None`` means "no answer" (remove a stored one)
+        """
+        self.ensure_one()
+        antworten = self._antworten()
+        for key, wert in werte.items():
+            if wert is None:
+                antworten.pop(key, None)
+            else:
+                antworten[key] = wert
+        self.sudo().antworten_speicher = antworten
+
+    def _antworten_verwerfen(self, keys):
+        """Remove the answers to the questions ``keys`` (going back over a step)."""
+        self.ensure_one()
+        antworten = self._antworten()
+        for key in keys:
+            antworten.pop(key, None)
+        self.sudo().antworten_speicher = antworten
+
+    # --- Zustand --------------------------------------------------------------------------------
+
+    def _pflicht_offen(self):
+        """Return the keys of visible required questions on the path taken without an answer."""
+        self.ensure_one()
+        antworten = self._antworten()
+        offen = []
+        # sudo: Inhalt der Fassung des Laufs; Zugriff auf Lauf und Fassung ist beim Start geprüft
+        schritte = self.env['wb.voip.skript.schritt'].sudo().browse(
+            list(dict.fromkeys(self.pfad or [])))
+        for schritt in schritte:
+            for frage in schritt.frage_ids.sorted(lambda f: (f.sequence, f.id)):
+                if (frage.pflicht and frage.key not in offen and frage.key not in antworten
+                        and self._sichtbar(frage.sichtbar_wenn, antworten)):
+                    offen.append(frage.key)
+        return offen
+
+    def _zustand(self):
+        """Return the state of the run for the client (current step, objections, open questions)."""
+        self.ensure_one()
+        lauf = self.sudo()
+        antworten = lauf._antworten()
+        schritt = lauf.aktueller_schritt_id
+        # Vorgang und Kontakt mit den Rechten des Benutzers lesen (Platzhalter prüfen Leserechte)
+        lead = self.env['crm.lead'].sudo(False).browse(lauf.lead_id.id)
+        partner = self.env['res.partner'].sudo(False).browse(lauf.partner_id.id)
+        text = ''
+        if self._sichtbar(schritt.sichtbar_wenn, antworten):
+            text = str(platzhalter.ersetzen(
+                schritt.text, lead, partner, {'agent': self.env.user.name}))
+        fragen = []
+        for frage in schritt.frage_ids.sorted(lambda f: (f.sequence, f.id)):
+            wert = antworten.get(frage.key)
+            # Besondere Kategorien (Art. 9 DSGVO) sieht der Agent nur bis zum Gesprächsende
+            if lauf.beendet and frage.besondere_kategorie:
+                wert = None
+            fragen.append({
+                'key': frage.key,
+                'text': frage.text,
+                'typ': frage.typ,
+                'optionen': frage.optionen or [],
+                'pflicht': frage.pflicht,
+                'sichtbar_wenn': bedingung.aus_feld(frage.sichtbar_wenn),
+                'wert': wert,
+            })
+        knoepfe = [
+            {'id': u.id, 'text': u.knopf_text, 'bedingung': bedingung.aus_feld(u.bedingung)}
+            for u in schritt.uebergang_ids.sorted(lambda u: (u.sequence, u.id)) if u.knopf_text
+        ]
+        einwaende = [
+            {'id': e.id, 'name': e.name, 'antwort': str(e.antwort or '')}
+            for e in lauf.fassung_id.einwand_ids.sorted(lambda e: (e.sequence, e.id))
+        ]
+        return {
+            'lauf_id': self.id,
+            'beendet': lauf.beendet,
+            'schritt': {
+                'id': schritt.id,
+                'name': schritt.name,
+                'text': text,
+                'ist_ende': schritt.ist_ende,
+                'abschluss_vorschlag': schritt.abschluss_vorschlag or False,
+                'fragen': fragen,
+                'knoepfe': knoepfe,
+            },
+            'einwaende': einwaende,
+            'pflicht_offen': lauf._pflicht_offen(),
+            'kann_zurueck': not lauf.beendet and len(lauf.pfad or []) > 1,
+        }
+
+    # --- Öffentliche Methoden -------------------------------------------------------------------
+
+    @api.model
+    @nur_voip_benutzer
+    @license_required(VOIP_CODE)
+    @license_required(PRODUKT_CODE)
+    def wb_voip_skript_starten(self, fassung_id, anruf_id, lead_id, partner_id):
+        """Start a run of a published version (or return the existing run of the call).
+
+        :return: state dict, see ``_zustand``
+        """
+        fassung_id = _id_pruefen(self.env, fassung_id, pflicht=True)
+        anruf_id = _id_pruefen(self.env, anruf_id)
+        lead_id = _id_pruefen(self.env, lead_id)
+        partner_id = _id_pruefen(self.env, partner_id)
+
+        fassung = self.env['wb.voip.skript.fassung'].browse(fassung_id).exists()
+        if not fassung:
+            raise UserError(self.env._("The call script was not found."))
+        fassung.check_access('read')  # Benutzer: nur veröffentlichte und alte, eigene Firmen
+        anruf = self.env['wb.voip.anruf']
+        if anruf_id:
+            anruf = anruf.browse(anruf_id).exists()
+            if not anruf:
+                raise UserError(self.env._("The call was not found."))
+            anruf.check_access('read')
+            if anruf.user_id != self.env.user:
+                # Administratoren sehen alle Anrufe, ein Skript läuft aber nur am eigenen
+                raise AccessError(self.env._("This is not your call."))
+        lead = self.env['crm.lead']
+        if lead_id:
+            lead = lead.browse(lead_id).exists()
+            if not lead:
+                raise UserError(self.env._("The opportunity was not found."))
+            lead.check_access('read')
+        partner = self.env['res.partner']
+        if partner_id:
+            partner = partner.browse(partner_id).exists()
+            if not partner:
+                raise UserError(self.env._("The contact was not found."))
+            partner.check_access('read')
+        else:
+            # Kontakt des Vorgangs bzw. Anrufs übernehmen, nur wenn der Benutzer ihn lesen darf
+            vorschlag = lead.partner_id or anruf.partner_id
+            if vorschlag and vorschlag.has_access('read'):
+                partner = vorschlag
+
+        if anruf:
+            bestehend = self.search(
+                [('anruf_id', '=', anruf.id), ('fassung_id', '=', fassung.id)], limit=1)
+            if bestehend:
+                return bestehend._zustand()
+            if anruf.zustand in FINALE_ZUSTAENDE:
+                raise UserError(self.env._("The call has already ended."))
+        if fassung.zustand != 'veroeffentlicht':
+            raise UserError(self.env._("Only the published version of a call script can be started."))
+        start = fassung.start_schritt_id
+        try:
+            with self.env.cr.savepoint():
+                # sudo: Lauf-Felder schreibt nur der Server; Fassung, Anruf, Vorgang und Kontakt sind
+                # oben mit den Rechten des Benutzers geprüft
+                lauf = self.sudo().create({
+                    'fassung_id': fassung.id,
+                    'user_id': self.env.uid,
+                    'anruf_id': anruf.id,
+                    'lead_id': lead.id,
+                    'partner_id': partner.id,
+                    'pfad': [start.id],
+                    'aktueller_schritt_id': start.id,
+                    'einwand_log': [],
+                })
+                lauf.flush_recordset()
+        except psycopg2.errors.UniqueViolation:
+            # Gleichzeitig in einem anderen Fenster gestartet; dessen Lauf ist hier noch unsichtbar
+            raise UserError(self.env._(
+                "The script was just started in another window. Please try again.")) from None
+        return lauf.sudo(False)._zustand()
+
+    @nur_voip_benutzer
+    @license_required(VOIP_CODE)
+    @license_required(PRODUKT_CODE)
+    def wb_voip_skript_weiter(self, antworten, knopf_uebergang_id, schritt_id=False):
+        """Save the answers of the current step and go to the next step.
+
+        :param antworten: ``{question key: value}`` for questions of the current step
+        :param knopf_uebergang_id: id of the pressed button transition, or ``False``
+        :param schritt_id: optional id of the step the client shows (rejects stale windows)
+        :return: state dict, see ``_zustand``
+        """
+        lauf = self._eigener_gesperrt()
+        lauf._offen_pruefen()
+        knopf_uebergang_id = _id_pruefen(self.env, knopf_uebergang_id)
+        schritt_id = _id_pruefen(self.env, schritt_id)
+        schritt = lauf.aktueller_schritt_id
+        if schritt_id and schritt_id != schritt.id:
+            raise UserError(self.env._(
+                "The script has moved on in another window. Please reload it."))
+        fragen = schritt.frage_ids.sorted(lambda f: (f.sequence, f.id))
+        nach_key = {frage.key: frage for frage in fragen}
+        if not isinstance(antworten, dict) or len(antworten) > len(nach_key):
+            raise UserError(self.env._("Invalid answers."))
+        neu = lauf._antworten()
+        for key, wert in antworten.items():
+            frage = nach_key.get(key) if isinstance(key, str) else None
+            if not frage:
+                raise UserError(self.env._("Invalid answers."))
+            try:
+                neu[key] = _antwort_normalisieren(frage, wert)
+            except ValueError:
+                raise UserError(self.env._(
+                    'Invalid answer to the question "%(frage)s".', frage=frage.text)) from None
+            if neu[key] is None:
+                del neu[key]
+
+        # Sichtbarkeit in Reihenfolge: Bedingungen nutzen nur frühere Fragen. Antworten auf
+        # ausgeblendete Fragen verfallen, damit nichts Unsichtbares gespeichert wird.
+        offen = []
+        for frage in fragen:
+            if not self._sichtbar(frage.sichtbar_wenn, neu):
+                neu.pop(frage.key, None)
+            elif frage.pflicht and frage.key not in neu:
+                offen.append(frage.text)
+        if offen:
+            raise UserError(self.env._(
+                "Please answer the required questions: %(fragen)s", fragen=', '.join(offen)))
+        lauf._antworten_speichern(schritt, {key: neu.get(key) for key in nach_key})
+
+        ziel = lauf._naechster_schritt(schritt, neu, knopf_uebergang_id)
+        if ziel:
+            lauf._pfad_erweitern(ziel)
+        else:
+            lauf._beenden()
+        return self._zustand()
+
+    def _naechster_schritt(self, schritt, antworten, knopf_uebergang_id):
+        """Return the next step, or an empty recordset if the run ends at the end step."""
+        uebergaenge = schritt.uebergang_ids.sorted(lambda u: (u.sequence, u.id))
+        if knopf_uebergang_id:
+            knopf = uebergaenge.filtered(lambda u: u.id == knopf_uebergang_id and u.knopf_text)
+            if not knopf or not self._sichtbar(knopf.bedingung, antworten):
+                raise UserError(self.env._("This button cannot be used in this step."))
+            return knopf.ziel_id
+        if schritt.ist_ende:
+            return schritt.browse()
+        for uebergang in uebergaenge:
+            # Knöpfe wählt der Agent selbst, sie gelten nicht automatisch
+            if not uebergang.knopf_text and self._sichtbar(uebergang.bedingung, antworten):
+                return uebergang.ziel_id
+        if not schritt.standard_nachfolger_id:
+            raise UserError(self.env._("No next step applies. Please choose a button."))
+        return schritt.standard_nachfolger_id
+
+    @nur_voip_benutzer
+    @license_required(VOIP_CODE)
+    @license_required(PRODUKT_CODE)
+    def wb_voip_skript_zurueck(self, bestaetigt):
+        """Go back one step on the path.
+
+        Answers given in the step that is left are discarded; without ``bestaetigt`` the method
+        only returns ``{'rueckfrage': [keys]}`` if there are such answers.
+        """
+        lauf = self._eigener_gesperrt()
+        lauf._offen_pruefen()
+        if not isinstance(bestaetigt, bool):
+            raise UserError(self.env._("Invalid request."))
+        pfad = list(lauf.pfad or [])
+        if len(pfad) < 2:
+            raise UserError(self.env._("There is no previous step."))
+        verlassen = lauf.aktueller_schritt_id
+        abhaengig = []
+        if verlassen.id not in pfad[:-1]:
+            antworten = lauf._antworten()
+            abhaengig = [frage.key
+                         for frage in verlassen.frage_ids.sorted(lambda f: (f.sequence, f.id))
+                         if frage.key in antworten]
+        if abhaengig and not bestaetigt:
+            return {'rueckfrage': abhaengig}
+        if abhaengig:
+            lauf._antworten_verwerfen(abhaengig)
+        lauf.write({'pfad': pfad[:-1], 'aktueller_schritt_id': pfad[-2]})
+        return self._zustand()
+
+    @nur_voip_benutzer
+    @license_required(VOIP_CODE)
+    @license_required(PRODUKT_CODE)
+    def wb_voip_skript_einwand(self, einwand_id):
+        """Count an objection of the script; jump to its step if it has one."""
+        lauf = self._eigener_gesperrt()
+        lauf._offen_pruefen()
+        einwand_id = _id_pruefen(self.env, einwand_id, pflicht=True)
+        einwand = lauf.fassung_id.einwand_ids.filtered(lambda e: e.id == einwand_id)
+        if not einwand:
+            raise UserError(self.env._("This objection does not belong to the script."))
+        log = list(lauf.einwand_log or [])
+        if len(log) >= MAX_EINWAENDE:
+            raise UserError(self.env._("Too many objections in this run."))
+        log.append({'einwand_id': einwand.id,
+                    'zeit': fields.Datetime.to_string(fields.Datetime.now())})
+        lauf.write({'einwand_log': log})
+        if einwand.sprung_id and einwand.sprung_id != lauf.aktueller_schritt_id:
+            lauf._pfad_erweitern(einwand.sprung_id)
+        return self._zustand()
+

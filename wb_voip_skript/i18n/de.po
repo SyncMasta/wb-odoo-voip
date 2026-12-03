@@ -20,6 +20,11 @@ msgid "%(skript)s – version %(nummer)s (%(zustand)s)"
 msgstr "%(skript)s – Fassung %(nummer)s (%(zustand)s)"
 
 #. module: wb_voip_skript
+#: model:ir.model.constraint,message:wb_voip_skript.constraint_wb_voip_skript_lauf_anruf_fassung_eindeutig
+msgid "A call has only one run per script version."
+msgstr "Ein Anruf hat je Skriptfassung nur einen Lauf."
+
+#. module: wb_voip_skript
 #. odoo-python
 #: code:addons/wb_voip_skript/models/frage.py:0
 #, python-format
@@ -79,9 +84,19 @@ msgid "Active"
 msgstr "Aktiv"
 
 #. module: wb_voip_skript
+#: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_lauf__user_id
+msgid "Agent"
+msgstr "Agent"
+
+#. module: wb_voip_skript
 #: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_einwand__antwort
 msgid "Answer"
 msgstr "Antwort"
+
+#. module: wb_voip_skript
+#: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_lauf__antworten_speicher
+msgid "Answers (internal)"
+msgstr "Antworten (intern)"
 
 #. module: wb_voip_skript
 #. odoo-python
@@ -96,6 +111,11 @@ msgstr ""
 #: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_uebergang__knopf_text
 msgid "Button text"
 msgstr "Knopftext"
+
+#. module: wb_voip_skript
+#: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_lauf__anruf_id
+msgid "Call"
+msgstr "Anruf"
 
 #. module: wb_voip_skript
 #: model:ir.model,name:wb_voip_skript.model_wb_voip_skript
@@ -116,6 +136,11 @@ msgstr "Einwand im Gesprächsskript"
 #: model:ir.model,name:wb_voip_skript.model_wb_voip_skript_frage
 msgid "Call script question"
 msgstr "Frage im Gesprächsskript"
+
+#. module: wb_voip_skript
+#: model:ir.model,name:wb_voip_skript.model_wb_voip_skript_lauf
+msgid "Call script run"
+msgstr "Gesprächsskript-Lauf"
 
 #. module: wb_voip_skript
 #: model:ir.model,name:wb_voip_skript.model_wb_voip_skript_schritt
@@ -140,6 +165,7 @@ msgstr "Auswahl"
 #. module: wb_voip_skript
 #: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript__company_id
 #: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_fassung__company_id
+#: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_lauf__company_id
 msgid "Company"
 msgstr "Unternehmen"
 
@@ -149,6 +175,7 @@ msgid "Condition"
 msgstr "Bedingung"
 
 #. module: wb_voip_skript
+#: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_lauf__partner_id
 #: model:ir.model.fields.selection,name:wb_voip_skript.selection__wb_voip_skript_frage__ziel_modell__res_partner
 msgid "Contact"
 msgstr "Kontakt"
@@ -166,6 +193,7 @@ msgstr ""
 #: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_einwand__create_uid
 #: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_fassung__create_uid
 #: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_frage__create_uid
+#: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_lauf__create_uid
 #: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_schritt__create_uid
 #: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_uebergang__create_uid
 msgid "Created by"
@@ -176,10 +204,16 @@ msgstr "Erstellt von"
 #: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_einwand__create_date
 #: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_fassung__create_date
 #: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_frage__create_date
+#: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_lauf__create_date
 #: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_schritt__create_date
 #: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_uebergang__create_date
 msgid "Created on"
 msgstr "Erstellt am"
+
+#. module: wb_voip_skript
+#: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_lauf__aktueller_schritt_id
+msgid "Current step"
+msgstr "Aktueller Schritt"
 
 #. module: wb_voip_skript
 #: model:ir.model.fields.selection,name:wb_voip_skript.selection__wb_voip_skript_frage__typ__datum
@@ -192,11 +226,13 @@ msgid "Default next step"
 msgstr "Standard-Nachfolger"
 
 #. module: wb_voip_skript
+#: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_anruf__display_name
 #: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript__display_name
 #: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_einwand__display_name
 #: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_entwurf_mixin__display_name
 #: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_fassung__display_name
 #: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_frage__display_name
+#: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_lauf__display_name
 #: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_schritt__display_name
 #: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_uebergang__display_name
 msgid "Display Name"
@@ -224,6 +260,11 @@ msgid "Field"
 msgstr "Feld"
 
 #. module: wb_voip_skript
+#: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_lauf__beendet
+msgid "Finished"
+msgstr "Beendet"
+
+#. module: wb_voip_skript
 #: model:ir.model.fields,help:wb_voip_skript.field_wb_voip_skript_frage__besondere_kategorie
 msgid ""
 "Health, religion, political opinion and other special categories of "
@@ -234,11 +275,13 @@ msgstr ""
 "oder Auswertungen geschrieben."
 
 #. module: wb_voip_skript
+#: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_anruf__id
 #: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript__id
 #: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_einwand__id
 #: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_entwurf_mixin__id
 #: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_fassung__id
 #: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_frage__id
+#: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_lauf__id
 #: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_schritt__id
 #: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_uebergang__id
 msgid "ID"
@@ -246,6 +289,14 @@ msgstr "ID"
 
 #. module: wb_voip_skript
 #. odoo-python
+#: code:addons/wb_voip_skript/models/lauf.py:0
+#, python-format
+msgid "Invalid answer to the question \"%(frage)s\"."
+msgstr "Ungültige Antwort auf die Frage „%(frage)s“."
+
+#. module: wb_voip_skript
+#. odoo-python
+#: code:addons/wb_voip_skript/models/lauf.py:0
 #: code:addons/wb_voip_skript/tools/bedingung.py:0
 msgid "Invalid answers."
 msgstr "Ungültige Antworten."
@@ -269,6 +320,12 @@ msgstr ""
 
 #. module: wb_voip_skript
 #. odoo-python
+#: code:addons/wb_voip_skript/models/lauf.py:0
+msgid "Invalid request."
+msgstr "Ungültige Anfrage."
+
+#. module: wb_voip_skript
+#. odoo-python
 #: code:addons/wb_voip_skript/tools/bedingung.py:0
 msgid "Invalid value in condition."
 msgstr "Ungültiger Wert in der Bedingung."
@@ -288,6 +345,7 @@ msgstr "Key"
 #: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_einwand__write_uid
 #: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_fassung__write_uid
 #: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_frage__write_uid
+#: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_lauf__write_uid
 #: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_schritt__write_uid
 #: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_uebergang__write_uid
 msgid "Last Updated by"
@@ -298,6 +356,7 @@ msgstr "Zuletzt aktualisiert von"
 #: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_einwand__write_date
 #: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_fassung__write_date
 #: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_frage__write_date
+#: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_lauf__write_date
 #: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_schritt__write_date
 #: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_uebergang__write_date
 msgid "Last Updated on"
@@ -333,6 +392,12 @@ msgstr "Nächster Schritt"
 
 #. module: wb_voip_skript
 #. odoo-python
+#: code:addons/wb_voip_skript/models/lauf.py:0
+msgid "No next step applies. Please choose a button."
+msgstr "Kein nächster Schritt passt. Bitte wählen Sie einen Knopf."
+
+#. module: wb_voip_skript
+#. odoo-python
 #: code:addons/wb_voip_skript/models/fassung.py:0
 msgid "No start step is set."
 msgstr "Es ist kein Startschritt gesetzt."
@@ -354,6 +419,11 @@ msgid "Objections"
 msgstr "Einwände"
 
 #. module: wb_voip_skript
+#: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_lauf__einwand_log
+msgid "Objections used"
+msgstr "Verwendete Einwände"
+
+#. module: wb_voip_skript
 #: model:ir.model.fields.selection,name:wb_voip_skript.selection__wb_voip_skript_fassung__zustand__alt
 msgid "Old"
 msgstr "Alt"
@@ -371,6 +441,14 @@ msgid "Only choice questions have options."
 msgstr "Nur Auswahlfragen haben Optionen."
 
 #. module: wb_voip_skript
+#. odoo-python
+#: code:addons/wb_voip_skript/models/lauf.py:0
+msgid "Only the published version of a call script can be started."
+msgstr ""
+"Nur die veröffentlichte Fassung eines Gesprächsskripts lässt sich starten."
+
+#. module: wb_voip_skript
+#: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_lauf__lead_id
 #: model:ir.model.fields.selection,name:wb_voip_skript.selection__wb_voip_skript_frage__ziel_modell__crm_lead
 msgid "Opportunity"
 msgstr "Verkaufschance"
@@ -384,6 +462,18 @@ msgstr "Optionen"
 #: model:ir.model.fields,help:wb_voip_skript.field_wb_voip_skript_schritt__abschluss_vorschlag
 msgid "Outcome code suggested when the call ends here."
 msgstr "Abschlusscode, der vorgeschlagen wird, wenn das Gespräch hier endet."
+
+#. module: wb_voip_skript
+#: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_lauf__pfad
+msgid "Path"
+msgstr "Pfad"
+
+#. module: wb_voip_skript
+#. odoo-python
+#: code:addons/wb_voip_skript/models/lauf.py:0
+#, python-format
+msgid "Please answer the required questions: %(fragen)s"
+msgstr "Bitte beantworten Sie die Pflichtfragen: %(fragen)s"
 
 #. module: wb_voip_skript
 #: model:ir.model.fields.selection,name:wb_voip_skript.selection__wb_voip_skript_fassung__zustand__veroeffentlicht
@@ -537,6 +627,24 @@ msgstr "Text sichtbar, wenn"
 
 #. module: wb_voip_skript
 #. odoo-python
+#: code:addons/wb_voip_skript/models/lauf.py:0
+msgid "The call has already ended."
+msgstr "Der Anruf ist bereits beendet."
+
+#. module: wb_voip_skript
+#. odoo-python
+#: code:addons/wb_voip_skript/models/lauf.py:0
+msgid "The call script was not found."
+msgstr "Das Gesprächsskript wurde nicht gefunden."
+
+#. module: wb_voip_skript
+#. odoo-python
+#: code:addons/wb_voip_skript/models/lauf.py:0
+msgid "The call was not found."
+msgstr "Der Anruf wurde nicht gefunden."
+
+#. module: wb_voip_skript
+#. odoo-python
 #: code:addons/wb_voip_skript/models/skript.py:0
 msgid "The company of a script that has been published cannot be changed."
 msgstr ""
@@ -549,6 +657,12 @@ msgstr ""
 #, python-format
 msgid "The condition refers to an unknown question: %s"
 msgstr "Die Bedingung verweist auf eine unbekannte Frage: %s"
+
+#. module: wb_voip_skript
+#. odoo-python
+#: code:addons/wb_voip_skript/models/lauf.py:0
+msgid "The contact was not found."
+msgstr "Der Kontakt wurde nicht gefunden."
 
 #. module: wb_voip_skript
 #. odoo-python
@@ -571,10 +685,44 @@ msgstr "Der nächste Schritt muss zur selben Fassung gehören."
 
 #. module: wb_voip_skript
 #. odoo-python
+#: code:addons/wb_voip_skript/models/lauf.py:0
+msgid "The opportunity was not found."
+msgstr "Der Vorgang wurde nicht gefunden."
+
+#. module: wb_voip_skript
+#. odoo-python
 #: code:addons/wb_voip_skript/models/frage.py:0
 #, python-format
 msgid "The question key \"%(key)s\" is already used in this version."
 msgstr "Der Frage-Key „%(key)s“ wird in dieser Fassung schon verwendet."
+
+#. module: wb_voip_skript
+#. odoo-python
+#: code:addons/wb_voip_skript/models/lauf.py:0
+msgid "The script has moved on in another window. Please reload it."
+msgstr ""
+"Das Skript ist in einem anderen Fenster weitergegangen. Bitte laden Sie es "
+"neu."
+
+#. module: wb_voip_skript
+#. odoo-python
+#: code:addons/wb_voip_skript/models/lauf.py:0
+msgid "The script run has ended."
+msgstr "Der Skript-Lauf ist beendet."
+
+#. module: wb_voip_skript
+#. odoo-python
+#: code:addons/wb_voip_skript/models/lauf.py:0
+msgid "The script run is too long. Please start it again."
+msgstr "Der Skript-Lauf ist zu lang. Bitte starten Sie ihn neu."
+
+#. module: wb_voip_skript
+#. odoo-python
+#: code:addons/wb_voip_skript/models/lauf.py:0
+msgid "The script was just started in another window. Please try again."
+msgstr ""
+"Das Skript wurde gerade in einem anderen Fenster gestartet. Bitte versuchen "
+"Sie es erneut."
 
 #. module: wb_voip_skript
 #. odoo-python
@@ -601,6 +749,42 @@ msgid "The version has no steps."
 msgstr "Die Fassung hat keine Schritte."
 
 #. module: wb_voip_skript
+#. odoo-python
+#: code:addons/wb_voip_skript/models/lauf.py:0
+msgid "There is no previous step."
+msgstr "Es gibt keinen vorherigen Schritt."
+
+#. module: wb_voip_skript
+#. odoo-python
+#: code:addons/wb_voip_skript/models/lauf.py:0
+msgid "This button cannot be used in this step."
+msgstr "Dieser Knopf ist in diesem Schritt nicht verfügbar."
+
+#. module: wb_voip_skript
+#. odoo-python
+#: code:addons/wb_voip_skript/models/lauf.py:0
+msgid "This is not your call."
+msgstr "Das ist nicht Ihr Anruf."
+
+#. module: wb_voip_skript
+#. odoo-python
+#: code:addons/wb_voip_skript/models/lauf.py:0
+msgid "This is not your script run."
+msgstr "Das ist nicht Ihr Skript-Lauf."
+
+#. module: wb_voip_skript
+#. odoo-python
+#: code:addons/wb_voip_skript/models/lauf.py:0
+msgid "This objection does not belong to the script."
+msgstr "Dieser Einwand gehört nicht zum Skript."
+
+#. module: wb_voip_skript
+#. odoo-python
+#: code:addons/wb_voip_skript/models/lauf.py:0
+msgid "Too many objections in this run."
+msgstr "Zu viele Einwände in diesem Lauf."
+
+#. module: wb_voip_skript
 #: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_schritt__uebergang_ids
 msgid "Transitions"
 msgstr "Übergänge"
@@ -620,6 +804,7 @@ msgstr "Unbekannter Vergleich in der Bedingung: %s"
 #. module: wb_voip_skript
 #: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_einwand__fassung_id
 #: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_frage__fassung_id
+#: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_lauf__fassung_id
 #: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_schritt__fassung_id
 #: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_uebergang__fassung_id
 msgid "Version"
@@ -648,6 +833,11 @@ msgstr "Sichtbar, wenn"
 #: model:res.groups,name:wb_voip_skript.group_editor
 msgid "WB VoIP Scripts: Editor"
 msgstr "WB VoIP Skripte: Bearbeiter"
+
+#. module: wb_voip_skript
+#: model:ir.model,name:wb_voip_skript.model_wb_voip_anruf
+msgid "WB VoIP: Call"
+msgstr "WB VoIP: Anruf"
 
 #. module: wb_voip_skript
 #: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_frage__ziel_modell
