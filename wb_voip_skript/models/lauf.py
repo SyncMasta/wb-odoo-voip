@@ -183,11 +183,13 @@ class WbVoipSkriptLauf(models.Model):
         """Return the stored answers of the run as ``{key: value}`` (empty answers are missing)."""
         return {antwort.key: antwort._wert() for antwort in self._antwort_datensaetze()}
 
-    def _antworten_speichern(self, schritt, werte):
+    def _antworten_speichern(self, schritt, werte, ausgeblendet=frozenset()):
         """Store the answers to the questions of ``schritt`` and write mapped fields.
 
         :param werte: ``{key: value}`` for every question of the step, already validated and
             normalized; ``None`` means "no answer" (remove a stored one)
+        :param ausgeblendet: keys of questions hidden by their condition; their answers are
+            removed even if the agent cannot read them
         """
         self.ensure_one()
         Antwort = self.env['wb.voip.skript.antwort'].sudo()
@@ -199,7 +201,8 @@ class WbVoipSkriptLauf(models.Model):
             wert = werte[frage.key]
             antwort = bisher.get(frage.id, Antwort)
             if wert is None:
-                if antwort and not antwort.with_user(self.user_id).has_access('read'):
+                if (antwort and frage.key not in ausgeblendet
+                        and not antwort.with_user(self.user_id).has_access('read')):
                     # Der Agent sieht den Wert nicht (z. B. Art. 9): „leer“ heißt hier nicht löschen
                     continue
                 # sudo-Löschen: Antworten schreibt und löscht nur der Server (Lauf geprüft)
@@ -440,16 +443,19 @@ class WbVoipSkriptLauf(models.Model):
         # Sichtbarkeit in Reihenfolge: Bedingungen nutzen nur frühere Fragen. Antworten auf
         # ausgeblendete Fragen verfallen, damit nichts Unsichtbares gespeichert wird.
         offen = []
+        ausgeblendet = set()
         for frage in fragen:
             if not self._sichtbar(frage.sichtbar_wenn, neu):
                 neu.pop(frage.key, None)
+                ausgeblendet.add(frage.key)
             elif frage.pflicht and frage.key not in neu:
                 offen.append(frage.text)
         # Knöpfe wie „Kein Interesse“ gehen ohne Pflichtfragen (Spec 8.1)
         if offen and not knopf.pflicht_ignorieren:
             raise UserError(self.env._(
                 "Please answer the required questions: %(fragen)s", fragen=', '.join(offen)))
-        lauf._antworten_speichern(schritt, {key: neu.get(key) for key in nach_key})
+        lauf._antworten_speichern(
+            schritt, {key: neu.get(key) for key in nach_key}, ausgeblendet)
 
         ziel = lauf._naechster_schritt(schritt, neu, knopf_uebergang_id)
         if ziel:

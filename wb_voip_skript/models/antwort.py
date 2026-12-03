@@ -17,6 +17,10 @@ _INT4 = 2 ** 31
 _MAX_HINWEIS = 250
 
 
+class FeldwertFehler(UserError):
+    """The answer cannot be converted for the target field; the message names no value."""
+
+
 class WbVoipSkriptAntwort(models.Model):
     """The answer to one question of a script run, shown on the opportunity and contact.
 
@@ -213,6 +217,9 @@ class WbVoipSkriptAntwort(models.Model):
                     ziel.flush_recordset([frage.ziel_feld])
             except AccessError:
                 hinweis = _("You are not allowed to change this record.")
+            except FeldwertFehler as fehler:
+                # Eigene Meldung der Umwandlung, ohne Wert: bleibt für den Benutzer erhalten
+                hinweis = str(fehler.args[0])
             except (UserError, ValidationError, ValueError, psycopg2.Error) as fehler:
                 # Meldungen des Zielmodells bzw. der Datenbank können Werte enthalten (DSGVO):
                 # nur ein allgemeiner Hinweis, ins Log nur die Art des Fehlers
@@ -225,24 +232,24 @@ class WbVoipSkriptAntwort(models.Model):
         })
 
     def _feldwert(self, ziel, frage, wert):
-        """Convert ``wert`` for the target field; raise ``UserError``/``ValueError`` if impossible."""
+        """Convert ``wert`` for the target field; raise ``FeldwertFehler``/``ValueError`` if impossible."""
         definition = ziel._fields[frage.ziel_feld]
         _ = self.env._
         if isinstance(wert, list):
             wert = ', '.join(wert)
         if definition.type == 'integer':
             if not float(wert).is_integer() or abs(wert) >= _INT4:
-                raise UserError(_("Only whole numbers fit this field."))
+                raise FeldwertFehler(_("Only whole numbers fit this field."))
             return int(wert)
         if definition.type in ('float', 'monetary'):
             return float(wert)
         if definition.type == 'char' and definition.size and len(wert) > definition.size:
-            raise UserError(_("The text is too long for this field."))
+            raise FeldwertFehler(_("The text is too long for this field."))
         if definition.type == 'selection':
             auswahl = dict(definition._description_selection(ziel.env))
             treffer = [k for k, label in auswahl.items() if wert in (k, label)]
             if len(treffer) != 1:
-                raise UserError(_("The value is not an option of this field."))
+                raise FeldwertFehler(_("The value is not an option of this field."))
             return treffer[0]
         if definition.type == 'many2one':
             # Nur Länder und Bundesländer (zuordnung.erlaubt): per Code oder Name, mit Benutzerrechten
@@ -250,6 +257,6 @@ class WbVoipSkriptAntwort(models.Model):
             treffer = ziel.env[definition.comodel_name].search(
                 ['|', ('code', '=ilike', muster), ('name', '=ilike', muster)], limit=2)
             if len(treffer) != 1:
-                raise UserError(_("The value does not match exactly one entry."))
+                raise FeldwertFehler(_("The value does not match exactly one entry."))
             return treffer.id
         return wert

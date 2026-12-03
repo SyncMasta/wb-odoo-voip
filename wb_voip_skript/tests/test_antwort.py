@@ -1,7 +1,8 @@
 from datetime import timedelta
+from unittest.mock import patch
 
 from odoo import fields
-from odoo.exceptions import AccessError, UserError
+from odoo.exceptions import AccessError, UserError, ValidationError
 from odoo.tools import SQL
 
 from odoo.addons.wb_voip_skript.models.lauf import LAUF_HOECHSTDAUER
@@ -347,3 +348,67 @@ class TestArt9(AntwortCase):
         self.assertFalse(tracking)
         # Antworten haben keinen Chatter (kein mail.thread, also auch kein Tracking)
         self.assertFalse(hasattr(self.Antwort, 'message_post'))
+
+
+class TestAntwortNachbesserung(AntwortCase):
+    """Review points of task 5: hidden unreadable answers, own messages of the field mapping."""
+
+    def _fassung(self, name, fragen):
+        """Publish a one-step script whose start step asks ``fragen`` (``[(key, werte)]``)."""
+        _skript, fassung = self._skript(name)
+        ende = self._schritt(fassung, 'Ende', ist_ende=True)
+        start = self._schritt(fassung, 'Start', standard_nachfolger_id=ende.id)
+        for nummer, (key, werte) in enumerate(fragen, 1):
+            self._frage(start, key, sequence=nummer, **werte)
+        fassung.start_schritt_id = start
+        fassung.with_user(self.editor).action_veroeffentlichen()
+        return fassung
+
+    def _starten_auf(self, fassung):
+        Lauf = self.env['wb.voip.skript.lauf'].with_user(self.user_a)
+        zustand = Lauf.wb_voip_skript_starten(
+            fassung.id, self._anruf().id, self.lead.id, False)
+        return Lauf.browse(zustand['lauf_id'])
+
+    def test_unlesbare_ausgeblendete_antwort_geloescht(self):
+        fassung = self._fassung('Ausblenden', [
+            ('kunde', {'typ': 'janein'}),
+            ('gesundheit', {'besondere_kategorie': True,
+                            'sichtbar_wenn': {'frage': 'kunde', 'op': 'gleich', 'wert': True}}),
+        ])
+        lauf = self._starten_auf(fassung)
+        lauf.wb_voip_skript_weiter({'kunde': True, 'gesundheit': 'Diabetes'}, False)
+        lauf.wb_voip_skript_zurueck(True)
+        # Agent verliert das Leserecht am Vorgang: die Art.-9-Antwort kommt als leer zurück
+        self.user_a.group_ids = [
+            (3, self.env.ref('sales_team.group_sale_salesman_all_leads').id),
+            (3, self.env.ref('sales_team.group_sale_salesman').id)]
+        werte = {f['key']: f['wert'] for f in lauf._zustand()['schritt']['fragen']}
+        self.assertIsNone(werte['gesundheit'])
+        # Frage jetzt ausgeblendet: die Antwort verfällt (Datensparsamkeit), auch ohne Leserecht
+        lauf.wb_voip_skript_weiter({'kunde': False, 'gesundheit': None}, False)
+        self.assertEqual(self._alle(lauf).mapped('key'), ['kunde'])
+
+    def test_eigene_meldung_der_feldzuordnung_bleibt(self):
+        fassung = self._fassung('Farbe', [
+            ('farbe', {'typ': 'zahl', 'ziel_modell': 'res.partner', 'ziel_feld': 'color'}),
+        ])
+        lauf = self._starten_auf(fassung)
+        lauf.wb_voip_skript_weiter({'farbe': 2.5}, False)
+        antwort = self._alle(lauf)
+        self.assertFalse(antwort.feld_geschrieben)
+        # wertfreie Meldung der Umwandlung: bleibt genau so stehen
+        self.assertEqual(antwort.feld_hinweis, "Only whole numbers fit this field.")
+
+    def test_fremde_meldung_der_feldzuordnung_allgemein(self):
+        fassung = self._fassung('Beruf', [
+            ('beruf', {'ziel_modell': 'res.partner', 'ziel_feld': 'function'}),
+        ])
+        lauf = self._starten_auf(fassung)
+        Partner = type(self.env['res.partner'])
+        with patch.object(Partner, 'write', autospec=True,
+                          side_effect=ValidationError("Geheim: Bäcker")):
+            lauf.wb_voip_skript_weiter({'beruf': 'Bäcker'}, False)
+        antwort = self._alle(lauf)
+        self.assertFalse(antwort.feld_geschrieben)
+        self.assertEqual(antwort.feld_hinweis, "The value does not fit the field.")
