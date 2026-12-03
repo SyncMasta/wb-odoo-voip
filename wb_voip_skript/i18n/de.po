@@ -14,6 +14,13 @@ msgstr ""
 
 #. module: wb_voip_skript
 #. odoo-python
+#: code:addons/wb_voip_skript/models/einwand.py:0
+#, python-format
+msgid "%(name)s (version %(nummer)s)"
+msgstr "%(name)s (Fassung %(nummer)s)"
+
+#. module: wb_voip_skript
+#. odoo-python
 #: code:addons/wb_voip_skript/models/fassung.py:0
 #, python-format
 msgid "%(skript)s – version %(nummer)s (%(zustand)s)"

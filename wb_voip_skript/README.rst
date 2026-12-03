@@ -82,7 +82,12 @@ Reporting
 "Call scripts › Reporting › Objections" (script editors and WB VoIP managers) counts the objections opened
 during script runs per script, version, objection and day (pivot and graph). The report is built from the
 runs (``wb.voip.skript.einwand.statistik``, a database view) and contains neither answers nor agents, so it
-cannot be used to evaluate individual agents.
+cannot be used to evaluate individual agents. Objections are shown with their version number, so objections
+of the same name in several versions stay apart.
+
+The day is the calendar day in UTC, not in the user's time zone: an objection opened shortly after midnight
+local time (before 01:00 in winter, 02:00 in summer for Germany) counts for the previous day. Log entries
+whose time cannot be read (changed by hand) are left out instead of breaking the report.
 
 Retention
 ---------
@@ -94,10 +99,17 @@ A daily cron ("WB VoIP Scripts: delete old script runs") deletes
 * answers that belong neither to an opportunity nor to a contact (only the recording agent can see them)
   and were recorded before the retention period.
 
-The period is the system parameter ``wb_voip_skript.aufbewahrung_tage`` in days (default ``90``; invalid
-values fall back to 90 and are logged). Answers on an opportunity or contact are kept and deleted together
-with it. Because the objection report is built from the runs, objections of deleted runs no longer appear
-in it. Open runs are never deleted; the hourly cron ends them four hours after their start.
+The period is the system parameter ``wb_voip_skript.aufbewahrung_tage`` in days, from 1 to 36500 (default
+``90``). ``0`` does **not** mean "keep forever": ``0``, values that are not a whole number and values above
+36500 fall back to 90 days and are logged as a warning. Answers on an opportunity or contact are kept and
+deleted together with it. Because the objection report is built from the runs, objections of deleted runs no
+longer appear in it. Open runs are never deleted; the hourly cron ends them four hours after their start.
+
+The cron deletes in batches of 1000 and commits after each batch; if its time runs out, the next run
+continues.
+
+The period of a run counts from its last change (``write_date``). Merging opportunities moves the runs to
+the remaining opportunity and so restarts their period.
 
 Known limits
 ------------
@@ -112,5 +124,7 @@ Known limits
 Licence
 -------
 
-OPL-1. Every public method requires a WB VoIP user and valid licences for the products ``VOIP`` and
-``VOIPSKRIPT`` (``wb_license_client``).
+OPL-1. Every public method of the script run, the flow editor and the preview (start, next, back,
+objection, load, save, test, publish, new draft) requires a WB VoIP user and valid licences for the products
+``VOIP`` and ``VOIPSKRIPT`` (``wb_license_client``). Reading the objection report is not bound to a licence:
+it only shows data recorded while the licence was valid.
