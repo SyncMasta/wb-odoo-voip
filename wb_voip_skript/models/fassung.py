@@ -126,11 +126,14 @@ class WbVoipSkriptEntwurfMixin(models.AbstractModel):
         if {'fassung_id', 'schritt_id'} & set(vals):
             # Inhalte wandern nie in eine andere Fassung (auch nicht über das related-Feld)
             raise UserError(self.env._("Content cannot be moved to another version or step."))
+        # Erst Rechte prüfen, dann die Fassungszeile sperren (keine Sperre ohne Schreibrecht)
+        self.check_access('write')
         fassungen_sperren(self.env, self._wb_voip_fassungen().ids)
         nur_entwurf(self._wb_voip_fassungen())
         return super().write(vals)
 
     def unlink(self):
+        self.check_access('unlink')
         fassungen_sperren(self.env, self._wb_voip_fassungen().ids)
         nur_entwurf(self._wb_voip_fassungen())
         return super().unlink()

@@ -335,6 +335,16 @@ class TestFassungNachbesserung(FassungCase):
         for aufruf in sperre.call_args_list:
             self.assertEqual(list(aufruf.args[1]), [fassung.id])
 
+    def test_ohne_schreibrecht_keine_sperre(self):
+        _skript, fassung, start, _ende = self._einfach()
+        with patch.object(fassung_modul, 'fassungen_sperren',
+                          wraps=fassung_modul.fassungen_sperren) as sperre:
+            with self.assertRaises(AccessError):
+                start.with_user(self.user_a).write({'name': 'Neu'})
+            with self.assertRaises(AccessError):
+                start.with_user(self.user_a).unlink()
+        self.assertEqual(sperre.call_count, 0)
+
     def test_veroeffentlichen_sperrt_fassungszeile(self):
         _skript, fassung, _start, _ende = self._einfach()
         abfragen = []
