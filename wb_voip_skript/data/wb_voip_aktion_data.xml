@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <!-- Standard-Button, inaktiv: Skript wählen, dann aktivieren und Orte prüfen -->
+    <record id="wb_voip_aktion_skript" model="wb.voip.aktion">
+        <field name="name">Script</field>
+        <field name="icon">fa-list-ol</field>
+        <field name="farbe">primary</field>
+        <field name="art">skript</field>
+        <field name="ort_anrufer_fenster" eval="True"/>
+        <field name="ort_softphone" eval="True"/>
+        <field name="active" eval="False"/>
+        <field name="sequence">80</field>
+    </record>
+</odoo>

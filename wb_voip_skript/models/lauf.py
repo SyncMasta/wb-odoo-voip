@@ -294,6 +294,13 @@ class WbVoipSkriptLauf(models.Model):
              'pflicht_ignorieren': u.pflicht_ignorieren}
             for u in schritt.uebergang_ids.sorted(lambda u: (u.sequence, u.id)) if u.knopf_text
         ]
+        # Frühere Antworten, die Bedingungen dieses Schritts nutzen: der Browser blendet damit
+        # live ein und aus (nur lesbare Werte, nur die nötigen Keys)
+        eigene = {frage.key for frage in schritt.frage_ids}
+        benutzt = set()
+        for baum in [f['sichtbar_wenn'] for f in fragen] + [k['bedingung'] for k in knoepfe]:
+            benutzt |= bedingung.verwendete_keys(baum)
+        frueher = {key: lesbar[key] for key in sorted(benutzt - eigene) if key in lesbar}
         einwaende = [
             {'id': e.id, 'name': e.name, 'antwort': str(e.antwort or '')}
             for e in lauf.fassung_id.einwand_ids.sorted(lambda e: (e.sequence, e.id))
@@ -311,6 +318,7 @@ class WbVoipSkriptLauf(models.Model):
                 'knoepfe': knoepfe,
             },
             'einwaende': einwaende,
+            'antworten_frueher': frueher,
             'pflicht_offen': lauf._pflicht_offen(),
             'kann_zurueck': not lauf.beendet and len(lauf.pfad or []) > 1,
         }

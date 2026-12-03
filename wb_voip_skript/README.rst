@@ -32,3 +32,17 @@ keeps them, and merging opportunities moves them to the resulting opportunity.
 
 Buttons with "Skip required questions" lead on even if required questions of the step are unanswered
 (e.g. "Not interested").
+
+Script during a call
+--------------------
+
+The call button type "Call script" (WB VoIP › Call buttons) opens the published version of the chosen
+script in a window for the caller's own call. The module adds an inactive button "Script": choose a
+script, then activate it. The button is only offered if the user may read the script and it has a
+published version. The window starts (or resumes) the run of the call; questions are shown or hidden as
+they are answered, "Next" sends only the visible answers, going back asks before discarding answers,
+and objections are buttons above the questions.
+
+The Owl component ``SkriptLauf`` (registry ``wb_voip_skript``, key ``lauf``) can be embedded elsewhere
+with the props ``fassungId``, ``anrufId``, ``leadId``, ``partnerId``, ``kompakt`` (folds text and
+objections) and ``onZustand`` (receives every new state).

@@ -17,9 +17,11 @@ WB VoIP softphone and write the result back to the opportunity.
         'security/wb_voip_skript_security.xml',
         'security/ir.model.access.csv',
         'data/ir_cron.xml',
+        'data/wb_voip_aktion_data.xml',
         'views/antwort_views.xml',
         'views/crm_lead_views.xml',
         'views/res_partner_views.xml',
+        'views/wb_voip_aktion_views.xml',
     ],
     'assets': {
         'web.assets_backend': [

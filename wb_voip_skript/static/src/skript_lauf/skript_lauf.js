@@ -1,0 +1,284 @@
+import { Component, markup, onWillStart, useState } from "@odoo/owl";
+import { ConfirmationDialog } from "@web/core/confirmation_dialog/confirmation_dialog";
+import { _t } from "@web/core/l10n/translation";
+import { registry } from "@web/core/registry";
+import { useService } from "@web/core/utils/hooks";
+
+import { pruefen } from "@wb_voip_skript/bedingung";
+
+const MODELL = "wb.voip.skript.lauf";
+
+/** Server-Fehlertext für die Anzeige (nie Antworten ausgeben oder loggen). */
+function fehlertext(fehler) {
+    return fehler?.data?.message || fehler?.message || _t("Unknown error");
+}
+
+/**
+ * Ob ``baum`` für ``antworten`` gilt. Der Server hat die Bedingung beim Veröffentlichen geprüft;
+ * ist sie hier trotzdem ungültig, bleibt die Frage sichtbar (der Server entscheidet beim Weiter).
+ */
+function gilt(baum, antworten) {
+    try {
+        return pruefen(baum ?? null, antworten);
+    } catch {
+        return true;
+    }
+}
+
+/** Leere Eingaben wie der Server: ``null`` statt "", Leerraum oder leerer Liste. */
+function normal(wert) {
+    if (wert === undefined || wert === null) {
+        return null;
+    }
+    if (typeof wert === "string" && !wert.trim()) {
+        return null;
+    }
+    if (Array.isArray(wert) && !wert.length) {
+        return null;
+    }
+    return wert;
+}
+
+/**
+ * Ein Lauf eines veröffentlichten Gesprächsskripts: aktueller Schritt mit Text, Fragen (live
+ * ein- und ausgeblendet über ``bedingung.js``), Knöpfen, Zurück und Einwänden. Jeder Schritt geht
+ * über den Server (``wb.voip.skript.lauf.wb_voip_skript_*``); er ist maßgeblich.
+ *
+ * ``kompakt`` klappt Text und Einwände ein (z. B. im Softphone); ``onZustand`` bekommt jeden
+ * neuen Zustand (z. B. für den Abschlussvorschlag am Ende).
+ */
+export class SkriptLauf extends Component {
+    static template = "wb_voip_skript.SkriptLauf";
+    static props = {
+        fassungId: { type: Number },
+        anrufId: { type: [Number, Boolean], optional: true },
+        leadId: { type: [Number, Boolean], optional: true },
+        partnerId: { type: [Number, Boolean], optional: true },
+        kompakt: { type: Boolean, optional: true },
+        onZustand: { type: Function, optional: true },
+    };
+
+    setup() {
+        this.orm = useService("orm");
+        this.dialog = useService("dialog");
+        this.state = useState({
+            zustand: null,
+            werte: {},
+            laedt: false,
+            fehler: "",
+            einwandId: false,
+            aufgeklappt: false,
+        });
+        onWillStart(() =>
+            this.aufrufen(() =>
+                this.orm.call(MODELL, "wb_voip_skript_starten", [
+                    this.props.fassungId,
+                    this.props.anrufId || false,
+                    this.props.leadId || false,
+                    this.props.partnerId || false,
+                ])
+            )
+        );
+    }
+
+    // --- Anzeige ------------------------------------------------------------------------------
+
+    get schritt() {
+        return this.state.zustand?.schritt;
+    }
+
+    get eingeklappt() {
+        return Boolean(this.props.kompakt) && !this.state.aufgeklappt;
+    }
+
+    get gesperrt() {
+        return this.state.laedt || Boolean(this.state.zustand?.beendet);
+    }
+
+    get text() {
+        // Text ist am Server bereinigt (Html-Feld) und die Platzhalter sind maskiert
+        return this.schritt?.text ? markup(this.schritt.text) : "";
+    }
+
+    /**
+     * Antworten für die Bedingungen, in Reihenfolge wie im Server: frühere Antworten und die
+     * Eingaben dieses Schritts; ausgeblendete Fragen zählen nicht.
+     */
+    get auswertung() {
+        const antworten = { ...(this.state.zustand?.antworten_frueher || {}) };
+        const fragen = this.schritt?.fragen || [];
+        for (const f of fragen) {
+            const wert = normal(this.state.werte[f.key]);
+            if (wert === null) {
+                delete antworten[f.key];
+            } else {
+                antworten[f.key] = wert;
+            }
+        }
+        const sichtbar = new Set();
+        for (const f of fragen) {
+            if (gilt(f.sichtbar_wenn, antworten)) {
+                sichtbar.add(f.key);
+            } else {
+                delete antworten[f.key];
+            }
+        }
+        return { antworten, sichtbar };
+    }
+
+    get fragen() {
+        const { sichtbar } = this.auswertung;
+        return (this.schritt?.fragen || []).filter((f) => sichtbar.has(f.key));
+    }
+
+    get knoepfe() {
+        const { antworten } = this.auswertung;
+        return (this.schritt?.knoepfe || []).map((k) => ({
+            id: k.id,
+            text: k.text,
+            aktiv: gilt(k.bedingung, antworten),
+        }));
+    }
+
+    // Name nicht „einwand“: Getter verdecken in Owl gleichnamige Schleifenvariablen
+    get gewaehlterEinwand() {
+        return (this.state.zustand?.einwaende || []).find((e) => e.id === this.state.einwandId);
+    }
+
+    get einwandAntwort() {
+        return this.gewaehlterEinwand?.antwort ? markup(this.gewaehlterEinwand.antwort) : "";
+    }
+
+    // --- Eingaben -----------------------------------------------------------------------------
+
+    setzen(key, wert) {
+        this.state.werte[key] = wert;
+    }
+
+    zahlText(key) {
+        const wert = this.state.werte[key];
+        return typeof wert === "number" ? String(wert) : "";
+    }
+
+    zahlSetzen(key, text) {
+        const zahl = text === "" ? null : Number(text);
+        this.setzen(key, Number.isFinite(zahl) ? zahl : null);
+    }
+
+    mehrfachSetzen(key, option, an) {
+        const bisher = Array.isArray(this.state.werte[key]) ? this.state.werte[key] : [];
+        const ohne = bisher.filter((o) => o !== option);
+        this.setzen(key, an ? [...ohne, option] : ohne);
+    }
+
+    istGewaehlt(key, option) {
+        const wert = this.state.werte[key];
+        return Array.isArray(wert) && wert.includes(option);
+    }
+
+    // --- Server -------------------------------------------------------------------------------
+
+    /** Ruft den Server, übernimmt einen Zustand; Fehler als Meldung. Liefert das Ergebnis. */
+    async aufrufen(aufruf) {
+        if (this.state.laedt) {
+            return;
+        }
+        this.state.laedt = true;
+        this.state.fehler = "";
+        try {
+            const ergebnis = await aufruf();
+            if (ergebnis && ergebnis.schritt) {
+                this.uebernehmen(ergebnis);
+            }
+            return ergebnis;
+        } catch (fehler) {
+            this.state.fehler = fehlertext(fehler);
+        } finally {
+            this.state.laedt = false;
+        }
+    }
+
+    uebernehmen(zustand) {
+        const schrittNeu = zustand.schritt.id !== this.schritt?.id;
+        this.state.zustand = zustand;
+        const werte = {};
+        for (const f of zustand.schritt.fragen || []) {
+            // Werte, die der Benutzer nicht lesen darf, kommen als null (leer)
+            werte[f.key] = f.wert ?? null;
+        }
+        this.state.werte = werte;
+        if (schrittNeu && !zustand.einwaende?.some((e) => e.id === this.state.einwandId)) {
+            this.state.einwandId = false;
+        }
+        this.props.onZustand?.(zustand);
+    }
+
+    weiter(knopfId = false) {
+        const lauf = this.state.zustand;
+        if (!lauf || lauf.beendet) {
+            return;
+        }
+        // Nur sichtbare Fragen; der Schritt schützt vor einem veralteten Fenster
+        const antworten = {};
+        for (const f of this.fragen) {
+            antworten[f.key] = normal(this.state.werte[f.key]);
+        }
+        this.state.einwandId = false;
+        return this.aufrufen(() =>
+            this.orm.call(MODELL, "wb_voip_skript_weiter", [
+                [lauf.lauf_id],
+                antworten,
+                knopfId || false,
+                lauf.schritt.id,
+            ])
+        );
+    }
+
+    async zurueck() {
+        const lauf = this.state.zustand;
+        if (!lauf?.kann_zurueck) {
+            return;
+        }
+        const ergebnis = await this.aufrufen(() =>
+            this.orm.call(MODELL, "wb_voip_skript_zurueck", [[lauf.lauf_id], false])
+        );
+        if (!ergebnis?.rueckfrage) {
+            this.state.einwandId = false;
+            return;
+        }
+        const texte = (lauf.schritt.fragen || [])
+            .filter((f) => ergebnis.rueckfrage.includes(f.key))
+            .map((f) => f.text);
+        this.dialog.add(ConfirmationDialog, {
+            title: _t("Go back?"),
+            body: _t("The answers to these questions will be discarded: %s", texte.join(", ")),
+            confirmLabel: _t("Go back"),
+            confirm: () => {
+                this.state.einwandId = false;
+                return this.aufrufen(() =>
+                    this.orm.call(MODELL, "wb_voip_skript_zurueck", [[lauf.lauf_id], true])
+                );
+            },
+            cancel: () => {},
+        });
+    }
+
+    async einwandWaehlen(einwandId) {
+        const lauf = this.state.zustand;
+        if (!lauf || lauf.beendet) {
+            return;
+        }
+        const ergebnis = await this.aufrufen(() =>
+            this.orm.call(MODELL, "wb_voip_skript_einwand", [[lauf.lauf_id], einwandId])
+        );
+        if (ergebnis?.schritt) {
+            this.state.einwandId = einwandId;
+        }
+    }
+
+    aufklappen() {
+        this.state.aufgeklappt = !this.state.aufgeklappt;
+    }
+}
+
+registry.category("wb_voip_skript").add("lauf", SkriptLauf);

@@ -11,3 +11,4 @@ from . import antwort  # noqa: E402
 from . import crm_lead  # noqa: E402
 from . import res_partner  # noqa: E402
 from . import wb_voip_anruf  # noqa: E402
+from . import wb_voip_aktion  # noqa: E402

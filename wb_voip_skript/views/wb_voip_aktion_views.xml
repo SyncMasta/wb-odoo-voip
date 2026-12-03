@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="wb_voip_aktion_view_form_skript" model="ir.ui.view">
+        <field name="name">wb.voip.aktion.form.skript</field>
+        <field name="model">wb.voip.aktion</field>
+        <field name="inherit_id" ref="wb_voip.wb_voip_aktion_view_form"/>
+        <field name="arch" type="xml">
+            <field name="url_vorlage" position="after">
+                <field name="skript_id" invisible="art != 'skript'" required="art == 'skript' and active"
+                       options="{'no_create': True}"/>
+            </field>
+        </field>
+    </record>
+</odoo>
