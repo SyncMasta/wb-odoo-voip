@@ -196,8 +196,12 @@ export class SkriptLauf extends Component {
 
     // --- Server -------------------------------------------------------------------------------
 
-    /** Ruft den Server, übernimmt einen Zustand; Fehler als Meldung. Liefert das Ergebnis. */
-    async aufrufen(aufruf) {
+    /**
+     * Ruft den Server, übernimmt einen Zustand; Fehler als Meldung. Liefert das Ergebnis.
+     * ``behalten``: kein Fortschritt (Einwand, Neu laden), ungesendete Eingaben bleiben, solange
+     * der Schritt gleich bleibt.
+     */
+    async aufrufen(aufruf, { behalten = false } = {}) {
         if (this.state.laedt) {
             return;
         }
@@ -206,7 +210,7 @@ export class SkriptLauf extends Component {
         try {
             const ergebnis = await aufruf();
             if (ergebnis && ergebnis.schritt) {
-                this.uebernehmen(ergebnis);
+                this.uebernehmen(ergebnis, behalten);
             }
             return ergebnis;
         } catch (fehler) {
@@ -216,11 +220,16 @@ export class SkriptLauf extends Component {
         }
     }
 
-    uebernehmen(zustand) {
+    uebernehmen(zustand, behalten = false) {
         const gleicherSchritt = zustand.schritt.id === this.schritt?.id;
         this.state.zustand = zustand;
-        // Gleicher Schritt (Einwand ohne Sprung, Neu laden): ungesendete Eingaben behalten
-        const werte = gleicherSchritt ? { ...this.state.werte } : {};
+        if (!gleicherSchritt) {
+            // Die Einwand-Antwort gehört zum verlassenen Schritt
+            this.state.einwandId = false;
+        }
+        // Nur ohne Fortschritt (Einwand ohne Sprung, Neu laden) ungesendete Eingaben behalten; nach
+        // Weiter auf denselben Schritt (Schleife) gelten die Werte des Servers
+        const werte = gleicherSchritt && behalten ? { ...this.state.werte } : {};
         for (const f of zustand.schritt.fragen || []) {
             if (!(f.key in werte)) {
                 // Werte, die der Benutzer nicht lesen darf, kommen als null (leer)
@@ -268,7 +277,8 @@ export class SkriptLauf extends Component {
                 this.props.anrufId,
                 this.props.leadId || false,
                 this.props.partnerId || false,
-            ])
+            ]),
+            { behalten: true }
         );
     }
 
@@ -311,7 +321,8 @@ export class SkriptLauf extends Component {
             return;
         }
         const ergebnis = await this.aufrufen(() =>
-            this.orm.call(MODELL, "wb_voip_skript_einwand", [[lauf.lauf_id], einwandId])
+            this.orm.call(MODELL, "wb_voip_skript_einwand", [[lauf.lauf_id], einwandId]),
+            { behalten: true }
         );
         if (ergebnis?.schritt) {
             this.state.einwandId = einwandId;

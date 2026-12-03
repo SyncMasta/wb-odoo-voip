@@ -325,3 +325,51 @@ test("Einwand-Antwort bleibt, bis Weiter erfolgreich war", async () => {
     expect(".o_wb_voip_skript_schritt_name").toHaveText("Zwei");
     expect(".o_wb_voip_skript_einwand_antwort").toHaveCount(0);
 });
+
+test("Neu laden auf anderen Schritt schließt die Einwand-Antwort", async () => {
+    let zweiterStart = false;
+    onRpc(MODELL, "wb_voip_skript_einwand", () => zustand());
+    onRpc(MODELL, "wb_voip_skript_weiter", () => {
+        throw makeServerError({ message: "The script has moved on in another window. Please reload it." });
+    });
+    onRpc(MODELL, "wb_voip_skript_starten", () => {
+        const ergebnis = zweiterStart ? zustand({}, { id: 2, name: "Zwei", fragen: [], knoepfe: [] }) : zustand();
+        zweiterStart = true;
+        return ergebnis;
+    });
+    await mountWithCleanup(SkriptLauf, { props: { fassungId: 3, anrufId: 4 } });
+    await animationFrame();
+    await click(".o_wb_voip_skript_einwand:eq(0)");
+    await animationFrame();
+    expect(".o_wb_voip_skript_einwand_antwort").toHaveCount(1);
+    await click(".o_wb_voip_skript_weiter");
+    await animationFrame();
+    await click(".o_wb_voip_skript_neu_laden");
+    await animationFrame();
+    expect(".o_wb_voip_skript_schritt_name").toHaveText("Zwei");
+    expect(".o_wb_voip_skript_einwand_antwort").toHaveCount(0);
+});
+
+test("Einwand mit Sprung zeigt die Antwort im neuen Schritt", async () => {
+    onRpc(MODELL, "wb_voip_skript_einwand", () => zustand({}, { id: 2, name: "Zwei", fragen: [], knoepfe: [] }));
+    await starten();
+    await click(".o_wb_voip_skript_einwand:eq(1)");
+    await animationFrame();
+    expect(".o_wb_voip_skript_schritt_name").toHaveText("Zwei");
+    expect(".o_wb_voip_skript_einwand_antwort").toHaveText("Lohnt sich.");
+});
+
+test("Weiter auf denselben Schritt (Schleife) übernimmt die Werte des Servers", async () => {
+    onRpc(MODELL, "wb_voip_skript_weiter", () =>
+        // Schleife: derselbe Schritt, der Server liefert die gespeicherten Werte (hier: leer)
+        zustand({}, { fragen: [frage("raucher", "janein", { pflicht: true, wert: null })] })
+    );
+    await starten();
+    await click(`${FRAGE}[data-key=raucher] input[value=ja]`);
+    await animationFrame();
+    expect(`${FRAGE}[data-key=raucher] input[value=ja]`).toBeChecked();
+    await click(".o_wb_voip_skript_weiter");
+    await animationFrame();
+    expect(`${FRAGE}[data-key=raucher] input[value=ja]`).not.toBeChecked();
+    expect(`${FRAGE}[data-key=raucher] input[value=nein]`).not.toBeChecked();
+});

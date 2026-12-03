@@ -4,7 +4,7 @@ import re
 from odoo.tests import HttpCase, tagged
 
 # Mindestzahl der HOOT-Tests in @wb_voip_skript; schützt vor einem Lauf, der nichts findet
-MIN_TESTS = 23
+MIN_TESTS = 26
 
 
 def _hoot_hash(text):
