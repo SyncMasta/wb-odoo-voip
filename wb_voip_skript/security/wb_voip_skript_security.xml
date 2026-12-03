@@ -121,4 +121,11 @@
         <field name="model_id" ref="model_wb_voip_skript_antwort"/>
         <field name="domain_force">[('company_id', 'in', company_ids)]</field>
     </record>
+
+    <!-- Einwand-Auswertung: nur erlaubte Firmen (Leserecht nur Editor/Manager über ACL) -->
+    <record id="regel_einwand_statistik_firma" model="ir.rule">
+        <field name="name">WB VoIP Skript: einwand_statistik – erlaubte Firmen</field>
+        <field name="model_id" ref="model_wb_voip_skript_einwand_statistik"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
 </odoo>

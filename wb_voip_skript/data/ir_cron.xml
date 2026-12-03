@@ -10,4 +10,21 @@
         <field name="interval_type">hours</field>
         <field name="active" eval="True"/>
     </record>
+
+    <!-- Aufbewahrung: beendete Läufe und Antworten ohne Vorgang/Kontakt nach der Frist löschen -->
+    <record id="cron_aufbewahrung" model="ir.cron">
+        <field name="name">WB VoIP Scripts: delete old script runs</field>
+        <field name="model_id" ref="model_wb_voip_skript_lauf"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_aufbewahrung()</field>
+        <field name="interval_number">1</field>
+        <field name="interval_type">days</field>
+        <field name="active" eval="True"/>
+    </record>
+
+    <!-- Frist in Tagen; änderbar unter Einstellungen › Technisch › Systemparameter -->
+    <record id="parameter_aufbewahrung_tage" model="ir.config_parameter">
+        <field name="key">wb_voip_skript.aufbewahrung_tage</field>
+        <field name="value">90</field>
+    </record>
 </odoo>

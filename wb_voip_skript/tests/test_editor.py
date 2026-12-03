@@ -1,5 +1,7 @@
 from odoo.exceptions import AccessError, UserError
 
+from odoo.addons.wb_voip_skript.models.editor import EditorKonflikt
+
 from .test_fassung import FassungCase
 
 
@@ -218,6 +220,11 @@ class TestEditor(FassungCase):
             lambda d: d['schritte'][0]['fragen'][0].update(typ='auswahl', optionen=['a\x1b']),
             lambda d: d['einwaende'].append(
                 {'id': 'neu_8', 'name': 'Zeit\x07', 'antwort': '', 'sprung_id': False}),
+            # NUL und andere C0-Steuerzeichen auch in HTML-Texten (sonst Datenbankfehler)
+            lambda d: d['schritte'][0].update(text='<p>Hallo\x00</p>'),
+            lambda d: d['schritte'][0].update(text='<p>Hallo\x1b</p>'),
+            lambda d: d['einwaende'].append(
+                {'id': 'neu_8', 'name': 'Zeit', 'antwort': '<p>\x00</p>', 'sprung_id': False}),
             lambda d: d.update(schritte='alles'),
             lambda d: d.update(einwaende=[{'id': 'neu_7', 'name': 'x', 'antwort': '',
                                            'sprung_id': 99999999}]),
@@ -232,11 +239,30 @@ class TestEditor(FassungCase):
         self.assertFalse(fassung.schritt_ids)
         with self.assertRaises(UserError):
             self._speichern(fassung, 'kaputt')
-        # Gültige Auswahl mit Optionen wird angenommen
+        # Gültige Auswahl mit Optionen wird angenommen; HTML mit Tab und Zeilenumbruch auch
         daten = self._zwei_schritte()
         daten['schritte'][0]['fragen'][0].update(typ='auswahl', optionen=['ja', 'nein'])
+        daten['schritte'][0]['text'] = '<p>Hallo\n\tWelt</p>'
         self._speichern(fassung, daten)
         self.assertEqual(fassung.schritt_ids.frage_ids.optionen, ['ja', 'nein'])
+
+    def test_editor_konflikt_eigene_ausnahme(self):
+        """Only outdated drafts raise ``EditorKonflikt`` (the editor offers "Reload" just then)."""
+        _skript, fassung = self._skript()
+        stand = self._stand(fassung)
+        self._speichern(fassung, dict(self._zwei_schritte(), stand=stand))
+        with self.assertRaises(EditorKonflikt):
+            self._speichern(fassung, dict(self._zwei_schritte(), stand=stand))
+        daten = self._zwei_schritte()
+        daten['schritte'][0]['name'] = ''
+        with self.assertRaises(UserError) as fehler:
+            self._speichern(fassung, daten)
+        self.assertNotIsInstance(fehler.exception, EditorKonflikt)
+        # Inzwischen veröffentlicht: ebenfalls veraltet
+        stand = self._stand(fassung)
+        fassung.with_user(self.editor).action_veroeffentlichen()
+        with self.assertRaises(EditorKonflikt):
+            self._speichern(fassung, dict(self._zwei_schritte(), stand=stand))
 
     def test_editor_ids_je_art(self):
         """Ids of steps, questions, transitions and objections overlap; each kind is checked alone."""

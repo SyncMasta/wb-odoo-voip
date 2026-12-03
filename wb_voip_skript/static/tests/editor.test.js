@@ -223,9 +223,27 @@ test("Testen mit ungespeicherten Änderungen fragt und speichert vorher", async 
     expect.verifySteps(["speichern", "vorschau"]);
 });
 
+test("anderer Fehler beim Speichern: Meldung ohne Neu laden", async () => {
+    onRpc(FASSUNG, "wb_voip_skript_editor_speichern", () => {
+        throw makeServerError({ message: "Please fill in all names and texts." });
+    });
+    await oeffnen();
+    await click(".o_wb_voip_skript_editor_neu");
+    await animationFrame();
+    await click(".o_wb_voip_skript_editor_speichern");
+    await animationFrame();
+    expect(".o_wb_voip_skript_editor_fehler").toHaveText(/fill in all names/);
+    expect(".o_wb_voip_skript_editor_neu_laden").toHaveCount(0);
+    // Ungespeicherte Änderungen bleiben erhalten
+    expect(KASTEN).toHaveCount(3);
+});
+
 test("Konflikt beim Speichern: Meldung mit Neu laden", async () => {
     onRpc(FASSUNG, "wb_voip_skript_editor_speichern", () => {
-        throw makeServerError({ message: "The draft has been changed in the meantime. Please reload it." });
+        throw makeServerError({
+            message: "The draft has been changed in the meantime. Please reload it.",
+            errorName: "odoo.addons.wb_voip_skript.models.editor.EditorKonflikt",
+        });
     });
     await oeffnen();
     await click(".o_wb_voip_skript_editor_neu");

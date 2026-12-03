@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="wb_voip_skript_einwand_statistik_view_pivot" model="ir.ui.view">
+        <field name="name">wb.voip.skript.einwand.statistik.pivot</field>
+        <field name="model">wb.voip.skript.einwand.statistik</field>
+        <field name="arch" type="xml">
+            <pivot string="Objections" sample="1">
+                <field name="einwand_id" type="row"/>
+                <field name="datum" interval="month" type="col"/>
+                <field name="anzahl" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="wb_voip_skript_einwand_statistik_view_graph" model="ir.ui.view">
+        <field name="name">wb.voip.skript.einwand.statistik.graph</field>
+        <field name="model">wb.voip.skript.einwand.statistik</field>
+        <field name="arch" type="xml">
+            <graph string="Objections" type="bar" sample="1">
+                <field name="einwand_id"/>
+                <field name="anzahl" type="measure"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="wb_voip_skript_einwand_statistik_view_search" model="ir.ui.view">
+        <field name="name">wb.voip.skript.einwand.statistik.search</field>
+        <field name="model">wb.voip.skript.einwand.statistik</field>
+        <field name="arch" type="xml">
+            <search string="Objections">
+                <field name="skript_id"/>
+                <field name="fassung_id"/>
+                <field name="einwand_id"/>
+                <filter name="datum" string="Date" date="datum"/>
+                <group>
+                    <filter name="nach_skript" string="Script" context="{'group_by': 'skript_id'}"/>
+                    <filter name="nach_fassung" string="Version" context="{'group_by': 'fassung_id'}"/>
+                    <filter name="nach_einwand" string="Objection" context="{'group_by': 'einwand_id'}"/>
+                    <filter name="nach_tag" string="Day" context="{'group_by': 'datum:day'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="wb_voip_skript_einwand_statistik_action" model="ir.actions.act_window">
+        <field name="name">Objections</field>
+        <field name="res_model">wb.voip.skript.einwand.statistik</field>
+        <field name="view_mode">pivot,graph</field>
+        <field name="search_view_id" ref="wb_voip_skript_einwand_statistik_view_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_empty_folder">No objections used yet</p>
+            <p>Every objection an agent opens during a script run is counted here.</p>
+        </field>
+    </record>
+
+    <menuitem id="wb_voip_skript_menu_auswertung" name="Reporting" parent="wb_voip_skript_menu_root"
+              sequence="20" groups="wb_voip_skript.group_editor,wb_voip.group_wb_voip_manager"/>
+    <menuitem id="wb_voip_skript_menu_einwand_statistik" name="Objections"
+              parent="wb_voip_skript_menu_auswertung" action="wb_voip_skript_einwand_statistik_action"
+              sequence="10" groups="wb_voip_skript.group_editor,wb_voip.group_wb_voip_manager"/>
+</odoo>

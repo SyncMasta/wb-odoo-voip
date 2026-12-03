@@ -29,6 +29,11 @@ function fehlertext(fehler) {
     return fehler?.data?.message || fehler?.message || _t("Unknown error");
 }
 
+/** Veralteter Entwurf (inzwischen geändert oder veröffentlicht): nur dann hilft „Neu laden“. */
+export function istKonflikt(fehler) {
+    return Boolean(fehler?.data?.name?.endsWith(".EditorKonflikt"));
+}
+
 function kuerzen(text, laenge = MAX_BESCHRIFTUNG) {
     return text.length > laenge ? `${text.slice(0, laenge - 1)}…` : text;
 }
@@ -73,6 +78,7 @@ export class SkriptEditor extends Component {
         this.state = useState({
             laedt: false,
             fehler: "",
+            konflikt: false,
             meldung: "",
             daten: null,
             auswahl: false,
@@ -246,10 +252,12 @@ export class SkriptEditor extends Component {
     async rufen(aufruf) {
         this.state.laedt = true;
         this.state.fehler = "";
+        this.state.konflikt = false;
         try {
             return await aufruf();
         } catch (fehler) {
             this.state.fehler = fehlertext(fehler);
+            this.state.konflikt = istKonflikt(fehler);
             return null;
         } finally {
             this.state.laedt = false;
@@ -360,12 +368,13 @@ export class SkriptEditor extends Component {
             return;
         }
         const ok = await this.rufen(() => this.orm.call(FASSUNG, "action_veroeffentlichen", [[this.fassungId]]));
-        const fehler = this.state.fehler;
+        const { fehler, konflikt } = this.state;
         await this.laden();
         if (ok) {
             this.state.meldung = _t("The version has been published.");
         } else {
             this.state.fehler = fehler;
+            this.state.konflikt = konflikt;
         }
     }
 

@@ -88,7 +88,8 @@
                 <div t-if="state.fehler" class="o_wb_voip_skript_editor_fehler alert alert-danger rounded-0 mb-0 py-1 px-3"
                      role="alert">
                     <t t-esc="state.fehler"/>
-                    <button type="button" class="o_wb_voip_skript_editor_neu_laden btn btn-sm btn-link p-0 ms-2 align-baseline"
+                    <button t-if="state.konflikt" type="button"
+                            class="o_wb_voip_skript_editor_neu_laden btn btn-sm btn-link p-0 ms-2 align-baseline"
                             t-att-disabled="state.laedt" t-on-click="laden">
                         Reload (discards unsaved changes)
                     </button>

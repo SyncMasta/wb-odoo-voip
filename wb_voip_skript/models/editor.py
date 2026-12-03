@@ -40,6 +40,13 @@ FRAGE_FELDER = frozenset({
 UEBERGANG_FELDER = frozenset({'id', 'ziel_id', 'bedingung', 'knopf_text', 'pflicht_ignorieren'})
 EINWAND_FELDER = frozenset({'id', 'name', 'antwort', 'sprung_id'})
 OBERSTE_FELDER = frozenset({'stand', 'start_schritt_id', 'schritte', 'einwaende'})
+# In HTML-Texten erlaubt (Tab, Zeilenumbruch); andere C0-Steuerzeichen, vor allem NUL, lehnt
+# PostgreSQL bzw. der HTML-Parser ab
+HTML_STEUERZEICHEN = re.compile('[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]')
+
+
+class EditorKonflikt(UserError):
+    """The editor works on an outdated draft (changed or published meanwhile); reloading helps."""
 
 
 class _Eingabe:
@@ -62,12 +69,12 @@ class _Eingabe:
         return wert
 
     def text(self, wert, maximum, pflicht=False, html=False):
-        """Return ``wert`` as text; plain texts must not contain control or bidi characters."""
+        """Return ``wert`` as text; no control characters (plain texts: no bidi characters either)."""
         if wert is False or wert is None:
             wert = ''
         if not isinstance(wert, str) or len(wert) > maximum:
             raise self.fehler()
-        if not html and zeichen.STEUERZEICHEN.search(wert):
+        if (HTML_STEUERZEICHEN if html else zeichen.STEUERZEICHEN).search(wert):
             raise UserError(self.env._("Texts must not contain control characters."))
         if pflicht and not wert.strip():
             raise UserError(self.env._("Please fill in all names and texts."))
@@ -252,13 +259,13 @@ class WbVoipSkriptFassungEditor(models.Model):
             'SELECT id FROM wb_voip_skript_fassung WHERE id = %s FOR UPDATE', self.id))
         self.invalidate_recordset(['zustand'])
         if self.zustand != 'entwurf':
-            raise UserError(self.env._(
+            raise EditorKonflikt(self.env._(
                 "A published version of a call script cannot be changed. Create a new draft instead."))
         if not isinstance(aenderungen, dict) or not isinstance(aenderungen.get('stand'), str):
             raise _Eingabe(self.env).fehler()
         # Optimistische Sperre: nur auf den Stand speichern, den der Editor geladen hat
         if aenderungen['stand'] != self._editor_stand():
-            raise UserError(self.env._(
+            raise EditorKonflikt(self.env._(
                 "The draft has been changed in the meantime. Please reload it."))
         plan = self._editor_plan(aenderungen)
         ids = self._editor_anwenden(plan)

@@ -1,4 +1,5 @@
 import datetime
+import logging
 import math
 import re
 
@@ -16,6 +17,11 @@ from odoo.addons.wb_voip.tools.rechte import nur_voip_benutzer
 from . import PRODUKT_CODE
 from ..tools import bedingung, platzhalter, zeichen
 
+_logger = logging.getLogger(__name__)
+
+# Aufbewahrung beendeter Läufe und verwaister Antworten (Systemparameter, in Tagen)
+AUFBEWAHRUNG_PARAMETER = 'wb_voip_skript.aufbewahrung_tage'
+AUFBEWAHRUNG_STANDARD = 90
 # Grenzen gegen unbegrenzt wachsende Läufe (Schleifen, Einwand-Sprünge) und große Eingaben
 MAX_PFAD = 200
 MAX_EINWAENDE = 500
@@ -162,6 +168,46 @@ class WbVoipSkriptLauf(models.Model):
         grenze = fields.Datetime.now() - LAUF_HOECHSTDAUER
         # sudo: Cron des Servers über alle Läufe; schreibt nur den Zustand „beendet“
         self.sudo().search([('beendet', '=', False), ('create_date', '<', grenze)])._beenden()
+
+    @api.model
+    def _aufbewahrung_tage(self):
+        """Return the retention period in days (system parameter, default ``AUFBEWAHRUNG_STANDARD``)."""
+        # sudo: Systemparameter liest nur der Server (Cron)
+        roh = self.env['ir.config_parameter'].sudo().get_param(AUFBEWAHRUNG_PARAMETER)
+        if roh in (None, False, ''):
+            return AUFBEWAHRUNG_STANDARD
+        try:
+            tage = int(str(roh).strip())
+        except ValueError:
+            tage = 0
+        if tage < 1:
+            # Ungültiger Wert: lieber die Standardfrist als gar nicht oder alles löschen
+            _logger.warning("Systemparameter %s ungültig, verwende %s Tage",
+                            AUFBEWAHRUNG_PARAMETER, AUFBEWAHRUNG_STANDARD)
+            return AUFBEWAHRUNG_STANDARD
+        return tage
+
+    @api.model
+    def _cron_aufbewahrung(self):
+        """Delete finished runs and orphaned answers older than the retention period.
+
+        Runs: finished and last changed before the limit. A run has no end timestamp of its own;
+        only the server writes runs and a finished run is never moved again, so ``write_date`` is
+        the time it ended (or its last step). Their answers stay on the opportunity/contact
+        (``lauf_id`` is set to null) and are deleted with it.
+        Answers without opportunity and contact (the agent's own) go when recorded before the limit.
+        """
+        grenze = fields.Datetime.now() - datetime.timedelta(days=self._aufbewahrung_tage())
+        # sudo: Cron des Servers über alle Firmen; löscht nur, was die Frist überschritten hat
+        laeufe = self.sudo().search([('beendet', '=', True), ('write_date', '<', grenze)])
+        antworten = self.env['wb.voip.skript.antwort'].sudo().search([
+            ('lead_id', '=', False), ('partner_id', '=', False), ('datum', '<', grenze)])
+        anzahl_laeufe, anzahl_antworten = len(laeufe), len(antworten)
+        antworten.unlink()
+        laeufe.unlink()
+        if anzahl_laeufe or anzahl_antworten:
+            _logger.info("Skript-Aufbewahrung: %s Läufe und %s Antworten ohne Vorgang/Kontakt gelöscht",
+                         anzahl_laeufe, anzahl_antworten)
 
     @staticmethod
     def _sichtbar(baum, antworten):
