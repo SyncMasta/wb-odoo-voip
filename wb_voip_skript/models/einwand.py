@@ -1,6 +1,10 @@
 from odoo import api, fields, models
 from odoo.exceptions import ValidationError
 
+# Kontextschlüssel: Einwände mit Fassungsnummer anzeigen (Auswertung, damit gleichnamige Einwände
+# mehrerer Fassungen unterscheidbar sind)
+KONTEXT_MIT_FASSUNG = 'wb_voip_skript_einwand_mit_fassung'
+
 
 class WbVoipSkriptEinwand(models.Model):
     """An objection with a suggested answer, optionally jumping to a step of the script."""
@@ -18,6 +22,16 @@ class WbVoipSkriptEinwand(models.Model):
         'wb.voip.skript.schritt', string='Jump to step', ondelete='set null',
         domain="[('fassung_id', '=', fassung_id)]")
     sequence = fields.Integer(string='Sequence', default=10)
+
+    @api.depends('name', 'fassung_id.nummer')
+    @api.depends_context(KONTEXT_MIT_FASSUNG)
+    def _compute_display_name(self):
+        if not self.env.context.get(KONTEXT_MIT_FASSUNG):
+            return super()._compute_display_name()
+        for einwand in self:
+            einwand.display_name = self.env._(
+                "%(name)s (version %(nummer)s)",
+                name=einwand.name or '', nummer=einwand.fassung_id.nummer)
 
     @api.constrains('fassung_id', 'sprung_id')
     def _check_sprung(self):

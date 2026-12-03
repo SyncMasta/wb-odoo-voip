@@ -22,6 +22,10 @@ _logger = logging.getLogger(__name__)
 # Aufbewahrung beendeter Läufe und verwaister Antworten (Systemparameter, in Tagen)
 AUFBEWAHRUNG_PARAMETER = 'wb_voip_skript.aufbewahrung_tage'
 AUFBEWAHRUNG_STANDARD = 90
+# Obergrenze (100 Jahre): größere Werte wären ein Tippfehler und führten zu OverflowError beim Rechnen
+AUFBEWAHRUNG_MAX = 36500
+# Löschen in Stapeln wie im Kern (wb_voip: LOESCH_STAPEL), im Cron mit Commit je Stapel
+LOESCH_STAPEL = 1000
 # Grenzen gegen unbegrenzt wachsende Läufe (Schleifen, Einwand-Sprünge) und große Eingaben
 MAX_PFAD = 200
 MAX_EINWAENDE = 500
@@ -171,7 +175,11 @@ class WbVoipSkriptLauf(models.Model):
 
     @api.model
     def _aufbewahrung_tage(self):
-        """Return the retention period in days (system parameter, default ``AUFBEWAHRUNG_STANDARD``)."""
+        """Return the retention period in days (system parameter, default ``AUFBEWAHRUNG_STANDARD``).
+
+        ``0``, invalid values and values above ``AUFBEWAHRUNG_MAX`` give the default; ``0`` does not
+        mean "keep forever".
+        """
         # sudo: Systemparameter liest nur der Server (Cron)
         roh = self.env['ir.config_parameter'].sudo().get_param(AUFBEWAHRUNG_PARAMETER)
         if roh in (None, False, ''):
@@ -180,10 +188,10 @@ class WbVoipSkriptLauf(models.Model):
             tage = int(str(roh).strip())
         except ValueError:
             tage = 0
-        if tage < 1:
+        if not 1 <= tage <= AUFBEWAHRUNG_MAX:
             # Ungültiger Wert: lieber die Standardfrist als gar nicht oder alles löschen
-            _logger.warning("Systemparameter %s ungültig, verwende %s Tage",
-                            AUFBEWAHRUNG_PARAMETER, AUFBEWAHRUNG_STANDARD)
+            _logger.warning("Systemparameter %s ungültig (erlaubt 1 bis %s), verwende %s Tage",
+                            AUFBEWAHRUNG_PARAMETER, AUFBEWAHRUNG_MAX, AUFBEWAHRUNG_STANDARD)
             return AUFBEWAHRUNG_STANDARD
         return tage
 
@@ -196,18 +204,43 @@ class WbVoipSkriptLauf(models.Model):
         the time it ended (or its last step). Their answers stay on the opportunity/contact
         (``lauf_id`` is set to null) and are deleted with it.
         Answers without opportunity and contact (the agent's own) go when recorded before the limit.
+        Deletes in batches; commits per batch only when running as cron.
         """
         grenze = fields.Datetime.now() - datetime.timedelta(days=self._aufbewahrung_tage())
         # sudo: Cron des Servers über alle Firmen; löscht nur, was die Frist überschritten hat
-        laeufe = self.sudo().search([('beendet', '=', True), ('write_date', '<', grenze)])
-        antworten = self.env['wb.voip.skript.antwort'].sudo().search([
-            ('lead_id', '=', False), ('partner_id', '=', False), ('datum', '<', grenze)])
-        anzahl_laeufe, anzahl_antworten = len(laeufe), len(antworten)
-        antworten.unlink()
-        laeufe.unlink()
+        anzahl_antworten, fertig = self._stapelweise_loeschen(
+            self.env['wb.voip.skript.antwort'].sudo(),
+            [('lead_id', '=', False), ('partner_id', '=', False), ('datum', '<', grenze)])
+        anzahl_laeufe = 0
+        if fertig:
+            anzahl_laeufe, _fertig = self._stapelweise_loeschen(
+                self.sudo(), [('beendet', '=', True), ('write_date', '<', grenze)])
         if anzahl_laeufe or anzahl_antworten:
             _logger.info("Skript-Aufbewahrung: %s Läufe und %s Antworten ohne Vorgang/Kontakt gelöscht",
                          anzahl_laeufe, anzahl_antworten)
+
+    @api.model
+    def _stapelweise_loeschen(self, modell, domain):
+        """Delete the records of ``modell`` matching ``domain`` in batches.
+
+        Returns ``(deleted, done)``; ``done`` is false when the cron's time budget ran out (the
+        next cron run continues). Commits after each batch only inside a cron
+        (``ir.cron._commit_progress``), like the core retention cron; outside a cron (tests,
+        shell) everything stays in the caller's transaction.
+        """
+        im_cron = bool(self.env.context.get('ir_cron_progress_id'))
+        geloescht = 0
+        while True:
+            stapel = modell.search(domain, limit=LOESCH_STAPEL, order='id')
+            if not stapel:
+                return geloescht, True
+            anzahl = len(stapel)
+            stapel.unlink()
+            geloescht += anzahl
+            if im_cron:
+                rest = modell.search_count(domain)
+                if self.env['ir.cron']._commit_progress(anzahl, remaining=rest) <= 0:
+                    return geloescht, False
 
     @staticmethod
     def _sichtbar(baum, antworten):
