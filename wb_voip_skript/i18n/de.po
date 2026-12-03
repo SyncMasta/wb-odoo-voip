@@ -687,6 +687,12 @@ msgstr "Erfasst am"
 #. module: wb_voip_skript
 #. odoo-javascript
 #: code:addons/wb_voip_skript/static/src/skript_lauf/skript_lauf.xml:0
+msgid "Reload"
+msgstr "Neu laden"
+
+#. module: wb_voip_skript
+#. odoo-javascript
+#: code:addons/wb_voip_skript/static/src/skript_lauf/skript_lauf.xml:0
 #: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_frage__pflicht
 msgid "Required"
 msgstr "Pflicht"

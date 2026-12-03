@@ -220,3 +220,108 @@ test("Client-Aktion ohne gültige Fassung startet nichts", async () => {
     await waitFor(".modal .o_wb_voip_skript_ungueltig");
     expect.verifySteps([]);
 });
+
+test("Einwand behält Eingaben", async () => {
+    onRpc(MODELL, "wb_voip_skript_einwand", ({ args }) => {
+        expect.step(`einwand ${JSON.stringify(args)}`);
+        // Einwand ohne Sprung: derselbe Schritt, Server kennt die ungesendeten Eingaben nicht
+        return zustand();
+    });
+    await starten();
+    await click(`${FRAGE}[data-key=raucher] input[value=ja]`);
+    await animationFrame();
+    await click(`${FRAGE}[data-key=seit] textarea`);
+    await edit("seit 2010");
+    await animationFrame();
+    await click(".o_wb_voip_skript_einwand:eq(1)");
+    await animationFrame();
+    expect.verifySteps(["einwand [[7],51]"]);
+    expect(".o_wb_voip_skript_einwand_antwort").toHaveText("Lohnt sich.");
+    expect(`${FRAGE}[data-key=raucher] input[value=ja]`).toBeChecked();
+    expect(`${FRAGE}[data-key=seit] textarea`).toHaveValue("seit 2010");
+});
+
+test("unlesbare frühere Antwort: abhängige Frage und Knopf bleiben sichtbar", async () => {
+    await starten(
+        {},
+        zustand(
+            { antworten_frueher: {}, antworten_unlesbar: ["vorher"] },
+            {
+                fragen: [
+                    frage("menge", "zahl", { sichtbar_wenn: { frage: "vorher", op: "gleich", wert: "b" } }),
+                    frage("sonst", "text", { sichtbar_wenn: { frage: "anders", op: "gleich", wert: "b" } }),
+                ],
+                knoepfe: [
+                    { id: 30, text: "Termin", bedingung: { frage: "vorher", op: "gleich", wert: "a" }, pflicht_ignorieren: false },
+                ],
+            }
+        )
+    );
+    // Rückfall nur für unlesbare Keys; unbeantwortete frühere Fragen blenden weiter aus
+    expect(`${FRAGE}[data-key=menge]`).toHaveCount(1);
+    expect(`${FRAGE}[data-key=sonst]`).toHaveCount(0);
+    expect(".o_wb_voip_skript_knopf").not.toHaveAttribute("disabled");
+});
+
+test("veraltetes Fenster: Neu laden holt den bestehenden Lauf", async () => {
+    let zweiterStart = false;
+    onRpc(MODELL, "wb_voip_skript_weiter", () => {
+        throw makeServerError({ message: "The script has moved on in another window. Please reload it." });
+    });
+    onRpc(MODELL, "wb_voip_skript_starten", ({ args }) => {
+        expect.step(`starten ${JSON.stringify(args)}`);
+        const ergebnis = zweiterStart ? zustand({}, { id: 2, name: "Zwei", fragen: [], knoepfe: [] }) : zustand();
+        zweiterStart = true;
+        return ergebnis;
+    });
+    await mountWithCleanup(SkriptLauf, { props: { fassungId: 3, anrufId: 4, leadId: 5, partnerId: false } });
+    await animationFrame();
+    expect.verifySteps(["starten [3,4,5,false]"]);
+    await click(`${FRAGE}[data-key=raucher] input[value=nein]`);
+    await animationFrame();
+    await click(".o_wb_voip_skript_weiter");
+    await animationFrame();
+    expect(".o_wb_voip_skript_fehler").toHaveText(/another window/);
+    await click(".o_wb_voip_skript_neu_laden");
+    await animationFrame();
+    expect.verifySteps(["starten [3,4,5,false]"]);
+    expect(".o_wb_voip_skript_fehler").toHaveCount(0);
+    expect(".o_wb_voip_skript_schritt_name").toHaveText("Zwei");
+});
+
+test("ohne Anruf kein Neu laden", async () => {
+    onRpc(MODELL, "wb_voip_skript_weiter", () => {
+        throw makeServerError({ message: "The script has moved on in another window. Please reload it." });
+    });
+    onRpc(MODELL, "wb_voip_skript_starten", () => zustand());
+    await mountWithCleanup(SkriptLauf, { props: { fassungId: 3, anrufId: false } });
+    await animationFrame();
+    await click(".o_wb_voip_skript_weiter");
+    await animationFrame();
+    expect(".o_wb_voip_skript_fehler").toHaveCount(1);
+    expect(".o_wb_voip_skript_neu_laden").toHaveCount(0);
+});
+
+test("Einwand-Antwort bleibt, bis Weiter erfolgreich war", async () => {
+    let fehlschlag = true;
+    onRpc(MODELL, "wb_voip_skript_einwand", () => zustand());
+    onRpc(MODELL, "wb_voip_skript_weiter", () => {
+        if (fehlschlag) {
+            throw makeServerError({ message: "Please answer the required questions: raucher?" });
+        }
+        return zustand({}, { id: 2, name: "Zwei", fragen: [], knoepfe: [] });
+    });
+    await starten();
+    await click(".o_wb_voip_skript_einwand:eq(0)");
+    await animationFrame();
+    expect(".o_wb_voip_skript_einwand_antwort").toHaveCount(1);
+    await click(".o_wb_voip_skript_weiter");
+    await animationFrame();
+    expect(".o_wb_voip_skript_fehler").toHaveCount(1);
+    expect(".o_wb_voip_skript_einwand_antwort").toHaveCount(1);
+    fehlschlag = false;
+    await click(".o_wb_voip_skript_weiter");
+    await animationFrame();
+    expect(".o_wb_voip_skript_schritt_name").toHaveText("Zwei");
+    expect(".o_wb_voip_skript_einwand_antwort").toHaveCount(0);
+});

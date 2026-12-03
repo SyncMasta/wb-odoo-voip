@@ -301,6 +301,9 @@ class WbVoipSkriptLauf(models.Model):
         for baum in [f['sichtbar_wenn'] for f in fragen] + [k['bedingung'] for k in knoepfe]:
             benutzt |= bedingung.verwendete_keys(baum)
         frueher = {key: lesbar[key] for key in sorted(benutzt - eigene) if key in lesbar}
+        # Beantwortet, aber nicht lesbar: der Browser zeigt davon abhängige Fragen und Knöpfe
+        # sicherheitshalber (nur die Keys, keine Werte); maßgeblich bleibt der Server
+        unlesbar = sorted(k for k in (benutzt - eigene) if k in antworten and k not in lesbar)
         einwaende = [
             {'id': e.id, 'name': e.name, 'antwort': str(e.antwort or '')}
             for e in lauf.fassung_id.einwand_ids.sorted(lambda e: (e.sequence, e.id))
@@ -319,6 +322,7 @@ class WbVoipSkriptLauf(models.Model):
             },
             'einwaende': einwaende,
             'antworten_frueher': frueher,
+            'antworten_unlesbar': unlesbar,
             'pflicht_offen': lauf._pflicht_offen(),
             'kann_zurueck': not lauf.beendet and len(lauf.pfad or []) > 1,
         }

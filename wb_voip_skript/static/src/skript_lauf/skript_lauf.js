@@ -4,7 +4,7 @@ import { _t } from "@web/core/l10n/translation";
 import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
 
-import { pruefen } from "@wb_voip_skript/bedingung";
+import { pruefen, verwendeteKeys } from "@wb_voip_skript/bedingung";
 
 const MODELL = "wb.voip.skript.lauf";
 
@@ -23,6 +23,23 @@ function gilt(baum, antworten) {
     } catch {
         return true;
     }
+}
+
+/**
+ * Wie ``gilt``, aber eine Bedingung auf eine Antwort, die der Benutzer nicht lesen darf
+ * (``unlesbar``), gilt hier immer: Frage bzw. Knopf bleiben sichtbar, der Server entscheidet.
+ */
+function giltOderUnbekannt(baum, antworten, unlesbar) {
+    if (unlesbar.size) {
+        try {
+            if ([...verwendeteKeys(baum ?? null)].some((key) => unlesbar.has(key))) {
+                return true;
+            }
+        } catch {
+            return true;
+        }
+    }
+    return gilt(baum, antworten);
 }
 
 /** Leere Eingaben wie der Server: ``null`` statt "", Leerraum oder leerer Liste. */
@@ -115,15 +132,16 @@ export class SkriptLauf extends Component {
                 antworten[f.key] = wert;
             }
         }
+        const unlesbar = new Set(this.state.zustand?.antworten_unlesbar || []);
         const sichtbar = new Set();
         for (const f of fragen) {
-            if (gilt(f.sichtbar_wenn, antworten)) {
+            if (giltOderUnbekannt(f.sichtbar_wenn, antworten, unlesbar)) {
                 sichtbar.add(f.key);
             } else {
                 delete antworten[f.key];
             }
         }
-        return { antworten, sichtbar };
+        return { antworten, sichtbar, unlesbar };
     }
 
     get fragen() {
@@ -132,11 +150,11 @@ export class SkriptLauf extends Component {
     }
 
     get knoepfe() {
-        const { antworten } = this.auswertung;
+        const { antworten, unlesbar } = this.auswertung;
         return (this.schritt?.knoepfe || []).map((k) => ({
             id: k.id,
             text: k.text,
-            aktiv: gilt(k.bedingung, antworten),
+            aktiv: giltOderUnbekannt(k.bedingung, antworten, unlesbar),
         }));
     }
 
@@ -199,21 +217,21 @@ export class SkriptLauf extends Component {
     }
 
     uebernehmen(zustand) {
-        const schrittNeu = zustand.schritt.id !== this.schritt?.id;
+        const gleicherSchritt = zustand.schritt.id === this.schritt?.id;
         this.state.zustand = zustand;
-        const werte = {};
+        // Gleicher Schritt (Einwand ohne Sprung, Neu laden): ungesendete Eingaben behalten
+        const werte = gleicherSchritt ? { ...this.state.werte } : {};
         for (const f of zustand.schritt.fragen || []) {
-            // Werte, die der Benutzer nicht lesen darf, kommen als null (leer)
-            werte[f.key] = f.wert ?? null;
+            if (!(f.key in werte)) {
+                // Werte, die der Benutzer nicht lesen darf, kommen als null (leer)
+                werte[f.key] = f.wert ?? null;
+            }
         }
         this.state.werte = werte;
-        if (schrittNeu && !zustand.einwaende?.some((e) => e.id === this.state.einwandId)) {
-            this.state.einwandId = false;
-        }
         this.props.onZustand?.(zustand);
     }
 
-    weiter(knopfId = false) {
+    async weiter(knopfId = false) {
         const lauf = this.state.zustand;
         if (!lauf || lauf.beendet) {
             return;
@@ -223,13 +241,33 @@ export class SkriptLauf extends Component {
         for (const f of this.fragen) {
             antworten[f.key] = normal(this.state.werte[f.key]);
         }
-        this.state.einwandId = false;
-        return this.aufrufen(() =>
+        const ergebnis = await this.aufrufen(() =>
             this.orm.call(MODELL, "wb_voip_skript_weiter", [
                 [lauf.lauf_id],
                 antworten,
                 knopfId || false,
                 lauf.schritt.id,
+            ])
+        );
+        // Einwand-Antwort erst nach erfolgreichem Weiter schließen
+        if (ergebnis?.schritt) {
+            this.state.einwandId = false;
+        }
+        return ergebnis;
+    }
+
+    /** Zeigt den aktuellen Stand des Laufs (z. B. nach Weiter in einem anderen Fenster). */
+    neuLaden() {
+        // Ohne Anruf legte ein neuer Start einen weiteren Lauf an: nur mit Anruf anbieten
+        if (!this.props.anrufId) {
+            return;
+        }
+        return this.aufrufen(() =>
+            this.orm.call(MODELL, "wb_voip_skript_starten", [
+                this.props.fassungId,
+                this.props.anrufId,
+                this.props.leadId || false,
+                this.props.partnerId || false,
             ])
         );
     }
@@ -243,7 +281,9 @@ export class SkriptLauf extends Component {
             this.orm.call(MODELL, "wb_voip_skript_zurueck", [[lauf.lauf_id], false])
         );
         if (!ergebnis?.rueckfrage) {
-            this.state.einwandId = false;
+            if (ergebnis?.schritt) {
+                this.state.einwandId = false;
+            }
             return;
         }
         const texte = (lauf.schritt.fragen || [])
@@ -253,11 +293,13 @@ export class SkriptLauf extends Component {
             title: _t("Go back?"),
             body: _t("The answers to these questions will be discarded: %s", texte.join(", ")),
             confirmLabel: _t("Go back"),
-            confirm: () => {
-                this.state.einwandId = false;
-                return this.aufrufen(() =>
+            confirm: async () => {
+                const neu = await this.aufrufen(() =>
                     this.orm.call(MODELL, "wb_voip_skript_zurueck", [[lauf.lauf_id], true])
                 );
+                if (neu?.schritt) {
+                    this.state.einwandId = false;
+                }
             },
             cancel: () => {},
         });

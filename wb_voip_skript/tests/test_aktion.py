@@ -130,3 +130,11 @@ class TestZustandFruehereAntworten(LaufCase):
         zustand = lauf.wb_voip_skript_weiter({'raucher': True, 'name': 'Erika'}, False)
         # Nur Keys, die Bedingungen dieses Schritts nutzen und nicht zu ihm gehören
         self.assertEqual(zustand['antworten_frueher'], {'raucher': True})
+        self.assertEqual(zustand['antworten_unlesbar'], [])
+        # Agent verliert das Leserecht am Vorgang: kein Wert, nur der Key als „unlesbar“
+        self.user_a.group_ids = [
+            (3, self.env.ref('sales_team.group_sale_salesman_all_leads').id),
+            (3, self.env.ref('sales_team.group_sale_salesman').id)]
+        zustand = lauf._zustand()
+        self.assertEqual(zustand['antworten_frueher'], {})
+        self.assertEqual(zustand['antworten_unlesbar'], ['raucher'])
