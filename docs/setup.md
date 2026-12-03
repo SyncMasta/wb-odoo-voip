@@ -593,7 +593,10 @@ from the internet.
 4. **CDR database:** type (MySQL/MariaDB or PostgreSQL), host, port, database, table (optionally with schema, e.g.
    `public.cdr`), user, password, TLS (on by default) with an optional CA certificate and the **CDR time zone** (below).
 5. **"Test connection"** (VoIP administrators too): logs in to the AMI, counts the endpoints and then reads the CDR
-   table. Odoo checks the CDR part only if the AMI works.
+   table. Odoo checks the CDR part even if the AMI is not set up or fails; the message then names both parts, e.g.
+   "AMI: Asterisk rejects the AMI login. Call list readable." If only the CDR database is set up (no AMI),
+   "AMI: Asterisk is not set up. Call list readable." counts as success; if the AMI fields are only partly filled
+   (e.g. host without secret), the same message shows as a warning.
 6. **"Load devices from PBX"** (system administrators only): creates a device for every PJSIP endpoint except the trunks
    and assigns it to a user via SIP user or extension.
 7. **Extensions and keys** as for Ansitel (above, steps 2 and 5). The extension on the user must be the **name of the

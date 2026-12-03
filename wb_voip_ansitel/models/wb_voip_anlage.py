@@ -6,7 +6,6 @@ from odoo.addons.wb_voip.tools import geheimnis
 from odoo.addons.wb_voip.tools.rechte import nur_voip_manager
 
 from ..tools.adresse import url_ist_https
-from .ansitel_api import AnsitelFehler
 
 class WbVoipAnlage(models.Model):
     _inherit = 'wb.voip.anlage'
@@ -119,44 +118,9 @@ class WbVoipAnlage(models.Model):
     # --- Geräte ---
 
     def action_wb_voip_ansitel_geraete_laden(self):
-        """Create a device for every peer of the PBX (``getpeer``) that is not in the table yet.
+        """Load the devices of the PBX from Ansitel (button of this module).
 
-        Only the system administration: the table maps PBX devices to users. The owner is the
-        unique user of this PBX with that SIP user, else with that extension.
-
-        Deliberately ``_is_system()`` and not ``@nur_voip_benutzer``: stronger than the VoIP rights,
-        because the owner assignment decides whose calls a device's calls are matched to.
+        Thin wrapper of ``wb.voip.anlage._wb_voip_geraete_laden`` (wb_voip_anlagen): same rights
+        (system administration only), same assignment, notification titled "Ansitel".
         """
-        if not self.env.user._is_system():
-            raise AccessError(self.env._("Only system administrators may load devices."))
-        Geraet = self.env['wb.voip.geraet'].sudo()
-        Users = self.env['res.users'].sudo()
-        neu = 0
-        for anlage in self.sudo():
-            try:
-                liste = self.env['wb.voip.ansitel']._geraete(anlage)
-            except AnsitelFehler as fehler:
-                raise UserError(str(fehler)) from None
-            vorhanden = set(Geraet.with_context(active_test=False).search(
-                [('anlage_id', '=', anlage.id)]).mapped('peer_name'))
-            for peer in liste:
-                peer_name, intern, name = peer['peer_name'], peer['nebenstelle'], peer['name']
-                if peer_name in vorhanden:
-                    continue
-                benutzer = Users.search([('wb_voip_anlage_id', '=', anlage.id),
-                                         ('wb_voip_sip_benutzer', '=', peer_name)])
-                if len(benutzer) != 1 and intern:
-                    benutzer = Users.search([('wb_voip_anlage_id', '=', anlage.id),
-                                             ('wb_voip_nebenstelle', '=', intern)])
-                Geraet.create({
-                    'name': name, 'peer_name': peer_name, 'nebenstelle': intern or False,
-                    'anlage_id': anlage.id, 'user_id': benutzer.id if len(benutzer) == 1 else False,
-                })
-                vorhanden.add(peer_name)
-                neu += 1
-        return {
-            'type': 'ir.actions.client',
-            'tag': 'display_notification',
-            'params': {'title': self.env._("Ansitel"), 'type': 'success', 'sticky': False,
-                       'message': self.env._("%s new devices created.", neu)},
-        }
+        return self._wb_voip_geraete_laden(self.env['wb.voip.ansitel'], self.env._("Ansitel"))

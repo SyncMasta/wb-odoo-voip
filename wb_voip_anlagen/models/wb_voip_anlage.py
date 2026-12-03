@@ -3,7 +3,7 @@ import re
 from datetime import timedelta
 
 from odoo import api, fields, models
-from odoo.exceptions import AccessError, ValidationError
+from odoo.exceptions import AccessError, UserError, ValidationError
 from odoo.tools import SQL
 
 from ..tools.adapter import WIEDERHOLBAR, AdapterFehler, AdapterZuVieleAnfragen
@@ -183,6 +183,68 @@ class WbVoipAnlage(models.Model):
                     raise ValidationError(self.env._(
                         'Additional internal targets (one number per line), "%(ziel)s": %(fehler)s',
                         ziel=ziel, fehler=fehler))
+
+    # --- Geräte ---
+
+    def action_wb_voip_geraete_laden(self):
+        """Create a device for every device the adapter of the PBX reports that is not in the table yet.
+
+        Only the system administration (see ``_wb_voip_geraete_laden``). A PBX whose interface cannot
+        list devices (no adapter or no capability ``geraete``) raises ``UserError``.
+        """
+        return self._wb_voip_geraete_laden()
+
+    def _wb_voip_geraete_laden(self, adapter=None, titel=None):
+        """Load the devices of every PBX in ``self`` and return a notification action.
+
+        ``adapter``: adapter model to ask (``_geraete``); without one, the adapter of each PBX. The
+        owner is the unique user of the PBX with that SIP user, else with that extension; existing
+        devices (also archived ones) stay untouched. ``titel``: title of the notification.
+
+        Deliberately ``_is_system()`` and not ``@nur_voip_benutzer``: stronger than the VoIP rights,
+        because the owner assignment decides whose calls a device's calls are matched to.
+        """
+        if not self.env.user._is_system():
+            raise AccessError(self.env._("Only system administrators may load devices."))
+        # sudo nach der Prüfung: Geräte und fremde Benutzer liest/schreibt nur die Systemverwaltung
+        Geraet = self.env['wb.voip.geraet'].sudo()
+        Users = self.env['res.users'].sudo()
+        neu = 0
+        for anlage in self.sudo():
+            quelle = adapter
+            if quelle is None:
+                # Adaptermodule geben ihren Adapter mit (Knopf am eigenen Reiter); sonst der der Anlage
+                quelle = anlage._wb_voip_adapter()
+                if quelle is None or 'geraete' not in quelle._faehigkeiten(anlage):
+                    raise UserError(self.env._("The interface of PBX %s cannot load devices.", anlage.name))
+            try:
+                liste = quelle._geraete(anlage)
+            except AdapterFehler as fehler:
+                # fester, anzeigbarer Text des Adapters (ohne Zugangsdaten); keine verkettete Ausnahme
+                raise UserError(str(fehler)) from None
+            vorhanden = set(Geraet.with_context(active_test=False).search(
+                [('anlage_id', '=', anlage.id)]).mapped('peer_name'))
+            for peer in liste:
+                peer_name, intern, name = peer['peer_name'], peer['nebenstelle'], peer['name']
+                if peer_name in vorhanden:
+                    continue
+                benutzer = Users.search([('wb_voip_anlage_id', '=', anlage.id),
+                                         ('wb_voip_sip_benutzer', '=', peer_name)])
+                if len(benutzer) != 1 and intern:
+                    benutzer = Users.search([('wb_voip_anlage_id', '=', anlage.id),
+                                             ('wb_voip_nebenstelle', '=', intern)])
+                Geraet.create({
+                    'name': name, 'peer_name': peer_name, 'nebenstelle': intern or False,
+                    'anlage_id': anlage.id, 'user_id': benutzer.id if len(benutzer) == 1 else False,
+                })
+                vorhanden.add(peer_name)
+                neu += 1
+        return {
+            'type': 'ir.actions.client',
+            'tag': 'display_notification',
+            'params': {'title': titel or self.env._("Devices"), 'type': 'success', 'sticky': False,
+                       'message': self.env._("%s new devices created.", neu)},
+        }
 
     # --- Abgleich mit der Anrufliste (Cron) ---
 

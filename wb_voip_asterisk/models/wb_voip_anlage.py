@@ -3,7 +3,7 @@ import re
 from cryptography.fernet import InvalidToken
 
 from odoo import api, fields, models
-from odoo.exceptions import AccessError, UserError, ValidationError
+from odoo.exceptions import UserError, ValidationError
 from odoo.addons.base.models.res_partner import _tz_get
 
 from odoo.addons.wb_voip.tools import geheimnis
@@ -307,10 +307,16 @@ class WbVoipAnlage(models.Model):
 
     @nur_voip_manager
     def action_asterisk_testen(self):
-        """Log in to the AMI, ``Ping`` and count the endpoints; show the result as a notification."""
+        """Log in to the AMI, ``Ping`` and count the endpoints; show the result as a notification.
+
+        Success with partly filled AMI fields (e.g. host without secret) shows as ``warning``: the call
+        list works, but the AMI part was probably meant to be set up.
+        """
         self.ensure_one()
+        adapter = self.env['wb.voip.asterisk']
         try:
-            art, text = 'success', self.env['wb.voip.asterisk']._verbindung_testen(self)
+            text = adapter._verbindung_testen(self)
+            art = 'warning' if adapter._ami_teilweise(self) else 'success'
         except UserError as fehler:
             art, text = 'danger', str(fehler)
         return {
@@ -320,43 +326,9 @@ class WbVoipAnlage(models.Model):
         }
 
     def action_wb_voip_asterisk_geraete_laden(self):
-        """Create a device for every PJSIP endpoint (without trunks) that is not in the table yet.
+        """Load the devices of the PBX from Asterisk (button of this module).
 
-        Only the system administration: the table maps PBX devices to users. The owner is the
-        unique user of this PBX with that SIP user, else with that extension. Deliberately the same
-        assignment as ``action_wb_voip_ansitel_geraete_laden`` (duplicated, no change to
-        wb_voip_anlagen in this module).
+        Thin wrapper of ``wb.voip.anlage._wb_voip_geraete_laden`` (wb_voip_anlagen): same rights
+        (system administration only), same assignment, notification titled "Asterisk".
         """
-        if not self.env.user._is_system():
-            raise AccessError(self.env._("Only system administrators may load devices."))
-        Geraet = self.env['wb.voip.geraet'].sudo()
-        Users = self.env['res.users'].sudo()
-        neu = 0
-        for anlage in self.sudo():
-            try:
-                liste = self.env['wb.voip.asterisk']._geraete(anlage)
-            except AsteriskFehler as fehler:
-                raise UserError(str(fehler)) from None
-            vorhanden = set(Geraet.with_context(active_test=False).search(
-                [('anlage_id', '=', anlage.id)]).mapped('peer_name'))
-            for peer in liste:
-                peer_name, intern, name = peer['peer_name'], peer['nebenstelle'], peer['name']
-                if peer_name in vorhanden:
-                    continue
-                benutzer = Users.search([('wb_voip_anlage_id', '=', anlage.id),
-                                         ('wb_voip_sip_benutzer', '=', peer_name)])
-                if len(benutzer) != 1 and intern:
-                    benutzer = Users.search([('wb_voip_anlage_id', '=', anlage.id),
-                                             ('wb_voip_nebenstelle', '=', intern)])
-                Geraet.create({
-                    'name': name, 'peer_name': peer_name, 'nebenstelle': intern or False,
-                    'anlage_id': anlage.id, 'user_id': benutzer.id if len(benutzer) == 1 else False,
-                })
-                vorhanden.add(peer_name)
-                neu += 1
-        return {
-            'type': 'ir.actions.client',
-            'tag': 'display_notification',
-            'params': {'title': self.env._("Asterisk"), 'type': 'success', 'sticky': False,
-                       'message': self.env._("%s new devices created.", neu)},
-        }
+        return self._wb_voip_geraete_laden(self.env['wb.voip.asterisk'], self.env._("Asterisk"))

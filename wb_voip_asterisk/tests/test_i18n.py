@@ -10,7 +10,8 @@ MODUL = 'wb_voip_asterisk'
 PLATZHALTER = re.compile(r'%\([a-z_]+\)[sd]|%[sd]|\{[a-z_0-9]+\}')
 # Begriffe, die auf Deutsch gleich lauten, und technische Werte (Eigenname, Beispiel, Symbol)
 GLEICH_IN_DE = {
-    'Asterisk', 'Asterisk / FreePBX', 'FreePBX', 'ID', 'Manager Interface (AMI)', 'MySQL / MariaDB', 'PostgreSQL',
+    'AMI: %s', 'Asterisk', 'Asterisk / FreePBX', 'FreePBX', 'ID', 'Manager Interface (AMI)', 'MySQL / MariaDB',
+    'PostgreSQL',
     '-----BEGIN CERTIFICATE-----', 'cdr.example.com', 'pbx.example.com',
 }
 

@@ -31,6 +31,12 @@ msgstr ""
 #. module: wb_voip_anlagen
 #. odoo-python
 #: code:addons/wb_voip_anlagen/models/wb_voip_anlage.py:0
+msgid "%s new devices created."
+msgstr ""
+
+#. module: wb_voip_anlagen
+#. odoo-python
+#: code:addons/wb_voip_anlagen/models/wb_voip_anlage.py:0
 msgid "Invalid feature code in \"%(feld)s\": %(fehler)s"
 msgstr ""
 
@@ -194,6 +200,8 @@ msgid "Device (peer name)"
 msgstr ""
 
 #. module: wb_voip_anlagen
+#. odoo-python
+#: code:addons/wb_voip_anlagen/models/wb_voip_anlage.py:0
 #: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_anlage__geraet_ids
 #: model:ir.ui.menu,name:wb_voip_anlagen.wb_voip_menu_geraet
 msgid "Devices"
@@ -493,6 +501,12 @@ msgstr ""
 
 #. module: wb_voip_anlagen
 #. odoo-python
+#: code:addons/wb_voip_anlagen/models/wb_voip_anlage.py:0
+msgid "Only system administrators may load devices."
+msgstr ""
+
+#. module: wb_voip_anlagen
+#. odoo-python
 #: code:addons/wb_voip_anlagen/models/wb_voip_taste.py:0
 msgid ""
 "Only system administrators may set fixed and internal call forwarding "
@@ -721,6 +735,12 @@ msgstr ""
 #. module: wb_voip_anlagen
 #: model_terms:ir.ui.view,arch_db:wb_voip_anlagen.wb_voip_geraet_view_form
 msgid "Tel51"
+msgstr ""
+
+#. module: wb_voip_anlagen
+#. odoo-python
+#: code:addons/wb_voip_anlagen/models/wb_voip_anlage.py:0
+msgid "The interface of PBX %s cannot load devices."
 msgstr ""
 
 #. module: wb_voip_anlagen

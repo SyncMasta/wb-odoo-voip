@@ -30,6 +30,12 @@ msgstr "„Anrufliste der Anlage“: Odoo hat den Anruf nicht gesehen (z. B. ges
 #. module: wb_voip_anlagen
 #. odoo-python
 #: code:addons/wb_voip_anlagen/models/wb_voip_anlage.py:0
+msgid "%s new devices created."
+msgstr "%s neue Geräte angelegt."
+
+#. module: wb_voip_anlagen
+#. odoo-python
+#: code:addons/wb_voip_anlagen/models/wb_voip_anlage.py:0
 msgid "Invalid feature code in \"%(feld)s\": %(fehler)s"
 msgstr "Ungültige Kennziffer in „%(feld)s“: %(fehler)s"
 
@@ -176,7 +182,10 @@ msgid "Device (peer name)"
 msgstr "Gerät (Peer-Name)"
 
 #. module: wb_voip_anlagen
-#: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_anlage__geraet_ids model:ir.ui.menu,name:wb_voip_anlagen.wb_voip_menu_geraet
+#. odoo-python
+#: code:addons/wb_voip_anlagen/models/wb_voip_anlage.py:0
+#: model:ir.model.fields,field_description:wb_voip_anlagen.field_wb_voip_anlage__geraet_ids
+#: model:ir.ui.menu,name:wb_voip_anlagen.wb_voip_menu_geraet
 msgid "Devices"
 msgstr "Geräte"
 
@@ -430,6 +439,12 @@ msgstr "Nur die Systemverwaltung darf die Anlagen-Schnittstelle ändern."
 
 #. module: wb_voip_anlagen
 #. odoo-python
+#: code:addons/wb_voip_anlagen/models/wb_voip_anlage.py:0
+msgid "Only system administrators may load devices."
+msgstr "Geräte laden darf nur die Systemverwaltung."
+
+#. module: wb_voip_anlagen
+#. odoo-python
 #: code:addons/wb_voip_anlagen/models/wb_voip_taste.py:0
 msgid "Only system administrators may set fixed and internal call forwarding targets."
 msgstr "Feste und interne Weiterleitungsziele darf nur die Systemverwaltung setzen."
@@ -639,6 +654,12 @@ msgstr "Ziel der Weiterleitungstaste „Eigenes Handy“, z. B. +49 30 23125 101
 #: model_terms:ir.ui.view,arch_db:wb_voip_anlagen.wb_voip_geraet_view_form
 msgid "Tel51"
 msgstr "Tel51"
+
+#. module: wb_voip_anlagen
+#. odoo-python
+#: code:addons/wb_voip_anlagen/models/wb_voip_anlage.py:0
+msgid "The interface of PBX %s cannot load devices."
+msgstr "Die Schnittstelle der Anlage %s kann keine Geräte laden."
 
 #. module: wb_voip_anlagen
 #. odoo-python
