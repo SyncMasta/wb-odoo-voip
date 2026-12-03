@@ -13,7 +13,12 @@ FELDARTEN = {
 }
 
 # Technische, rechte- oder firmenbezogene Felder: nie aus einem Gespräch beschreiben
-GESPERRT = frozenset({'id', 'display_name', 'company_id', 'user_id', 'active'})
+GESPERRT = frozenset({
+    'id', 'display_name', 'company_id', 'user_id', 'active',
+    # Struktur von Kontakten und Vorgängen (Firma/Person, Hierarchie, Stufe, Team, Wahrscheinlichkeit)
+    'is_company', 'company_type', 'type', 'parent_id', 'commercial_partner_id',
+    'probability', 'automated_probability', 'stage_id', 'team_id', 'won_status', 'lost_reason_id',
+})
 GESPERRT_ANFANG = ('password', 'message_', 'activity_', 'create_', 'write_')
 GESPERRT_ENDE = ('_token',)
 # Einzige erlaubte Verknüpfungen (Auswahl eines Landes bzw. Bundeslandes)

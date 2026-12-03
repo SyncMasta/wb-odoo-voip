@@ -28,3 +28,14 @@ class TestZuordnung(SkriptCase):
                       if feld.groups and feld.store and not feld.readonly]
         for name in mit_gruppe:
             self.assertFalse(zuordnung.erlaubt(self.env, 'res.partner', name, 'text'), name)
+
+    def test_zuordnung_strukturfelder(self):
+        gesperrt = {
+            'res.partner': ['is_company', 'company_type', 'type', 'parent_id',
+                            'commercial_partner_id', 'active'],
+            'crm.lead': ['type', 'probability', 'stage_id', 'team_id', 'won_status', 'active'],
+        }
+        for modell, felder in gesperrt.items():
+            for feld in felder:
+                for typ in (None, 'text', 'auswahl', 'zahl', 'janein'):
+                    self.assertFalse(zuordnung.erlaubt(self.env, modell, feld, typ), (modell, feld))

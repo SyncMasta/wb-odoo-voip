@@ -1,4 +1,9 @@
+from unittest.mock import patch
+
 from odoo.exceptions import AccessError, UserError, ValidationError
+from odoo.tools import SQL
+
+from odoo.addons.wb_voip_skript.models import fassung as fassung_modul
 
 from .common import SkriptCase
 
@@ -156,7 +161,7 @@ class TestFassung(FassungCase):
         self._frage(zweig, 'menge', typ='zahl',
                     sichtbar_wenn={'und': [{'frage': 'raucher', 'op': 'gleich', 'wert': True},
                                            {'frage': 'seit', 'op': 'nicht_leer'}]})
-        self._frage(zweig, 'seit', typ='datum')
+        self._frage(zweig, 'seit', typ='datum', sequence=5)
         start = self._schritt(fassung, 'Start', standard_nachfolger_id=ende.id)
         self._frage(start, 'raucher', typ='janein')
         self._uebergang(start, zweig, {'frage': 'raucher', 'op': 'gleich', 'wert': True})
@@ -299,3 +304,110 @@ class TestFassung(FassungCase):
                     'schritt_id': sackgasse.id, 'ziel_id': sackgasse.id,
                     'bedingung': {'frage': 'x', 'op': 'unbekannt', 'wert': 1}})
         self.assertIn('Unbekannter Vergleich', str(fehler.exception))
+
+
+class TestFassungNachbesserung(FassungCase):
+
+    def test_skript_mit_veroeffentlichung_nicht_loeschbar(self):
+        skript, fassung, start, _ende = self._einfach()
+        fassung.action_veroeffentlichen()
+        schritte = fassung.schritt_ids
+        with self.assertRaises(UserError):
+            skript.unlink()
+        with self.assertRaises(UserError):
+            skript.sudo().unlink()
+        self.assertTrue(fassung.exists())
+        self.assertEqual(schritte.exists(), schritte)
+        # Archivieren bleibt möglich; ein nie veröffentlichtes Skript ist löschbar
+        skript.active = False
+        entwurf_skript, entwurf = self._skript('Nur Entwurf')
+        entwurf_skript.unlink()
+        self.assertFalse(entwurf.exists())
+
+    def test_bearbeiten_sperrt_fassung(self):
+        _skript, fassung, start, ende = self._einfach()
+        with patch.object(fassung_modul, 'fassungen_sperren',
+                          wraps=fassung_modul.fassungen_sperren) as sperre:
+            start.write({'name': 'Neu'})
+            self._frage(ende, 'neu')
+            ende.frage_ids.unlink()
+        self.assertEqual(sperre.call_count, 3)
+        for aufruf in sperre.call_args_list:
+            self.assertEqual(list(aufruf.args[1]), [fassung.id])
+
+    def test_veroeffentlichen_sperrt_fassungszeile(self):
+        _skript, fassung, _start, _ende = self._einfach()
+        abfragen = []
+        echt = self.env.cr.execute
+
+        def mitschreiben(query, *args, **kwargs):
+            abfragen.append(str(query.code if isinstance(query, SQL) else query))
+            return echt(query, *args, **kwargs)
+
+        with patch.object(self.env.cr, 'execute', side_effect=mitschreiben):
+            fassung.action_veroeffentlichen()
+        self.assertTrue(any('wb_voip_skript_fassung' in a and 'FOR UPDATE' in a
+                            for a in abfragen))
+
+    def test_fassung_nicht_kopierbar(self):
+        _skript, fassung, _start, _ende = self._einfach()
+        with self.assertRaises(UserError):
+            fassung.copy()
+
+    def test_firma_der_fassung_nicht_schreibbar(self):
+        skript, fassung, _start, _ende = self._einfach()
+        firma2 = self.env['res.company'].create({'name': 'Firma Wechsel'})
+        with self.assertRaises(UserError):
+            fassung.write({'company_id': firma2.id})
+        # Vor der Veröffentlichung darf das Skript die Firma wechseln, danach nicht mehr
+        skript.sudo().company_id = firma2
+        self.assertEqual(fassung.sudo().company_id, firma2)
+        skript.sudo().company_id = self.env.company
+        fassung.action_veroeffentlichen()
+        with self.assertRaises(UserError):
+            skript.sudo().write({'company_id': firma2.id})
+        skript.sudo().write({'company_id': self.env.company.id, 'name': 'Gleiche Firma'})
+
+    def test_sichtbarkeit_nur_auf_fruehere_frage_im_schritt(self):
+        _skript, fassung, start, _ende = self._einfach()
+        self._frage(start, 'spaeter', sequence=50)
+        self._frage(start, 'frueher', sequence=1,
+                    sichtbar_wenn={'frage': 'spaeter', 'op': 'nicht_leer'})
+        with self.assertRaises(ValidationError) as fehler:
+            fassung.action_veroeffentlichen()
+        self.assertIn('spaeter', str(fehler.exception))
+
+    def test_sichtbarkeit_auf_vorige_frage_im_schritt_erlaubt(self):
+        skript, fassung, start, _ende = self._einfach()
+        self._frage(start, 'menge', typ='zahl', sequence=50,
+                    sichtbar_wenn={'frage': 'raucher', 'op': 'gleich', 'wert': True})
+        fassung.action_veroeffentlichen()
+        self.assertEqual(skript.aktuelle_id, fassung)
+
+    def test_sperre_uebergang_einwand_sudo_und_befehle(self):
+        skript, fassung, start, ende = self._einfach()
+        uebergang = self._uebergang(start, ende, {'frage': 'raucher', 'op': 'leer'})
+        einwand = self.env['wb.voip.skript.einwand'].with_user(self.editor).create(
+            {'fassung_id': fassung.id, 'name': 'Zu teuer'})
+        fassung.action_veroeffentlichen()
+        for aktion in (
+                lambda: uebergang.write({'knopf_text': 'Neu'}),
+                lambda: uebergang.unlink(),
+                lambda: self._uebergang(ende, start),
+                lambda: einwand.write({'name': 'Neu'}),
+                lambda: einwand.unlink(),
+                lambda: start.sudo().write({'name': 'Sudo'}),
+                lambda: start.frage_ids.sudo().unlink(),
+                lambda: fassung.write({'schritt_ids': [(1, start.id, {'name': 'Befehl'})]}),
+                lambda: fassung.sudo().write({'schritt_ids': [(1, start.id, {'name': 'Befehl'})]}),
+                lambda: fassung.sudo().write({'einwand_ids': [(2, einwand.id)]}),
+                lambda: start.copy({'fassung_id': fassung.id}),
+        ):
+            with self.assertRaises(UserError):
+                aktion()
+        # Kopie eines Schritts aus dem neuen Entwurf in die veröffentlichte Fassung
+        skript._entwurf_anlegen()
+        neu_schritt = skript.entwurf_id.schritt_ids[:1]
+        with self.assertRaises(UserError):
+            neu_schritt.with_user(self.editor).copy({'fassung_id': fassung.id})
+        self.assertEqual(start.name, 'Start')

@@ -2,6 +2,7 @@ from collections import deque
 
 from odoo import api, fields, models
 from odoo.exceptions import UserError, ValidationError
+from odoo.tools import SQL
 
 from odoo.addons.wb_license_client.models.wb_license_client import license_required
 from odoo.addons.wb_voip.models import PRODUKT_CODE as VOIP_CODE
@@ -11,8 +12,8 @@ from . import PRODUKT_CODE
 from ..tools import bedingung, zuordnung
 
 # Felder, die nur der Server beim Anlegen und Veröffentlichen setzt
-ZUSTANDSFELDER = frozenset({'skript_id', 'nummer', 'zustand', 'veroeffentlicht_am',
-                            'veroeffentlicht_von'})
+ZUSTANDSFELDER = frozenset({'skript_id', 'company_id', 'nummer', 'zustand',
+                            'veroeffentlicht_am', 'veroeffentlicht_von'})
 
 
 def nur_entwurf(fassungen):
@@ -20,6 +21,24 @@ def nur_entwurf(fassungen):
     if any(fassung.zustand != 'entwurf' for fassung in fassungen):
         raise UserError(fassungen.env._(
             "A published version of a call script cannot be changed. Create a new draft instead."))
+
+
+def fassungen_sperren(env, fassung_ids):
+    """Serialize changes of version content with publishing (row update on the versions).
+
+    Inhaltsänderungen schreiben die Fassungszeile selbst (nicht nur eine Sperre): Odoo arbeitet mit
+    REPEATABLE READ, und nur eine *geänderte* Zeile lässt eine gleichzeitige Transaktion scheitern
+    (Serialisierungsfehler, Odoo wiederholt die Anfrage). So sieht Veröffentlichen (sperrt dieselbe
+    Zeile FOR UPDATE vor der Prüfung) immer den vollständigen Inhalt, und eine Änderung nach dem
+    Veröffentlichen sieht beim Wiederholen den Zustand „veröffentlicht“ und wird abgewiesen.
+    """
+    ids = tuple(sorted(set(fassung_ids)))
+    if not ids:
+        return
+    env.cr.execute(SQL(
+        "UPDATE wb_voip_skript_fassung SET write_uid = %s, write_date = (now() at time zone 'UTC') "
+        "WHERE id IN %s", env.uid, ids))
+    env['wb.voip.skript.fassung'].browse(ids).invalidate_recordset(['write_uid', 'write_date'])
 
 
 def bedingung_struktur(datensatz, wert):
@@ -99,6 +118,7 @@ class WbVoipSkriptEntwurfMixin(models.AbstractModel):
         fassungen = datensaetze._wb_voip_fassungen()
         # Nur in Fassungen, die der Benutzer bearbeiten darf (Rechte, Firma), und nur in Entwürfe
         fassungen.check_access('write')
+        fassungen_sperren(self.env, fassungen.ids)
         nur_entwurf(fassungen)
         return datensaetze
 
@@ -106,10 +126,12 @@ class WbVoipSkriptEntwurfMixin(models.AbstractModel):
         if {'fassung_id', 'schritt_id'} & set(vals):
             # Inhalte wandern nie in eine andere Fassung (auch nicht über das related-Feld)
             raise UserError(self.env._("Content cannot be moved to another version or step."))
+        fassungen_sperren(self.env, self._wb_voip_fassungen().ids)
         nur_entwurf(self._wb_voip_fassungen())
         return super().write(vals)
 
     def unlink(self):
+        fassungen_sperren(self.env, self._wb_voip_fassungen().ids)
         nur_entwurf(self._wb_voip_fassungen())
         return super().unlink()
 
@@ -189,6 +211,10 @@ class WbVoipSkriptFassung(models.Model):
         nur_entwurf(self)
         return super().unlink()
 
+    def copy(self, default=None):
+        raise UserError(self.env._(
+            "Versions cannot be copied. Use \"Create new draft\" on the script instead."))
+
     @api.constrains('start_schritt_id')
     def _check_start(self):
         for fassung in self:
@@ -205,6 +231,10 @@ class WbVoipSkriptFassung(models.Model):
         self.ensure_one()
         self.check_access('write')
         self.skript_id._sperren()
+        # Vor der Prüfung die Fassung sperren: gleichzeitige Inhaltsänderungen (fassungen_sperren)
+        # warten bzw. scheitern, die Prüfung sieht damit den endgültigen Inhalt
+        self.env.cr.execute(SQL(
+            'SELECT id FROM wb_voip_skript_fassung WHERE id = %s FOR UPDATE', self.id))
         self.invalidate_recordset(['zustand'])
         if self.zustand != 'entwurf':
             raise UserError(self.env._("Only a draft can be published."))
@@ -317,8 +347,11 @@ class WbVoipSkriptFassung(models.Model):
             vorher_schritte = _erreichbar(vorgaenger[schritt.id], vorgaenger)
             vorher = set().union(*(keys[s] for s in vorher_schritte))
             pruefe(schritt, schritt.sichtbar_wenn, vorher)
-            for frage in schritt.frage_ids:
-                pruefe(schritt, frage.sichtbar_wenn, vorher | (keys[schritt.id] - {frage.key}))
+            # Im selben Schritt nur Fragen davor (Reihenfolge, dann id): keine gegenseitige Abhängigkeit
+            davor = set()
+            for frage in schritt.frage_ids.sorted(lambda f: (f.sequence, f.id)):
+                pruefe(schritt, frage.sichtbar_wenn, vorher | davor)
+                davor.add(frage.key)
             for uebergang in schritt.uebergang_ids:
                 pruefe(schritt, uebergang.bedingung, vorher | keys[schritt.id])
         return befunde

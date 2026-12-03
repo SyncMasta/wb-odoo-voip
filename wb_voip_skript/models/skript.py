@@ -1,4 +1,5 @@
 from odoo import api, fields, models
+from odoo.exceptions import UserError
 from odoo.tools import SQL
 
 from odoo.addons.wb_license_client.models.wb_license_client import license_required
@@ -41,6 +42,27 @@ class WbVoipSkript(models.Model):
         # Jedes neue Skript beginnt mit einem leeren Entwurf (Fassung 1)
         self.env['wb.voip.skript.fassung'].create([{'skript_id': s.id} for s in skripte])
         return skripte
+
+    def _veroeffentlicht_gewesen(self):
+        """Return whether any of the scripts has a published or old version."""
+        # sudo: nur Existenzprüfung, unabhängig von Sichtbarkeitsregeln der Fassungen
+        return bool(self.env['wb.voip.skript.fassung'].sudo().search_count(
+            [('skript_id', 'in', self.ids), ('zustand', '!=', 'entwurf')], limit=1))
+
+    def write(self, vals):
+        if 'company_id' in vals and self.filtered(
+                lambda s: s.company_id.id != vals['company_id'])._veroeffentlicht_gewesen():
+            raise UserError(self.env._(
+                "The company of a script that has been published cannot be changed."))
+        return super().write(vals)
+
+    @api.ondelete(at_uninstall=False)
+    def _unlink_nur_unveroeffentlicht(self):
+        # Veröffentlichte Fassungen tragen Läufe und Antworten; die Datenbank würde sie sonst über
+        # ondelete='cascade' an der Sperre vorbei mitlöschen
+        if self._veroeffentlicht_gewesen():
+            raise UserError(self.env._(
+                "A script that has been published cannot be deleted. Archive it instead."))
 
     def _sperren(self):
         """Lock the script rows so that drafts and publishing do not race."""

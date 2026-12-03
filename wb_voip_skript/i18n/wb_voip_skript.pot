@@ -60,6 +60,13 @@ msgid "A script can have only one published version."
 msgstr ""
 
 #. module: wb_voip_skript
+#. odoo-python
+#: code:addons/wb_voip_skript/models/skript.py:0
+msgid ""
+"A script that has been published cannot be deleted. Archive it instead."
+msgstr ""
+
+#. module: wb_voip_skript
 #: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript__active
 msgid "Active"
 msgstr ""
@@ -510,6 +517,12 @@ msgstr ""
 
 #. module: wb_voip_skript
 #. odoo-python
+#: code:addons/wb_voip_skript/models/skript.py:0
+msgid "The company of a script that has been published cannot be changed."
+msgstr ""
+
+#. module: wb_voip_skript
+#. odoo-python
 #: code:addons/wb_voip_skript/tools/bedingung.py:0
 #, python-format
 msgid "The condition refers to an unknown question: %s"
@@ -593,6 +606,13 @@ msgstr ""
 #. module: wb_voip_skript
 #: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript__fassung_ids
 msgid "Versions"
+msgstr ""
+
+#. module: wb_voip_skript
+#. odoo-python
+#: code:addons/wb_voip_skript/models/fassung.py:0
+msgid ""
+"Versions cannot be copied. Use \"Create new draft\" on the script instead."
 msgstr ""
 
 #. module: wb_voip_skript
