@@ -87,7 +87,7 @@ function telefonAttrappe() {
 
 /** RPCs der Steuerung; ``holen`` liefert der Reihe nach die Antworten aus ``karten``. */
 function rpcs({ listeDaten = liste(), karten = [karte()], nachbearbeitung = 15 } = {}) {
-    const aufrufe = { holen: 0, freigeben: [], ergebnis: [], leiste: [], verknuepft: [] };
+    const aufrufe = { holen: 0, freigeben: [], ergebnis: [], leiste: [] };
     const rest = [...karten];
     onRpc(MODELL, "wb_voip_kampagne_listen", () => [listeDaten]);
     onRpc(MODELL, "wb_voip_kampagne_holen", () => {
@@ -106,10 +106,6 @@ function rpcs({ listeDaten = liste(), karten = [karte()], nachbearbeitung = 15 }
     onRpc(MODELL, "wb_voip_kampagne_vorschau", () => {
         expect.step("vorschau");
         return [{ name: "Erika", grund: "neu" }];
-    });
-    onRpc("wb.voip.skript.lauf", "wb_voip_kampagne_anruf_setzen", ({ args }) => {
-        aufrufe.verknuepft.push(args);
-        return true;
     });
     return aufrufe;
 }
@@ -282,6 +278,67 @@ test("leiste_nur_bei_eigener_sperre", async () => {
     expect(aufrufe.freigeben).toEqual([[[11]]]);
 });
 
+/** Rahmen wie das Formular beim Blättern: dieselbe Leiste bekommt einen anderen Datensatz. */
+class BlaetterFormular extends Component {
+    static components = { VorgangLeiste };
+    static props = {};
+    static template = xml`<VorgangLeiste record="{ resId: state.resId }"/>`;
+    setup() {
+        this.state = useState({ resId: 5 });
+    }
+}
+
+test("leiste_blaettern_in_karte_laedt_neu", async () => {
+    leisteVorbereiten();
+    const aufrufe = rpcs({ karten: [karte(), karte({ eintrag_id: 13, lead_id: 7, partner_name: "Max Muster" })] });
+    const formular = await mountWithCleanup(BlaetterFormular);
+    await animationFrame();
+    expect.verifySteps(["leiste 5"]);
+    expect(zustand()).toBe("karte");
+    // Blättern ohne Anruf: Leiste prüft den neuen Vorgang, die eigene Karte des alten geht zurück
+    formular.state.resId = 7;
+    await animationFrame();
+    await animationFrame();
+    expect.verifySteps(["leiste 7"]);
+    expect(zustand()).toBe("karte");
+    expect(".o_wb_voip_kampagne_karte_name").toHaveText("Max Muster");
+    expect(aufrufe.holen).toBe(2);
+    // Nur die eigene Karte des verlassenen Vorgangs, nie die neue
+    expect(aufrufe.freigeben).toEqual([[[11]]]);
+});
+
+test("leiste_blaettern_im_gespraech_bleibt", async () => {
+    const { telefon } = leisteVorbereiten();
+    const aufrufe = rpcs();
+    const formular = await mountWithCleanup(BlaetterFormular);
+    await animationFrame();
+    expect.verifySteps(["leiste 5"]);
+    await click(".o_wb_voip_kampagne_anrufen");
+    await animationFrame();
+    telefon.state.anruf = { id: 77, richtung: "ausgehend", nummer: NUMMER };
+    telefon.bus.trigger("anruf-aktiv", { anrufId: 77, eigenerTab: true });
+    telefon.bus.trigger("anruf-angenommen", { anrufId: 77 });
+    await animationFrame();
+    expect(zustand()).toBe("gespraech");
+    // Blättern im Gespräch: Leiste und Steuerung bleiben, nichts geprüft, nichts freigegeben
+    formular.state.resId = 7;
+    await animationFrame();
+    await animationFrame();
+    expect.verifySteps([]);
+    expect(zustand()).toBe("gespraech");
+    expect(".o_wb_voip_kampagne_karte_name").toHaveText("Erika Muster");
+    expect(aufrufe.freigeben).toEqual([]);
+    // Nach dem Buchen gilt wieder der Datensatz des Formulars
+    telefon.state.anruf = null;
+    telefon.bus.trigger("anruf-beendet", { anrufId: 77, protokollId: 88, eigenerTab: true, popup: false });
+    await animationFrame();
+    await click(".o_wb_voip_kampagne_abschluss[data-code=nicht_erreicht]");
+    await animationFrame();
+    await animationFrame();
+    expect(aufrufe.ergebnis).toEqual([[[11], 1, 88, "", false, false]]);
+    expect.verifySteps(["leiste 7"]);
+});
+
 test("leiste_nur_mit_variante_leiste", async () => {
     leisteVorbereiten();
     patchWithCleanup(session, { wb_voip_kampagne_variante: "voll" });
@@ -404,8 +461,15 @@ test("einstieg_je_variante", async () => {
         { variante: "reiter", lead_id: false },
         { variante: "leiste", lead_id: 9 },
         { variante: "leiste", lead_id: false },
+        new Error("License missing"),
     ];
-    onRpc("res.users", "wb_voip_kampagne_einstieg", () => antworten.shift());
+    onRpc("res.users", "wb_voip_kampagne_einstieg", () => {
+        const antwort = antworten.shift();
+        if (antwort instanceof Error) {
+            throw antwort;
+        }
+        return antwort;
+    });
     const env = await makeMockEnv();
     expect(await einstieg(env)).toBe("wb_voip_kampagne.arbeitsplatz_action");
     // Reiter fehlt (kein Agent, Telefon aus): Vollbild mit Hinweis
@@ -424,14 +488,21 @@ test("einstieg_je_variante", async () => {
     });
     expect(await einstieg(env)).toBe(undefined);
     expect(hinweise.at(-1)).toBe("No lead available right now.");
+    // Fehler (z. B. ohne Lizenz): Vollbild mit Hinweis, das den Grund selbst zeigt
+    expect(await einstieg(env)).toBe("wb_voip_kampagne.arbeitsplatz_action");
+    expect(hinweise.at(-1)).toInclude("could not be opened");
 });
 
-// --- Skript-Lauf mit dem Anruf verknüpfen ------------------------------------------------------
+// --- Skript-Lauf: Verknüpfung erst beim Buchen (K45) --------------------------------------------
 
-test("skript_lauf_wird_mit_anruf_verknuepft", async () => {
+test("skript_lauf_geht_mit_dem_ergebnis", async () => {
     const telefon = telefonAttrappe();
     mockService("wb_voip_telefon", () => telefon);
-    onRpc("wb.voip.skript.lauf", "wb_voip_skript_starten", () => ({
+    onRpc("wb.voip.skript.lauf", "wb_voip_skript_starten", () => {
+        expect.step("wb_voip_skript_starten");
+        return LAUF_ZUSTAND;
+    });
+    const LAUF_ZUSTAND = {
         lauf_id: 70,
         beendet: false,
         schritt: { id: 1, name: "Start", text: "", ist_ende: false, abschluss_vorschlag: false, fragen: [],
@@ -441,18 +512,27 @@ test("skript_lauf_wird_mit_anruf_verknuepft", async () => {
         antworten_unlesbar: [],
         pflicht_offen: [],
         kann_zurueck: false,
-    }));
+    };
+    // Früher verknüpfte der Client den Lauf beim Wählen; das darf nicht mehr vorkommen
+    onRpc("wb.voip.skript.lauf", "wb_voip_kampagne_anruf_setzen", () => {
+        expect.step("wb_voip_kampagne_anruf_setzen");
+        return true;
+    });
     const aufrufe = rpcs({ listeDaten: liste({ mit_skript: true }), karten: [karte({ skript_fassung_id: 3 })] });
     await mountWithCleanup(ListenSteuerung, { props: { listeId: 1, variante: "voll" } });
     await animationFrame();
     await click(".o_wb_voip_kampagne_naechster");
     await animationFrame();
     expect(".o_wb_voip_skript_lauf").toHaveCount(1);
+    expect.verifySteps(["wb_voip_skript_starten"]);
     await click(".o_wb_voip_kampagne_anrufen");
     await animationFrame();
-    // Vor dem Anruf: nichts verknüpft
-    expect(aufrufe.verknuepft).toEqual([]);
     await gespraechFuehren(telefon);
-    // Einmal, sobald die Anruf-ID bekannt ist (Ende verknüpft nicht doppelt)
-    expect(aufrufe.verknuepft).toEqual([[[70], 77]]);
+    // Während und nach dem Anruf: kein weiterer Aufruf am Lauf (er bliebe sonst nicht offen)
+    expect.verifySteps([]);
+    await click(".o_wb_voip_kampagne_abschluss[data-code=nicht_erreicht]");
+    await animationFrame();
+    // Lauf und Protokoll gehen mit dem Ergebnis an den Server, der verknüpft und beendet
+    expect(aufrufe.ergebnis).toEqual([[[11], 1, 88, "", false, 70]]);
+    expect.verifySteps([]);
 });

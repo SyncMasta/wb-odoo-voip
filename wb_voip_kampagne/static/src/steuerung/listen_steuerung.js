@@ -103,8 +103,6 @@ export class ListenSteuerung extends Component {
         this.pauseGewuenscht = false;
         // Countdown, mit dem ein Holen nach Buchen/Überspringen weitergeht (für die Übergabe der Leiste)
         this.folgeSekunden = null;
-        // „Lauf:Anruf“, der schon mit dem Anruf verknüpft wurde
-        this.laufVerknuepft = false;
 
         useBus(this.telefon.bus, "anruf-aktiv", ({ detail }) => this.anrufAktiv(detail));
         useBus(this.telefon.bus, "anruf-angenommen", ({ detail }) => this.anrufAngenommen(detail));
@@ -309,7 +307,6 @@ export class ListenSteuerung extends Component {
         this.state.anrufbar = true;
         this.state.anrufId = false;
         this.eigenerAnruf = null;
-        this.laufVerknuepft = false;
         this.state.zustand = "karte";
         this.haltenStarten();
     }
@@ -323,7 +320,6 @@ export class ListenSteuerung extends Component {
         this.state.protokollId = false;
         this.state.anrufId = false;
         this.eigenerAnruf = null;
-        this.laufVerknuepft = false;
     }
 
     /** „Next“/„Start“/„Resume“: holen, im Power-Modus sofort wählen. */
@@ -402,7 +398,6 @@ export class ListenSteuerung extends Component {
         }
         if (this.state.zustand === "waehlt" && !this.state.anrufId && this.istEigenerAnruf(anrufId)) {
             this.state.anrufId = anrufId;
-            this.laufVerknuepfen();
             return;
         }
         if (anrufId !== this.state.anrufId && this.state.zustand === "countdown") {
@@ -441,7 +436,6 @@ export class ListenSteuerung extends Component {
         this.state.anrufId = detail.anrufId;
         this.state.protokollId = Number.isInteger(detail.protokollId) ? detail.protokollId : false;
         this.state.zustand = "ergebnis";
-        this.laufVerknuepfen();
         this.melden();
     }
 
@@ -457,30 +451,6 @@ export class ListenSteuerung extends Component {
                     ? zustand.schritt.abschluss_vorschlag
                     : false,
         };
-        this.laufVerknuepfen();
-    }
-
-    /**
-     * Verknüpft den Skript-Lauf (beim Anzeigen der Karte ohne Anruf gestartet) mit dem eigenen
-     * Anruf, sobald beide bekannt sind: Rückverfolgbarkeit der Antworten, und der Lauf endet mit
-     * dem Anruf wie im Softphone. Ein Fehler ändert nichts am Ablauf.
-     */
-    laufVerknuepfen() {
-        const laufId = this.state.lauf?.laufId;
-        const anrufId = this.state.anrufId;
-        if (this.zerstoert || !laufId || !Number.isInteger(anrufId)) {
-            return;
-        }
-        const schluessel = `${laufId}:${anrufId}`;
-        if (this.laufVerknuepft === schluessel) {
-            return;
-        }
-        this.laufVerknuepft = schluessel;
-        this.orm
-            .call("wb.voip.skript.lauf", "wb_voip_kampagne_anruf_setzen", [[laufId], anrufId])
-            .catch(() => {
-                // ohne Verknüpfung bleibt der Lauf am Vorgang; der Cron des Skript-Moduls beendet ihn
-            });
     }
 
     // --- Ergebnis -----------------------------------------------------------------------------

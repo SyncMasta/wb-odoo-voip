@@ -8,7 +8,7 @@
         <field name="arch" type="xml">
             <xpath expr="//block[@name='wb_voip_block']" position="after">
                 <block title="Call lists" name="wb_voip_kampagne_block"
-                       groups="wb_voip_kampagne.group_manager,base.group_system">
+                       groups="base.group_system">
                     <setting string="Workplace for call lists"
                              help="Default for users without their own choice (My Preferences › Telephony).">
                         <field name="wb_voip_kampagne_arbeitsplatz" widget="radio"/>

@@ -1,4 +1,5 @@
 import datetime
+from unittest.mock import patch
 
 from odoo import fields
 from odoo.exceptions import AccessError, UserError
@@ -20,6 +21,9 @@ class TestVarianten(ErgebnisCase):
         self.assertEqual(firma[FELD], 'voll')
         self.assertFalse(self.agent1.sudo()[FELD])
         Agent = self.agent1.with_user(self.agent1)
+        self.assertEqual(Agent._wb_voip_kampagne_variante(), 'voll')
+        # Leerer Firmenstandard (Spalte ohne NOT NULL, z. B. Firma vor der Installation angelegt): Vollbild
+        firma[FELD] = False
         self.assertEqual(Agent._wb_voip_kampagne_variante(), 'voll')
         # Firmenstandard über die Einstellungen (verbundenes Feld der Firma)
         einstellungen = self.env['res.config.settings'].create({FELD: 'leiste'})
@@ -124,10 +128,34 @@ class TestVarianten(ErgebnisCase):
         self.assertEqual(self._einstieg()['lead_id'], eintrag.lead_id.id)
         self.assertEqual(self.env['wb.voip.kampagne.eintrag'].search_count(
             [('sperre_user_id', '=', self.agent1.id), ('zustand', '=', 'in_arbeit')]), 1)
-        # Ohne Lizenz: Fehler (das Menü zeigt dann den Arbeitsplatz mit Hinweis)
+        # Ohne Lizenz: Fehler in jeder Variante (das Menü zeigt dann den Arbeitsplatz mit Hinweis)
         self._lizenz_fehlt()
-        with self.assertRaises(UserError):
-            self._einstieg()
+        for variante in ('leiste', 'voll', 'reiter'):
+            self.agent1.sudo()[FELD] = variante
+            with self.assertRaises(UserError):
+                self._einstieg()
+
+    def test_einstieg_ueberspringt_liste_mit_fehler(self):
+        """A list that raises while fetching is skipped; the next list gives the lead."""
+        kaputt = self._liste(name='A kaputt')
+        self._eintrag(kaputt, self._lead(_nummer()))
+        gut = self._liste(name='B gut')
+        eintrag = self._eintrag(gut, self._lead(_nummer()))
+        self.agent1.sudo()[FELD] = 'leiste'
+        Eintrag = type(self.env['wb.voip.kampagne.eintrag'])
+        original = Eintrag.wb_voip_kampagne_holen
+
+        def holen(modell, liste_id):
+            if liste_id == kaputt.id:
+                # Schreibt erst und scheitert dann: der Savepoint nimmt die Änderung zurück
+                kaputt.sudo().name = 'A geändert'
+                raise UserError("kaputt")
+            return original(modell, liste_id)
+
+        with patch.object(Eintrag, 'wb_voip_kampagne_holen', holen):
+            self.assertEqual(self._einstieg(), {'variante': 'leiste', 'lead_id': eintrag.lead_id.id})
+        self.assertEqual(kaputt.name, 'A kaputt')
+        self.assertEqual((eintrag.zustand, eintrag.sperre_user_id), ('in_arbeit', self.agent1))
 
     # ------------------------------------------------------------------ Skript-Lauf und Anruf
 
@@ -139,71 +167,57 @@ class TestVarianten(ErgebnisCase):
         start = env['wb.voip.skript.schritt'].create(
             {'fassung_id': fassung.id, 'name': 'Start', 'standard_nachfolger_id': ende.id})
         env['wb.voip.skript.frage'].create(
-            {'schritt_id': start.id, 'key': 'budget', 'text': 'Budget', 'typ': 'zahl'})
+            {'schritt_id': start.id, 'key': 'budget', 'text': 'Budget', 'typ': 'zahl', 'pflicht': True})
         fassung.start_schritt_id = start
         fassung.action_veroeffentlichen()
         return skript, fassung
 
-    def _anruf(self, lead, user=None, zustand='laeuft'):
-        return self.env['wb.voip.anruf'].sudo().create({
-            'user_id': (user or self.agent1).id, 'richtung': 'ausgehend', 'nummer': lead.phone,
-            'nummer_e164': lead.wb_voip_nummer_e164, 'zustand': zustand,
-            'res_model': 'crm.lead', 'res_id': lead.id})
-
-    def test_lauf_mit_anruf_verknuepfen(self):
+    def test_lauf_beim_buchen_verknuepft(self):
+        """K45: the run stays open over the end of the call; booking links run and answers and ends it."""
         skript, fassung = self._fassung()
         liste = self._liste(skript_id=skript.id)
         eintrag = self._geholt(liste)
         Lauf = self.env[LAUF].with_user(self.agent1)
         lauf = Lauf.browse(Lauf.wb_voip_skript_starten(fassung.id, False, eintrag.lead_id.id, False)['lauf_id'])
-        lauf.wb_voip_skript_weiter({'budget': 100}, False)
+        # Anruf endet (final, Protokoll geschrieben): der Lauf bleibt offen, Pflichtfrage noch beantwortbar
+        protokoll = self._protokoll(eintrag, ergebnis='erreicht')
+        anruf = protokoll.anruf_id
+        anruf.write({'zustand': 'beendet'})
+        self.assertFalse(lauf.beendet)
         self.assertFalse(lauf.anruf_id)
+        lauf.wb_voip_skript_weiter({'budget': 100}, False)
+        self.assertEqual(lauf._pflicht_offen(), [])
         antwort = lauf.sudo().antwort_ids
         self.assertEqual(len(antwort), 1)
         self.assertFalse(antwort.anruf_id)
-
-        # Fremder Anruf, Anruf zu einem anderen Vorgang, ungültige Eingaben: abgelehnt
-        with self.assertRaises(AccessError):
-            lauf.wb_voip_kampagne_anruf_setzen(self._anruf(eintrag.lead_id, self.agent2).id)
-        with self.assertRaises(UserError):
-            lauf.wb_voip_kampagne_anruf_setzen(self._anruf(self._lead(_nummer())).id)
-        for falsch in ('1', None, True, 0):
-            with self.assertRaises(UserError):
-                lauf.wb_voip_kampagne_anruf_setzen(falsch)
-        # Fremder Lauf: abgelehnt
-        anruf = self._anruf(eintrag.lead_id)
-        with self.assertRaises(AccessError):
-            lauf.with_user(self.agent2).wb_voip_kampagne_anruf_setzen(anruf.id)
-        self.assertFalse(lauf.anruf_id)
-
-        # Eigener Anruf zum Vorgang des Laufs: verknüpft, auch bisherige Antworten; doppelt ist harmlos
-        self.assertTrue(lauf.wb_voip_kampagne_anruf_setzen(anruf.id))
+        # Termin braucht die Pflichtfragen: gelingt, danach Lauf und Antworten am Anruf, Lauf beendet
+        self.assertTrue(self._abschluss(liste, 'termin').braucht_pflichtfragen)
+        self._buchen(eintrag, 'termin', protokoll, lauf=lauf)
+        self.assertEqual(eintrag.zustand, 'zugeordnet')
         self.assertEqual(lauf.anruf_id, anruf)
         self.assertEqual(antwort.anruf_id, anruf)
-        self.assertTrue(lauf.wb_voip_kampagne_anruf_setzen(anruf.id))
-        # Ein anderer Anruf ersetzt die Verknüpfung nicht
-        with self.assertRaises(UserError):
-            lauf.wb_voip_kampagne_anruf_setzen(self._anruf(eintrag.lead_id).id)
-        # Wie bei Läufen aus dem Softphone: Ende des Anrufs beendet den Lauf
-        anruf.write({'zustand': 'beendet'})
         self.assertTrue(lauf.beendet)
 
-    def test_lauf_verknuepfen_nach_anrufende(self):
+    def test_lauf_beim_buchen_ohne_anruf_oder_mit_belegtem_anruf(self):
         skript, fassung = self._fassung()
         liste = self._liste(skript_id=skript.id)
-        eintrag = self._geholt(liste)
         Lauf = self.env[LAUF].with_user(self.agent1)
+        # Ohne Protokoll (Anruf kam nicht zustande): Lauf endet ohne Anruf
+        eintrag = self._geholt(liste)
         lauf = Lauf.browse(Lauf.wb_voip_skript_starten(fassung.id, False, eintrag.lead_id.id, False)['lauf_id'])
-        # Anruf kam nie zum Klingeln (besetzt): erst beim Ende bekannt, der Lauf endet mit
-        anruf = self._anruf(eintrag.lead_id, zustand='beendet')
-        self.assertTrue(lauf.wb_voip_kampagne_anruf_setzen(anruf.id))
-        self.assertEqual(lauf.anruf_id, anruf)
+        self._buchen(eintrag, 'nicht_erreicht', lauf=lauf)
         self.assertTrue(lauf.beendet)
-        # Hat der Anruf schon einen Lauf derselben Fassung: nichts verknüpft
-        zweiter = Lauf.browse(Lauf.wb_voip_skript_starten(fassung.id, False, eintrag.lead_id.id, False)['lauf_id'])
-        self.assertNotEqual(zweiter, lauf)
-        self.assertFalse(zweiter.wb_voip_kampagne_anruf_setzen(anruf.id))
-        self.assertFalse(zweiter.anruf_id)
-        self._lizenz_fehlt()
-        with self.assertRaises(UserError):
-            zweiter.wb_voip_kampagne_anruf_setzen(anruf.id)
+        self.assertFalse(lauf.anruf_id)
+        # Der Anruf hat schon einen Lauf derselben Fassung (z. B. aus dem Softphone): nur beenden
+        eintrag = self._geholt(liste)
+        protokoll = self._protokoll(eintrag)
+        anruf = protokoll.anruf_id
+        softphone = self.env[LAUF].sudo().create({
+            'fassung_id': fassung.id, 'user_id': self.agent1.id, 'anruf_id': anruf.id,
+            'lead_id': eintrag.lead_id.id, 'pfad': [fassung.start_schritt_id.id],
+            'aktueller_schritt_id': fassung.start_schritt_id.id})
+        lauf = Lauf.browse(Lauf.wb_voip_skript_starten(fassung.id, False, eintrag.lead_id.id, False)['lauf_id'])
+        self.assertNotEqual(lauf, softphone)
+        self._buchen(eintrag, 'nicht_erreicht', protokoll, lauf=lauf)
+        self.assertTrue(lauf.beendet)
+        self.assertFalse(lauf.anruf_id)

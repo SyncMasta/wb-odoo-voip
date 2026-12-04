@@ -15,7 +15,7 @@ const VOLLBILD = "wb_voip_kampagne.arbeitsplatz_action";
  * - ``leiste``: den nächsten Vorgang (eigene Sperre zuerst) im Formular mit der Leiste; ohne Lead
  *   ein Hinweis.
  *
- * Fehler (z. B. Lizenz) führen zum Vollbild, das den Grund selbst anzeigt.
+ * Fehler (z. B. Lizenz) führen mit Hinweis zum Vollbild, das den Grund selbst anzeigt.
  */
 export async function einstieg(env) {
     const hinweis = (text) => env.services.notification.add(text, { type: "warning" });
@@ -23,6 +23,7 @@ export async function einstieg(env) {
     try {
         daten = await env.services.orm.call("res.users", "wb_voip_kampagne_einstieg", []);
     } catch {
+        hinweis(_t("The call lists could not be opened as set up. The full-screen workplace opens instead."));
         return VOLLBILD;
     }
     if (daten?.variante === "reiter") {

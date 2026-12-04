@@ -1,7 +1,11 @@
 from odoo import api, fields, models
+from odoo.exceptions import UserError
 
+from odoo.addons.wb_license_client.models.wb_license_client import license_required
+from odoo.addons.wb_voip.models import PRODUKT_CODE as VOIP_CODE
 from odoo.addons.wb_voip.tools.rechte import nur_voip_benutzer
 
+from . import PRODUKT_CODE
 from .holen import _jetzt
 from .res_company import VARIANTEN
 
@@ -40,12 +44,15 @@ class ResUsers(models.Model):
 
     @api.model
     @nur_voip_benutzer
+    @license_required(VOIP_CODE)
+    @license_required(PRODUKT_CODE)
     def wb_voip_kampagne_einstieg(self):
         """Return where the menu "Call lists" leads the caller.
 
         For the bar on the opportunity (``leiste``) the lead to open: the lead of the caller's own
         edit lock (checked again by fetching, ruling K11), else the next lead fetched from his
-        lists in name order; ``False`` if none. Fetching checks the licenses.
+        lists in name order; ``False`` if none. A list that cannot be fetched from (e.g. outside its
+        calling hours) is skipped.
 
         :return: ``{"variante": str, "lead_id": int | False}``
         """
@@ -69,7 +76,13 @@ class ResUsers(models.Model):
             listen.remove(eigen.liste_id.id)
             listen.insert(0, eigen.liste_id.id)
         for liste_id in listen:
-            karte = Eintrag.wb_voip_kampagne_holen(liste_id)
+            try:
+                # Savepoint: ein Fehler beim Holen aus einer Liste nimmt nur deren Änderungen zurück
+                with self.env.cr.savepoint():
+                    karte = Eintrag.wb_voip_kampagne_holen(liste_id)
+            except UserError:
+                # z. B. außerhalb der Anrufzeiten oder ohne Einwilligungsart: nächste Liste versuchen
+                continue
             if karte and not karte.get('leer'):
                 return karte['lead_id']
         return False

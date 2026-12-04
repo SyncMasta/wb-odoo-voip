@@ -20,4 +20,3 @@ from . import arbeitsplatz  # noqa: E402
 from . import res_users  # noqa: E402
 from . import res_config_settings  # noqa: E402
 from . import ir_http  # noqa: E402
-from . import skript_lauf  # noqa: E402

@@ -357,7 +357,6 @@ test("termin_gesperrt_bis_pflichtfragen", async () => {
     });
     onRpc("wb.voip.skript.lauf", "wb_voip_skript_weiter", () => lauf([]));
     // Lauf und Anruf verknüpft die Steuerung, sobald die Anruf-ID bekannt ist (Task 11)
-    onRpc("wb.voip.skript.lauf", "wb_voip_kampagne_anruf_setzen", () => true);
     const { telefon, aufrufe } = await einhaengen({
         listeDaten: liste({ mit_skript: true }),
         karten: [karte({ skript_fassung_id: 3 })],
@@ -379,7 +378,6 @@ test("termin_gesperrt_bis_pflichtfragen", async () => {
 });
 
 test("skript_vorschlag_hebt_knopf_hervor", async () => {
-    onRpc("wb.voip.skript.lauf", "wb_voip_kampagne_anruf_setzen", () => true);
     onRpc("wb.voip.skript.lauf", "wb_voip_skript_starten", () => ({
         lauf_id: 70,
         beendet: true,

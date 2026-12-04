@@ -132,6 +132,7 @@ class WbVoipKampagneEintragErgebnis(models.Model):
             eintrag._pflichtfragen_pruefen(lauf)
 
         eintrag._buchen(abschluss, protokoll, notiz, termin, jetzt)
+        eintrag._lauf_abschliessen(lauf, protokoll)
         return {'ok': True, 'naechster_in_s': liste.nachbearbeitung_s if liste.modus == 'power' else None}
 
     @nur_voip_benutzer
@@ -286,6 +287,24 @@ class WbVoipKampagneEintragErgebnis(models.Model):
         offen = lauf._pflicht_offen()
         if offen:
             raise UserError(self.env._("Required questions are still open: %s", ", ".join(offen)))
+
+    def _lauf_abschliessen(self, lauf, protokoll):
+        """Link the checked own script run to the call of the checked log and end it (ruling K45).
+
+        The run starts with the card, before dialling, and stays unlinked during the call: a run
+        linked to its call ends with the call (``wb_voip_skript``), and the required questions could
+        no longer be answered in the result step. Booking links run and answers and ends the run.
+        A call already holding a run of the same script version keeps it; this run then only ends.
+        """
+        if not lauf:
+            return
+        anruf = protokoll.anruf_id
+        if anruf and anruf.user_id == self.env.user and not lauf.anruf_id and not lauf.search_count(
+                [('anruf_id', '=', anruf.id), ('fassung_id', '=', lauf.fassung_id.id)], limit=1):
+            # lauf und protokoll sind sudo (in _lauf_pruefen/_protokoll_pruefen als eigene geprüft)
+            lauf.write({'anruf_id': anruf.id})
+            lauf.antwort_ids.filtered(lambda antwort: not antwort.anruf_id).write({'anruf_id': anruf.id})
+        lauf._beenden()
 
     # ------------------------------------------------------------------ Buchen
 
