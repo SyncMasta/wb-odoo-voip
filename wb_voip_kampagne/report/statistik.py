@@ -46,14 +46,15 @@ class WbVoipKampagneStatistik(models.Model):
         With the PBX layer (``wb_voip_anlagen``, used by ``wb_voip_ansitel``) the call list sync of the
         PBX writes the measured duration into the call (``wb_voip_anruf.dauer_sek``); the log keeps the
         value of the browser from the end of the call. There is no separate PBX duration field, so the
-        call's duration is preferred when that layer is installed. Checked when the view is built:
-        installing the layer later needs an update of this module to switch over.
+        call's duration is preferred when that layer is installed; 0 on the call (not measured, e.g. no
+        answer known) falls back to the log. Checked when the view is built: installing the layer later
+        needs an update of this module to switch over.
         """
         Anruf = self.env['wb.voip.anruf']
         mit_anlage = 'wb_voip_herkunft' in Anruf._fields and column_exists(
             self.env.cr, Anruf._table, 'wb_voip_herkunft')
         if mit_anlage:
-            return SQL("COALESCE(an.dauer_sek, p.dauer_sek)")
+            return SQL("COALESCE(NULLIF(an.dauer_sek, 0), p.dauer_sek)")
         return SQL("p.dauer_sek")
 
     def init(self):

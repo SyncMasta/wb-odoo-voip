@@ -254,6 +254,10 @@ class WbVoipKampagneEintragErgebnis(models.Model):
         gleiche_nummer = bool(self.nummer_e164) and protokoll.anruf_id.nummer_e164 == self.nummer_e164
         if not (am_vorgang or gleiche_nummer):
             raise UserError(self.env._("Invalid request."))
+        # Ein Protokoll nur einmal buchen: sonst zählte derselbe Anruf in der Auswertung mehrfach
+        # (zwei gleichzeitige Buchungen fängt zusätzlich der eindeutige Index der Buchungen ab)
+        if self.env['wb.voip.kampagne.buchung'].sudo().search_count([('protokoll_id', '=', protokoll.id)], limit=1):
+            raise UserError(self.env._("Invalid request."))
         return protokoll
 
     def _lauf_pruefen(self, lauf_id):

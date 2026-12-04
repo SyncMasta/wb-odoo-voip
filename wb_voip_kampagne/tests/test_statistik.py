@@ -1,13 +1,17 @@
 import datetime
 
+from psycopg2 import IntegrityError
+
 from odoo import fields
-from odoo.exceptions import AccessError
+from odoo.exceptions import AccessError, UserError
+from odoo.tools import mute_logger
 
 from .test_ergebnis import ErgebnisCase
 from .test_holen import _jetzt_patch
 
 STATISTIK = 'wb.voip.kampagne.statistik'
 BUCHUNG = 'wb.voip.kampagne.buchung'
+PARAM_TAGE = 'wb_voip_kampagne.buchung_tage'
 
 
 class TestStatistik(ErgebnisCase):
@@ -85,10 +89,17 @@ class TestStatistik(ErgebnisCase):
         self.assertEqual(self._kennzahlen(liste)['dauer'], 80)
 
     def test_dauer_quelle_je_anlagenschicht(self):
-        """With the PBX layer the call's (PBX) duration, without it the call log's; the view builds both ways."""
+        """With the PBX layer the call's (PBX) duration counts, 0 there falls back to the call log."""
+        liste = self._liste()
+        self._code(liste, 'erreicht_topf')
+        mit_dauer = self._gebucht(liste, 'erreicht_topf', 'erreicht', dauer=30)
+        ohne_dauer = self._gebucht(liste, 'erreicht_topf', 'erreicht', dauer=50)
+        Buchung = self.env[BUCHUNG].sudo()
+        Buchung.search([('eintrag_id', '=', mit_dauer.id)]).protokoll_id.anruf_id.dauer_sek = 90
+        Buchung.search([('eintrag_id', '=', ohne_dauer.id)]).protokoll_id.anruf_id.dauer_sek = 0
         mit_anlage = 'wb_voip_herkunft' in self.env['wb.voip.anruf']._fields
-        code = self.env[STATISTIK]._dauer_sql().code
-        self.assertEqual(code, 'COALESCE(an.dauer_sek, p.dauer_sek)' if mit_anlage else 'p.dauer_sek')
+        # Mit Anlage: (90 aus dem Anruf + 50 aus dem Protokoll, weil der Anruf 0 hat) / 2; ohne: (30 + 50) / 2
+        self.assertEqual(self._kennzahlen(liste)['dauer'], 70 if mit_anlage else 40)
 
     def test_abschluesse_zaehlen_nur_ist_abschluss(self):
         liste = self._liste()
@@ -133,6 +144,82 @@ class TestStatistik(ErgebnisCase):
         self.assertEqual(werte['versuche'], 1)
         self.assertEqual(werte['erreicht'], 0)
         self.assertFalse(werte['dauer'])
+
+    # ------------------------------------------------------------------ Protokoll nur einmal
+
+    def test_protokoll_nicht_doppelt_buchbar(self):
+        liste = self._liste()
+        eintrag = self._geholt(liste)
+        protokoll = self._protokoll(eintrag, ergebnis='nicht_erreicht')
+        self._buchen(eintrag, 'nicht_erreicht', protokoll)
+        # Derselbe Vorgang in einer zweiten Liste, nach Ablauf der Sperrfrist geholt: das schon gebuchte
+        # Protokoll ist für ihn nicht noch einmal buchbar
+        liste2 = self._liste(name='Zweite Liste')
+        eintrag2 = self._eintrag(liste2, eintrag.lead_id)
+        with _jetzt_patch(fields.Datetime.now() + datetime.timedelta(days=4)):
+            self.assertEqual(self._holen(liste2)['eintrag_id'], eintrag2.id)
+            with self.assertRaisesRegex(UserError, "Invalid request."):
+                self._buchen(eintrag2, 'nicht_erreicht', protokoll)
+            self.assertEqual(eintrag2.zustand, 'in_arbeit')
+            # Ohne das Protokoll geht die Buchung
+            self._buchen(eintrag2, 'nicht_erreicht')
+        self.assertEqual(self.env[BUCHUNG].sudo().search_count([('protokoll_id', '=', protokoll.id)]), 1)
+
+    def test_protokoll_eindeutig_in_der_datenbank(self):
+        liste = self._liste()
+        eintrag = self._geholt(liste)
+        protokoll = self._protokoll(eintrag)
+        self._buchen(eintrag, 'nicht_erreicht', protokoll)
+        buchung = self.env[BUCHUNG].sudo().search([('protokoll_id', '=', protokoll.id)])
+        with mute_logger('odoo.sql_db'), self.assertRaises(IntegrityError), self.env.cr.savepoint():
+            buchung.copy({'protokoll_id': protokoll.id})
+            self.env.flush_all()
+
+    # ------------------------------------------------------------------ Aufbewahrung (K49)
+
+    def _alte_buchungen(self, liste, *tage_alt):
+        """Book one attempt per value and backdate it by that many days; return the bookings."""
+        buchungen = self.env[BUCHUNG].sudo()
+        for tage in tage_alt:
+            eintrag = self._geholt(liste)
+            self._buchen(eintrag, 'nicht_erreicht')
+            buchung = self.env[BUCHUNG].sudo().search([('eintrag_id', '=', eintrag.id)])
+            buchung.datum = fields.Datetime.now() - datetime.timedelta(days=tage)
+            buchungen |= buchung
+        return buchungen
+
+    def test_aufbewahrung_standard(self):
+        self.env['ir.config_parameter'].sudo().search([('key', '=', PARAM_TAGE)]).unlink()
+        self.assertEqual(self.env[BUCHUNG]._aufbewahrung_tage(), 365)
+        liste = self._liste()
+        alt, jung = self._alte_buchungen(liste, 400, 300)
+        self.assertEqual(self._kennzahlen(liste)['versuche'], 2)
+        self.env[BUCHUNG]._cron_aufraeumen()
+        self.assertFalse(alt.exists())
+        self.assertTrue(jung.exists())
+        # Gelöschte Buchungen fehlen in der Auswertung
+        self.assertEqual(self._kennzahlen(liste)['versuche'], 1)
+
+    def test_aufbewahrung_eigener_wert(self):
+        self.env['ir.config_parameter'].sudo().set_param(PARAM_TAGE, ' 10 ')
+        self.assertEqual(self.env[BUCHUNG]._aufbewahrung_tage(), 10)
+        liste = self._liste()
+        alt, jung = self._alte_buchungen(liste, 20, 5)
+        self.env[BUCHUNG]._cron_aufraeumen()
+        self.assertFalse(alt.exists())
+        self.assertTrue(jung.exists())
+        self.assertEqual(self._kennzahlen(liste)['versuche'], 1)
+
+    def test_aufbewahrung_ungueltig_gilt_standard(self):
+        Param = self.env['ir.config_parameter'].sudo()
+        for wert in ('abc', '0', '-5', '2.5', ''):
+            Param.set_param(PARAM_TAGE, wert)
+            self.assertEqual(self.env[BUCHUNG]._aufbewahrung_tage(), 365, wert)
+        Param.set_param(PARAM_TAGE, '0')
+        liste = self._liste()
+        (jung,) = self._alte_buchungen(liste, 300)
+        self.env[BUCHUNG]._cron_aufraeumen()
+        self.assertTrue(jung.exists())
 
     # ------------------------------------------------------------------ Agent (Firmenschalter)
 

@@ -54,4 +54,23 @@
         <field name="interval_type">days</field>
         <field name="active" eval="True"/>
     </record>
+
+    <!-- Buchungsprotokoll der Auswertung: Aufbewahrung nach Systemparameter (Standard 365 Tage, K49) -->
+    <record id="cron_buchung_aufraeumen" model="ir.cron">
+        <field name="name">WB VoIP Campaigns: delete old call list bookings</field>
+        <field name="model_id" ref="model_wb_voip_kampagne_buchung"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_aufraeumen()</field>
+        <field name="interval_number">1</field>
+        <field name="interval_type">days</field>
+        <field name="active" eval="True"/>
+    </record>
+
+    <!-- Standard der Aufbewahrung; noupdate: ein vom Administrator geänderter Wert bleibt beim Update -->
+    <data noupdate="1">
+        <record id="param_buchung_tage" model="ir.config_parameter">
+            <field name="key">wb_voip_kampagne.buchung_tage</field>
+            <field name="value">365</field>
+        </record>
+    </data>
 </odoo>
