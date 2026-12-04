@@ -125,12 +125,12 @@
     </record>
 
     <!-- Vorgänge (Spec 9a): Agenten lesen und schreiben zusätzlich Vorgänge, deren Eintrag sie gerade
-         bearbeiten (Sperre) oder als Wiedervorlage halten. Ergänzt die CRM-Regeln (Gruppenregeln werden
+         bearbeiten (Sperre) oder als Wiedervorlage halten, nur in aktiven Listen (K32). Ergänzt die CRM-Regeln (Gruppenregeln werden
          ODER-verknüpft), ändert sie nicht; Anlegen und Löschen regeln weiter nur die CRM-Regeln -->
     <record id="regel_lead_agent" model="ir.rule">
         <field name="name">WB VoIP Campaigns: crm.lead – gesperrte und eigene Wiedervorlagen (Agent)</field>
         <field name="model_id" ref="crm.model_crm_lead"/>
-        <field name="domain_force">[('wb_voip_kampagne_eintrag_ids', 'any', ['|', ('sperre_user_id', '=', user.id), ('zustaendig_id', '=', user.id)])]</field>
+        <field name="domain_force">[('wb_voip_kampagne_eintrag_ids', 'any', [('liste_id.active', '=', True), '|', ('sperre_user_id', '=', user.id), ('zustaendig_id', '=', user.id)])]</field>
         <field name="groups" eval="[(4, ref('group_agent'))]"/>
         <field name="perm_read" eval="True"/>
         <field name="perm_write" eval="True"/>

@@ -137,17 +137,17 @@ class WbVoipKampagneEintragHolen(models.Model):
         eintrag = self.sudo().exists()
         if not eintrag or eintrag.zustand != 'in_arbeit' or eintrag.sperre_user_id != self.env.user:
             raise UserError(self.env._("This entry is not locked by you."))
-        jetzt = _jetzt()
-        eintrag.write(dict(eintrag._rueckgabe_werte(),
-                           sperre_bis=jetzt + datetime.timedelta(minutes=RUECKSTELLUNG_MIN)))
         if grund and grund.strip():
             # Fester Text (K18): der Freitext des Agenten kann besondere Kategorien enthalten und kommt
             # nie in den Chatter; Markup % escapet den Listennamen
             text = self.env._("Skipped in call list %(liste)s.", liste=eintrag.liste_id.name)
-            # sudo: Notiz am Vorgang ohne Schreibrecht des Agenten, als Autor bleibt der Agent sichtbar
-            eintrag.lead_id.message_post(
-                body=Markup('<p>%s</p>') % text, author_id=self.env.user.partner_id.id,
-                message_type='comment', subtype_xmlid='mail.mt_note')
+            # Ohne sudo (K31): Notiz, solange der Agent die Sperre hält (Regel für Agenten), erst danach
+            # wird die Sperre gelöst
+            eintrag.lead_id.with_env(self.env).message_post(
+                body=Markup('<p>%s</p>') % text, message_type='comment', subtype_xmlid='mail.mt_note')
+        jetzt = _jetzt()
+        eintrag.write(dict(eintrag._rueckgabe_werte(),
+                           sperre_bis=jetzt + datetime.timedelta(minutes=RUECKSTELLUNG_MIN)))
         return True
 
     # ------------------------------------------------------------------ Cron
@@ -337,32 +337,29 @@ class WbVoipKampagneEintragHolen(models.Model):
     def _karte(self):
         """Return what the workplace shows for this entry.
 
-        Only fields the calling agent may read (field groups), no script answers (special categories
-        of personal data stay with the script module and its access rules).
+        The lead is read with the agent's rights (lead rule for agents: the edit lock is set), no
+        script answers (special categories of personal data stay with the script module and its
+        access rules).
         """
         self.ensure_one()
-        Lead = self.env['crm.lead']
-
-        def darf(feld):
-            return Lead._has_field_access(Lead._fields[feld], 'read')
-
-        # sudo: Karte direkt nach dem Holen, im selben Aufruf, der die Sperre setzt; nur der gesperrte
-        # Eintrag des Agenten, Feldgruppen sind oben mit den Rechten des Agenten geprüft. letzte_notiz
-        # (Feldgruppe Verwalter) bekommt der Inhaber der Sperre nur hier
+        # sudo nur für den Eintrag (Agenten haben letzte_notiz nicht, Feldgruppe Verwalter): nur der
+        # gesperrte Eintrag des Agenten, letzte_notiz bekommt der Inhaber der Sperre nur hier
         eintrag = self.sudo()
-        lead, liste = eintrag.lead_id, eintrag.liste_id
+        liste = eintrag.liste_id
+        # Vorgang ohne sudo (Spec 9a, K30): die Regel für Agenten erlaubt ihn über die Sperre, die
+        # dafür in der Datenbank stehen muss
+        eintrag.flush_recordset(['sperre_user_id', 'zustaendig_id'])
+        lead = eintrag.lead_id.with_env(self.env)
 
         def wert(feld, umwandeln=None):
-            if not darf(feld) or not lead[feld]:
+            if not lead[feld]:
                 return False
             return umwandeln(lead[feld]) if umwandeln else lead[feld]
 
-        partner_name = False
-        if darf('partner_id') and lead.partner_id:
-            partner_name = lead.partner_id.display_name
-        partner_name = partner_name or wert('partner_name') or wert('contact_name')
+        partner_name = (lead.partner_id.display_name if lead.partner_id else False) \
+            or wert('partner_name') or wert('contact_name')
         beschreibung = False
-        if darf('description') and not is_html_empty(lead.description):
+        if not is_html_empty(lead.description):
             beschreibung = html2plaintext(lead.description)
         return {
             'eintrag_id': eintrag.id,

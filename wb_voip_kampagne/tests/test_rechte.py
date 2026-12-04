@@ -183,6 +183,59 @@ class TestRechte(ErgebnisCase):
         self.assertEqual(self._antworten(self.vk1, lead), antwort)
         self.assertEqual(self._antworten(self.manager, lead), antwort)
 
+    def test_archivierte_liste_kein_zugriff(self):
+        liste = self._liste()
+        eintrag = self._fremder_lead(liste)
+        lead = eintrag.lead_id
+        antwort = self._art9_antwort(lead)
+        self._holen(liste)
+        self._buchen(eintrag, 'wiedervorlage', wiedervorlage_am=self._termin())
+        self.assertEqual(self._sieht(self.agent1, lead), 1)
+        self.assertEqual(self._antworten(self.agent1, lead), antwort)
+        # Liste archiviert (K32): die gehaltene Wiedervorlage gibt keinen Zugriff mehr
+        liste.active = False
+        self.assertEqual(eintrag.zustaendig_id, self.agent1)
+        self.assertEqual(self._sieht(self.agent1, lead), 0)
+        self.assertFalse(self._antworten(self.agent1, lead))
+        with self.assertRaises(AccessError):
+            antwort.with_user(self.agent1).read(['wert_text'])
+
+    # ------------------------------------------------------------------ Arbeitsplatz ohne sudo (K30/K31)
+
+    def test_karte_liest_vorgang_mit_rechten_des_agenten(self):
+        liste = self._liste()
+        eintrag = self._fremder_lead(liste)
+        lead = eintrag.lead_id
+        lead.write({'description': '<p>Formular: Rückruf am Abend</p>'})
+        karte = self._holen(liste)
+        self.assertEqual((karte['lead_id'], karte['name'], karte['nummer']),
+                         (lead.id, lead.name, lead.wb_voip_nummer_e164))
+        self.assertIn('Rückruf am Abend', karte['formular_felder'])
+        # Die Karte liest den Vorgang mit den Rechten des Aufrufers, nicht per sudo: ein Agent ohne
+        # Sperre bekommt sie nicht
+        with self.assertRaises(AccessError):
+            eintrag.with_user(self.agent2)._karte()
+
+    def test_buchung_aendert_fremden_vorgang_mit_sperre(self):
+        # Vorgänge eines fremden Verkäufers: die Buchung ändert sie mit den Rechten des Agenten (Regel),
+        # bevor sie die Sperre löst
+        stufe = self.env['crm.stage'].create({'name': 'Rechte erschöpft', 'sequence': 91})
+        liste = self._liste(versuche_max=1, erschoepft_stage_id=stufe.id)
+        verloren = self._fremder_lead(liste)
+        self._holen(liste)
+        self._buchen(verloren, 'kein_interesse')
+        self.assertEqual((verloren.zustand, verloren.lead_id.won_status), ('entfernt', 'lost'))
+        erschoepft = self._fremder_lead(liste)
+        self._holen(liste)
+        self._buchen(erschoepft, 'nicht_erreicht')
+        self.assertEqual(erschoepft.zustand, 'erschoepft')
+        self.assertEqual(erschoepft.lead_id.stage_id, stufe)
+        wv = self._fremder_lead(liste)
+        self._holen(liste)
+        self._buchen(wv, 'wiedervorlage', wiedervorlage_am=self._termin())
+        aktivitaet = wv.lead_id.activity_ids.filtered(lambda a: a.user_id == self.agent1)
+        self.assertEqual(len(aktivitaet), 1)
+
     # ------------------------------------------------------------------ Notiz und Grund (K18)
 
     def test_freigeben_grund_nie_im_chatter(self):
@@ -242,6 +295,14 @@ class TestRechte(ErgebnisCase):
         self._buchen(falsch, 'falsche_nummer', notiz='Gehört Herrn X')
         self.assertEqual(falsch.zustand, 'entfernt')
         self.assertFalse(falsch.letzte_notiz)
+
+        # Liste ausgeschöpft (K28), auch ohne neue Notiz
+        erschoepft = self._fremder_lead(self._liste(versuche_max=1))
+        erschoepft.write({'letzte_notiz': 'Fremde Notiz'})
+        self._holen(erschoepft.liste_id)
+        self._buchen(erschoepft, 'nicht_erreicht')
+        self.assertEqual(erschoepft.zustand, 'erschoepft')
+        self.assertFalse(erschoepft.letzte_notiz)
 
         # Vorgang gewonnen bzw. verloren (auch außerhalb der Liste); andere Änderungen lassen sie stehen
         gewonnen, verloren, andere = mit_notiz(), mit_notiz(), mit_notiz()

@@ -11,7 +11,7 @@ class WbVoipSkriptAntwort(models.Model):
 
     @api.model
     def _wb_voip_leser_domain(self):
-        """Add: the lead has a call list entry locked by the user or held as the user's callback.
+        """Add: the lead has an entry of an active call list locked by the user or held as his callback.
 
         Same condition as the lead rule for agents (no time limit: the cron ends expired locks,
         overdue callbacks go back to the pool and with them the access).
@@ -23,5 +23,7 @@ class WbVoipSkriptAntwort(models.Model):
         uid = self.env.uid
         # 'any!': nur Vergleich mit dem eigenen Benutzer, ohne Datensatzregeln auf Vorgang und Eintrag;
         # dass der Vorgang lesbar ist, verlangt der Kern zusätzlich (_wb_voip_zugriff_domain)
-        eigener_eintrag = Domain('sperre_user_id', '=', uid) | Domain('zustaendig_id', '=', uid)
+        # Nur aktive Listen (K32), wie die Regel für Agenten auf crm.lead
+        eigener_eintrag = Domain('liste_id.active', '=', True) & (
+            Domain('sperre_user_id', '=', uid) | Domain('zustaendig_id', '=', uid))
         return domain | Domain('lead_id', 'any!', Domain('wb_voip_kampagne_eintrag_ids', 'any!', eigener_eintrag))

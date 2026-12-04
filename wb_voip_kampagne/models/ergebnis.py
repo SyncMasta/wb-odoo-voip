@@ -292,7 +292,10 @@ class WbVoipKampagneEintragErgebnis(models.Model):
     def _buchen(self, abschluss, protokoll, notiz, termin, jetzt):
         """Write the booking (entry is the caller's locked entry with sudo; inputs are checked)."""
         self.ensure_one()
-        liste, lead = self.liste_id, self.lead_id
+        liste = self.liste_id
+        # Vorgang ohne sudo (Spec 9a, K30/K31): solange der Agent die Sperre hält, erlaubt ihn die Regel
+        # für Agenten; deshalb ändert die Buchung den Vorgang, bevor sie unten die Sperre löst
+        lead = self.lead_id.with_env(self.env(su=False))
         agent = self.env.user
         folge = abschluss.folge
         # Freitext des Agenten nie in den Chatter (kann besondere Kategorien enthalten): ins Protokoll,
@@ -345,14 +348,17 @@ class WbVoipKampagneEintragErgebnis(models.Model):
 
         if folge == 'entfernen':
             self._vorgang_notiz(self.env._(
-                "Removed from call list %(liste)s (%(abschluss)s).", liste=liste.name, abschluss=abschluss.name))
+                "Removed from call list %(liste)s (%(abschluss)s).", liste=liste.name, abschluss=abschluss.name),
+                lead=lead)
+        if werte['zustand'] == 'erschoepft':
+            # Liste ausgeschöpft: Eintrag abgeschlossen, die Notiz wird nicht mehr gebraucht (K28)
+            werte['letzte_notiz'] = False
+            self._erschoepft(lead)
         if abschluss.ergebnis == 'erreicht':
             # Erreicht zählt für alle Listen der Firma: die anderen Listen mit dieser Nummer warten ihre
             # Standardfrist ab (die eigene Wiedervorlage holt der Agent trotzdem, siehe _anrufbar_sql)
             self._sperrfrist_listen(self.nummer_e164, liste.company_id, ende, ausser_liste=liste)
         self.write(werte)
-        if werte['zustand'] == 'erschoepft':
-            self._erschoepft()
 
     def _weiter(self, abschluss, agent):
         """Move the lead on: stage of the closing code (if any), seller, first contact, hand-over.
@@ -372,7 +378,7 @@ class WbVoipKampagneEintragErgebnis(models.Model):
         if not lead.wb_voip_erstkontakt_id:
             lead_werte['wb_voip_erstkontakt_id'] = agent.id
         if lead_werte:
-            # sudo (self ist der Eintrag mit sudo, Sperre des Agenten in _eigene_sperre geprüft): Phase,
+            # sudo, K30-Ausnahme (self ist der Eintrag mit sudo, Sperre in _eigene_sperre geprüft): Phase,
             # Verkäufer und das Server-Feld Erstkontakt schreibt die Buchung, auch wenn der Agent den
             # Vorgang nach dem Verkäuferwechsel nicht mehr schreiben dürfte
             lead.write(lead_werte)
@@ -415,8 +421,8 @@ class WbVoipKampagneEintragErgebnis(models.Model):
             # Gleichzeitig von anderer Stelle eingetragen: die Nummer ist gesperrt, wie gewünscht
             _logger.info("Sperrliste: Nummer von Eintrag %s war schon eingetragen", self.id)
 
-    def _erschoepft(self):
-        """Apply stage and tags of the list to the lead of an exhausted entry."""
+    def _erschoepft(self, lead):
+        """Apply stage and tags of the list to ``lead`` (the exhausted entry's, with the agent's rights)."""
         liste = self.liste_id
         lead_werte = {}
         if liste.erschoepft_stage_id:
@@ -424,13 +430,18 @@ class WbVoipKampagneEintragErgebnis(models.Model):
         if liste.erschoepft_tag_ids:
             lead_werte['tag_ids'] = [(4, tag.id) for tag in liste.erschoepft_tag_ids]
         if lead_werte:
-            self.lead_id.write(lead_werte)
+            lead.write(lead_werte)
 
-    def _vorgang_notiz(self, text, empfaenger=None):
-        """Post ``text`` (escaped) as note on the lead, authored by the agent; notify ``empfaenger``."""
+    def _vorgang_notiz(self, text, empfaenger=None, lead=None):
+        """Post ``text`` (escaped) as note on the lead, authored by the agent; notify ``empfaenger``.
+
+        ``lead``: the lead with the agent's rights (lock held); without it the entry's lead (sudo).
+        """
         # Nur feste Texte (Liste, Abschlusscode); Markup % escapet sie trotzdem.
-        # sudo (self): Notiz ohne Schreibrecht des Agenten am Vorgang; Autor bleibt der Agent
-        self.lead_id.message_post(
+        # sudo (self, ohne ``lead``): Hinweis nach der Zuordnung, der Verwalter benachrichtigt und
+        # gepostet wird, wenn der Agent den Vorgang nach dem Verkäuferwechsel ggf. nicht mehr sieht;
+        # K30-Ausnahme, Autor bleibt der Agent
+        (lead or self.lead_id).message_post(
             body=Markup('<p>%s</p>') % text.strip(), author_id=self.env.user.partner_id.id,
             message_type='comment', subtype_xmlid='mail.mt_note',
             partner_ids=empfaenger.ids if empfaenger else None)
