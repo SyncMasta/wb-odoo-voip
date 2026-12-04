@@ -9,8 +9,7 @@ from odoo.addons.wb_voip.tools.rechte import nur_voip_benutzer
 
 from . import PRODUKT_CODE
 from .holen import NIE_ERLAUBT, _id_pruefen, _jetzt, _zeitzone
-
-GRUPPE_AGENT = 'wb_voip_kampagne.group_agent'
+from .res_users import GRUPPE_AGENT
 # Vorschau: so viele Karten zeigt der Arbeitsplatz; Kandidaten mehr, weil Python noch die Firmenregel
 # der Einwilligung prüft
 VORSCHAU_ANZAHL = 5
@@ -177,6 +176,42 @@ class CrmLead(models.Model):
             return False
         eintraege = lead._wb_voip_kampagne_info_eintraege()
         return {'eintraege': eintraege} if eintraege else False
+
+    @api.model
+    @nur_voip_benutzer
+    @license_required(VOIP_CODE)
+    @license_required(PRODUKT_CODE)
+    def wb_voip_kampagne_leiste(self, lead_id):
+        """Return the call list for the bar on the opportunity form, or ``False``.
+
+        Only if the caller holds the edit lock of an entry of this lead or has a due callback of
+        it, in an active list he works on as agent. Anything else gives ``False`` and reveals
+        nothing about the lead, its entries or other agents.
+
+        :return: ``{"liste_id": int, "gesperrt": bool}`` (``gesperrt``: own edit lock; the bar
+            then fetches it again, ruling K11)
+        """
+        lead_id = _id_pruefen(self.env, lead_id)
+        user = self.env.user
+        if not user.has_group(GRUPPE_AGENT):
+            return False
+        jetzt = _jetzt()
+        # sudo: gesucht werden nur Einträge dieses Vorgangs mit Sperre oder fälliger Wiedervorlage des
+        # Aufrufers; hinaus gehen nur die Listen-Id und ob er die Sperre hält
+        eintraege = self.env['wb.voip.kampagne.eintrag'].sudo().search([
+            ('lead_id', '=', lead_id), ('liste_id.active', '=', True),
+            ('company_id', 'in', user.company_ids.ids),
+            '|',
+            '&', '&', ('zustand', '=', 'in_arbeit'), ('sperre_user_id', '=', user.id), ('sperre_bis', '>', jetzt),
+            '&', '&', ('zustand', '=', 'wiedervorlage'), ('zustaendig_id', '=', user.id),
+            ('wiedervorlage_am', '<=', jetzt),
+        ], order='id')
+        eintraege = eintraege.filtered(lambda eintrag: user in eintrag.liste_id._agenten())
+        gesperrt = eintraege.filtered(lambda eintrag: eintrag.zustand == 'in_arbeit')
+        eintrag = (gesperrt or eintraege)[:1]
+        if not eintrag:
+            return False
+        return {'liste_id': eintrag.liste_id.id, 'gesperrt': bool(gesperrt)}
 
     def _wb_voip_kampagne_info_eintraege(self):
         """Return list name, state and contact person of each entry of this lead (caller may read it).

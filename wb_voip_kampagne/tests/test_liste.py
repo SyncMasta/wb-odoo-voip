@@ -329,8 +329,10 @@ class TestListe(KampagneCase):
         # Hauptmenü mit dem Arbeitsplatz für Agenten (Verwalter sind Agenten), Konfiguration nur Verwalter
         menue = self.env.ref('wb_voip_kampagne.menu_root')
         self.assertEqual(menue.group_ids, self.env.ref('wb_voip_kampagne.group_agent'))
+        # Der Menüpunkt verzweigt je Arbeitsplatz-Variante (Task 11); Variante A bleibt eigene Aktion
         self.assertEqual(self.env.ref('wb_voip_kampagne.menu_arbeitsplatz').action,
-                         self.env.ref('wb_voip_kampagne.arbeitsplatz_action'))
+                         self.env.ref('wb_voip_kampagne.einstieg_action'))
+        self.assertEqual(self.env.ref('wb_voip_kampagne.arbeitsplatz_action').tag, 'wb_voip_kampagne.arbeitsplatz')
         self.assertEqual(self.env.ref('wb_voip_kampagne.menu_konfiguration').group_ids,
                          self.env.ref('wb_voip_kampagne.group_manager'))
         self.assertEqual(self.env.ref('wb_voip_kampagne.menu_sperrliste').parent_id,

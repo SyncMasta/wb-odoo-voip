@@ -23,6 +23,8 @@ with call scripts, callbacks, consent checks and seller assignment.
         'views/menu.xml',
         'views/sperrliste_views.xml',
         'views/liste_views.xml',
+        'views/res_users_views.xml',
+        'views/res_config_settings_views.xml',
     ],
     'assets': {
         'web.assets_backend': [

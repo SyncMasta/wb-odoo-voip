@@ -1,12 +1,12 @@
 import { Component, onWillStart, useState } from "@odoo/owl";
-import { ConfirmationDialog } from "@web/core/confirmation_dialog/confirmation_dialog";
 import { _t } from "@web/core/l10n/translation";
 import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
 import { useSetupAction } from "@web/search/action_hook";
 
 import { formatDauer } from "@wb_voip/softphone/waehlen_hilfe";
-import { IM_GESPRAECH, ListenSteuerung } from "../steuerung/listen_steuerung";
+import { ListenSteuerung } from "../steuerung/listen_steuerung";
+import { verlassenErlaubt } from "../steuerung/verlassen";
 
 const MODELL = "wb.voip.kampagne.eintrag";
 
@@ -112,24 +112,7 @@ export class Arbeitsplatz extends Component {
 
     /** Verlassen in der App: mitten im Anruf oder vor dem Buchen nur nach Rückfrage (Promise auf bool). */
     verlassenErlaubt() {
-        if (!IM_GESPRAECH.includes(this.state.zustand)) {
-            return true;
-        }
-        return new Promise((resolve) => {
-            this.dialog.add(
-                ConfirmationDialog,
-                {
-                    title: _t("Leave the call list?"),
-                    body: _t(
-                        "A call is in progress or its result is not booked yet. If you leave, the result is not recorded."
-                    ),
-                    confirmLabel: _t("Leave"),
-                    confirm: () => resolve(true),
-                    cancel: () => resolve(false),
-                },
-                { onClose: () => resolve(false) }
-            );
-        });
+        return verlassenErlaubt(this.dialog, this.state.zustand);
     }
 }
 

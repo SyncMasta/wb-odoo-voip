@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <!-- Alle Serverwerte nur als Text (t-esc), nie als Markup oder Klasse -->
+    <t t-name="wb_voip_kampagne.ListenReiter">
+        <div class="o_wb_voip_kampagne_reiter">
+            <div t-if="state.hinweis" class="o_wb_voip_kampagne_reiter_hinweis alert alert-warning py-2 small" role="alert"
+                 t-esc="state.hinweis"/>
+            <t t-elif="state.geladen">
+                <p t-if="!state.listen.length" class="o_wb_voip_kampagne_reiter_leer text-muted small mb-0">
+                    You are not an agent of any active call list.
+                </p>
+                <t t-else="">
+                    <label class="visually-hidden" for="o_wb_voip_kampagne_reiter_liste">Call list</label>
+                    <select id="o_wb_voip_kampagne_reiter_liste"
+                            class="o_wb_voip_kampagne_liste form-select form-select-sm mb-2"
+                            t-att-disabled="beschaeftigt" t-on-change="listeWaehlen">
+                        <option t-foreach="state.listen" t-as="l" t-key="l.id" t-att-value="l.id"
+                                t-att-selected="l.id === arbeit.listeId" t-esc="l.name"/>
+                    </select>
+                    <details class="o_wb_voip_kampagne_vorschau small mb-2" t-on-toggle="vorschauUmschalten">
+                        <summary class="text-muted">Up next</summary>
+                        <ol t-if="vorschau.length" class="list-unstyled mb-0">
+                            <li t-foreach="vorschau" t-as="eintrag" t-key="eintrag.index"
+                                class="border-top py-1 d-flex justify-content-between gap-2">
+                                <span class="o_wb_voip_kampagne_vorschau_name text-truncate" t-att-title="eintrag.name"
+                                      t-esc="eintrag.name"/>
+                                <span class="o_wb_voip_kampagne_vorschau_grund text-muted text-nowrap"
+                                      t-esc="eintrag.grund"/>
+                            </li>
+                        </ol>
+                        <p t-elif="state.vorschau" class="text-muted mb-0">No leads waiting.</p>
+                    </details>
+                    <ListenSteuerung t-if="liste" t-key="liste.id" listeId="liste.id" variante="'reiter'"
+                                     liste="liste" onAenderung.bind="aenderung"/>
+                </t>
+            </t>
+        </div>
+    </t>
+
+    <!-- Softphone: der Reiter „Lists“ bleibt während des eigenen Anrufs eingehängt (unter der
+         Anrufansicht), sonst verlöre die Steuerung Gespräch und Ergebnis; die Reiterleiste ist dann aus -->
+    <t t-inherit="wb_voip.Softphone" t-inherit-mode="extension">
+        <xpath expr="//div[hasclass('o_wb_voip_inhalt')]/t[@t-else]" position="attributes">
+            <attribute name="t-else"></attribute>
+            <attribute name="t-if">!(state.anruf or state.gehaltener) or kampagneListeBleibt</attribute>
+        </xpath>
+        <xpath expr="//div[hasclass('o_wb_voip_reiter')]" position="attributes">
+            <attribute name="t-if">!(state.anruf or state.gehaltener)</attribute>
+        </xpath>
+    </t>
+</templates>
