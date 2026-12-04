@@ -9,7 +9,7 @@ from odoo.addons.wb_voip.models import PRODUKT_CODE as VOIP_CODE
 from odoo.addons.wb_voip.tools.rechte import nur_voip_benutzer
 
 from . import PRODUKT_CODE
-from ..tools import bedingung, zuordnung
+from ..tools import bedingung, zeichen, zuordnung
 
 # Felder, die nur der Server beim Anlegen und Veröffentlichen setzt
 ZUSTANDSFELDER = frozenset({'skript_id', 'company_id', 'nummer', 'zustand',
@@ -140,6 +140,28 @@ class WbVoipSkriptEntwurfMixin(models.AbstractModel):
         fassungen_sperren(self.env, self._wb_voip_fassungen().ids)
         nur_entwurf(self._wb_voip_fassungen())
         return super().unlink()
+
+    def _texte_pruefen(self, grenzen):
+        """Raise ``ValidationError`` if a text field is too long or contains forbidden characters.
+
+        Same limits as the flow editor (``editor._Eingabe.text``), so that direct ``create``/``write``
+        (form, RPC) cannot store what the editor refuses.
+
+        :param grenzen: ``{field name: (maximum length, html)}``; HTML texts allow line breaks and
+            tabs only, plain texts no control or bidi characters at all
+        """
+        for datensatz in self:
+            for feld, (maximum, html) in grenzen.items():
+                wert = datensatz[feld]
+                if not wert:
+                    continue
+                fehler = zeichen.text_fehler(str(wert), maximum, html=html)
+                if fehler == 'zeichen':
+                    raise ValidationError(self.env._("Texts must not contain control characters."))
+                if fehler == 'laenge':
+                    raise ValidationError(self.env._(
+                        'The field "%(feld)s" is too long (at most %(max)s characters).',
+                        feld=datensatz._fields[feld]._description_string(self.env), max=maximum))
 
 
 class WbVoipSkriptFassung(models.Model):
@@ -390,6 +412,9 @@ class WbVoipSkriptFassung(models.Model):
             if not frage.ziel_feld:
                 continue
             if frage.besondere_kategorie:
+                # Heute unerreichbar: WbVoipSkriptFrage._check_zuordnung lehnt Art.-9-Fragen mit
+                # Feld schon beim Speichern ab. Bleibt als Absicherung vor dem Veröffentlichen,
+                # falls die Prüfung umgangen wird (SQL, Erweiterung)
                 text = _('Question "%(frage)s": answers of special categories must not be '
                          'written to a field.', frage=frage.key)
             elif not zuordnung.erlaubt(self.env, frage.ziel_modell, frage.ziel_feld, frage.typ):

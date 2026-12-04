@@ -3,7 +3,7 @@ import re
 from odoo import api, fields, models
 from odoo.exceptions import ValidationError
 
-from ..tools import bedingung, zuordnung
+from ..tools import bedingung, zeichen, zuordnung
 from .fassung import bedingung_struktur
 
 KEY_MUSTER = re.compile(r'[a-z][a-z0-9_]{0,39}')
@@ -74,6 +74,15 @@ class WbVoipSkriptFrage(models.Model):
                 raise ValidationError(self.env._(
                     "A choice question needs 1 to %(max)s different options, each a text of at "
                     "most %(laenge)s characters.", max=MAX_OPTIONEN, laenge=bedingung.MAX_TEXT))
+            if any(zeichen.STEUERZEICHEN.search(option) for option in optionen):
+                raise ValidationError(self.env._("Texts must not contain control characters."))
+
+    @api.constrains('text', 'ziel_feld')
+    def _check_texte(self):
+        self._texte_pruefen({
+            'text': (zeichen.MAX_FRAGE_TEXT, False),
+            'ziel_feld': (zeichen.MAX_FELDNAME, False),
+        })
 
     @api.constrains('sichtbar_wenn')
     def _check_sichtbar_wenn(self):

@@ -239,10 +239,11 @@ class TestFassung(FassungCase):
             'fassung_id': alt.id, 'name': 'Kein Interesse', 'antwort': '<p>Verstehe</p>',
             'sprung_id': ende.id})
         alt.action_veroeffentlichen()
-        aktion = skript.with_user(self.editor).action_entwurf_anlegen()
+        # Einziger Aufrufer von _entwurf_anlegen in der Oberfläche: „Ablauf bearbeiten“
+        aktion = skript.with_user(self.editor).action_ablauf_bearbeiten()
         neu = skript.entwurf_id
-        self.assertEqual(aktion['res_id'], neu.id)
-        self.assertEqual(aktion['res_model'], 'wb.voip.skript.fassung')
+        self.assertEqual(aktion['params'], {'fassung_id': neu.id})
+        self.assertEqual(aktion['tag'], 'wb_voip_skript.editor')
         self.assertEqual(neu.nummer, 2)
         self.assertEqual(neu.zustand, 'entwurf')
         self.assertEqual(neu.schritt_ids.frage_ids.mapped('key'), ['raucher'])
@@ -254,7 +255,9 @@ class TestFassung(FassungCase):
         self.assertEqual(neu.start_schritt_id.uebergang_ids.knopf_text, 'Raucher')
         self.assertEqual(neu.einwand_ids.sprung_id.fassung_id, neu)
         # Zweiter Aufruf liefert denselben Entwurf
-        self.assertEqual(skript.with_user(self.editor).action_entwurf_anlegen()['res_id'], neu.id)
+        self.assertEqual(
+            skript.with_user(self.editor).action_ablauf_bearbeiten()['params']['fassung_id'], neu.id)
+        self.assertEqual(skript.with_user(self.editor)._entwurf_anlegen(), neu)
         neu.start_schritt_id.name = 'Begrüßung'
         neu.action_veroeffentlichen()
         self.assertEqual(alt.zustand, 'alt')
@@ -271,7 +274,9 @@ class TestFassung(FassungCase):
         with self.assertRaises(AccessError):
             self.env['wb.voip.skript'].with_user(self.user_a).create({'name': 'Verboten'})
         with self.assertRaises(AccessError):
-            skript.with_user(self.user_a).action_entwurf_anlegen()
+            skript.with_user(self.user_a).action_ablauf_bearbeiten()
+        with self.assertRaises(AccessError):
+            skript.with_user(self.user_a)._entwurf_anlegen()
 
     def test_fremde_firma_unsichtbar(self):
         firma2 = self.env['res.company'].create({'name': 'Andere Firma Skript'})
@@ -421,3 +426,50 @@ class TestFassungNachbesserung(FassungCase):
         with self.assertRaises(UserError):
             neu_schritt.with_user(self.editor).copy({'fassung_id': fassung.id})
         self.assertEqual(start.name, 'Start')
+
+
+class TestTexteImModell(FassungCase):
+    """Lengths and control/bidi characters are checked on the models, not only in the editor."""
+
+    def test_schritt_texte_geprueft(self):
+        _skript, fassung = self._skript()
+        for werte in ({'name': 'x' * 201}, {'name': 'Rechnung\u202egpj.exe'},
+                      {'name': 'A\x01B'}, {'abschluss_vorschlag': 'y' * 101},
+                      {'text': '<p>' + 'z' * 50001 + '</p>'}):
+            with self.subTest(werte=list(werte)), self.assertRaises(ValidationError):
+                werte = dict({'name': 'Start'}, **werte)
+                self._schritt(fassung, werte.pop('name'), **werte)
+        schritt = self._schritt(fassung, 'Start', text='<p>Zeile\neins\tzwei</p>')
+        with self.assertRaises(ValidationError):
+            schritt.with_user(self.editor).write({'name': 'Neu\u2028Zeile'})
+        with self.assertRaises(ValidationError):
+            schritt.with_user(self.editor).write({'abschluss_vorschlag': '\u2066x'})
+
+    def test_frage_texte_geprueft(self):
+        _skript, fassung = self._skript()
+        schritt = self._schritt(fassung, 'Start')
+        for werte in ({'text': 'f' * 501}, {'text': 'Frage\x1b'},
+                      {'typ': 'auswahl', 'optionen': ['ja', 'n\u202eein']},
+                      {'ziel_feld': 'x' * 65}):
+            with self.subTest(werte=list(werte)), self.assertRaises(ValidationError):
+                self._frage(schritt, 'frage', **werte)
+        frage = self._frage(schritt, 'frage')
+        with self.assertRaises(ValidationError):
+            frage.with_user(self.editor).write({'text': 'Was\x00'})
+
+    def test_uebergang_und_einwand_texte_geprueft(self):
+        _skript, fassung, start, ende = self._einfach()
+        with self.assertRaises(ValidationError):
+            self._uebergang(start, ende, None, knopf_text='k' * 101)
+        knopf = self._uebergang(start, ende, None, knopf_text='Weiter')
+        with self.assertRaises(ValidationError):
+            knopf.with_user(self.editor).write({'knopf_text': 'Wei\u202dter'})
+        Einwand = self.env['wb.voip.skript.einwand'].with_user(self.editor)
+        for werte in ({'name': 'e' * 201}, {'name': 'Teuer\x07'},
+                      {'name': 'Teuer', 'antwort': '<p>' + 'a' * 50001 + '</p>'}):
+            with self.subTest(werte=list(werte)), self.assertRaises(ValidationError):
+                Einwand.create(dict({'fassung_id': fassung.id}, **werte))
+        einwand = Einwand.create({'fassung_id': fassung.id, 'name': 'Teuer',
+                                  'antwort': '<p>Zeile\nzwei</p>'})
+        with self.assertRaises(ValidationError):
+            einwand.write({'name': 'x\u2029y'})

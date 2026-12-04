@@ -1,6 +1,7 @@
 from odoo import api, fields, models
 from odoo.exceptions import ValidationError
 
+from ..tools import zeichen
 from .fassung import bedingung_struktur
 
 
@@ -44,6 +45,14 @@ class WbVoipSkriptSchritt(models.Model):
         for schritt in self:
             bedingung_struktur(schritt, schritt.sichtbar_wenn)
 
+    @api.constrains('name', 'text', 'abschluss_vorschlag')
+    def _check_texte(self):
+        self._texte_pruefen({
+            'name': (zeichen.MAX_NAME, False),
+            'text': (zeichen.MAX_HTML, True),
+            'abschluss_vorschlag': (zeichen.MAX_KURZ, False),
+        })
+
 
 class WbVoipSkriptUebergang(models.Model):
     """A transition from a step: taken if its condition holds or its button is pressed."""
@@ -79,6 +88,10 @@ class WbVoipSkriptUebergang(models.Model):
     def _check_bedingung(self):
         for uebergang in self:
             bedingung_struktur(uebergang, uebergang.bedingung)
+
+    @api.constrains('knopf_text')
+    def _check_texte(self):
+        self._texte_pruefen({'knopf_text': (zeichen.MAX_KURZ, False)})
 
     @api.constrains('pflicht_ignorieren', 'knopf_text')
     def _check_pflicht_ignorieren(self):

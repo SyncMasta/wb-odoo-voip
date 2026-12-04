@@ -2,12 +2,6 @@ from odoo import api, fields, models
 from odoo.exceptions import UserError
 from odoo.tools import SQL
 
-from odoo.addons.wb_license_client.models.wb_license_client import license_required
-from odoo.addons.wb_voip.models import PRODUKT_CODE as VOIP_CODE
-from odoo.addons.wb_voip.tools.rechte import nur_voip_benutzer
-
-from . import PRODUKT_CODE
-
 
 class WbVoipSkript(models.Model):
     """A call script; its content lives in versions (draft, published, old)."""
@@ -82,17 +76,3 @@ class WbVoipSkript(models.Model):
         if self.aktuelle_id:
             self.aktuelle_id._kopieren_nach(entwurf)
         return entwurf
-
-    @nur_voip_benutzer
-    @license_required(VOIP_CODE)
-    @license_required(PRODUKT_CODE)
-    def action_entwurf_anlegen(self):
-        """Open the draft of this script (created from the published version if missing)."""
-        entwurf = self._entwurf_anlegen()
-        return {
-            'type': 'ir.actions.act_window',
-            'res_model': entwurf._name,
-            'res_id': entwurf.id,
-            'view_mode': 'form',
-            'target': 'current',
-        }

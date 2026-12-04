@@ -1,6 +1,8 @@
 from odoo import api, fields, models
 from odoo.exceptions import ValidationError
 
+from ..tools import zeichen
+
 # Kontextschlüssel: Einwände mit Fassungsnummer anzeigen (Auswertung, damit gleichnamige Einwände
 # mehrerer Fassungen unterscheidbar sind)
 KONTEXT_MIT_FASSUNG = 'wb_voip_skript_einwand_mit_fassung'
@@ -32,6 +34,13 @@ class WbVoipSkriptEinwand(models.Model):
             einwand.display_name = self.env._(
                 "%(name)s (version %(nummer)s)",
                 name=einwand.name or '', nummer=einwand.fassung_id.nummer)
+
+    @api.constrains('name', 'antwort')
+    def _check_texte(self):
+        self._texte_pruefen({
+            'name': (zeichen.MAX_NAME, False),
+            'antwort': (zeichen.MAX_HTML, True),
+        })
 
     @api.constrains('fassung_id', 'sprung_id')
     def _check_sprung(self):

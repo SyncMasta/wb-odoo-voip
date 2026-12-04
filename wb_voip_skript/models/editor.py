@@ -25,10 +25,11 @@ MAX_EINWAENDE = 100
 # Summe über alle Schritte (die Grenzen je Schritt allein ließen sehr große Fassungen zu)
 MAX_FRAGEN_GESAMT = 1000
 MAX_UEBERGAENGE_GESAMT = 1000
-MAX_NAME = 200
-MAX_HTML = 50000
-MAX_KURZ = 100
-MAX_FRAGE_TEXT = 500
+# Textlängen gemeinsam mit den Modell-Constraints (tools/zeichen.py)
+MAX_NAME = zeichen.MAX_NAME
+MAX_HTML = zeichen.MAX_HTML
+MAX_KURZ = zeichen.MAX_KURZ
+MAX_FRAGE_TEXT = zeichen.MAX_FRAGE_TEXT
 MAX_POSITION = 100000
 
 SCHRITT_FELDER = frozenset({
@@ -393,7 +394,7 @@ class WbVoipSkriptFassungEditor(models.Model):
         ziel_modell = roh['ziel_modell'] or False
         if ziel_modell is not False and not isinstance(ziel_modell, str):
             raise eingabe.fehler()
-        ziel_feld = eingabe.text(roh['ziel_feld'], 64) or False
+        ziel_feld = eingabe.text(roh['ziel_feld'], zeichen.MAX_FELDNAME) or False
         besondere = eingabe.wahr(roh['besondere_kategorie'])
         if ziel_feld:
             if besondere:
