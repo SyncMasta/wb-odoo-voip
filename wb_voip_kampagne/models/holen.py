@@ -284,8 +284,12 @@ class WbVoipKampagneEintragHolen(models.Model):
             agent=self.env.uid,  # sudo() behält die uid des Agenten
         )
 
-    def _auswahl_sql(self, liste, jetzt, erlaubte, uebersprungen):
-        """Build the choice statement (see ``_naechster`` and ``_anrufbar_sql``)."""
+    def _auswahl_sql(self, liste, jetzt, erlaubte, uebersprungen, limit=1, sperren=True):
+        """Build the choice statement (see ``_naechster`` and ``_anrufbar_sql``).
+
+        ``sperren=False`` reads the next ``limit`` entries in the same order without row locks
+        (workplace preview, see ``wb_voip_kampagne_vorschau``).
+        """
         return SQL(
             """
             SELECT e.id, e.nummer_e164
@@ -307,13 +311,14 @@ class WbVoipKampagneEintragHolen(models.Model):
                       CASE WHEN e.zustand <> 'wiedervorlage' AND e.versuche = 0 THEN e.erstellt_am END DESC,
                       e.letzter_versuch ASC NULLS FIRST,
                       e.id
-             LIMIT 1
-               FOR UPDATE OF e SKIP LOCKED
+             LIMIT %(limit)s
+             %(sperre)s
             """,
             eintrag=SQL.identifier(self._table),
             anrufbar=self._anrufbar_sql(liste, jetzt, erlaubte),
             liste=liste.id, agent=self.env.uid,  # sudo() behält die uid des Agenten
-            jetzt=jetzt, uebersprungen=uebersprungen,
+            jetzt=jetzt, uebersprungen=uebersprungen, limit=limit,
+            sperre=SQL("FOR UPDATE OF e SKIP LOCKED") if sperren else SQL(""),
         )
 
     def _nummer_sperren(self, eintrag_id, nummer):

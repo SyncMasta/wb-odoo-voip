@@ -1,0 +1,136 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <!-- Alle Serverwerte nur als Text (t-esc), nie als Markup oder Klasse -->
+    <t t-name="wb_voip_kampagne.ListenSteuerung">
+        <div class="o_wb_voip_kampagne_steuerung"
+             t-att-class="'o_wb_voip_kampagne_' + props.variante"
+             t-att-data-zustand="state.zustand">
+            <div t-if="state.hinweis" class="o_wb_voip_kampagne_hinweis alert alert-warning py-2 mb-2" role="alert"
+                 t-esc="state.hinweis"/>
+            <div t-elif="state.zustand === 'leer'" class="o_wb_voip_kampagne_hinweis alert alert-info py-2 mb-2"
+                 role="status" t-esc="leerText"/>
+
+            <div class="o_wb_voip_kampagne_mitte">
+                <t t-if="state.karte" t-call="wb_voip_kampagne.ListenSteuerung.Karte"/>
+                <div t-else="" class="o_wb_voip_kampagne_frei text-center py-4">
+                    <p class="text-muted mb-3">
+                        <t t-if="state.zustand === 'leer'">Try again later or choose another list.</t>
+                        <t t-else="">Ready for the next lead.</t>
+                    </p>
+                    <button type="button" class="o_wb_voip_kampagne_naechster btn btn-primary"
+                            t-att-disabled="state.laedt or !state.liste" t-on-click="naechster">
+                        <i class="fa fa-play me-1" aria-hidden="true"/>Next lead
+                    </button>
+                </div>
+            </div>
+
+            <div t-if="state.karte" class="o_wb_voip_kampagne_rechts">
+                <t t-call="wb_voip_kampagne.ListenSteuerung.Gespraech"/>
+            </div>
+        </div>
+    </t>
+
+    <t t-name="wb_voip_kampagne.ListenSteuerung.Karte">
+        <section class="o_wb_voip_kampagne_karte card mb-3" aria-labelledby="o_wb_voip_kampagne_karte_titel">
+            <div class="card-body">
+                <h2 id="o_wb_voip_kampagne_karte_titel" class="o_wb_voip_kampagne_karte_name h4 mb-1"
+                    t-esc="state.karte.partner_name or state.karte.name"/>
+                <div t-if="state.karte.partner_name and state.karte.name" class="text-muted mb-2"
+                     t-esc="state.karte.name"/>
+                <dl class="o_wb_voip_kampagne_karte_daten row small mb-2">
+                    <dt class="col-sm-4">Phone</dt>
+                    <dd class="col-sm-8 o_wb_voip_kampagne_karte_nummer" t-esc="state.karte.nummer or '–'"/>
+                    <t t-if="state.karte.quelle">
+                        <dt class="col-sm-4">Source</dt>
+                        <dd class="col-sm-8" t-esc="state.karte.quelle"/>
+                    </t>
+                    <dt class="col-sm-4">Consent</dt>
+                    <dd class="col-sm-8 o_wb_voip_kampagne_karte_einwilligung">
+                        <span t-esc="einwilligungText"/>
+                        <span t-if="einwilligungDatum" class="text-muted ms-1" t-esc="einwilligungDatum"/>
+                        <div t-if="state.karte.einwilligung and state.karte.einwilligung.text"
+                             class="text-muted text-break" t-esc="state.karte.einwilligung.text"/>
+                    </dd>
+                    <dt class="col-sm-4">Attempts</dt>
+                    <dd class="col-sm-8">
+                        <span t-esc="state.karte.versuche"/> / <span t-esc="state.karte.versuche_max"/>
+                        <span t-if="letztesErgebnis" class="text-muted ms-1">(<t t-esc="letztesErgebnis"/>)</span>
+                    </dd>
+                </dl>
+                <div t-if="state.karte.formular_felder" class="o_wb_voip_kampagne_formular small mb-2">
+                    <div class="fw-bold">Form fields</div>
+                    <div class="text-break o_wb_voip_kampagne_vorformatiert" t-esc="state.karte.formular_felder"/>
+                </div>
+                <div t-if="state.karte.letzte_notiz" class="o_wb_voip_kampagne_letzte_notiz small mb-2">
+                    <div class="fw-bold">Last note</div>
+                    <div class="text-break o_wb_voip_kampagne_vorformatiert" t-esc="state.karte.letzte_notiz"/>
+                </div>
+                <a t-if="vorgangUrl" class="o_wb_voip_kampagne_vorgang_link small" t-att-href="vorgangUrl"
+                   target="_blank" rel="noopener noreferrer">
+                    <i class="fa fa-external-link me-1" aria-hidden="true"/>Open opportunity
+                </a>
+            </div>
+        </section>
+        <section t-if="mitSkript" class="o_wb_voip_kampagne_skript mb-3">
+            <t t-component="SkriptLauf" t-key="state.karte.eintrag_id"
+               fassungId="state.karte.skript_fassung_id" leadId="state.karte.lead_id"
+               kompakt="props.variante !== 'voll'" onZustand.bind="skriptZustand"/>
+        </section>
+    </t>
+
+    <t t-name="wb_voip_kampagne.ListenSteuerung.Gespraech">
+        <section class="o_wb_voip_kampagne_gespraech card mb-3">
+            <div class="card-body">
+                <t t-if="state.zustand === 'karte'">
+                    <div class="d-flex flex-wrap gap-2">
+                        <button type="button" class="o_wb_voip_kampagne_anrufen btn btn-success"
+                                t-att-disabled="!kannAnrufen" t-on-click="anrufen">
+                            <i class="fa fa-phone me-1" aria-hidden="true"/>Call
+                        </button>
+                        <button type="button" class="o_wb_voip_kampagne_ueberspringen btn btn-outline-secondary"
+                                t-att-disabled="state.laedt" t-on-click="ueberspringen">Skip</button>
+                    </div>
+                </t>
+                <t t-elif="state.zustand === 'waehlt' or state.zustand === 'gespraech'">
+                    <p class="o_wb_voip_kampagne_status mb-2" role="status">
+                        <t t-if="state.zustand === 'waehlt'">Dialing…</t>
+                        <t t-else="">On the call.</t>
+                    </p>
+                    <button t-if="state.zustand === 'waehlt'" type="button"
+                            class="o_wb_voip_kampagne_ohne_anruf btn btn-sm btn-link p-0"
+                            t-on-click="ergebnisOhneAnruf">Call did not start: enter result</button>
+                </t>
+                <t t-elif="state.zustand === 'countdown'">
+                    <div class="o_wb_voip_kampagne_countdown mb-2" role="timer" aria-live="polite">
+                        Next call in <span class="o_wb_voip_kampagne_rest fw-bold" t-esc="state.rest"/> s
+                    </div>
+                    <div class="d-flex flex-wrap gap-2">
+                        <button type="button" class="o_wb_voip_kampagne_pause btn btn-outline-secondary"
+                                t-on-click="countdownUnterbrechen">Pause</button>
+                        <button type="button" class="o_wb_voip_kampagne_ueberspringen btn btn-outline-secondary"
+                                t-att-disabled="state.laedt" t-on-click="ueberspringen">Skip</button>
+                        <button type="button" class="o_wb_voip_kampagne_jetzt btn btn-success"
+                                t-att-disabled="!kannAnrufen" t-on-click="jetzt">Now</button>
+                    </div>
+                </t>
+                <t t-if="state.zustand === 'gespraech' or state.zustand === 'ergebnis'">
+                    <label class="form-label small fw-bold mt-2" for="o_wb_voip_kampagne_notiz">Note</label>
+                    <textarea id="o_wb_voip_kampagne_notiz" class="o_wb_voip_kampagne_notiz form-control mb-2"
+                              rows="3" maxlength="2000" autocomplete="off" t-model="state.notiz"/>
+                    <label class="form-label small fw-bold" for="o_wb_voip_kampagne_termin">Callback on</label>
+                    <input id="o_wb_voip_kampagne_termin" type="datetime-local"
+                           class="o_wb_voip_kampagne_termin form-control mb-2" t-model="state.termin"/>
+                </t>
+                <div t-if="state.zustand === 'ergebnis'" class="o_wb_voip_kampagne_abschluesse d-flex flex-wrap gap-2"
+                     role="group" aria-label="Result">
+                    <button t-foreach="abschluesse" t-as="abschluss" t-key="abschluss.id" type="button"
+                            class="o_wb_voip_kampagne_abschluss btn"
+                            t-att-class="vorgeschlagen(abschluss) ? 'btn-primary o_wb_voip_kampagne_vorschlag' : 'btn-outline-primary'"
+                            t-att-data-code="abschluss.code"
+                            t-att-disabled="abschlussGesperrt(abschluss)"
+                            t-on-click="() => this.buchen(abschluss)" t-esc="abschluss.name"/>
+                </div>
+            </div>
+        </section>
+    </t>
+</templates>

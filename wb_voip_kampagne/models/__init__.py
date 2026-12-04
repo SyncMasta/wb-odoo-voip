@@ -16,3 +16,4 @@ from . import ergebnis  # noqa: E402
 from . import wb_voip_protokoll  # noqa: E402
 from . import skript_antwort  # noqa: E402
 from . import eingang  # noqa: E402
+from . import arbeitsplatz  # noqa: E402

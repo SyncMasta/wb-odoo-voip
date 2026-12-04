@@ -261,8 +261,7 @@
         </field>
     </record>
 
-    <!-- Hauptmenü vorerst nur für Manager; der Einstieg für Agenten (Arbeitsplatz) kommt später -->
-    <menuitem id="menu_root" name="Call lists" sequence="61" groups="wb_voip_kampagne.group_manager"/>
+    <!-- Hauptmenü und Arbeitsplatz: views/menu.xml -->
     <menuitem id="menu_konfiguration" name="Configuration" parent="menu_root" sequence="90"
               groups="wb_voip_kampagne.group_manager"/>
     <menuitem id="menu_listen" name="Call lists" parent="menu_konfiguration" action="liste_action"

@@ -20,9 +20,18 @@ with call scripts, callbacks, consent checks and seller assignment.
         'data/benutzer.xml',
         'data/wb_voip_kampagne_cron.xml',
         'views/crm_lead_views.xml',
+        'views/menu.xml',
         'views/sperrliste_views.xml',
         'views/liste_views.xml',
     ],
+    'assets': {
+        'web.assets_backend': [
+            'wb_voip_kampagne/static/src/**/*',
+        ],
+        'web.assets_unit_tests': [
+            'wb_voip_kampagne/static/tests/**/*',
+        ],
+    },
     'installable': True,
     'application': False,
     'auto_install': False,

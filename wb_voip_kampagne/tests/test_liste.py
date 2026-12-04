@@ -325,8 +325,13 @@ class TestListe(KampagneCase):
         # Agenten bleiben bei „eigene Vorgänge“
         self.assertFalse(self.env['crm.lead'].with_user(self.agent1).search([('id', '=', fremd.id)]))
 
-    def test_menue_nur_manager(self):
+    def test_menue_konfiguration_nur_manager(self):
+        # Hauptmenü mit dem Arbeitsplatz für Agenten (Verwalter sind Agenten), Konfiguration nur Verwalter
         menue = self.env.ref('wb_voip_kampagne.menu_root')
-        self.assertEqual(menue.group_ids, self.env.ref('wb_voip_kampagne.group_manager'))
+        self.assertEqual(menue.group_ids, self.env.ref('wb_voip_kampagne.group_agent'))
+        self.assertEqual(self.env.ref('wb_voip_kampagne.menu_arbeitsplatz').action,
+                         self.env.ref('wb_voip_kampagne.arbeitsplatz_action'))
+        self.assertEqual(self.env.ref('wb_voip_kampagne.menu_konfiguration').group_ids,
+                         self.env.ref('wb_voip_kampagne.group_manager'))
         self.assertEqual(self.env.ref('wb_voip_kampagne.menu_sperrliste').parent_id,
                          self.env.ref('wb_voip_kampagne.menu_konfiguration'))

@@ -3,10 +3,8 @@ import re
 
 from odoo.tests import HttpCase, tagged
 
-# Mindestzahl der HOOT-Tests in @wb_voip_kampagne; schützt vor einem Lauf, der nichts findet.
-# Noch 0 und in tests/__init__.py nicht importiert: ein Lauf ohne Hoot-Suite hängt bis zum Timeout.
-# Mit der Arbeitsplatz-Aufgabe den Import ergänzen und die echte Zahl setzen. Noch 0, weil die Hoot-Tests erst mit der Arbeitsplatz-Aufgabe kommen; dort auf die echte Zahl setzen.
-MIN_TESTS = 0
+# Mindestzahl der HOOT-Tests in @wb_voip_kampagne; schützt vor einem Lauf, der nichts findet
+MIN_TESTS = 19
 
 
 def _hoot_hash(text):

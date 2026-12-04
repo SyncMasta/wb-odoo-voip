@@ -1,0 +1,15 @@
+// Arbeitsplatz Vollbild (Variante A): links Vorschau und Tageszahlen, rechts die Listen-Steuerung
+.o_wb_voip_kampagne_arbeitsplatz_raster {
+    display: grid;
+    grid-template-columns: minmax(14rem, 1fr) minmax(0, 4fr);
+    gap: 1rem;
+    align-items: start;
+
+    @media (max-width: 991.98px) {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+.o_wb_voip_kampagne_tag dd {
+    font-variant-numeric: tabular-nums;
+}

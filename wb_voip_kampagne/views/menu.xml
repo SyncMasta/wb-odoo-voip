@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Arbeitsplatz der Agenten (Variante A, Vollbild): Owl-Client-Aktion, Daten nur über die RPC-Methoden -->
+    <record id="arbeitsplatz_action" model="ir.actions.client">
+        <field name="name">Call lists</field>
+        <field name="tag">wb_voip_kampagne.arbeitsplatz</field>
+    </record>
+
+    <!-- Hauptmenü „Anruflisten“ für Agenten (Verwalter sind Agenten); Konfiguration nur für Verwalter -->
+    <!-- „-“ nimmt die frühere Gruppe (nur Verwalter) bei einem Update wieder heraus -->
+    <menuitem id="menu_root" name="Call lists" sequence="61"
+              groups="-wb_voip_kampagne.group_manager,wb_voip_kampagne.group_agent"/>
+    <menuitem id="menu_arbeitsplatz" name="Workplace" parent="menu_root" action="arbeitsplatz_action"
+              sequence="1" groups="wb_voip_kampagne.group_agent"/>
+</odoo>

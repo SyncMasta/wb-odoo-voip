@@ -6,3 +6,5 @@ from . import test_ergebnis
 from . import test_zuordnung
 from . import test_rechte
 from . import test_webhook
+from . import test_arbeitsplatz
+from . import test_js

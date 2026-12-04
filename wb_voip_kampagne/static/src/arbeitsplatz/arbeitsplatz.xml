@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <!-- Alle Serverwerte nur als Text (t-esc), nie als Markup oder Klasse -->
+    <t t-name="wb_voip_kampagne.Arbeitsplatz">
+        <div class="o_wb_voip_kampagne_arbeitsplatz o_action h-100 overflow-auto p-3">
+            <div t-if="state.hinweis" class="o_wb_voip_kampagne_arbeitsplatz_hinweis alert alert-warning" role="alert"
+                 t-esc="state.hinweis"/>
+            <t t-elif="state.geladen">
+                <div t-if="!state.listen.length" class="o_wb_voip_kampagne_arbeitsplatz_leer alert alert-info" role="status">
+                    You are not an agent of any active call list.
+                </div>
+                <div t-else="" class="o_wb_voip_kampagne_arbeitsplatz_raster">
+                    <aside class="o_wb_voip_kampagne_links">
+                        <label class="form-label small fw-bold" for="o_wb_voip_kampagne_liste">Call list</label>
+                        <select id="o_wb_voip_kampagne_liste" class="o_wb_voip_kampagne_liste form-select mb-3"
+                                t-att-disabled="state.beschaeftigt" t-on-change="listeWaehlen">
+                            <option t-foreach="state.listen" t-as="l" t-key="l.id" t-att-value="l.id"
+                                    t-att-selected="l.id === state.listeId" t-esc="l.name"/>
+                        </select>
+                        <section class="o_wb_voip_kampagne_vorschau card mb-3" aria-labelledby="o_wb_voip_kampagne_vorschau_titel">
+                            <div class="card-body">
+                                <h2 id="o_wb_voip_kampagne_vorschau_titel" class="h6 text-muted">Up next</h2>
+                                <ol t-if="vorschau.length" class="list-unstyled mb-0">
+                                    <li t-foreach="vorschau" t-as="eintrag" t-key="eintrag.index"
+                                        class="border-top py-1 d-flex justify-content-between gap-2">
+                                        <span class="o_wb_voip_kampagne_vorschau_name text-truncate" t-att-title="eintrag.name"
+                                              t-esc="eintrag.name"/>
+                                        <span class="o_wb_voip_kampagne_vorschau_grund small text-muted text-nowrap"
+                                              t-esc="eintrag.grund"/>
+                                    </li>
+                                </ol>
+                                <p t-else="" class="small text-muted mb-0">No leads waiting.</p>
+                            </div>
+                        </section>
+                        <section class="o_wb_voip_kampagne_tag card" aria-labelledby="o_wb_voip_kampagne_tag_titel">
+                            <div class="card-body">
+                                <h2 id="o_wb_voip_kampagne_tag_titel" class="h6 text-muted">Today</h2>
+                                <dl class="row small mb-0">
+                                    <dt class="col-7">Calls</dt>
+                                    <dd class="col-5 text-end o_wb_voip_kampagne_tag_anrufe" t-esc="state.tag ? state.tag.anrufe : '–'"/>
+                                    <dt class="col-7">Reached</dt>
+                                    <dd class="col-5 text-end o_wb_voip_kampagne_tag_erreicht" t-esc="state.tag ? state.tag.erreicht : '–'"/>
+                                    <dt class="col-7">Avg. duration</dt>
+                                    <dd class="col-5 text-end o_wb_voip_kampagne_tag_dauer mb-0" t-esc="dauer"/>
+                                </dl>
+                            </div>
+                        </section>
+                    </aside>
+                    <ListenSteuerung t-if="liste" t-key="liste.id" listeId="liste.id" variante="'voll'"
+                                     liste="liste" onAenderung.bind="aenderung"/>
+                </div>
+            </t>
+        </div>
+    </t>
+</templates>
