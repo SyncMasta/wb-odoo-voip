@@ -4,7 +4,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 from psycopg2 import IntegrityError
-from psycopg2.errors import LockNotAvailable
+from psycopg2.errors import LockNotAvailable, SerializationFailure
 
 from odoo import api, fields
 from odoo.exceptions import AccessError, ValidationError
@@ -267,10 +267,52 @@ class TestZuordnung(ZuordnungCase):
         fremde_gruppe = self._gruppe(fremd, self.vk1)
         self.assertFalse(self.env[GRUPPE].with_user(self.manager).search([('id', '=', fremde_gruppe.id)]))
 
+    def test_verkaeufer_ohne_crm_recht_uebersprungen(self):
+        ohne = self.env['res.users'].with_context(no_reset_password=True).create({
+            'name': 'Zuordnung ohne CRM', 'login': 'wb_voip_kampagne_zu_ohne',
+            'group_ids': [(6, 0, self.env.ref('base.group_user').ids)]})
+        # Auswahl im Formular nur Vertriebsbenutzer
+        Mitglied = self.env['wb.voip.kampagne.gruppe_vk']
+        domain = Mitglied._fields['user_id'].domain(Mitglied)
+        waehlbar = self.env['res.users'].search(domain + [('id', 'in', (ohne | self.vk1).ids)])
+        self.assertEqual(waehlbar, self.vk1)
+        liste = self._liste(zuordnung_art='n_zu_m')
+        gruppe = self._gruppe(liste, ohne | self.vk1, self.agent1, verteilung='reihum')
+        for _i in range(3):
+            self.assertEqual(liste._verkaeufer_fuer(self.agent1), (self.vk1, False))
+        # Verliert der letzte Verkäufer das Recht: Agent selbst und Hinweis
+        self._mitglied(gruppe, self.vk1).user_id.write(
+            {'group_ids': [(3, self.env.ref('sales_team.group_sale_salesman').id)]})
+        verkaeufer, hinweis = liste._verkaeufer_fuer(self.agent1)
+        self.assertEqual(verkaeufer, self.agent1)
+        self.assertTrue(hinweis)
+
+    def test_vorhandener_verkaeufer_ohne_recht(self):
+        ohne = self.env['res.users'].with_context(no_reset_password=True).create({
+            'name': 'Zuordnung Alt ohne CRM', 'login': 'wb_voip_kampagne_zu_alt',
+            'group_ids': [(6, 0, self.env.ref('base.group_user').ids)]})
+        liste = self._liste(zuordnung_art='n_zu_m', verwalter_ids=[(6, 0, self.manager.ids)])
+        self._gruppe(liste, self.vk1, self.agent1)
+        for fremd, vorbereiten in ((ohne, None), (self.vk2, lambda: self.vk2.write({'active': False}))):
+            eintrag = self._geholt(liste)
+            lead = eintrag.lead_id
+            lead.user_id = fremd
+            if vorbereiten:
+                vorbereiten()
+            self._buchen(eintrag, 'interesse', notiz=NOTIZ)
+            # Buchung gelingt, Verkäufer bleibt, Aktivität an den Agenten, Hinweis an die Verwalter
+            self.assertEqual(eintrag.zustand, 'zugeordnet', fremd.name)
+            self.assertEqual(lead.user_id, fremd)
+            self.assertEqual(lead.activity_ids.user_id, self.agent1, fremd.name)
+            hinweis = lead.message_ids.filtered(lambda m: self.manager.partner_id in m.partner_ids)
+            self.assertEqual(len(hinweis), 1, fremd.name)
+            self.assertIn(fremd.name, str(hinweis.body))
+            self.assertNotIn(NOTIZ, str(hinweis.body))
+
 
 @tagged('post_install', '-at_install')
 class TestZuordnungParallel(TransactionCase):
-    """Two bookings assign round robin at the same time, each in its own database transaction.
+    """Two bookings assign sellers of one group at the same time, each in its own database transaction.
 
     Same set-up as ``TestHolenParallel``: committed data, removed again in the cleanup.
     """
@@ -300,7 +342,7 @@ class TestZuordnungParallel(TransactionCase):
             partner.unlink()
             cr.commit()
 
-    def _daten_anlegen(self):
+    def _daten_anlegen(self, verteilung='reihum'):
         self._aufraeumen()
         self.addCleanup(self._aufraeumen)
         with self._cursor() as cr:
@@ -315,7 +357,7 @@ class TestZuordnungParallel(TransactionCase):
             liste = env[LISTE].create({
                 'name': self.PRAEFIX, 'filter_domain': False, 'zuordnung_art': 'n_zu_m',
                 'agent_ids': [(6, 0, agent.ids)],
-                'gruppe_ids': [(0, 0, {'name': self.PRAEFIX, 'verteilung': 'reihum',
+                'gruppe_ids': [(0, 0, {'name': self.PRAEFIX, 'verteilung': verteilung,
                                        'agent_ids': [(6, 0, agent.ids)],
                                        'mitglied_ids': [(0, 0, {'user_id': vk1.id}),
                                                         (0, 0, {'user_id': vk2.id})]})],
@@ -346,3 +388,46 @@ class TestZuordnungParallel(TransactionCase):
                 cr_x.rollback()
                 cr_y.rollback()
         self.assertEqual({vk_x, vk_y}, daten['vk'])
+
+    def _nach_commit(self, verteilung):
+        """Y's snapshot is older than X's commit: Y must fail and, retried, take the other seller."""
+        daten = self._daten_anlegen(verteilung)
+        with self._cursor() as cr_x, self._cursor() as cr_y:
+            env_x = api.Environment(cr_x, api.SUPERUSER_ID, {})
+            env_y = api.Environment(cr_y, api.SUPERUSER_ID, {})
+            try:
+                # Y liest zuerst etwas: sein Snapshot (REPEATABLE READ) steht damit fest
+                self.assertTrue(env_y[LISTE].browse(daten['liste']).name)
+                vk_x = self._zuordnen(env_x, daten)
+                cr_x.commit()
+                # Ohne Schreiben der Gruppenzeile zählte Y aus dem alten Stand und nähme denselben
+                with self.assertRaises(SerializationFailure), mute_logger('odoo.sql_db'):
+                    self._zuordnen(env_y, daten)
+                cr_y.rollback()
+                vk_y = self._zuordnen(env_y, daten)
+            finally:
+                cr_x.rollback()
+                cr_y.rollback()
+        self.assertEqual({vk_x, vk_y}, daten['vk'])
+
+    def test_reihum_nach_commit_wiederholt(self):
+        self._nach_commit('reihum')
+
+    def test_last_nach_commit_wiederholt(self):
+        self._nach_commit('last')
+
+    def test_zufall_nach_commit_scheitert(self):
+        daten = self._daten_anlegen('zufall')
+        with self._cursor() as cr_x, self._cursor() as cr_y:
+            env_x = api.Environment(cr_x, api.SUPERUSER_ID, {})
+            env_y = api.Environment(cr_y, api.SUPERUSER_ID, {})
+            try:
+                self.assertTrue(env_y[LISTE].browse(daten['liste']).name)
+                self._zuordnen(env_x, daten)
+                cr_x.commit()
+                # Auch Zufall schreibt die Gruppe: letzte Zuteilung aus altem Stand wird wiederholt
+                with self.assertRaises(SerializationFailure), mute_logger('odoo.sql_db'):
+                    self._zuordnen(env_y, daten)
+            finally:
+                cr_x.rollback()
+                cr_y.rollback()

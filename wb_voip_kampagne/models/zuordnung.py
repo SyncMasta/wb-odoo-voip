@@ -7,6 +7,7 @@ from odoo.tools import SQL
 
 from .holen import _jetzt
 
+VERKAUF = 'sales_team.group_sale_salesman'
 VERTEILUNGEN = [('zufall', 'Random'), ('reihum', 'Round robin'), ('last', 'Workload')]
 # Zufall aus dem Betriebssystem: Agenten sollen die Zuteilung nicht vorhersagen können
 _ZUFALL = random.SystemRandom()
@@ -33,8 +34,9 @@ class WbVoipKampagneGruppe(models.Model):
     mitglied_ids = fields.One2many('wb.voip.kampagne.gruppe_vk', 'gruppe_id', string='Sellers')
     verteilung = fields.Selection(VERTEILUNGEN, string='Distribution', required=True, default='zufall')
     rr_zeiger = fields.Integer(
-        string='Round robin pointer', readonly=True, copy=False,
-        help='Seller line that got the last lead in round robin.')
+        string='Last assignment', readonly=True, copy=False,
+        help='ID of the seller line that got the last lead (any distribution); round robin continues '
+             'with the next line.')
     ist_standard = fields.Boolean(
         string='Standard group', compute='_compute_ist_standard', store=True,
         help='Agents without a group of their own use this group.')
@@ -63,23 +65,31 @@ class WbVoipKampagneGruppe(models.Model):
                     agenten=", ".join(doppelt.mapped('name')), gruppe=andere.name))
 
     def _waehlen(self, kandidaten):
-        """Return the member of ``kandidaten`` (members of this group taking leads) next in line."""
+        """Return the member of ``kandidaten`` (members of this group taking leads) next in line.
+
+        Serialized per group: the group row is locked (``NOWAIT``) and always written (``rr_zeiger`` =
+        chosen member). A concurrent booking then fails with ``LockNotAvailable`` (lock still held) or,
+        under Odoo's REPEATABLE READ, with ``SerializationFailure`` (other booking committed after its
+        snapshot, e.g. its load count would be stale); Odoo retries the RPC with fresh data.
+        """
         self.ensure_one()
-        if self.verteilung == 'zufall':
-            return _ZUFALL.choice(list(kandidaten))
-        # Reihum und Last: die Gruppe sperren, damit gleichzeitige Buchungen nacheinander zuteilen.
-        # NOWAIT: eine zweite Buchung wartet nicht (keine Verklemmung mit anderen Sperren), sondern
-        # scheitert mit LockNotAvailable; Odoo wiederholt den RPC dann mit neuem Stand
+        tabelle = SQL.identifier(self._table)
         self.flush_recordset(['rr_zeiger'])
-        self.env.cr.execute(SQL(
-            "SELECT rr_zeiger FROM %s WHERE id = %s FOR UPDATE NOWAIT", SQL.identifier(self._table), self.id))
+        # NOWAIT: nie im Request auf eine andere Buchung warten (keine Verklemmung mit anderen Sperren)
+        self.env.cr.execute(SQL("SELECT rr_zeiger FROM %s WHERE id = %s FOR UPDATE NOWAIT", tabelle, self.id))
         zeiger = self.env.cr.fetchone()[0] or 0
-        if self.verteilung == 'reihum':
+        if self.verteilung == 'zufall':
+            mitglied = _ZUFALL.choice(list(kandidaten))
+        elif self.verteilung == 'reihum':
             reihe = kandidaten.sorted('id')
             mitglied = reihe.filtered(lambda m: m.id > zeiger)[:1] or reihe[:1]
-            self.rr_zeiger = mitglied.id
-            return mitglied
-        return self._am_wenigsten_belastet(kandidaten)
+        else:
+            mitglied = self._am_wenigsten_belastet(kandidaten)
+        # Immer schreiben, auch bei gleichem Wert: erst das Schreiben der Zeile lässt eine Buchung mit
+        # älterem Snapshot scheitern (sonst zählte „last“ nach dem Commit der anderen aus altem Stand)
+        self.env.cr.execute(SQL("UPDATE %s SET rr_zeiger = %s WHERE id = %s", tabelle, mitglied.id, self.id))
+        self.invalidate_recordset(['rr_zeiger'])
+        return mitglied
 
     def _am_wenigsten_belastet(self, kandidaten):
         """Return the member with the fewest open leads per weight; ties: longest without a lead, then id.
@@ -119,7 +129,8 @@ class WbVoipKampagneGruppeVk(models.Model):
         'wb.voip.kampagne.gruppe', string='Group', required=True, index=True, ondelete='cascade')
     company_id = fields.Many2one(related='gruppe_id.company_id', store=True, index=True)
     user_id = fields.Many2one(
-        'res.users', string='Seller', required=True, ondelete='cascade', domain=[('share', '=', False)])
+        'res.users', string='Seller', required=True, ondelete='cascade',
+        domain=lambda self: [('share', '=', False), ('all_group_ids', 'in', self.env.ref(VERKAUF).ids)])
     nimmt_leads = fields.Boolean(string='Takes leads', default=True)
     gewicht = fields.Float(
         string='Weight', default=1.0, help='Workload distribution: open leads are divided by this weight.')
@@ -152,9 +163,9 @@ class WbVoipKampagneListeZuordnung(models.Model):
         """Return ``(seller, hint)`` for a lead ``agent`` moves on to the next stage.
 
         "Agent himself": the agent, no hint. Otherwise the agent's group, else the standard group;
-        among its members taking leads (active users of the list's company) the distribution of the
-        group decides. Without group or available seller: the agent and a hint (fixed text) for the
-        managers of the list. Writes pointer and time of the assignment.
+        among its members taking leads (active users with CRM rights in the list's company) the
+        distribution of the group decides. Without group or available seller: the agent and a hint
+        (fixed text) for the managers of the list. Writes pointer and time of the assignment.
         """
         self.ensure_one()
         if self.zuordnung_art == 'agent':
@@ -169,7 +180,8 @@ class WbVoipKampagneListeZuordnung(models.Model):
                 "Call list %(liste)s has no assignment group for %(agent)s: the lead was assigned to the "
                 "agent. Please check the seller assignment.", liste=self.name, agent=agent.name)
         kandidaten = gruppe.mitglied_ids.filtered(
-            lambda m: m.nimmt_leads and m.user_id.active and self.company_id in m.user_id.company_ids)
+            lambda m: m.nimmt_leads and m.user_id.active and self.company_id in m.user_id.company_ids
+            and m.user_id.has_group(VERKAUF))
         if not kandidaten:
             return agent, self.env._(
                 "No seller of group %(gruppe)s in call list %(liste)s takes leads: the lead was assigned to "

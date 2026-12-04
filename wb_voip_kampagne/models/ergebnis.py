@@ -371,15 +371,30 @@ class WbVoipKampagneEintragErgebnis(models.Model):
             # Verkäufer und das Server-Feld Erstkontakt schreibt die Buchung, auch wenn der Agent den
             # Vorgang nach dem Verkäuferwechsel nicht mehr schreiben dürfte
             lead.write(lead_werte)
+        empfaenger = verkaeufer
+        if verkaeufer != agent and not self._kann_uebernehmen(verkaeufer):
+            # Vorhandener Verkäufer archiviert, ohne CRM-Recht oder ohne Leserecht am Vorgang: die
+            # Übergabe ginge ins Leere. Der Agent bekommt die Aktivität, die Verwalter einen Hinweis
+            empfaenger = agent
+            hinweis = self.env._(
+                "The seller %(verkaeufer)s of this lead cannot handle it (archived or no access): the "
+                "hand-over from call list %(liste)s went to %(agent)s. Please check the seller.",
+                verkaeufer=verkaeufer.name, liste=liste.name, agent=agent.name)
         # Nur feste Texte (K21): die Notiz des Agenten steht im Anrufprotokoll, nie in der Aktivität
         lead.activity_schedule(
             AKTIVITAET_UEBERGABE, summary=self.env._("New lead from %s", agent.name),
             note=Markup('<p>%s</p>') % self.env._(
                 "Call list %(liste)s, closing code %(abschluss)s. The agent's note is in the call log.",
                 liste=liste.name, abschluss=abschluss.name),
-            user_id=verkaeufer.id)
+            user_id=empfaenger.id)
         if hinweis:
             self._vorgang_notiz(hinweis, empfaenger=liste.verwalter_ids.filtered('active').partner_id)
+
+    def _kann_uebernehmen(self, verkaeufer):
+        """Return whether ``verkaeufer`` can work on the entry's lead (active, CRM rights, may read it)."""
+        verkaeufer = verkaeufer.sudo()
+        return bool(verkaeufer.active and verkaeufer.has_group('sales_team.group_sale_salesman')
+                    and self.lead_id.with_user(verkaeufer).has_access('read'))
 
     def _nummer_sperrliste(self, abschluss):
         """Put the entry's number on the do-not-call list of the list's company (once)."""
