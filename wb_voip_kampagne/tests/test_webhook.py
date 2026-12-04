@@ -313,3 +313,98 @@ class TestWebhook(KampagneCase, HttpCase):
         self.env['wb.voip.kampagne.eingang']._cron_aufraeumen()
         self.assertFalse(alt.exists())
         self.assertTrue(eingang.exists())
+
+    # ------------------------------------------------------------------ Rulings K34–K37
+
+    def test_webhook_kontakt_per_mail_andere_nummer_k34(self):
+        self.liste.write({'anrufzeit_von': 0.0, 'anrufzeit_bis': 24.0, 'anrufzeit_sa': True,
+                          'anrufzeit_so': True})
+        kontakt = self.env['res.partner'].create({
+            'name': 'Mail Kontakt', 'phone': '+49 170 1110001', 'email': 'x@example.com'})
+        vorher = kontakt.read(['name', 'phone', 'email', 'write_date'])[0]
+        antwort = self._senden({'name': 'Mail Neu', 'telefon': '+49 170 1110002', 'email': 'X@example.com',
+                                'einwilligung_art': 'ausdruecklich'})
+        self.assertEqual(antwort.status_code, 200)
+        eintrag = self._eintraege()
+        lead = eintrag.lead_id
+        self.assertFalse(lead.partner_id)
+        self.assertEqual(lead.contact_name, 'Mail Neu')
+        self.assertEqual(lead.wb_voip_nummer_e164, '+491701110002')
+        self.assertEqual(eintrag.nummer_e164, '+491701110002')
+        self.assertEqual(lead.email_from, 'X@example.com')
+        self.assertEqual(kontakt.read(['name', 'phone', 'email', 'write_date'])[0], vorher)
+        self.assertTrue(any('Possible duplicate contact.' in (m.body or '') for m in lead.message_ids))
+        # Anrufbar: der Agent holt genau diesen Eintrag
+        karte = self.env['wb.voip.kampagne.eintrag'].with_user(self.agent1).wb_voip_kampagne_holen(
+            self.liste.id)
+        self.assertEqual(karte.get('eintrag_id'), eintrag.id)
+        # Zweiter Eingang derselben Person: kein zweiter Vorgang
+        self.assertEqual(self._senden({'telefon': '+49 170 1110002', 'email': 'x@example.com'}).status_code, 200)
+        self.assertEqual(len(self._eintraege()), 1)
+        self.assertEqual(kontakt.read(['name', 'phone', 'email', 'write_date'])[0], vorher)
+        # Ohne übermittelte Nummer bleibt die Verknüpfung über die E-Mail
+        liste2 = self.env['wb.voip.kampagne.liste'].create({'name': 'Mail Liste', 'filter_domain': False})
+        self._senden({'email': 'x@example.com'}, pfad=self._neues_geheimnis(liste2))
+        self.assertEqual(self._eintraege(liste2).lead_id.partner_id, kontakt)
+
+    def test_webhook_dublette_einwilligung_k35(self):
+        self._senden({'telefon': '+49 170 2220001', 'name': 'Einw'})
+        lead = self._eintraege().lead_id
+        self.assertEqual(lead.wb_voip_einwilligung, 'keine')
+        # Ungültig oder „keine“: unverändert
+        self._senden({'telefon': '+49 170 2220001', 'einwilligung_art': 'quatsch'})
+        self._senden({'telefon': '+49 170 2220001', 'einwilligung_art': 'b2b_mutmasslich'})
+        self.assertEqual(lead.wb_voip_einwilligung, 'keine')
+        # Gültige Einwilligung ersetzt mit neuem Nachweis
+        self._senden({'telefon': '+49 170 2220001', 'einwilligung_art': 'ausdruecklich',
+                      'einwilligung_text': 'Neue Zustimmung', 'einwilligung_zeit': '2026-12-01T08:00:00Z'})
+        self.assertEqual(lead.wb_voip_einwilligung, 'ausdruecklich')
+        self.assertEqual(lead.wb_voip_einwilligung_text, 'Neue Zustimmung')
+        self.assertEqual(lead.wb_voip_einwilligung_datum, fields.Datetime.to_datetime('2026-12-01 08:00:00'))
+        self.assertIn('Neue Zustimmung', lead.sudo().wb_voip_einwilligung_nachweis)
+        self.assertEqual(len(self._eintraege()), 1)
+        # „keine“ nimmt eine bestehende Einwilligung nicht zurück
+        self._senden({'telefon': '+49 170 2220001', 'einwilligung_art': 'keine'})
+        self.assertEqual(lead.wb_voip_einwilligung, 'ausdruecklich')
+        self.assertEqual(lead.wb_voip_einwilligung_text, 'Neue Zustimmung')
+
+    def test_webhook_freie_felder_in_beschreibung_k36(self):
+        self._senden({'telefon': '+49 170 3330001', 'name': 'Frei', 'id': 'schluessel-1',
+                      'budget': '<b>50k</b>', 'lang': 'x' * 2000, 'notiz': 'Hallo'})
+        lead = self._eintraege().lead_id
+        self.assertIn('budget: &lt;b&gt;50k&lt;/b&gt;', lead.description)
+        self.assertNotIn('<b>50k', lead.description)
+        self.assertIn('lang: ' + 'x' * 500, lead.description)
+        self.assertNotIn('x' * 501, lead.description)
+        self.assertNotIn('schluessel-1', lead.description)
+        self.assertNotIn('telefon', lead.description)
+        self.assertIn('Hallo', lead.description)
+        # Gesamtgrenze
+        viele = {f'f{n}': 'y' * 400 for n in range(30)}
+        self._senden(dict(viele, telefon='+49 170 3330002'))
+        lead2 = self._eintraege().filtered(lambda e: e.nummer_e164 == '+491703330002').lead_id
+        self.assertGreater(lead2.description.count(': y'), 0)
+        self.assertLess(lead2.description.count(': y'), 30)
+        # Dublette hängt freie Felder an, nie in den Chatter
+        self._senden({'telefon': '+49 170 3330001', 'rueckruf': 'abends'})
+        self.assertIn('rueckruf: abends', lead.description)
+        self.assertFalse(any('abends' in (m.body or '') for m in lead.message_ids))
+
+    def test_webhook_firma_wiederverwenden_k37(self):
+        firma = self.env['res.partner'].create({'name': 'Muster & Co_KG', 'is_company': True})
+        andere = self.env['res.partner'].create({'name': 'AlphaX', 'is_company': True})
+        fremd = self.env['res.partner'].create({
+            'name': 'Fremd AG', 'is_company': True,
+            'company_id': self.env['res.company'].create({'name': 'Webhook Firma K37'}).id})
+        vorher = firma.read(['name', 'phone', 'email', 'write_date'])[0]
+        self._senden({'telefon': '+49 170 4440001', 'name': 'Anna', 'firma': 'muster & co_kg'})
+        kontakt = self._eintraege().lead_id.partner_id
+        self.assertEqual(kontakt.parent_id, firma)
+        self.assertEqual(firma.read(['name', 'phone', 'email', 'write_date'])[0], vorher)
+        # Platzhalter gelten nicht, andere Firmen der Datenbank auch nicht
+        self._senden({'telefon': '+49 170 4440002', 'name': 'Bert', 'firma': 'Alpha_'})
+        self._senden({'telefon': '+49 170 4440003', 'name': 'Carl', 'firma': 'Fremd AG'})
+        eltern = self._eintraege().lead_id.partner_id.parent_id
+        self.assertNotIn(andere, eltern)
+        self.assertNotIn(fremd, eltern)
+        self.assertEqual(len(eltern), 3)

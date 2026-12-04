@@ -46,6 +46,11 @@ MAX_WERT = 200
 MAX_EMAIL = 254
 MAX_NOTIZ = 10000
 MAX_LAENGE = {'notiz': MAX_NOTIZ, 'einwilligung_text': MAX_TEXT, 'email': MAX_EMAIL}
+# Nicht zugeordnete Felder in der Beschreibung (K36): je Wert und insgesamt begrenzt
+MAX_ZUSATZ_WERT = 500
+MAX_ZUSATZ = 4000
+# Nie in die Beschreibung: Idempotenzschlüssel des Absenders
+NIE_ZUSATZ = frozenset({"id"})
 # Rate-Limit je Minute (Spec 7.8); zählt auch abgelehnte Anfragen
 FENSTER_S = 60
 GRENZE_LISTE = 60
@@ -258,45 +263,77 @@ class WbVoipKampagneListe(models.Model):
 
     # ------------------------------------------------------------------ Eingang (nach Geheimnisprüfung)
 
-    def _webhook_werte(self, daten):
-        """Return ``{ziel: text}`` from the request fields using the list's mapping (cut to length)."""
+    def _webhook_quellen(self):
+        """Return ``{ziel: [incoming field names]}``; without a mapping the field named like the target."""
         self.ensure_one()
         quellen = defaultdict(list)
         for feld in self.webhook_zuordnung_ids:
             quellen[feld.ziel].append(feld.eingangsfeld)
+        return {ziel: quellen.get(ziel) or [ziel] for ziel, _bezeichnung in ZIELE}
+
+    def _webhook_werte(self, daten):
+        """Return ``{ziel: text}`` from the request fields using the list's mapping (cut to length)."""
+        self.ensure_one()
         werte = {}
-        for ziel, _bezeichnung in ZIELE:
-            for name in quellen.get(ziel) or [ziel]:
+        for ziel, namen in self._webhook_quellen().items():
+            for name in namen:
                 wert = (daten.get(name) or '').strip()
                 if wert:
                     werte[ziel] = wert[:MAX_LAENGE.get(ziel, MAX_WERT)]
                     break
         return werte
 
+    def _webhook_zusatz(self, daten):
+        """Return the unmapped request fields as ``Feld: Wert`` lines (K36), cut per value and in total."""
+        self.ensure_one()
+        genutzt = set(NIE_ZUSATZ)
+        for namen in self._webhook_quellen().values():
+            genutzt.update(namen)
+        zeilen, laenge = [], 0
+        for name, wert in daten.items():
+            wert = (wert or '').strip()
+            if name in genutzt or not wert:
+                continue
+            zeile = f'{name}: {wert[:MAX_ZUSATZ_WERT]}'
+            if laenge + len(zeile) > MAX_ZUSATZ:
+                break
+            zeilen.append(zeile)
+            laenge += len(zeile) + 1
+        return '\n'.join(zeilen)
+
+    def _webhook_beschreibung(self, werte, daten):
+        """Return note and unmapped fields as escaped HTML (plain text, never interpreted), or ``None``."""
+        text = '\n\n'.join(filter(None, [werte.get('notiz'), self._webhook_zusatz(daten)]))
+        return plaintext2html(text) if text else None
+
     def _webhook_nachweis(self, daten):
         """Return the request fields as evidence text without the note (may hold Art. 9 data)."""
         self.ensure_one()
-        notizfelder = set(self.webhook_zuordnung_ids.filtered(lambda f: f.ziel == 'notiz').mapped('eingangsfeld'))
-        notizfelder = notizfelder or {'notiz'}
+        notizfelder = set(self._webhook_quellen()['notiz'])
         roh = {name: wert for name, wert in sorted(daten.items()) if name not in notizfelder}
         return json.dumps(roh, ensure_ascii=False)[:MAX_NACHWEIS]
 
-    def _webhook_einwilligung(self, angabe, kontakt):
+    def _webhook_einwilligung(self, angabe, ist_firma):
         """Return the consent type: the given one if valid, else the list default, else ``keine``."""
         self.ensure_one()
-        codes = {code for code, _bezeichnung in EINWILLIGUNG_ARTEN}
-        ist_firma = bool(kontakt.is_company or kontakt.parent_id.is_company)
-
-        def gueltig(art):
-            # Firmenarten nur für Unternehmen (§ 7 Abs. 2 Nr. 1 UWG), wie crm.lead._check_einwilligung_firma
-            return art in codes and (art not in FIRMEN_ARTEN or ist_firma)
-
-        art = (angabe or '').strip().lower()
-        if gueltig(art):
-            return art
-        if gueltig(self.webhook_einwilligung_standard):
+        if _art_gueltig(angabe, ist_firma):
+            return angabe.strip().lower()
+        if _art_gueltig(self.webhook_einwilligung_standard, ist_firma):
             return self.webhook_einwilligung_standard
         return 'keine'
+
+    def _webhook_einwilligung_werte(self, art, werte, daten, jetzt):
+        """Return the consent values of a lead for ``art`` (date, wording, source, evidence)."""
+        self.ensure_one()
+        vals = {
+            'wb_voip_einwilligung': art,
+            'wb_voip_einwilligung_quelle': self.env._("Webhook: %s", self.name)[:MAX_WERT],
+            'wb_voip_einwilligung_nachweis': self._webhook_nachweis(daten),
+        }
+        if art != 'keine':
+            vals['wb_voip_einwilligung_datum'] = _zeit_lesen(werte.get('einwilligung_zeit'), jetzt)
+            vals['wb_voip_einwilligung_text'] = werte.get('einwilligung_text') or False
+        return vals
 
     def _webhook_benutzer(self):
         """Return the technical intake user, member of the list's company."""
@@ -309,89 +346,129 @@ class WbVoipKampagneListe(models.Model):
             technik.write({'company_ids': [(4, self.company_id.id)]})
         return technik
 
-    def _webhook_kontakt(self, technik, werte, nummer, email):
-        """Return the existing contact (number, then email) of the list's company or without company.
+    def _webhook_partner(self, technik):
+        self.ensure_one()
+        return self.env['res.partner'].with_user(technik).with_company(self.company_id).with_context(
+            mail_create_nosubscribe=True)
 
-        Several matches: the oldest. Existing contacts are never changed. Without a match a new
-        contact (with its company if ``firma`` is given) is created.
+    def _webhook_kontakt_suchen(self, technik, nummer, email):
+        """Return ``(kontakt, abweichend)``: the existing contact by number, else by email.
+
+        Only contacts of the list's company or without company; several matches: the oldest.
+        ``abweichend`` is True when the contact was found by email but lacks the submitted number (K34).
         """
         self.ensure_one()
-        Partner = self.env['res.partner'].with_user(technik).with_company(self.company_id).with_context(
-            mail_create_nosubscribe=True)
+        Partner = self._webhook_partner(technik)
         firmen = Domain('company_id', 'in', [self.company_id.id, False])
         if nummer:
             treffer = Partner.search(firmen & Domain('wb_voip_nummern_e164', 'ilike', nummer), order='id')
             treffer = treffer.filtered(lambda p: nummer in (p.wb_voip_nummern_e164 or '').split())
             if treffer:
-                return treffer[0]
+                return treffer[0], False
         if email:
             treffer = Partner.search(firmen & Domain('email_normalized', '=', email), order='id', limit=1)
             if treffer:
-                return treffer
-        name = ' '.join(filter(None, [werte.get('vorname'), werte.get('nachname')])) or werte.get('name')
+                return treffer, bool(nummer)
+        return Partner, False
+
+    def _webhook_kontakt_anlegen(self, technik, werte, nummer, email):
+        """Create the contact; reuse a company of the same name (K37), never change it."""
+        self.ensure_one()
+        Partner = self._webhook_partner(technik)
+        name = _personenname(werte)
         kontaktdaten = {'phone': nummer or False, 'email': werte.get('email') if email else False,
                         'company_id': self.company_id.id}
         firma_name = werte.get('firma')
-        if firma_name and not name:
-            return Partner.create(dict(kontaktdaten, name=firma_name, is_company=True))
         firma = Partner
         if firma_name:
-            firma = Partner.create({'name': firma_name, 'is_company': True, 'company_id': self.company_id.id})
+            firma = Partner.search([
+                ('is_company', '=', True), ('name', '=ilike', _like_maskieren(firma_name)),
+                ('company_id', 'in', [self.company_id.id, False])], order='id', limit=1)
+            if not firma and not name:
+                # Nur eine Firma ohne Ansprechpartner: die neue Firma trägt Nummer und E-Mail
+                return Partner.create(dict(kontaktdaten, name=firma_name, is_company=True))
+            if not firma:
+                firma = Partner.create({'name': firma_name, 'is_company': True, 'company_id': self.company_id.id})
+        # Ansprechpartner ohne Adresse: Odoo schreibt dann nichts in eine bestehende Firma zurück
         return Partner.create(dict(kontaktdaten, name=name or email or nummer, parent_id=firma.id or False))
 
-    def _webhook_offener_vorgang(self, kontakt):
-        """Return the newest open lead of ``kontakt`` that has an entry in this list."""
+    def _webhook_offener_vorgang(self, kontakt, nummer=False, email=False):
+        """Return the newest open lead with an entry in this list: of ``kontakt``, or without contact by
+        number/email (leads of K34)."""
         self.ensure_one()
+        if kontakt:
+            domain = [('lead_id.partner_id', '=', kontakt.id)]
+        else:
+            treffer = []
+            if nummer:
+                treffer.append([('lead_id.wb_voip_nummer_e164', '=', nummer)])
+            if email:
+                treffer.append([('lead_id.email_normalized', '=', email)])
+            domain = Domain.AND([[('lead_id.partner_id', '=', False)], Domain.OR(treffer)])
         # sudo: Existenzprüfung des Servers; der technische Benutzer liest keine Einträge
-        eintrag = self.env['wb.voip.kampagne.eintrag'].sudo().search([
-            ('liste_id', '=', self.id), ('lead_id.partner_id', '=', kontakt.id),
-            ('lead_id.won_status', '=', 'pending')], order='id desc', limit=1)
+        eintrag = self.env['wb.voip.kampagne.eintrag'].sudo().search(
+            Domain.AND([domain, [('liste_id', '=', self.id), ('lead_id.won_status', '=', 'pending')]]),
+            order='id desc', limit=1)
         return eintrag.lead_id
 
-    def _webhook_notiz_anhaengen(self, lead, technik, notiz, jetzt):
-        """Append the note to the description of ``lead``; the chatter gets only a fixed text (Art. 9)."""
+    def _webhook_nachtragen(self, lead, technik, werte, daten, jetzt):
+        """Add a new submission to an open lead: note and unmapped fields to the description, a fixed
+        chatter text (Art. 9), and a valid submitted consent other than ``keine`` (K35)."""
         self.ensure_one()
         # sudo: Der Vorgang gehört oft schon einem Verkäufer, die Regel „eigene Vorgänge“ sperrt den
-        # technischen Benutzer aus; geschrieben wird nur die Beschreibung und eine feste Notiz
+        # technischen Benutzer aus; geschrieben werden nur Beschreibung, Einwilligung und eine feste Notiz
         lead = lead.with_user(technik).sudo()
-        if notiz:
+        beschreibung = self._webhook_beschreibung(werte, daten)
+        if beschreibung:
             stempel = Markup('<p><strong>%s</strong></p>') % self.env._(
                 "Webhook %s (UTC)", fields.Datetime.to_string(jetzt))
-            lead.description = Markup(lead.description or '') + stempel + plaintext2html(notiz)
+            lead.description = Markup(lead.description or '') + stempel + beschreibung
+        art = werte.get('einwilligung_art')
+        # Nur eine ausdrücklich übermittelte, gültige Einwilligung ersetzt die bisherige; ohne oder
+        # ungültig (auch „keine“) bleibt sie unberührt
+        if _art_gueltig(art, lead._wb_voip_firmenregel()) and art.strip().lower() != 'keine':
+            lead.write(self._webhook_einwilligung_werte(art.strip().lower(), werte, daten, jetzt))
         lead.message_post(
             body=self.env._("New submission via call list webhook %s.", self.name),
             message_type='comment', subtype_xmlid='mail.mt_note')
 
-    def _webhook_vorgang_anlegen(self, technik, kontakt, werte, daten, jetzt):
-        """Create the lead (no salesperson, no team) and its webhook entry in this list."""
+    def _webhook_vorgang_anlegen(self, technik, kontakt, werte, daten, jetzt, nummer, email):
+        """Create the lead (no salesperson, no team) and its webhook entry in this list.
+
+        With ``kontakt``, phone and email come from the contact: written to the lead, Odoo's inverse of
+        ``phone``/``email_from`` would copy differing values into the existing contact. Without
+        ``kontakt`` (K34) name, company, phone and email stand on the lead itself.
+        """
         self.ensure_one()
         Lead = self.env['crm.lead'].with_user(technik).with_company(self.company_id).with_context(
             mail_create_nosubscribe=True)
-        art = self._webhook_einwilligung(werte.get('einwilligung_art'), kontakt)
-        # Telefon und E-Mail kommen über den Kontakt: an den Vorgang geschrieben, schriebe Odoo sie
-        # bei Abweichung in den bestehenden Kontakt zurück (Inverse von phone/email_from)
-        vals = {
-            'name': kontakt.display_name,
-            'type': 'opportunity',
-            'partner_id': kontakt.id,
-            'user_id': False,
-            'team_id': False,
-            'company_id': self.company_id.id,
-            'wb_voip_einwilligung': art,
-            'wb_voip_einwilligung_quelle': self.env._("Webhook: %s", self.name)[:MAX_WERT],
-        }
-        if art != 'keine':
-            vals['wb_voip_einwilligung_datum'] = _zeit_lesen(werte.get('einwilligung_zeit'), jetzt)
-            vals['wb_voip_einwilligung_text'] = werte.get('einwilligung_text') or False
-        if werte.get('notiz'):
-            vals['description'] = plaintext2html(werte['notiz'])
+        if kontakt:
+            ist_firma = bool(kontakt.is_company or kontakt.parent_id.is_company)
+            vals = {'name': kontakt.display_name, 'partner_id': kontakt.id}
+        else:
+            name = _personenname(werte)
+            ist_firma = bool(werte.get('firma'))
+            vals = {'name': name or werte.get('firma') or email or nummer, 'partner_id': False,
+                    'contact_name': name or False, 'partner_name': werte.get('firma') or False,
+                    'phone': nummer or False, 'email_from': werte.get('email') if email else False}
+        art = self._webhook_einwilligung(werte.get('einwilligung_art'), ist_firma)
+        einwilligung = self._webhook_einwilligung_werte(art, werte, daten, jetzt)
+        nachweis = einwilligung.pop('wb_voip_einwilligung_nachweis')
+        vals.update(einwilligung, type='opportunity', user_id=False, team_id=False, company_id=self.company_id.id)
+        beschreibung = self._webhook_beschreibung(werte, daten)
+        if beschreibung:
+            vals['description'] = beschreibung
         if werte.get('utm_source'):
             vals['source_id'] = Lead._find_or_create_record('utm.source', werte['utm_source']).id
         if werte.get('utm_campaign'):
             vals['campaign_id'] = Lead._find_or_create_record('utm.campaign', werte['utm_campaign']).id
         lead = Lead.create(vals)
         # sudo: Der Nachweis ist nur für Manager les- und schreibbar; Inhalt aus der geprüften Anfrage
-        lead.sudo().wb_voip_einwilligung_nachweis = self._webhook_nachweis(daten)
+        lead.sudo().wb_voip_einwilligung_nachweis = nachweis
+        if not kontakt:
+            # Fester Text ohne Daten: ein Kontakt mit dieser E-Mail existiert, aber mit anderer Nummer
+            lead.message_post(body=self.env._("Possible duplicate contact."),
+                              message_type='comment', subtype_xmlid='mail.mt_note')
         # sudo: Einträge legt der Server an; der technische Benutzer hat kein Recht auf Listen/Einträge
         liste = self.with_user(technik).sudo()
         if not liste._eintraege_einfuegen(lead.ids, 'webhook'):
@@ -405,7 +482,7 @@ class WbVoipKampagneListe(models.Model):
 
         Called by the controller on the list as sudo. Needs a valid number or email. A repeated
         idempotency key and an open lead of the same contact in this list yield ``dublette`` (the
-        latter with the note appended). Runs without a license check: no lead may get lost.
+        submission is added to that lead). Runs without a license check: no lead may get lost.
         """
         self.ensure_one()
         werte = self._webhook_werte(daten)
@@ -420,13 +497,39 @@ class WbVoipKampagneListe(models.Model):
             Eingang._protokollieren(self, 'dublette', ip, jetzt)
             return 'dublette'
         technik = self._webhook_benutzer()
-        kontakt = self._webhook_kontakt(technik, werte, nummer, email)
-        lead = self._webhook_offener_vorgang(kontakt)
+        kontakt, abweichend = self._webhook_kontakt_suchen(technik, nummer, email)
+        if abweichend:
+            # K34: Vorgang ohne Kontakt, damit er die neue Nummer trägt und der Kontakt unverändert bleibt
+            kontakt = kontakt.browse()
+            lead = self._webhook_offener_vorgang(kontakt, nummer=nummer, email=email)
+        elif kontakt:
+            lead = self._webhook_offener_vorgang(kontakt)
+        else:
+            kontakt = self._webhook_kontakt_anlegen(technik, werte, nummer, email)
+            lead = self.env['crm.lead']
         if lead:
-            self._webhook_notiz_anhaengen(lead, technik, werte.get('notiz'), jetzt)
+            self._webhook_nachtragen(lead, technik, werte, daten, jetzt)
             ergebnis = 'dublette'
         else:
-            lead = self._webhook_vorgang_anlegen(technik, kontakt, werte, daten, jetzt)
+            lead = self._webhook_vorgang_anlegen(technik, kontakt, werte, daten, jetzt, nummer, email)
             ergebnis = 'angenommen'
         Eingang._ergebnis_setzen(eingang_id, ergebnis, lead.id)
         return ergebnis
+
+
+def _personenname(werte):
+    return ' '.join(filter(None, [werte.get('vorname'), werte.get('nachname')])) or werte.get('name')
+
+
+def _like_maskieren(text):
+    """Escape ``=ilike`` wildcards so that a company name only matches itself (case-insensitive)."""
+    return text.replace('\\', '\\\\').replace('%', '\\%').replace('_', '\\_')
+
+
+def _art_gueltig(art, ist_firma):
+    """Return whether ``art`` is one of the four consent codes and meets the company rule.
+
+    Company types only for companies (§ 7 Abs. 2 Nr. 1 UWG), like ``crm.lead._check_einwilligung_firma``.
+    """
+    art = (art or '').strip().lower()
+    return art in {code for code, _bezeichnung in EINWILLIGUNG_ARTEN} and (art not in FIRMEN_ARTEN or ist_firma)
