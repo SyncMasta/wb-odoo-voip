@@ -42,6 +42,9 @@ class WbVoipKampagneEintrag(models.Model):
     wiedervorlage_am = fields.Datetime(string='Callback at', index=True)
     sperre_user_id = fields.Many2one('res.users', string='Locked by', ondelete='set null')
     sperre_bis = fields.Datetime(string='Locked until')
+    # Freitext des Agenten zur letzten Buchung ohne Protokoll; nie im Chatter (kann besondere Kategorien
+    # enthalten). Lesen: Verwalter; Bearbeiter nur über die Karte, solange er den Eintrag hält
+    letzte_notiz = fields.Text(string='Last note', groups='wb_voip_kampagne.group_manager')
     herkunft = fields.Selection(HERKUENFTE, string='Source', required=True, default='manuell')
     erstellt_am = fields.Datetime(string='Added on', default=fields.Datetime.now, readonly=True)
 

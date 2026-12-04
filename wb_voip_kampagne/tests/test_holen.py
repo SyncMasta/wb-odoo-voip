@@ -14,7 +14,7 @@ EINTRAG = 'wb.voip.kampagne.eintrag'
 KARTE_SCHLUESSEL = {
     'eintrag_id', 'lead_id', 'name', 'partner_name', 'nummer', 'quelle', 'kampagne', 'einwilligung',
     'versuche', 'versuche_max', 'letztes_ergebnis', 'letzter_versuch', 'formular_felder',
-    'skript_fassung_id', 'modus', 'nachbearbeitung_s',
+    'skript_fassung_id', 'modus', 'nachbearbeitung_s', 'letzte_notiz',
 }
 LEER_KEINE = {'leer': True, 'grund': 'keine'}
 LEER_ANRUFZEIT = {'leer': True, 'grund': 'anrufzeit'}

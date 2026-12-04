@@ -5,6 +5,7 @@ from odoo import fields
 from odoo.exceptions import UserError
 
 from .common import KampagneCase
+from ..models.ergebnis import BUCHUNG
 from .test_holen import EINTRAG, LEER_KEINE, HolenMixin, _jetzt_patch
 
 STUNDE = datetime.timedelta(hours=1)
@@ -133,7 +134,10 @@ class TestErgebnis(ErgebnisCase):
         self.assertFalse(lead.user_id)  # Zuständigkeit am Eintrag, nicht am Vorgang
         aktivitaet = lead.activity_ids.filtered(lambda a: a.user_id == self.agent1)
         self.assertEqual(len(aktivitaet), 1)
-        self.assertIn('Ab 15 Uhr', str(aktivitaet.note))
+        # Freitext nie in Aktivität oder Chatter (K18), ohne Protokoll am Eintrag
+        self.assertNotIn('Ab 15 Uhr', str(aktivitaet.note))
+        self.assertNotIn('Ab 15 Uhr', ' '.join(str(m.body) for m in lead.message_ids))
+        self.assertEqual(eintrag.letzte_notiz, 'Ab 15 Uhr')
         # Weder der Kollege noch der Agent selbst holt den Eintrag vor dem Termin
         self.assertEqual(self._holen(liste, self.agent2), LEER_KEINE)
         self.assertEqual(self._holen(liste, self.agent1), LEER_KEINE)
@@ -245,9 +249,10 @@ class TestErgebnis(ErgebnisCase):
         self.assertEqual(eintrag.zustand, 'entfernt')
         self.assertTrue(lead.active)
         self.assertGreater(len(lead.message_ids), nachrichten)
-        texte = ' '.join(str(m.body) for m in lead.message_ids[:2])
+        texte = ' '.join(str(m.body) for m in lead.message_ids)
         self.assertIn('Wrong number', texte)
-        self.assertIn('&lt;i&gt;Herrn X&lt;/i&gt;', texte)
+        self.assertNotIn('Herrn X', texte)
+        self.assertEqual(eintrag.letzte_notiz, 'Anschluss gehört <i>Herrn X</i>')
 
     # ------------------------------------------------------------------ Weitere Regeln
 
@@ -322,6 +327,31 @@ class TestErgebnis(ErgebnisCase):
         with self.assertRaisesRegex(UserError, NICHT_MEHR):
             eintrag2.with_user(self.agent1).wb_voip_kampagne_ergebnis(abschluss.id, False, '', False, False)
 
+    def test_ergebnis_auf_gewonnenen_lead(self):
+        liste = self._liste()
+        eintrag = self._geholt(liste)
+        eintrag.lead_id.action_set_won()
+        with self.assertRaisesRegex(UserError, NICHT_MEHR):
+            self._buchen(eintrag, 'kein_interesse')
+        self.assertEqual(eintrag.lead_id.won_status, 'won')
+        self.assertEqual(eintrag.versuche, 0)
+
+    def test_letzte_notiz_nur_verwalter_und_karte(self):
+        self.assertEqual(self.env[EINTRAG]._fields['letzte_notiz'].groups, 'wb_voip_kampagne.group_manager')
+        liste = self._liste()
+        eintrag = self._geholt(liste)
+        self._buchen(eintrag, 'nicht_erreicht', notiz='Nur Bandansage')
+        self.assertEqual(eintrag.with_user(self.manager).letzte_notiz, 'Nur Bandansage')
+        self.assertNotIn('Nur Bandansage', ' '.join(str(m.body) for m in eintrag.lead_id.message_ids))
+        # Mit Protokoll bleibt der Freitext im Protokoll
+        with _jetzt_patch(fields.Datetime.now() + 80 * STUNDE):
+            karte = self._holen(liste)
+            self.assertEqual(karte['letzte_notiz'], 'Nur Bandansage')
+            protokoll = self._protokoll(eintrag)
+            self._buchen(eintrag, 'nicht_erreicht', protokoll, notiz='Wieder Band')
+        self.assertIn('Wieder Band', str(protokoll.beschreibung))
+        self.assertEqual(eintrag.letzte_notiz, 'Nur Bandansage')
+
     def test_ergebnis_fremde_sperre_abgelehnt(self):
         liste = self._liste()
         eintrag = self._geholt(liste, self.agent1)
@@ -387,8 +417,9 @@ class TestErgebnis(ErgebnisCase):
         eintrag = self._geholt(liste)
         spaeter = fields.Datetime.now() + datetime.timedelta(minutes=8)
         with _jetzt_patch(spaeter):
-            bis = eintrag.with_user(self.agent1).wb_voip_kampagne_halten()
-        self.assertEqual(fields.Datetime.to_datetime(bis), spaeter + datetime.timedelta(minutes=10))
+            antwort = eintrag.with_user(self.agent1).wb_voip_kampagne_halten()
+        self.assertTrue(antwort['anrufbar'])
+        self.assertEqual(fields.Datetime.to_datetime(antwort['bis']), spaeter + datetime.timedelta(minutes=10))
         self.assertEqual(eintrag.sperre_bis, spaeter + datetime.timedelta(minutes=10))
         # Nach den ursprünglichen 10 min gibt der Cron den Eintrag nicht frei
         with _jetzt_patch(spaeter + datetime.timedelta(minutes=5)):
@@ -407,12 +438,29 @@ class TestErgebnis(ErgebnisCase):
         liste = self._liste()
         eintrag = self._geholt(liste)
         self.env['wb.voip.kampagne.sperrliste'].create({'nummer_e164': eintrag.nummer_e164})
-        with self.assertRaisesRegex(UserError, NICHT_MEHR):
-            eintrag.with_user(self.agent1).wb_voip_kampagne_halten()
-        # Die Fehlermeldung rollt die Transaktion zurück; das nächste Holen löst die Sperre (K11)
-        self.assertEqual(self._holen(liste), LEER_KEINE)
-        self.assertEqual(eintrag.zustand, 'offen')
-        self.assertFalse(eintrag.sperre_user_id)
+        # Langes Gespräch: die Sperre bleibt beim Agenten, nur „anrufbar“ meldet den Stand (K15)
+        spaeter = fields.Datetime.now() + datetime.timedelta(minutes=9)
+        with _jetzt_patch(spaeter):
+            antwort = eintrag.with_user(self.agent1).wb_voip_kampagne_halten()
+        self.assertFalse(antwort['anrufbar'])
+        self.assertEqual(eintrag.sperre_bis, spaeter + datetime.timedelta(minutes=10))
+        self._buchen(eintrag, 'nicht_erreicht')
+        self.assertEqual((eintrag.zustand, eintrag.versuche), ('offen', 1))
+
+    def test_halten_bei_neuer_sperrfrist(self):
+        liste = self._liste()
+        eintrag = self._geholt(liste)
+        # Ein Kollege erreicht dieselbe Person außerhalb der Liste: Sperrfrist der Nummer
+        self.Nummer._sperre_setzen(eintrag.nummer_e164, fields.Datetime.now() + 72 * STUNDE,
+                                   company=liste.company_id)
+        spaeter = fields.Datetime.now() + datetime.timedelta(minutes=12)
+        with _jetzt_patch(spaeter):
+            antwort = eintrag.with_user(self.agent1).wb_voip_kampagne_halten()
+            self.env[EINTRAG]._cron_sperren_loesen()
+        self.assertFalse(antwort['anrufbar'])
+        self.assertEqual((eintrag.zustand, eintrag.sperre_user_id), ('in_arbeit', self.agent1))
+        self._buchen(eintrag, 'interesse', self._protokoll(eintrag, ergebnis='erreicht'))
+        self.assertEqual(eintrag.zustand, 'zugeordnet')
 
     # ------------------------------------------------------------------ Anrufe außerhalb der Liste
 
@@ -446,15 +494,28 @@ class TestErgebnis(ErgebnisCase):
         liste = self._liste(sperrfrist_h=48.0)
         lead = self._lead(_nummer(), user_id=False)
         eintrag = self._eintrag(liste, lead)
-        werte = {'res_model': 'crm.lead', 'res_id': lead.id, 'ergebnis': 'erreicht'}
-        # Server mit Buchungskontext: keine Sperre (die Buchung setzt ihre eigene)
-        self.env['wb.voip.protokoll'].sudo().with_context(wb_voip_kampagne_buchung=True).create(
-            dict(werte, user_id=self.vk1.id))
+        werte = {'res_model': 'crm.lead', 'res_id': lead.id, 'ergebnis': 'erreicht', 'user_id': self.vk1.id}
+        Protokoll = self.env['wb.voip.protokoll'].sudo()
+        # Server mit dem Python-Wert der Buchung: keine Sperre (die Buchung setzt sie selbst)
+        Protokoll.with_context(wb_voip_kampagne_buchung=BUCHUNG).create(werte)
         self.assertFalse(self._nicht_vor(eintrag))
-        # Ein Client schickt den Kontext per RPC mit: wirkt nicht
-        self.env['wb.voip.protokoll'].with_user(self.agent2).with_context(
-            wb_voip_kampagne_buchung=True).create(werte)
+        # Jeder JSON-Wert (auch in einem sudo-Pfad) wirkt nicht
+        Protokoll.with_context(wb_voip_kampagne_buchung=True).create(werte)
         self.assertTrue(self._nicht_vor(eintrag))
+
+    def test_buchungskontext_ueber_anruf_ende(self):
+        liste = self._liste(sperrfrist_h=48.0)
+        lead = self._lead(_nummer(), user_id=False)
+        eintrag = self._eintrag(liste, lead)
+        jetzt = fields.Datetime.now()
+        anruf = self.env['wb.voip.anruf'].sudo().create({
+            'user_id': self.agent2.id, 'richtung': 'ausgehend', 'nummer': lead.phone,
+            'nummer_e164': lead.wb_voip_nummer_e164, 'zustand': 'laeuft', 'beginn': jetzt - STUNDE,
+            'annahme': jetzt - datetime.timedelta(minutes=50), 'res_model': 'crm.lead', 'res_id': lead.id})
+        # Der Client schickt den Buchungsschlüssel mit; der Kern legt das Protokoll per sudo an
+        anruf.with_user(self.agent2).with_context(wb_voip_kampagne_buchung=True).wb_voip_beendet(False, False)
+        self.assertEqual(anruf.protokoll_id.ergebnis, 'erreicht')
+        self.assertEqual(self._nicht_vor(eintrag), jetzt - STUNDE + 48 * STUNDE)
 
     def test_nicht_erreicht_ausserhalb_zaehlt_nicht(self):
         liste = self._liste()
@@ -467,20 +528,50 @@ class TestErgebnis(ErgebnisCase):
         self.assertEqual((eintrag.zustand, eintrag.versuche), ('offen', 0))
         self.assertEqual(self._holen(liste)['eintrag_id'], eintrag.id)
 
-    def test_listenanruf_setzt_keine_fremdsperre(self):
+    def test_listenanruf_sperrt_andere_listen(self):
         liste = self._liste(sperrfrist_h=72.0)
         eintrag = self._geholt(liste)
         # Dieselbe Nummer steht in einer zweiten Liste der Firma offen
-        self._eintrag(self._liste(name='Zweite', sperrfrist_h=72.0), eintrag.lead_id)
-        # Der Kern legt beim Auflegen das Protokoll „erreicht“ an (ohne Buchungskontext); der Anruf
-        # gehört zur laufenden Listenarbeit und sperrt die Nummer nicht für die eigene Wiedervorlage
+        zweite = self._liste(name='Zweite', sperrfrist_h=72.0)
+        eintrag_b = self._eintrag(zweite, eintrag.lead_id)
+        # Der Kern legt beim Auflegen das Protokoll „erreicht“ an: die zweite Liste wartet ihre Frist ab
         protokoll = self._protokoll(eintrag, ergebnis='erreicht')
-        self.assertFalse(self._nicht_vor(eintrag))
+        self.assertAlmostEqual(self._nicht_vor(eintrag), protokoll.datum + 72 * STUNDE,
+                               delta=datetime.timedelta(minutes=2))
         termin = fields.Datetime.now() + datetime.timedelta(days=1)
-        self._buchen(eintrag, 'wiedervorlage', protokoll,
-                     wiedervorlage_am=fields.Datetime.to_string(termin))
+        self._buchen(eintrag, 'wiedervorlage', protokoll, wiedervorlage_am=fields.Datetime.to_string(termin))
         with _jetzt_patch(termin + STUNDE):
+            # Die eigene Wiedervorlage kommt trotz Sperrfrist (K16), die zweite Liste nicht
+            self.assertEqual(self._holen(zweite, self.agent2), LEER_KEINE)
             self.assertEqual(self._holen(liste)['eintrag_id'], eintrag.id)
+        self.assertEqual(eintrag_b.zustand, 'offen')
+
+    def test_erreicht_weiter_sperrt_liste_b(self):
+        liste_a = self._liste(name='A', sperrfrist_h=24.0)
+        liste_b = self._liste(name='B', sperrfrist_h=96.0)
+        eintrag = self._geholt(liste_a)
+        eintrag_b = self._eintrag(liste_b, eintrag.lead_id)
+        # Ohne Protokoll: die Buchung selbst setzt die Frist der anderen Listen
+        self._buchen(eintrag, 'interesse')
+        self.assertEqual(eintrag.zustand, 'zugeordnet')
+        self.assertAlmostEqual(self._nicht_vor(eintrag), fields.Datetime.now() + 96 * STUNDE,
+                               delta=datetime.timedelta(minutes=2))
+        self.assertEqual(self._holen(liste_b, self.agent2), LEER_KEINE)
+        with _jetzt_patch(fields.Datetime.now() + 97 * STUNDE):
+            self.assertEqual(self._holen(liste_b, self.agent2)['eintrag_id'], eintrag_b.id)
+
+    def test_eigene_wiedervorlage_trotz_nicht_vor(self):
+        liste = self._liste()
+        eintrag = self._eintrag(liste, self._lead(_nummer()), zustand='wiedervorlage',
+                                zustaendig_id=self.agent1.id,
+                                wiedervorlage_am=fields.Datetime.now() - datetime.timedelta(minutes=5))
+        self.Nummer._sperre_setzen(eintrag.nummer_e164, fields.Datetime.now() + 72 * STUNDE,
+                                   company=liste.company_id)
+        self.assertEqual(self._holen(liste, self.agent2), LEER_KEINE)
+        self.assertEqual(self._holen(liste, self.agent1)['eintrag_id'], eintrag.id)
+        # Neuladen: die eigene Sperre gilt weiter (Neuprüfung mit derselben Ausnahme)
+        self.assertEqual(self._holen(liste, self.agent1)['eintrag_id'], eintrag.id)
+        self.assertTrue(eintrag.with_user(self.agent1).wb_voip_kampagne_halten()['anrufbar'])
 
     def test_phase_von_hand_ordnet_nicht_zu(self):
         stufe = self.env['crm.stage'].create({'name': 'Kampagne von Hand', 'sequence': 70})

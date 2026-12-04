@@ -1,9 +1,8 @@
-import datetime
 import logging
 
 from odoo import api, fields, models
 
-from .ergebnis import BUCHUNG_KONTEXT
+from .ergebnis import BUCHUNG, BUCHUNG_KONTEXT
 
 _logger = logging.getLogger(__name__)
 
@@ -30,34 +29,22 @@ class WbVoipProtokoll(models.Model):
         """Set the waiting time of each call list with an open entry of the reached number.
 
         ``nicht_vor`` = date of the call + standard waiting time of the list, per company of the
-        list (the longest wins). Skipped for bookings of a list (they set their own waiting time) and
-        for the call the user is working on in a list right now (the booking follows; a callback
-        must not be blocked by its own call). Only the server can mark a booking: the context key
-        counts with sudo only, a client could send it with any RPC. Unreached calls do not count.
-        A failure is logged and never stops the call log.
+        list (the longest wins), see ``eintrag._sperrfrist_listen``. Skipped for bookings of a list
+        (they set the waiting times themselves). Only the server marks a booking, with the Python
+        object ``BUCHUNG`` as value: clients send context as JSON, also into sudo paths of the core
+        that keep the client context (``wb_voip_beendet``). Unreached calls do not count. A failure is
+        logged and never stops the call log.
         """
-        if not self or (self.env.su and self.env.context.get(BUCHUNG_KONTEXT)):
+        if not self or self.env.context.get(BUCHUNG_KONTEXT) is BUCHUNG:
             return
-        # sudo: Sperrfristen gelten für alle Listen der Firma, unabhängig davon, welche Listen und
-        # Einträge der Benutzer lesen darf; geschrieben wird nur nicht_vor, nichts geht an den Benutzer
-        Eintrag = self.env['wb.voip.kampagne.eintrag'].sudo()
-        Nummer = self.env['wb.voip.kampagne.nummer'].sudo()
+        Eintrag = self.env['wb.voip.kampagne.eintrag']
+        # sudo: Anruf, Vorgang und Firmen liest der Server; geschrieben wird nur nicht_vor
         for protokoll in self.sudo():
             try:
                 with self.env.cr.savepoint():
-                    nummer = protokoll._wb_voip_kampagne_nummer()
-                    if not nummer or Eintrag.search_count([
-                            ('nummer_e164', '=', nummer), ('zustand', '=', 'in_arbeit'),
-                            ('sperre_user_id', '=', protokoll.user_id.id)], limit=1):
-                        continue
                     firmen = protokoll.anruf_id.company_id or protokoll.user_id.company_ids
-                    offen = Eintrag.search([
-                        ('nummer_e164', '=', nummer), ('zustand', '=', 'offen'),
-                        ('company_id', 'in', firmen.ids), ('liste_id.active', '=', True)])
-                    datum = protokoll.datum or fields.Datetime.now()
-                    for liste in offen.liste_id:
-                        Nummer._sperre_setzen(
-                            nummer, datum + datetime.timedelta(hours=liste.sperrfrist_h), company=liste.company_id)
+                    Eintrag._sperrfrist_listen(protokoll._wb_voip_kampagne_nummer(), firmen,
+                                               protokoll.datum or fields.Datetime.now())
             except Exception as fehler:  # noqa: BLE001 - das Protokoll des Anrufs geht vor
                 _logger.warning("Sperrfrist nach Protokoll %s nicht gesetzt (%s)", protokoll.id,
                                 type(fehler).__name__)

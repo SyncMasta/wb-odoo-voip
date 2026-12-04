@@ -245,8 +245,9 @@ class WbVoipKampagneEintragHolen(models.Model):
         """Conditions on lead ``l`` and number of entry ``e`` that every fetched entry must meet.
 
         Active and neither won nor lost (as the filter sync), a normalized number, an accepted consent
-        type, no waiting time and not on the do-not-call list. Waiting time and do-not-call list of
-        the list's company apply; for a lead without company (it may stand in lists of several
+        type, no waiting time and not on the do-not-call list. The waiting time does not hold back the
+        agent's own callback (agreed with the person), also while he holds it. Waiting time and
+        do-not-call list of the list's company apply; for a lead without company (it may stand in lists of several
         companies) those of every company apply.
         """
         return SQL(
@@ -255,10 +256,12 @@ class WbVoipKampagneEintragHolen(models.Model):
             AND l.won_status = 'pending'
             AND e.nummer_e164 IS NOT NULL
             AND l.wb_voip_einwilligung = ANY(%(erlaubte)s)
-            AND NOT EXISTS (
+            AND ((e.zustand IN ('wiedervorlage', 'in_arbeit') AND e.zustaendig_id = %(agent)s
+                  AND e.wiedervorlage_am IS NOT NULL)
+                 OR NOT EXISTS (
                 SELECT 1 FROM %(nummer)s n
                  WHERE n.nummer_e164 = e.nummer_e164 AND n.nicht_vor > %(jetzt)s
-                   AND (n.company_id = %(firma)s OR l.company_id IS NULL))
+                   AND (n.company_id = %(firma)s OR l.company_id IS NULL)))
             AND NOT EXISTS (
                 SELECT 1 FROM %(sperrliste)s s
                  WHERE s.nummer_e164 = e.nummer_e164
@@ -267,6 +270,7 @@ class WbVoipKampagneEintragHolen(models.Model):
             nummer=SQL.identifier(self.env['wb.voip.kampagne.nummer']._table),
             sperrliste=SQL.identifier(self.env['wb.voip.kampagne.sperrliste']._table),
             jetzt=jetzt, erlaubte=sorted(erlaubte), firma=liste.company_id.id,
+            agent=self.env.uid,  # sudo() behält die uid des Agenten
         )
 
     def _auswahl_sql(self, liste, jetzt, erlaubte, uebersprungen):
@@ -367,6 +371,8 @@ class WbVoipKampagneEintragHolen(models.Model):
             'letzter_versuch': fields.Datetime.to_string(eintrag.letzter_versuch) or False,
             'formular_felder': beschreibung,
             'skript_fassung_id': liste.skript_id.active and liste.skript_id.aktuelle_id.id or False,
+            # Notiz der letzten Buchung ohne Protokoll; nur für den Inhaber der Sperre (diese Karte)
+            'letzte_notiz': eintrag.letzte_notiz or False,
             'modus': liste.modus,
             'nachbearbeitung_s': liste.nachbearbeitung_s,
         }

@@ -20,8 +20,11 @@ _logger = logging.getLogger(__name__)
 MAX_NOTIZ = 2000
 MAX_TERMIN_TEXT = 40
 WIEDERVORLAGE_MAX = datetime.timedelta(days=365)
-# Kennzeichnet Protokolle, die eine Listenbuchung schreibt; wirkt nur mit sudo (siehe wb_voip_protokoll)
+# Kennzeichnet Protokolle, die eine Listenbuchung schreibt. Gilt nur mit dem Wert BUCHUNG (Python-Objekt):
+# Clients schicken Kontext als JSON und können diesen Wert nie erzeugen, auch nicht über sudo-Pfade des
+# Kerns, die den Client-Kontext übernehmen (z. B. wb_voip_beendet)
 BUCHUNG_KONTEXT = 'wb_voip_kampagne_buchung'
+BUCHUNG = object()
 # Vorfilter: vor einem Tag nach dem Termin ist keine Wiedervorlage überfällig
 UEBERFAELLIG_FRUEHESTENS = datetime.timedelta(days=1)
 # Folgen, nach denen der Eintrag die Liste verlässt
@@ -108,9 +111,10 @@ class WbVoipKampagneEintragErgebnis(models.Model):
         jetzt = _jetzt()
 
         eintrag = self._eigene_sperre()
-        if not eintrag.lead_id.active:
-            # Der Fehler rollt die Transaktion zurück; die Sperre löst das nächste Holen (Prüfung der
-            # eigenen Sperre) oder der Cron nach Ablauf
+        lead = eintrag.lead_id
+        if not lead.active or lead.won_status != 'pending':
+            # Archiviert, verloren oder inzwischen gewonnen (K10b). Der Fehler rollt die Transaktion
+            # zurück; die Sperre löst das nächste Holen (Prüfung der eigenen Sperre) oder der Cron
             raise UserError(self.env._("Lead no longer available."))
         liste = eintrag.liste_id
         abschluss = liste.abschluss_ids.filtered(lambda a: a.id == abschluss_id)
@@ -136,22 +140,20 @@ class WbVoipKampagneEintragErgebnis(models.Model):
         """Extend the caller's edit lock to now + 10 minutes (card open, call running).
 
         Without it the lock ends after 10 minutes and the number could be fetched in another list
-        during a long call. If the lead may no longer be called (archived, do-not-call list, consent,
-        waiting time), raises ``UserError``.
+        during a long call. Always extends for the lock holder, so that the result of a long call can
+        still be booked; ``anrufbar`` tells whether the lead may still be called (not archived, not on
+        the do-not-call list, consent, waiting time), e.g. to block dialing again.
 
-        :return: new end of the lock (Odoo date-time string, UTC)
+        :return: ``{"bis": new end of the lock (Odoo date-time string, UTC), "anrufbar": bool}``
         """
         eintrag = self._eigene_sperre()
         liste = eintrag.liste_id
         jetzt = _jetzt()
         erlaubte = liste._einwilligung_codes() - NIE_ERLAUBT
-        if not (liste.active and erlaubte and eintrag._noch_anrufbar(liste, jetzt, erlaubte)):
-            # Der Fehler rollt die Transaktion zurück; die Sperre löst das nächste Holen, das die eigene
-            # Sperre neu prüft, sonst der Cron nach Ablauf. Ein Ergebnis bleibt bis dahin buchbar.
-            raise UserError(self.env._("Lead no longer available."))
+        anrufbar = bool(liste.active and erlaubte and eintrag._noch_anrufbar(liste, jetzt, erlaubte))
         bis = jetzt + datetime.timedelta(minutes=SPERRE_MIN)
         eintrag.write({'sperre_bis': bis})
-        return fields.Datetime.to_string(bis)
+        return {'bis': fields.Datetime.to_string(bis), 'anrufbar': anrufbar}
 
     # ------------------------------------------------------------------ Cron
 
@@ -190,6 +192,27 @@ class WbVoipKampagneEintragErgebnis(models.Model):
         faellig.write({'zustand': 'offen', 'zustaendig_id': False, 'wiedervorlage_am': False})
         if faellig:
             _logger.info("Wiedervorlagen überfällig: %s Einträge zurück in den Topf", len(faellig))
+
+    @api.model
+    def _sperrfrist_listen(self, nummer, firmen, ab, ausser_liste=None):
+        """Block ``nummer`` in every active list of ``firmen`` with an open entry of it.
+
+        ``nicht_vor`` = ``ab`` + standard waiting time of the list, per company of the list (the
+        longest wins). Used after a reached call: by the call log hook outside list work and by the
+        booking for the other lists (``ausser_liste``).
+        """
+        if not nummer or not firmen:
+            return
+        domain = [('nummer_e164', '=', nummer), ('zustand', '=', 'offen'),
+                  ('company_id', 'in', firmen.ids), ('liste_id.active', '=', True)]
+        if ausser_liste:
+            domain.append(('liste_id', '!=', ausser_liste.id))
+        # sudo: Sperrfristen gelten für alle Listen der Firma, unabhängig davon, welche Listen und
+        # Einträge der Benutzer lesen darf; geschrieben wird nur nicht_vor, nichts geht an den Benutzer
+        Nummer = self.env['wb.voip.kampagne.nummer'].sudo()
+        for liste in self.sudo().search(domain).liste_id:
+            Nummer._sperre_setzen(nummer, ab + datetime.timedelta(hours=liste.sperrfrist_h),
+                                  company=liste.company_id)
 
     # ------------------------------------------------------------------ Prüfungen
 
@@ -270,12 +293,15 @@ class WbVoipKampagneEintragErgebnis(models.Model):
         liste, lead = self.liste_id, self.lead_id
         agent = self.env.user
         folge = abschluss.folge
+        # Freitext des Agenten nie in den Chatter (kann besondere Kategorien enthalten): ins Protokoll,
+        # ohne Protokoll an den Eintrag (nur Verwalter und Bearbeiter lesen ihn)
         if protokoll:
             werte = {'ergebnis': abschluss.ergebnis}
             if notiz:
                 werte['beschreibung'] = (protokoll.beschreibung or Markup()) + plaintext2html(notiz)
-            # Kontext: der Protokoll-Hook setzt für Listenbuchungen keine eigene Sperrfrist
-            protokoll.with_context(**{BUCHUNG_KONTEXT: True}).write(werte)
+            # Kontext: der Protokoll-Hook setzt für Listenbuchungen keine eigene Sperrfrist (unten)
+            protokoll.with_context(**{BUCHUNG_KONTEXT: BUCHUNG}).write(werte)
+        ende = protokoll.anruf_id.ende or jetzt
 
         versuche = self.versuche + 1
         werte = {
@@ -283,10 +309,11 @@ class WbVoipKampagneEintragErgebnis(models.Model):
             'letzter_abschluss_id': abschluss.id, 'sperre_user_id': False, 'sperre_bis': False,
             'zustaendig_id': False, 'wiedervorlage_am': False,
         }
+        if notiz and not protokoll:
+            werte['letzte_notiz'] = notiz
         if folge == 'topf':
             regel = liste.sperrfrist_ergebnis_ids.filtered(lambda r: r.ergebnis == abschluss.ergebnis)[:1]
             stunden = regel.stunden if regel else liste.sperrfrist_h
-            ende = protokoll.anruf_id.ende or jetzt
             self.env['wb.voip.kampagne.nummer']._sperre_setzen(
                 self.nummer_e164, ende + datetime.timedelta(hours=stunden), company=liste.company_id)
             werte['zustand'] = 'erschoepft' if versuche >= liste.versuche_max else 'offen'
@@ -295,7 +322,10 @@ class WbVoipKampagneEintragErgebnis(models.Model):
             lead.activity_schedule(
                 AKTIVITAET_ANRUF, date_deadline=_lokal(termin, _zeitzone(liste.company_id)).date(),
                 summary=self.env._("Callback (%s)", liste.name),
-                note=plaintext2html(notiz) if notiz else '', user_id=agent.id)
+                note=Markup('<p>%s</p>') % self.env._(
+                    "Callback agreed in call list %(liste)s (%(abschluss)s).",
+                    liste=liste.name, abschluss=abschluss.name),
+                user_id=agent.id)
         elif folge == 'weiter':
             werte['zustand'] = 'zugeordnet'
             self._weiter(abschluss, agent)
@@ -309,13 +339,11 @@ class WbVoipKampagneEintragErgebnis(models.Model):
 
         if folge == 'entfernen':
             self._vorgang_notiz(self.env._(
-                "Removed from call list %(liste)s (%(abschluss)s). %(notiz)s",
-                liste=liste.name, abschluss=abschluss.name, notiz=notiz if not protokoll else ''))
-        elif notiz and not protokoll:
-            # Ohne Protokoll ginge die Notiz verloren: am Vorgang festhalten
-            self._vorgang_notiz(self.env._(
-                "Call list %(liste)s (%(abschluss)s): %(notiz)s",
-                liste=liste.name, abschluss=abschluss.name, notiz=notiz))
+                "Removed from call list %(liste)s (%(abschluss)s).", liste=liste.name, abschluss=abschluss.name))
+        if abschluss.ergebnis == 'erreicht':
+            # Erreicht zählt für alle Listen der Firma: die anderen Listen mit dieser Nummer warten ihre
+            # Standardfrist ab (die eigene Wiedervorlage holt der Agent trotzdem, siehe _anrufbar_sql)
+            self._sperrfrist_listen(self.nummer_e164, liste.company_id, ende, ausser_liste=liste)
         self.write(werte)
         if werte['zustand'] == 'erschoepft':
             self._erschoepft()
@@ -363,7 +391,7 @@ class WbVoipKampagneEintragErgebnis(models.Model):
 
     def _vorgang_notiz(self, text):
         """Post ``text`` (escaped) as note on the lead, authored by the agent."""
-        # Markup %: der Text (auch die Notiz des Agenten) wird escapet, nie als HTML übernommen.
+        # Nur feste Texte (Liste, Abschlusscode); Markup % escapet sie trotzdem.
         # sudo (self): Notiz ohne Schreibrecht des Agenten am Vorgang; Autor bleibt der Agent
         self.lead_id.message_post(
             body=Markup('<p>%s</p>') % text.strip(), author_id=self.env.user.partner_id.id,
