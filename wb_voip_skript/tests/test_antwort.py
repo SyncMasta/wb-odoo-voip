@@ -130,7 +130,19 @@ class TestAntwort(AntwortCase):
     def test_feldzuordnung_ohne_schreibrecht(self):
         self.assertFalse(self.kontakt.with_user(self.user_c).has_access('write'))
         self.kontakt.function = 'Vorher'
-        lauf = self._lauf(self.user_c, lead=False, partner=self.kontakt)
+        # Ohne Vorgang verlangt der Lauf Schreibrecht am Kontakt; mit Vorgang (schreibbar) hängt
+        # der Kontakt des Vorgangs am Lauf, das Feld scheitert an den Rechten des Agenten
+        with self.assertRaises(AccessError):
+            self._lauf(self.user_c, lead=False, partner=self.kontakt)
+        self.user_c.group_ids = [(4, self.env.ref('sales_team.group_sale_salesman_all_leads').id)]
+        # Vertrieb darf Kontakte ändern; diesen einen Kontakt sperrt eine Testregel
+        self.env['ir.rule'].create({
+            'name': 'Test: Kontakt nur lesen', 'model_id': self.env['ir.model']._get_id('res.partner'),
+            'domain_force': repr([('id', '!=', self.kontakt.id)]),
+            'perm_read': False, 'perm_write': True, 'perm_create': False, 'perm_unlink': False})
+        self.assertFalse(self.kontakt.with_user(self.user_c).has_access('write'))
+        lauf = self._lauf(self.user_c)
+        self.assertEqual(lauf.partner_id, self.kontakt)
         lauf.wb_voip_skript_weiter({'beruf': 'Bäcker'}, False)
         beruf = self._alle(lauf)
         self.assertEqual(beruf.wert_text, 'Bäcker')
@@ -266,7 +278,11 @@ class TestArt9(AntwortCase):
     def test_art9_cron_beendet_alten_lauf(self):
         lauf = self._mit_art9(anruf=False)
         lauf.wb_voip_skript_zurueck(True)
-        frisch = self._mit_art9(anruf=False)
+        # Ohne Anruf nähme ein zweiter Start für denselben Vorgang den offenen Lauf wieder auf
+        zweiter = self.env['crm.lead'].create({
+            'name': 'Zweiter Vorgang', 'type': 'opportunity', 'partner_id': self.kontakt.id})
+        frisch = self._mit_art9(anruf=False, lead=zweiter)
+        self.assertNotEqual(frisch, lauf)
         frisch.wb_voip_skript_zurueck(True)
         self._alt_machen(lauf)
         self.env['wb.voip.skript.lauf']._cron_laeufe_beenden()

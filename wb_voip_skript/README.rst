@@ -12,6 +12,12 @@ Rights
 Group "WB VoIP Scripts: Editor" (``wb_voip_skript.group_editor``) may maintain scripts and implies the
 WB VoIP user group.
 
+Script runs are visible only to the agent who made them, editors included: nobody gets a list of other
+agents' runs. Answers on the opportunity or contact do carry the agent and the date, though, so an
+evaluation of answers per agent is possible from there. In Germany such an evaluation is a technical means
+of monitoring performance and needs the works council's consent (§ 87 (1) no. 6 BetrVG); agree on its
+use before rolling the module out.
+
 Call data
 ---------
 
@@ -48,10 +54,17 @@ Script during a call
 
 The call button type "Call script" (WB VoIP › Call buttons) opens the published version of the chosen
 script in a window for the caller's own call. The module adds an inactive button "Script": choose a
-script, then activate it. The button is only offered if the user may read the script and it has a
-published version. The window starts (or resumes) the run of the call; questions are shown or hidden as
+script, then activate it. The button is only offered if the licence ``VSKR`` is valid, the user may read
+the script and it has a published version. The window starts (or resumes) the run of the call; questions are shown or hidden as
 they are answered, "Next" sends only the visible answers, going back asks before discarding answers,
 and objections are buttons above the questions.
+
+A run is attached to an opportunity only if the agent may change it, and to a contact only if the contact
+belongs to that opportunity (directly or through the same company) or, without an opportunity, if the agent
+may change the contact. The call button passes only such records; otherwise the run starts without them.
+
+Placeholders such as ``{name}`` are replaced in the text of a step only, never inside HTML attributes (for
+example a link target): ``<a href="{name}">`` keeps the placeholder as it is.
 
 The Owl component ``SkriptLauf`` (registry ``wb_voip_skript``, key ``lauf``) can be embedded elsewhere
 with the props ``fassungId``, ``anrufId``, ``leadId``, ``partnerId``, ``kompakt`` (folds text and
@@ -118,13 +131,14 @@ Known limits
   then reports an unknown question until the conditions are adjusted. Stored answers keep the key and
   question text of the version they were given in.
 * The flow editor does not warn when the page is left with unsaved changes.
-* A run started without a call (e.g. from a test or a form) is not resumed: every start creates a new
-  run. With a call, the call has one run per version.
+* A run started without a call (e.g. from a form) is resumed while it is open: starting the same version
+  again for the same opportunity and contact returns it. Once it has ended (end step, or the hourly cron four
+  hours after its start), the next start creates a new run. With a call, the call has one run per version.
 
 Licence
 -------
 
 OPL-1. Every public method of the script run, the flow editor and the preview (start, next, back,
-objection, load, save, test, publish, new draft) requires a WB VoIP user and valid licences for the products
+objection, load, save, test, publish, edit flow) requires a WB VoIP user and valid licences for the products
 ``VOIP`` and ``VSKR`` (``wb_license_client``). Reading the objection report is not bound to a licence:
 it only shows data recorded while the licence was valid.

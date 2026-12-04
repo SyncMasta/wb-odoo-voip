@@ -1,5 +1,11 @@
+import logging
+
 from odoo import api, fields, models
 from odoo.exceptions import AccessError, UserError, ValidationError
+
+from . import PRODUKT_CODE
+
+_logger = logging.getLogger(__name__)
 
 # Client-Aktion (static/src/skript_lauf/skript_lauf_fenster.js), die den Lauf zeigt
 LAUF_FENSTER = 'wb_voip_skript.lauf_fenster'
@@ -42,12 +48,22 @@ class WbVoipAktion(models.Model):
         fassung.check_access('read')
         return fassung
 
+    def _wb_voip_skript_lizenz_gueltig(self):
+        """Return whether the script license is valid, without raising (like ``wb_voip_status``)."""
+        try:
+            return bool(self.env['wb.license.client'].check_license(PRODUKT_CODE).is_valid)
+        except Exception:  # noqa: BLE001 - die Button-Auswahl darf nie werfen
+            _logger.exception("[wb_voip_skript] Lizenzprüfung für den Skript-Button fehlgeschlagen")
+            return False
+
     def _wb_voip_passend(self, anruf):
         if not super()._wb_voip_passend(anruf):
             return False
         if self.art != 'skript':
             return True
         # Button nur zeigen, wenn der Benutzer das Skript auch starten kann
+        if not self._wb_voip_skript_lizenz_gueltig():
+            return False
         try:
             self._wb_voip_skript_fassung()
         except (AccessError, UserError):
@@ -62,7 +78,15 @@ class WbVoipAktion(models.Model):
         ids again.
         """
         fassung = self._wb_voip_skript_fassung()
+        # Nur Ziele übergeben, die der Start annimmt (Schreibrecht, Kontakt passt zum Vorgang,
+        # siehe wb.voip.skript.lauf._ziel_pruefen); sonst startet der Lauf ohne sie
+        Lauf = self.env['wb.voip.skript.lauf']
         lead = anruf.wb_voip_lead_lesbar_id
+        if lead and not lead.has_access('write'):
+            lead = lead.browse()
+        if partner and (not partner.has_access('write') if not lead
+                        else not Lauf._kontakt_passt(lead, partner)):
+            partner = partner.browse()
         return {
             'type': 'ir.actions.client',
             'tag': LAUF_FENSTER,

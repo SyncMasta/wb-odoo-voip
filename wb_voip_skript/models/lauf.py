@@ -74,12 +74,14 @@ def _antwort_normalisieren(frage, wert):
         if not isinstance(wert, list):
             raise ValueError
         optionen = frage.optionen or []
+        # Nie mehr Werte als Optionen (begrenzt die Anfrage), jede Option höchstens einmal
+        if len(wert) > len(optionen):
+            raise ValueError
         auswahl = []
         for teil in wert:
-            if not isinstance(teil, str) or teil not in optionen:
+            if not isinstance(teil, str) or teil not in optionen or teil in auswahl:
                 raise ValueError
-            if teil not in auswahl:
-                auswahl.append(teil)
+            auswahl.append(teil)
         return auswahl or None
     if not isinstance(wert, str) or _STEUERZEICHEN.search(wert):
         raise ValueError
@@ -135,6 +137,12 @@ class WbVoipSkriptLauf(models.Model):
     _anruf_fassung_eindeutig = models.UniqueIndex(
         '(anruf_id, fassung_id) WHERE anruf_id IS NOT NULL',
         "A call has only one run per script version.")
+    # Ohne Anruf höchstens ein offener Lauf je Agent, Fassung und Ziel (Start nimmt ihn wieder auf;
+    # der Index fängt zwei gleichzeitige Starts ab)
+    _offen_ohne_anruf_eindeutig = models.UniqueIndex(
+        '(user_id, fassung_id, COALESCE(lead_id, 0), COALESCE(partner_id, 0)) '
+        'WHERE anruf_id IS NULL AND beendet IS NOT TRUE',
+        "There is already an open run of this script for the same record.")
 
     # --- Hilfen ---------------------------------------------------------------------------------
 
@@ -143,7 +151,7 @@ class WbVoipSkriptLauf(models.Model):
         self.ensure_one()
         self.check_access('read')  # Datensatzregel: fremde Läufe sind für Agenten unsichtbar
         if self.user_id != self.env.user:
-            # Editoren lesen Läufe ihrer Firma, bedienen sie aber nicht
+            # Absicherung, falls eine Erweiterung fremde Läufe lesbar macht: bedienen nur eigene
             raise AccessError(self.env._("This is not your script run."))
         # Zwei Fenster desselben Laufs nacheinander abarbeiten, nicht gleichzeitig
         self.env.cr.execute(SQL(
@@ -268,6 +276,9 @@ class WbVoipSkriptLauf(models.Model):
             removed even if the agent cannot read them
         """
         self.ensure_one()
+        # sudo: Antworten haben für Benutzer nur Leserecht (ACL); anlegen, ändern und löschen darf
+        # nur der Server. Der Aufrufer hat den Lauf als seinen eigenen geprüft (_eigener_gesperrt),
+        # Werte sind validiert, Felder schreibt _feld_schreiben mit den Rechten des Agenten
         Antwort = self.env['wb.voip.skript.antwort'].sudo()
         bisher = {antwort.frage_id.id: antwort for antwort in self._antwort_datensaetze()}
         jetzt = fields.Datetime.now()
@@ -341,6 +352,10 @@ class WbVoipSkriptLauf(models.Model):
     def _zustand(self):
         """Return the state of the run for the client (current step, objections, open questions)."""
         self.ensure_one()
+        # sudo: Pfad, Schritt, Einwände und alle Antworten (auch unlesbare) braucht der Server, um
+        # Sichtbarkeit und Pflichtfragen zu bestimmen. Aufrufer sind die öffentlichen Methoden, die
+        # den Lauf vorher als eigenen geprüft (_eigener_gesperrt) oder eben angelegt haben. Werte
+        # an den Client gehen nur mit Benutzerrechten (lesbar, lead, partner unten)
         lauf = self.sudo()
         antworten = lauf._antworten()
         # Werte nur, soweit der Benutzer sie lesen darf (besondere Kategorien: Regeln der Antwort)
@@ -417,6 +432,51 @@ class WbVoipSkriptLauf(models.Model):
             'antworten_unlesbar': unlesbar,
         }
 
+    @api.model
+    def _ziel_pruefen(self, lead_id, partner_id, anruf):
+        """Return ``(lead, partner)`` the run may be attached to, checked as the current user.
+
+        Answers are stored on the opportunity or contact, so the agent needs write access there
+        (like answers written to fields). With an opportunity the contact must be its contact or
+        belong to the same company (like the opportunity search of ``wb_voip_crm``); without an
+        opportunity the contact itself must be writable. A suggested contact (of the opportunity or
+        the call) that does not qualify is left out; an explicitly passed one raises.
+        """
+        lead = self.env['crm.lead']
+        if lead_id:
+            lead = lead.browse(lead_id).exists()
+            if not lead:
+                raise UserError(self.env._("The opportunity was not found."))
+            lead.check_access('write')
+        partner = self.env['res.partner']
+        if partner_id:
+            partner = partner.browse(partner_id).exists()
+            if not partner:
+                raise UserError(self.env._("The contact was not found."))
+            partner.check_access('read')
+            if lead:
+                if not self._kontakt_passt(lead, partner):
+                    raise UserError(self.env._("The contact does not belong to the opportunity."))
+            else:
+                partner.check_access('write')
+        elif lead:
+            # Kontakt des Vorgangs übernehmen, nur wenn der Benutzer ihn lesen darf
+            if lead.partner_id and lead.partner_id.has_access('read'):
+                partner = lead.partner_id
+        elif anruf.partner_id and anruf.partner_id.has_access('write'):
+            # Ohne Vorgang: Kontakt des Anrufs nur mit Schreibrecht (Antworten hängen dann an ihm)
+            partner = anruf.partner_id
+        return lead, partner
+
+    @api.model
+    def _kontakt_passt(self, lead, partner):
+        """Return whether ``partner`` is the contact of ``lead`` or of the same company."""
+        kontakt = lead.sudo().partner_id  # sudo: nur Vergleich der Ids, keine Werte an den Client
+        if not kontakt:
+            return False
+        return (partner == kontakt
+                or partner.sudo().commercial_partner_id == kontakt.commercial_partner_id)
+
     # --- Öffentliche Methoden -------------------------------------------------------------------
 
     @api.model
@@ -446,23 +506,7 @@ class WbVoipSkriptLauf(models.Model):
             if anruf.user_id != self.env.user:
                 # Administratoren sehen alle Anrufe, ein Skript läuft aber nur am eigenen
                 raise AccessError(self.env._("This is not your call."))
-        lead = self.env['crm.lead']
-        if lead_id:
-            lead = lead.browse(lead_id).exists()
-            if not lead:
-                raise UserError(self.env._("The opportunity was not found."))
-            lead.check_access('read')
-        partner = self.env['res.partner']
-        if partner_id:
-            partner = partner.browse(partner_id).exists()
-            if not partner:
-                raise UserError(self.env._("The contact was not found."))
-            partner.check_access('read')
-        else:
-            # Kontakt des Vorgangs bzw. Anrufs übernehmen, nur wenn der Benutzer ihn lesen darf
-            vorschlag = lead.partner_id or anruf.partner_id
-            if vorschlag and vorschlag.has_access('read'):
-                partner = vorschlag
+        lead, partner = self._ziel_pruefen(lead_id, partner_id, anruf)
 
         if anruf:
             bestehend = self.search(
@@ -471,6 +515,15 @@ class WbVoipSkriptLauf(models.Model):
                 return bestehend._zustand()
             if anruf.zustand in FINALE_ZUSTAENDE:
                 raise UserError(self.env._("The call has already ended."))
+        else:
+            # Ohne Anruf: offenen Lauf derselben Fassung für dasselbe Ziel wieder aufnehmen, statt
+            # bei jedem Start einen neuen anzulegen (Datensatzregel: nur eigene Läufe)
+            bestehend = self.search([
+                ('anruf_id', '=', False), ('fassung_id', '=', fassung.id),
+                ('user_id', '=', self.env.uid), ('beendet', '=', False),
+                ('lead_id', '=', lead.id), ('partner_id', '=', partner.id)], limit=1)
+            if bestehend:
+                return bestehend._zustand()
         if fassung.zustand != 'veroeffentlicht':
             raise UserError(self.env._("Only the published version of a call script can be started."))
         start = fassung.start_schritt_id

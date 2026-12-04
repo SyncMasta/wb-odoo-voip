@@ -1,3 +1,6 @@
+from types import SimpleNamespace
+from unittest.mock import patch
+
 from odoo.exceptions import AccessError, UserError, ValidationError
 from odoo.tools import SQL
 
@@ -51,6 +54,49 @@ class TestAktion(LaufCase):
         zustand = self.Lauf.wb_voip_skript_starten(
             params['fassung_id'], params['anruf_id'], params['lead_id'], params['partner_id'])
         self.assertEqual(zustand['schritt']['id'], self.start.id)
+
+    def test_nur_passende_ziele_uebergeben(self):
+        button = self._button()
+        fremd = self.env['res.partner'].create({'name': 'Fremder Anrufer'})
+        anruf = self._eigener_anruf(res_model='crm.lead', res_id=self.lead.id, partner_id=fremd.id)
+        params = anruf.wb_voip_aktion_ausfuehren(button.id)['params']
+        # Kontakt passt nicht zum Vorgang: nicht übergeben, der Start nimmt den des Vorgangs
+        self.assertEqual((params['lead_id'], params['partner_id']), (self.lead.id, False))
+        zustand = self.Lauf.wb_voip_skript_starten(
+            params['fassung_id'], params['anruf_id'], params['lead_id'], params['partner_id'])
+        self.assertEqual(self.Lauf.browse(zustand['lauf_id']).partner_id, self.kontakt)
+
+    def test_vorgang_ohne_schreibrecht_nicht_uebergeben(self):
+        self.env['ir.rule'].create({
+            'name': 'Test: Vorgang nur lesen', 'model_id': self.env['ir.model']._get_id('crm.lead'),
+            'domain_force': repr([('id', '!=', self.lead.id)]),
+            'perm_read': False, 'perm_write': True, 'perm_create': False, 'perm_unlink': False})
+        button = self._button()
+        anruf = self._eigener_anruf(res_model='crm.lead', res_id=self.lead.id,
+                                    partner_id=self.kontakt.id)
+        params = anruf.wb_voip_aktion_ausfuehren(button.id)['params']
+        self.assertEqual((params['lead_id'], params['partner_id']), (False, self.kontakt.id))
+        zustand = self.Lauf.wb_voip_skript_starten(
+            params['fassung_id'], params['anruf_id'], params['lead_id'], params['partner_id'])
+        lauf = self.Lauf.browse(zustand['lauf_id'])
+        self.assertEqual((lauf.lead_id, lauf.partner_id), (self.lead.browse(), self.kontakt))
+
+    def test_ohne_skript_lizenz_kein_button(self):
+        button = self._button()
+        anruf = self._eigener_anruf()
+        self.assertIn(button.id, [a['id'] for a in anruf.wb_voip_kontext()['aktionen']])
+        info = {code: SimpleNamespace(is_valid=code != 'VSKR', max_users=0,
+                                      user_message='' if code != 'VSKR' else 'fehlt')
+                for code in ('VOIP', 'VSKR')}
+        with patch.object(type(self.env['wb.license.client']), 'check_license',
+                          side_effect=lambda code, **_kw: info[code]):
+            self.assertNotIn(button.id, [a['id'] for a in anruf.wb_voip_kontext()['aktionen']])
+        # Lizenzprüfung scheitert technisch: Button fehlt, keine Ausnahme
+        with patch.object(type(self.env['wb.license.client']), 'check_license',
+                          side_effect=lambda code, **_kw: info['VOIP'] if code == 'VOIP'
+                          else (_ for _ in ()).throw(RuntimeError('Server weg'))), \
+                self.assertLogs('odoo.addons.wb_voip_skript.models.wb_voip_aktion', 'ERROR'):
+            self.assertNotIn(button.id, [a['id'] for a in anruf.wb_voip_kontext()['aktionen']])
 
     def test_vorgang_ohne_leserecht_nicht_uebergeben(self):
         self.user_a.group_ids = [

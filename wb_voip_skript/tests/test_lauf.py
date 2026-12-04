@@ -252,10 +252,17 @@ class TestLauf(LaufCase):
         with self.assertRaises(AccessError):
             lauf_b.wb_voip_skript_einwand(self.einwand_teuer.id)
         self.assertFalse(self.env['wb.voip.skript.lauf'].with_user(self.user_b).search([]))
-        # Der Editor liest Läufe seiner Firma, bedient sie aber nicht
-        self.assertIn(lauf, self.env['wb.voip.skript.lauf'].with_user(self.editor).search([]))
+        # Auch der Editor sieht fremde Läufe nicht (keine Übersicht über andere Agenten)
+        als_editor = self.env['wb.voip.skript.lauf'].with_user(self.editor)
+        self.assertNotIn(lauf, als_editor.search([]))
+        with self.assertRaises(AccessError):
+            lauf.with_user(self.editor).check_access('read')
         with self.assertRaises(AccessError):
             lauf.with_user(self.editor).wb_voip_skript_weiter({'raucher': False}, False)
+        # Seine eigenen Läufe sieht er wie jeder Agent
+        eigener = als_editor.browse(als_editor.wb_voip_skript_starten(
+            self.fassung.id, False, False, False)['lauf_id'])
+        self.assertEqual(als_editor.search([]), eigener)
 
     def test_lauf_nicht_direkt_schreibbar(self):
         lauf, _zustand = self._starten(self._anruf())
@@ -315,10 +322,14 @@ class TestLauf(LaufCase):
                           {'alter': 2 ** 60}, {'alter': True}):
             with self.assertRaises(UserError):
                 lauf.wb_voip_skript_weiter(antworten, False)
+        # Mehrfachauswahl: nie mehr Werte als Optionen, keine doppelten Werte
+        for themen in (['kfz', 'kfz'], ['kfz', 'haus', 'kfz'], ['kfz'] * 1000):
+            with self.assertRaises(UserError):
+                lauf.wb_voip_skript_weiter({'themen': themen}, False)
         lauf.wb_voip_skript_weiter(
-            {'termin': '2026-12-03', 'themen': ['kfz', 'kfz', 'haus'], 'alter': 42}, False)
+            {'termin': '2026-12-03', 'themen': ['haus', 'kfz'], 'alter': 42}, False)
         self.assertEqual(lauf._antworten(),
-                         {'termin': '2026-12-03', 'themen': ['kfz', 'haus'], 'alter': 42})
+                         {'termin': '2026-12-03', 'themen': ['haus', 'kfz'], 'alter': 42})
 
     def test_meldung_deutsch(self):
         self.env['res.lang']._activate_lang('de_DE')
@@ -431,3 +442,97 @@ class TestLauf(LaufCase):
         with self.assertRaises(AccessError):
             self.env['wb.voip.skript.lauf'].with_user(self.env.ref('base.public_user')) \
                 .wb_voip_skript_starten(self.fassung.id, False, False, False)
+
+
+class TestLaufZiel(LaufCase):
+    """Run targets: write access on the opportunity, contact matching it, runs without a call."""
+
+    def _nur_lesen(self, datensatz):
+        """Let users read but not change ``datensatz`` (global rule for write only)."""
+        self.env['ir.rule'].create({
+            'name': 'Test: nur lesen', 'model_id': self.env['ir.model']._get_id(datensatz._name),
+            'domain_force': repr([('id', '!=', datensatz.id)]),
+            'perm_read': False, 'perm_write': True, 'perm_create': False, 'perm_unlink': False})
+        self.assertTrue(datensatz.with_user(self.user_a).has_access('read'))
+        self.assertFalse(datensatz.with_user(self.user_a).has_access('write'))
+
+    def test_vorgang_braucht_schreibrecht(self):
+        self._nur_lesen(self.lead)
+        with self.assertRaises(AccessError):
+            self.Lauf.wb_voip_skript_starten(self.fassung.id, self._anruf().id, self.lead.id, False)
+
+    def test_kontakt_muss_zum_vorgang_passen(self):
+        fremd = self.env['res.partner'].create({'name': 'Fremder Kontakt'})
+        with self.assertRaises(UserError):
+            self.Lauf.wb_voip_skript_starten(
+                self.fassung.id, self._anruf().id, self.lead.id, fremd.id)
+        # Ansprechpartner derselben Firma passt (wie die Vorgangssuche von wb_voip_crm)
+        firma = self.env['res.partner'].create({'name': 'Skript Firma', 'is_company': True})
+        self.kontakt.parent_id = firma
+        kollege = self.env['res.partner'].create({'name': 'Kollege', 'parent_id': firma.id})
+        zustand = self.Lauf.wb_voip_skript_starten(
+            self.fassung.id, self._anruf().id, self.lead.id, kollege.id)
+        self.assertEqual(self.Lauf.browse(zustand['lauf_id']).partner_id, kollege)
+        # Vorgang ohne Kontakt: kein Kontakt passt
+        ohne = self.env['crm.lead'].create({'name': 'Ohne Kontakt', 'type': 'opportunity'})
+        with self.assertRaises(UserError):
+            self.Lauf.wb_voip_skript_starten(
+                self.fassung.id, self._anruf().id, ohne.id, self.kontakt.id)
+
+    def test_kontakt_ohne_vorgang_braucht_schreibrecht(self):
+        self._nur_lesen(self.kontakt)
+        with self.assertRaises(AccessError):
+            self.Lauf.wb_voip_skript_starten(
+                self.fassung.id, self._anruf().id, False, self.kontakt.id)
+        # Kontakt des Anrufs ohne Schreibrecht: Lauf startet ohne Kontakt
+        anruf = self._anruf()
+        anruf.partner_id = self.kontakt
+        zustand = self.Lauf.wb_voip_skript_starten(self.fassung.id, anruf.id, False, False)
+        self.assertFalse(self.Lauf.browse(zustand['lauf_id']).partner_id)
+
+    def test_kontakt_des_anrufs_mit_schreibrecht(self):
+        anruf = self._anruf()
+        anruf.partner_id = self.kontakt
+        zustand = self.Lauf.wb_voip_skript_starten(self.fassung.id, anruf.id, False, False)
+        self.assertEqual(self.Lauf.browse(zustand['lauf_id']).partner_id, self.kontakt)
+
+    def test_ohne_anruf_offenen_lauf_wieder_aufnehmen(self):
+        lauf, _zustand = self._starten()
+        self.assertFalse(lauf.anruf_id)
+        lauf.wb_voip_skript_weiter({'raucher': False}, False)
+        # Zweiter Start für denselben Vorgang: derselbe Lauf, an derselben Stelle
+        lauf2, zustand = self._starten()
+        self.assertEqual(lauf2, lauf)
+        self.assertEqual(zustand['schritt']['id'], self.s5a.id)
+        # Anderes Ziel: eigener Lauf
+        anderer = self.env['crm.lead'].create({
+            'name': 'Anderer Vorgang', 'type': 'opportunity', 'partner_id': self.kontakt.id})
+        zustand = self.Lauf.wb_voip_skript_starten(self.fassung.id, False, anderer.id, False)
+        self.assertNotEqual(zustand['lauf_id'], lauf.id)
+        # Nach dem Ende entsteht beim nächsten Start ein neuer Lauf
+        lauf.wb_voip_skript_weiter({}, self.knopf.id)
+        lauf.wb_voip_skript_weiter({}, False)
+        self.assertTrue(lauf.beendet)
+        lauf3, _zustand = self._starten()
+        self.assertNotEqual(lauf3, lauf)
+        self.assertEqual(self.Lauf.search_count([
+            ('anruf_id', '=', False), ('lead_id', '=', self.lead.id), ('beendet', '=', False)]), 1)
+
+    def test_ohne_anruf_je_agent_eigener_lauf(self):
+        lauf, _zustand = self._starten()
+        self.user_b.group_ids = [(4, self.env.ref('sales_team.group_sale_salesman_all_leads').id)]
+        zustand = self.env['wb.voip.skript.lauf'].with_user(self.user_b).wb_voip_skript_starten(
+            self.fassung.id, False, self.lead.id, False)
+        self.assertNotEqual(zustand['lauf_id'], lauf.id)
+
+    def test_platzhalter_nicht_in_attributen(self):
+        _skript, fassung = self._skript('Link')
+        ende = self._schritt(fassung, 'Ende', ist_ende=True, text=(
+            '<p><a href="https://example.com/{name}">Link {name}</a></p>'))
+        fassung.start_schritt_id = ende
+        fassung.with_user(self.editor).action_veroeffentlichen()
+        self.kontakt.name = 'javascript:alert(1)'
+        _lauf, zustand = self._starten(self._anruf(), fassung=fassung)
+        text = zustand['schritt']['text']
+        self.assertIn('Link javascript:alert(1)</a>', text)
+        self.assertNotIn('href="javascript', text)
