@@ -1,6 +1,6 @@
 # Setting up WB VoIP
 
-This guide covers the setup of `wb_voip`, `wb_voip_crm` and the PBX adapters (`wb_voip_anlagen`, plus `wb_voip_ansitel` for Ansitel PBXs) in Odoo 19. It is written for the person who
+This guide covers the setup of `wb_voip`, `wb_voip_crm` and the PBX adapters (`wb_voip_anlagen`, plus `wb_voip_ansitel` for Ansitel PBXs) in Odoo 19; section 9a covers the call lists (`wb_voip_kampagne`). It is written for the person who
 runs Odoo (access to the server and to system administration). The German version is
 [einrichtung.md](einrichtung.md). Features and status: [README](../README.md) (German).
 
@@ -359,6 +359,146 @@ No setup of its own; rights and PBX follow `wb_voip`.
 - **Call button "Create opportunity"** (Settings › Technical › WB VoIP › Call buttons) with a title template (`{kontakt}`,
   `{nummer}`, `{datum}`) and optionally a sales team; created with the user's rights.
 - Known limit: opportunities on employees of a company contact are not found when the company itself calls.
+
+## 9a. Call lists (`wb_voip_kampagne`)
+
+Call lists with a power and a preview dialer: leads from a CRM filter or a webhook are called agent by agent. The module
+needs `wb_voip_skript` (call scripts, which in turn needs `wb_voip_crm`), the licence products `VOIP`, `VSKR` and `VKMP`,
+and is not installed automatically. There is **no predictive dialer**: an agent only ever has one call. **Without a
+valid licence no lead is lost:** the webhook and the filter sync keep running; only fetching, dialling, booking and the
+workplace are blocked ("License expired.").
+
+**Rights.** Group "WB VoIP Campaigns: Agent" fetches and dials leads (and implies the VoIP user group and "Sales: Own
+Documents Only"). Group "WB VoIP Campaigns: Manager" maintains lists, assignment groups, closing codes and the
+do-not-call list, reads the statistics and implies "Sales: All Documents"; with `sale` installed managers therefore see
+**all quotations and orders**. Agents read all entries of their lists **including the phone numbers**; they see an
+opportunity only while they are working on it (edit lock) or are responsible for its callback, plus whatever the CRM rules
+allow anyway (e.g. opportunities without a salesperson). Lists are separated per company; an opportunity without a company
+that appears in the lists of several companies is protected only by the per-number lock.
+
+### Create a list
+
+1. Menu **Call lists › Configuration › Call lists › New**. Name, company, optionally a call script and managers.
+2. **Mode:** *Preview* shows the lead and waits for "Call". *Power* starts a countdown after each result (wrap-up time,
+   default 15 s) and then dials the next lead itself.
+3. Tab **Source:** a filter on opportunities (domain editor). Matching opportunities are taken over as entries on a
+   regular basis; "Sync filter now" triggers it. Entries can also be added and removed by hand.
+4. Tab **Agents:** users and/or sales teams.
+5. Tab **Calling rules:** call days and hours in the time zone of the company (default Mon-Fri, 09:00-20:00), maximum
+   attempts (default 5), the list's waiting time (default 3 days, overridable per result, e.g. busy 30 minutes) and the
+   consent types that allow dialling (default: only "Explicit consent"). "When exhausted" sets a stage and tags once all
+   attempts are used.
+6. Tab **Closing codes:** per code a base result (reached, not reached, voicemail, busy, wrong number) and a follow-up:
+   back to the pool, callback, next stage (triggers the seller assignment), mark as lost, do not call again or remove from
+   the list. Callbacks stay with the agent; one that is a working day (Mon-Fri) overdue goes back to the pool.
+7. A lead is given to **one** agent only and is locked when fetched (10 minutes without action; while the card is open the
+   workplace renews the lock every 4 minutes).
+
+**Power and skipping.** Power fetches the next lead at the start of the countdown so that the card and "Skip" are
+available. Pause, a hidden tab, an incoming call or leaving the workplace release the lead at once. "Skip" in preview asks
+for no reason (free text would end up on the opportunity). A released or skipped entry rests for 10 minutes so that it does
+not come back immediately. The phone runs in the softphone tab only; other tabs point to it.
+
+**Workplace variants.** A: full screen (menu "Call lists"), B: tab "Lists" in the softphone (preview collapsed), C: bar on
+the opportunity form (the bar may move on to the next lead by itself). Every user chooses in "My Preferences › Telephony";
+the company default can be set by **administrators only** in Settings › **WB VoIP** › "Call lists" (default: full
+screen). A change takes effect after reloading the page.
+
+### Consent and do-not-call list
+
+Consent is a **hard check** in power and preview mode: a lead without a consent type the list accepts is never fetched and
+"Call" is blocked. The type "None" cannot be selected for a list; "verbally on the call" does not exist.
+
+- **UWG.** Advertising calls to consumers need prior express consent (§ 7 (2) no. 1 UWG, Germany); the evidence must be
+  kept (§ 7a UWG). "Existing customer" and "Presumed B2B interest" apply to companies (or contacts of a company) only and
+  cannot be chosen otherwise. Type, time, wording and source are on the opportunity (tracked). If the opportunity is
+  deleted, a minimal evidence (number only as a hash, time, wording, source) stays for five years after the consent date;
+  a daily job deletes it afterwards.
+- **Never suppress the caller number.** Advertising calls with a suppressed number are prohibited and can be fined. Make
+  sure the trunk sends the number; the module does not check it.
+- **Do-not-call list** (Call lists › Configuration › Do-not-call list): normalised numbers per company. "Do not call again"
+  adds to it; listed numbers are never fetched, not even in preview mode.
+- This section is not legal advice; the operator is responsible for lawful calling.
+
+### Webhook (example: Meta Lead Ads via Zapier or Make)
+
+In the tab **Webhook** press "Generate webhook URL", copy the URL at once (it is shown only once, Odoo stores a hash only)
+and tick "Webhook active". The URL looks like `https://<your-odoo>/wb_voip/kampagne/eingang/<secret>`.
+
+- **The URL contains the secret: treat it like a password.** If it shows up anywhere (for instance in access or proxy
+  logs), generate a new one with "Generate new webhook URL"; the old one stops working.
+- Only `POST` with JSON (`application/json`) or a form (`application/x-www-form-urlencoded`) is accepted;
+  `multipart/form-data` is refused with 400. The reply is always `{"ok": true}` or `{"ok": false}` with status 200, 400,
+  404, 413, 429 or 500, never with details. Limits: 64 KiB per request, 200 fields, 60 requests per minute per list and 20
+  per minute per IP.
+- A phone number or an email address is required, otherwise 400.
+
+Set up in Zapier ("Webhooks by Zapier › POST") or Make ("HTTP › Make a request"), trigger "New Lead" of Facebook Lead Ads,
+payload type **JSON**:
+
+| Webhook field | Content from the lead |
+|---|---|
+| `id` | Meta lead id (idempotency key) |
+| `name` | full name |
+| `telefon` | phone number |
+| `email` | email address |
+| `firma` | company name (if the form asks for it) |
+| `einwilligung_text` | the form's consent text, **word for word** |
+| `einwilligung_art` | `ausdruecklich` if the form asks for explicit consent |
+| `einwilligung_zeit` | time of the submission (ISO 8601 or Unix seconds) |
+| `utm_source`, `utm_campaign` | e.g. `meta` and the campaign name |
+
+**Field mapping.** Without a mapping an incoming field is used if it carries the name of the target (`vorname`,
+`nachname`, `name`, `telefon`, `email`, `firma`, `einwilligung_art`, `einwilligung_text`, `einwilligung_zeit`,
+`utm_source`, `utm_campaign`, `notiz`). If your fields have other names (e.g. `full_name`, `phone_number`), enter one row
+per field under "Webhook field mapping": incoming field and target. Fields without a target end up in the description of
+the opportunity.
+
+**Send the consent.** Send the **consent text of the form** with every lead: it is your evidence. `einwilligung_art` takes
+only `ausdruecklich`, `bestandskunde` or `b2b_mutmasslich`; if it is missing or invalid, the list's "Consent without
+information" applies (default "None", and the lead is then not called).
+
+**Idempotency and duplicates.**
+
+- Send the header `Idempotency-Key` or the field `id` (at most 128 characters): a repeated key creates nothing new. Keys
+  are remembered for **30 days**, the retention of the intake log (Call lists › Configuration › Webhook intake).
+- **Contacts are never modified.** A contact is found by phone number or email address and only linked. If the email
+  address matches but the number does not, the opportunity is created without a contact and carries the hint "Possible
+  duplicate contact."; a manager links it by hand.
+- If someone submits again whose opportunity is still on the list, only a note is added. An opportunity whose entry was
+  **removed** from the list is **not** reopened by a new submission: only a note is added, and the manager decides.
+
+### Assignment groups (seller assignment)
+
+When a closing code moves the stage on, the lead goes to a seller; the agent is not automatically the seller. Tab
+**Assignment** of the list: *Agent himself* (the agent becomes the seller), *Dynamic* (one group without agents hands out
+at random), *1:1* (one group per agent with one seller) or *n:m* (groups of agents and sellers). Each group distributes
+*Random*, *Round robin* or *Workload* (open opportunities of the seller, optionally weighted); "Takes leads" takes a seller
+out temporarily. An agent is in at most one group per list; agents without a group use the **standard group** (a group
+without agents). If no seller is available, the agent becomes the seller and the managers get a hint. The seller receives
+an activity "New lead from …" with a fixed text; the agent's note stays in the call log only.
+
+The filter of a list is validated with the rights of the editor when saved, but the periodic sync runs with elevated
+rights: a filter can later match more opportunities than at save time. Check filters carefully and keep the group of
+managers small.
+
+### Statistics, works council and retention
+
+Call lists › Configuration › **Statistics** (pivot and graph, managers only): open entries, reached, closings, attempts and
+the average duration of reached calls. The duration comes from the call log; with `wb_voip_ansitel` it comes from the PBX
+call list, but that source applies only after an update (`-u wb_voip_kampagne`). The **objection frequency** is counted per
+script of the list, not per list: lists with the same script share it.
+
+- **Per-agent analysis** exists only with the company switch `wb_voip_kampagne_agent_auswertung` (off by default; it has no
+  settings field yet and is set on the company record by an administrator). Without it the statistics contain no agent.
+  **A list with a single agent is attributable to one person even without the switch.**
+- A performance evaluation of individual employees is a technical means of monitoring behaviour and performance and
+  requires co-determination where a works council exists (§ 87 (1) no. 6 BetrVG, Germany); under the GDPR you also need a
+  legal basis and must inform the employees (Art. 6, 13 GDPR). Involve the works council before you set the switch or
+  build lists for single agents.
+- **Retention.** A daily job deletes the booking rows of the statistics (one per booked result) after
+  `wb_voip_kampagne.buchung_tage` days (system parameter, default **365**; invalid values count as 365). The webhook intake
+  log is deleted after 30 days, consent evidence after five years.
 
 ## 10. PBX integration (`wb_voip_anlagen`, adapters)
 

@@ -1,0 +1,2025 @@
+# Translation of Odoo Server.
+# This file contains the translation of the following modules:
+# 	* wb_voip_kampagne
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo Server 19.0\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-04 23:50+0000\n"
+"PO-Revision-Date: 2026-12-04 23:50+0000\n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"Language: de\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: \n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#. module: wb_voip_kampagne
+#. odoo-python
+#: code:addons/wb_voip_kampagne/models/liste.py:0
+msgid "%s new entries."
+msgstr "%s neue Einträge."
+
+#. module: wb_voip_kampagne
+#. odoo-javascript
+#: code:addons/wb_voip_kampagne/static/src/steuerung/verlassen.js:0
+msgid "A call is in progress or its result is not booked yet. If you leave, the result is not recorded."
+msgstr "Ein Anruf läuft oder sein Ergebnis ist noch nicht gebucht. Wenn Sie die Seite verlassen, wird das Ergebnis nicht erfasst."
+
+#. module: wb_voip_kampagne
+#: model:ir.model.constraint,message:wb_voip_kampagne.constraint_wb_voip_kampagne_gruppe_standard_je_liste
+msgid "A call list can only have one standard group (group without agents)."
+msgstr "Eine Anrufliste kann nur eine Standardgruppe haben (Gruppe ohne Agenten)."
+
+#. module: wb_voip_kampagne
+#. odoo-python
+#: code:addons/wb_voip_kampagne/models/liste.py:0
+msgid "A call list cannot accept leads without consent."
+msgstr "Eine Anrufliste darf keine Leads ohne Einwilligung annehmen."
+
+#. module: wb_voip_kampagne
+#. odoo-python
+#: code:addons/wb_voip_kampagne/models/liste.py:0
+msgid "A filter must be a list of conditions."
+msgstr "Ein Filter muss eine Liste von Bedingungen sein."
+
+#. module: wb_voip_kampagne
+#: model_terms:ir.actions.act_window,help:wb_voip_kampagne.liste_action
+msgid "A filter on opportunities decides who is called; agents fetch one lead after the other."
+msgstr "Ein Filter auf Vorgänge bestimmt, wer angerufen wird; die Agenten holen einen Lead nach dem anderen."
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields.selection,name:wb_voip_kampagne.selection__wb_voip_kampagne_eingang__ergebnis__angenommen
+msgid "Accepted"
+msgstr "Angenommen"
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_liste__einwilligung_arten
+msgid "Accepted consent"
+msgstr "Anerkannte Einwilligung"
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_liste__active
+msgid "Active"
+msgstr "Aktiv"
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_sperrliste__user_id
+msgid "Added by"
+msgstr "Hinzugefügt von"
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_eintrag__erstellt_am
+msgid "Added on"
+msgstr "Hinzugefügt am"
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_buchung__user_id
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_statistik__agent_id
+#: model_terms:ir.ui.view,arch_db:wb_voip_kampagne.statistik_view_search
+msgid "Agent"
+msgstr "Agent"
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields.selection,name:wb_voip_kampagne.selection__wb_voip_kampagne_liste__zuordnung_art__agent
+msgid "Agent himself"
+msgstr "Agent selbst"
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields,help:wb_voip_kampagne.field_wb_voip_kampagne_liste__zuordnung_art
+msgid "Agent himself: the agent becomes the seller. Dynamic: one group without agents hands out at random. 1:1: one group per agent with one seller. n:m: groups of agents and sellers."
+msgstr "Agent selbst: Der Agent wird Verkäufer. Dynamisch: Eine Gruppe ohne Agenten verteilt nach Zufall. 1:1: Je Agent eine Gruppe mit einem Verkäufer. n:m: Gruppen aus Agenten und Verkäufern."
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_res_company__wb_voip_kampagne_agent_auswertung
+msgid "Agent statistics in campaigns"
+msgstr "Agentenauswertung in Anruflisten"
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_liste__team_ids
+msgid "Agent teams"
+msgstr "Agententeams"
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_gruppe__agent_ids
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_liste__agent_ids
+#: model_terms:ir.ui.view,arch_db:wb_voip_kampagne.liste_view_form
+msgid "Agents"
+msgstr "Agenten"
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields,help:wb_voip_kampagne.field_wb_voip_kampagne_gruppe__ist_standard
+msgid "Agents without a group of their own use this group."
+msgstr "Agenten ohne eigene Gruppe nutzen diese Gruppe."
+
+#. module: wb_voip_kampagne
+#: model_terms:ir.ui.view,arch_db:wb_voip_kampagne.liste_view_form
+msgid ""
+"Agents without a group use the standard group (group without agents). Without a\n"
+"                                group or an available seller the agent becomes the seller and the managers get a hint."
+msgstr ""
+"Agenten ohne Gruppe nutzen die Standardgruppe (Gruppe ohne Agenten). Gibt es keine\n"
+"                                Gruppe oder keinen verfügbaren Verkäufer, wird der Agent selbst Verkäufer und die Verwalter erhalten einen Hinweis."
+
+#. module: wb_voip_kampagne
+#. odoo-python
+#: code:addons/wb_voip_kampagne/models/zuordnung.py:0
+msgid "An agent can only be in one assignment group per call list: %(agenten)s (%(gruppe)s)."
+msgstr "Ein Agent kann je Anrufliste nur in einer Zuordnungsgruppe sein: %(agenten)s (%(gruppe)s)."
+
+#. module: wb_voip_kampagne
+#. odoo-python
+#: code:addons/wb_voip_kampagne/models/liste.py:0
+msgid "Appointment"
+msgstr "Termin"
+
+#. module: wb_voip_kampagne
+#: model_terms:ir.ui.view,arch_db:wb_voip_kampagne.liste_view_form
+#: model_terms:ir.ui.view,arch_db:wb_voip_kampagne.liste_view_search
+msgid "Archived"
+msgstr "Archiviert"
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields.selection,name:wb_voip_kampagne.selection__wb_voip_kampagne_eintrag__zustand__zugeordnet
+msgid "Assigned"
+msgstr "Zugeordnet"
+
+#. module: wb_voip_kampagne
+#: model_terms:ir.ui.view,arch_db:wb_voip_kampagne.liste_view_form
+msgid "Assignment"
+msgstr "Zuordnung"
+
+#. module: wb_voip_kampagne
+#: model_terms:ir.ui.view,arch_db:wb_voip_kampagne.liste_view_form
+msgid "Assignment group"
+msgstr "Zuordnungsgruppe"
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_liste__gruppe_ids
+msgid "Assignment groups"
+msgstr "Zuordnungsgruppen"
+
+#. module: wb_voip_kampagne
+#. odoo-python
+#: code:addons/wb_voip_kampagne/models/liste.py:0
+msgid "At least one attempt is required."
+msgstr "Mindestens ein Versuch ist erforderlich."
+
+#. module: wb_voip_kampagne
+#. odoo-javascript
+#: code:addons/wb_voip_kampagne/static/src/steuerung/listen_steuerung.xml:0
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_eintrag__versuche
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_statistik__versuche
+#: model_terms:ir.ui.view,arch_db:wb_voip_kampagne.statistik_view_list
+#: model_terms:ir.ui.view,arch_db:wb_voip_kampagne.statistik_view_search
+msgid "Attempts"
+msgstr "Versuche"
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_statistik__dauer_erreicht_s
+#: model_terms:ir.ui.view,arch_db:wb_voip_kampagne.statistik_view_list
+msgid "Avg. call duration (s)"
+msgstr "Ø Gesprächsdauer (s)"
+
+#. module: wb_voip_kampagne
+#. odoo-javascript
+#: code:addons/wb_voip_kampagne/static/src/arbeitsplatz/arbeitsplatz.xml:0
+msgid "Avg. duration"
+msgstr "Ø Dauer"
+
+#. module: wb_voip_kampagne
+#. odoo-javascript
+#: code:addons/wb_voip_kampagne/static/src/steuerung/listen_steuerung.js:0
+msgid "B2B (presumed)"
+msgstr "B2B (mutmaßlich)"
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields.selection,name:wb_voip_kampagne.selection__wb_voip_kampagne_abschluss__folge__topf
+msgid "Back to pool"
+msgstr "Zurück in den Topf"
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields.selection,name:wb_voip_kampagne.selection__res_company__wb_voip_kampagne_arbeitsplatz__leiste
+#: model:ir.model.fields.selection,name:wb_voip_kampagne.selection__res_users__wb_voip_kampagne_arbeitsplatz__leiste
+msgid "Bar on the opportunity"
+msgstr "Leiste am Vorgang"
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_buchung__datum
+msgid "Booked on"
+msgstr "Gebucht am"
+
+#. module: wb_voip_kampagne
+#. odoo-javascript
+#. odoo-python
+#: code:addons/wb_voip_kampagne/models/liste.py:0
+#: code:addons/wb_voip_kampagne/static/src/steuerung/listen_steuerung.js:0
+msgid "Busy"
+msgstr "Besetzt"
+
+#. module: wb_voip_kampagne
+#. odoo-javascript
+#: code:addons/wb_voip_kampagne/static/src/steuerung/listen_steuerung.xml:0
+msgid "Call"
+msgstr "Anrufen"
+
+#. module: wb_voip_kampagne
+#. odoo-python
+#: code:addons/wb_voip_kampagne/models/liste.py:0
+msgid "Call back"
+msgstr "Zurückrufen"
+
+#. module: wb_voip_kampagne
+#: model_terms:ir.ui.view,arch_db:wb_voip_kampagne.liste_view_form
+msgid "Call days"
+msgstr "Anruftage"
+
+#. module: wb_voip_kampagne
+#. odoo-javascript
+#: code:addons/wb_voip_kampagne/static/src/steuerung/listen_steuerung.xml:0
+msgid "Call did not start: enter result"
+msgstr "Anruf nicht gestartet: Ergebnis eintragen"
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_liste__anrufzeit_von
+msgid "Call from"
+msgstr "Anruf ab"
+
+#. module: wb_voip_kampagne
+#. odoo-javascript
+#: code:addons/wb_voip_kampagne/static/src/arbeitsplatz/arbeitsplatz.xml:0
+#: code:addons/wb_voip_kampagne/static/src/leiste/vorgang_leiste.xml:0
+#: code:addons/wb_voip_kampagne/static/src/reiter/listen_reiter.xml:0
+#: model:ir.model,name:wb_voip_kampagne.model_wb_voip_kampagne_liste
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_abschluss__liste_id
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_buchung__liste_id
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_eingang__liste_id
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_eintrag__liste_id
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_gruppe__liste_id
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_sperrfrist_ergebnis__liste_id
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_statistik__liste_id
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_webhook_feld__liste_id
+#: model_terms:ir.ui.view,arch_db:wb_voip_kampagne.eingang_view_search
+#: model_terms:ir.ui.view,arch_db:wb_voip_kampagne.liste_view_form
+#: model_terms:ir.ui.view,arch_db:wb_voip_kampagne.statistik_view_search
+msgid "Call list"
+msgstr "Anrufliste"
+
+#. module: wb_voip_kampagne
+#. odoo-python
+#: code:addons/wb_voip_kampagne/models/zuordnung.py:0
+msgid "Call list %(liste)s has no assignment group for %(agent)s: the lead was assigned to the agent. Please check the seller assignment."
+msgstr "Die Anrufliste %(liste)s hat keine Zuordnungsgruppe für %(agent)s: Der Lead wurde dem Agenten zugeordnet. Bitte prüfen Sie die Verkäuferzuordnung."
+
+#. module: wb_voip_kampagne
+#. odoo-python
+#: code:addons/wb_voip_kampagne/models/ergebnis.py:0
+msgid "Call list %(liste)s, closing code %(abschluss)s. The agent's note is in the call log."
+msgstr "Anrufliste %(liste)s, Abschlusscode %(abschluss)s. Die Notiz des Agenten steht im Anrufprotokoll."
+
+#. module: wb_voip_kampagne
+#: model:ir.model,name:wb_voip_kampagne.model_wb_voip_kampagne_buchung
+msgid "Call list booking"
+msgstr "Buchung der Anrufliste"
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_crm_lead__wb_voip_kampagne_eintrag_ids
+msgid "Call list entries"
+msgstr "Einträge der Anrufliste"
+
+#. module: wb_voip_kampagne
+#. odoo-javascript
+#: code:addons/wb_voip_kampagne/static/src/bloecke_listeneintrag.js:0
+#: model:ir.model,name:wb_voip_kampagne.model_wb_voip_kampagne_eintrag
+#: model:ir.model.fields.selection,name:wb_voip_kampagne.selection__wb_voip_layout_block__art__listeneintrag
+msgid "Call list entry"
+msgstr "Eintrag der Anrufliste"
+
+#. module: wb_voip_kampagne
+#: model:ir.actions.act_window,name:wb_voip_kampagne.statistik_action
+#: model:ir.actions.server,name:wb_voip_kampagne.statistik_server_action
+#: model:ir.model,name:wb_voip_kampagne.model_wb_voip_kampagne_statistik
+#: model_terms:ir.ui.view,arch_db:wb_voip_kampagne.statistik_view_graph
+#: model_terms:ir.ui.view,arch_db:wb_voip_kampagne.statistik_view_list
+#: model_terms:ir.ui.view,arch_db:wb_voip_kampagne.statistik_view_pivot
+#: model_terms:ir.ui.view,arch_db:wb_voip_kampagne.statistik_view_search
+msgid "Call list statistics"
+msgstr "Auswertung der Anruflisten"
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_res_company__wb_voip_kampagne_arbeitsplatz
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_res_config_settings__wb_voip_kampagne_arbeitsplatz
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_res_users__wb_voip_kampagne_arbeitsplatz
+msgid "Call list workplace"
+msgstr "Arbeitsplatz für Anruflisten"
+
+#. module: wb_voip_kampagne
+#. odoo-javascript
+#: code:addons/wb_voip_kampagne/static/src/bloecke_listeneintrag.xml:0
+#: model:ir.actions.act_window,name:wb_voip_kampagne.liste_action
+#: model:ir.actions.client,name:wb_voip_kampagne.arbeitsplatz_action
+#: model:ir.actions.client,name:wb_voip_kampagne.einstieg_action
+#: model:ir.ui.menu,name:wb_voip_kampagne.menu_listen
+#: model:ir.ui.menu,name:wb_voip_kampagne.menu_root
+#: model_terms:ir.ui.view,arch_db:wb_voip_kampagne.liste_view_list
+#: model_terms:ir.ui.view,arch_db:wb_voip_kampagne.res_config_settings_view_form_wb_voip_kampagne
+#: model_terms:ir.ui.view,arch_db:wb_voip_kampagne.res_users_view_form_simple_wb_voip_kampagne
+msgid "Call lists"
+msgstr "Anruflisten"
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_buchung__protokoll_id
+msgid "Call log"
+msgstr "Anrufprotokoll"
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_liste__skript_id
+msgid "Call script"
+msgstr "Gesprächsskript"
+
+#. module: wb_voip_kampagne
+#: model:ir.model,name:wb_voip_kampagne.model_wb_voip_skript_antwort
+msgid "Call script answer"
+msgstr "Antwort im Gesprächsskript"
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_liste__anrufzeit_bis
+msgid "Call until"
+msgstr "Anruf bis"
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields.selection,name:wb_voip_kampagne.selection__wb_voip_kampagne_abschluss__folge__wiedervorlage
+#: model:ir.model.fields.selection,name:wb_voip_kampagne.selection__wb_voip_kampagne_eintrag__zustand__wiedervorlage
+msgid "Callback"
+msgstr "Rückruf"
+
+#. module: wb_voip_kampagne
+#. odoo-python
+#: code:addons/wb_voip_kampagne/models/ergebnis.py:0
+msgid "Callback (%s)"
+msgstr "Rückruf (%s)"
+
+#. module: wb_voip_kampagne
+#. odoo-python
+#: code:addons/wb_voip_kampagne/models/ergebnis.py:0
+msgid "Callback agreed in call list %(liste)s (%(abschluss)s)."
+msgstr "Rückruf vereinbart in Anrufliste %(liste)s (%(abschluss)s)."
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_eintrag__wiedervorlage_am
+msgid "Callback at"
+msgstr "Rückruf am"
+
+#. module: wb_voip_kampagne
+#. odoo-javascript
+#: code:addons/wb_voip_kampagne/static/src/arbeitsplatz/arbeitsplatz.js:0
+#: code:addons/wb_voip_kampagne/static/src/reiter/listen_reiter.js:0
+msgid "Callback due"
+msgstr "Rückruf fällig"
+
+#. module: wb_voip_kampagne
+#. odoo-python
+#: code:addons/wb_voip_kampagne/models/ergebnis.py:0
+msgid "Callback of %(agent)s overdue: back to the pool of call list %(liste)s."
+msgstr "Rückruf von %(agent)s überfällig: zurück in den Topf der Anrufliste %(liste)s."
+
+#. module: wb_voip_kampagne
+#. odoo-javascript
+#: code:addons/wb_voip_kampagne/static/src/steuerung/listen_steuerung.xml:0
+msgid "Callback on"
+msgstr "Rückruf am"
+
+#. module: wb_voip_kampagne
+#: model_terms:ir.ui.view,arch_db:wb_voip_kampagne.liste_view_form
+msgid "Calling rules"
+msgstr "Anrufregeln"
+
+#. module: wb_voip_kampagne
+#. odoo-javascript
+#: code:addons/wb_voip_kampagne/static/src/arbeitsplatz/arbeitsplatz.xml:0
+msgid "Calls"
+msgstr "Anrufe"
+
+#. module: wb_voip_kampagne
+#: model_terms:ir.ui.view,arch_db:wb_voip_kampagne.webhook_url_view_form
+msgid "Close"
+msgstr "Schließen"
+
+#. module: wb_voip_kampagne
+#: model:ir.model,name:wb_voip_kampagne.model_wb_voip_kampagne_abschluss
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_buchung__abschluss_id
+msgid "Closing code"
+msgstr "Abschlusscode"
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_liste__abschluss_ids
+#: model_terms:ir.ui.view,arch_db:wb_voip_kampagne.liste_view_form
+msgid "Closing codes"
+msgstr "Abschlusscodes"
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_statistik__abschluesse
+#: model_terms:ir.ui.view,arch_db:wb_voip_kampagne.statistik_view_list
+msgid "Closings"
+msgstr "Abschlüsse"
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_abschluss__code
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_einwilligungsart__code
+msgid "Code"
+msgstr "Code"
+
+#. module: wb_voip_kampagne
+#: model:ir.model,name:wb_voip_kampagne.model_res_company
+msgid "Companies"
+msgstr "Firmen"
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_abschluss__company_id
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_buchung__company_id
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_eingang__company_id
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_eintrag__company_id
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_einwilligung_nachweis__company_id
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_gruppe__company_id
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_gruppe_vk__company_id
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_liste__company_id
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_nummer__company_id
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_sperrfrist_ergebnis__company_id
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_sperrliste__company_id
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_statistik__company_id
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_webhook_feld__company_id
+#: model:ir.model.fields.selection,name:wb_voip_kampagne.selection__wb_voip_kampagne_webhook_feld__ziel__firma
+#: model_terms:ir.ui.view,arch_db:wb_voip_kampagne.statistik_view_search
+msgid "Company"
+msgstr "Firma"
+
+#. module: wb_voip_kampagne
+#: model_terms:ir.ui.view,arch_db:wb_voip_kampagne.res_users_view_form_simple_wb_voip_kampagne
+msgid "Company default"
+msgstr "Firmenstandard"
+
+#. module: wb_voip_kampagne
+#: model:ir.model,name:wb_voip_kampagne.model_res_config_settings
+msgid "Config Settings"
+msgstr "Konfigurationseinstellungen"
+
+#. module: wb_voip_kampagne
+#: model:ir.ui.menu,name:wb_voip_kampagne.menu_konfiguration
+msgid "Configuration"
+msgstr "Konfiguration"
+
+#. module: wb_voip_kampagne
+#. odoo-javascript
+#: code:addons/wb_voip_kampagne/static/src/steuerung/listen_steuerung.xml:0
+#: model_terms:ir.ui.view,arch_db:wb_voip_kampagne.crm_lead_view_form_wb_voip_kampagne
+msgid "Consent"
+msgstr "Einwilligung"
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_crm_lead__wb_voip_einwilligung_datum
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_einwilligung_nachweis__datum
+#: model:ir.model.fields.selection,name:wb_voip_kampagne.selection__wb_voip_kampagne_webhook_feld__ziel__einwilligung_zeit
+msgid "Consent date"
+msgstr "Datum der Einwilligung"
+
+#. module: wb_voip_kampagne
+#: model:ir.model,name:wb_voip_kampagne.model_wb_voip_kampagne_einwilligung_nachweis
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_crm_lead__wb_voip_einwilligung_nachweis
+msgid "Consent evidence"
+msgstr "Einwilligungsnachweis"
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_crm_lead__wb_voip_einwilligung_quelle
+msgid "Consent source"
+msgstr "Quelle der Einwilligung"
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_crm_lead__wb_voip_einwilligung
+msgid "Consent to call"
+msgstr "Einwilligung zum Anruf"
+
+#. module: wb_voip_kampagne
+#: model:ir.model,name:wb_voip_kampagne.model_wb_voip_kampagne_einwilligungsart
+#: model:ir.model.fields.selection,name:wb_voip_kampagne.selection__wb_voip_kampagne_webhook_feld__ziel__einwilligung_art
+msgid "Consent type"
+msgstr "Einwilligungsart"
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields,help:wb_voip_kampagne.field_wb_voip_kampagne_liste__webhook_einwilligung_standard
+msgid "Consent type used when a request sends no or no valid consent type. Company types (existing customer, presumed B2B) only apply to companies; otherwise \"None\"."
+msgstr "Einwilligungsart, die gilt, wenn eine Anfrage keine oder keine gültige Einwilligungsart mitschickt. Die Firmenarten (Bestandskunde, mutmaßlich B2B) gelten nur für Firmen; sonst „Keine“."
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_liste__webhook_einwilligung_standard
+msgid "Consent without information"
+msgstr "Einwilligung ohne Angabe"
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_crm_lead__wb_voip_einwilligung_text
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_einwilligung_nachweis__text
+#: model:ir.model.fields.selection,name:wb_voip_kampagne.selection__wb_voip_kampagne_webhook_feld__ziel__einwilligung_text
+msgid "Consent wording"
+msgstr "Wortlaut der Einwilligung"
+
+#. module: wb_voip_kampagne
+#. odoo-javascript
+#: code:addons/wb_voip_kampagne/static/src/bloecke_listeneintrag.js:0
+msgid "Contact person: %s"
+msgstr "Ansprechpartner: %s"
+
+#. module: wb_voip_kampagne
+#: model_terms:ir.ui.view,arch_db:wb_voip_kampagne.webhook_url_view_form
+msgid "Copy the URL now. It is shown only this once; Odoo stores only a hash of it."
+msgstr "Kopieren Sie die URL jetzt. Sie wird nur dieses eine Mal angezeigt; Odoo speichert nur einen Hash davon."
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_abschluss__ist_abschluss
+msgid "Counts as closing"
+msgstr "Zählt als Abschluss"
+
+#. module: wb_voip_kampagne
+#: model_terms:ir.actions.act_window,help:wb_voip_kampagne.liste_action
+msgid "Create a call list"
+msgstr "Anrufliste anlegen"
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_abschluss__create_uid
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_buchung__create_uid
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_eingang__create_uid
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_eintrag__create_uid
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_einwilligung_nachweis__create_uid
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_einwilligungsart__create_uid
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_gruppe__create_uid
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_gruppe_vk__create_uid
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_liste__create_uid
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_nummer__create_uid
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_sperrfrist_ergebnis__create_uid
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_sperrliste__create_uid
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_webhook_feld__create_uid
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_webhook_url__create_uid
+msgid "Created by"
+msgstr "Erstellt von"
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_abschluss__create_date
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_buchung__create_date
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_eingang__create_date
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_eintrag__create_date
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_einwilligung_nachweis__create_date
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_einwilligungsart__create_date
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_gruppe__create_date
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_gruppe_vk__create_date
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_liste__create_date
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_nummer__create_date
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_sperrfrist_ergebnis__create_date
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_sperrliste__create_date
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_webhook_feld__create_date
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_webhook_url__create_date
+msgid "Created on"
+msgstr "Erstellt am"
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_sperrliste__datum
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_statistik__datum
+#: model_terms:ir.ui.view,arch_db:wb_voip_kampagne.statistik_view_search
+msgid "Date"
+msgstr "Datum"
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_buchung__tag
+#: model_terms:ir.ui.view,arch_db:wb_voip_kampagne.statistik_view_search
+msgid "Day"
+msgstr "Tag"
+
+#. module: wb_voip_kampagne
+#: model_terms:ir.ui.view,arch_db:wb_voip_kampagne.res_config_settings_view_form_wb_voip_kampagne
+msgid "Default for users without their own choice (My Preferences › Telephony)."
+msgstr "Standard für Benutzer ohne eigene Wahl (Meine Einstellungen › Telefonie)."
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields,help:wb_voip_kampagne.field_res_company__wb_voip_kampagne_arbeitsplatz
+#: model:ir.model.fields,help:wb_voip_kampagne.field_res_config_settings__wb_voip_kampagne_arbeitsplatz
+msgid "Default workplace for call lists of users without their own choice."
+msgstr "Standard-Arbeitsplatz für Anruflisten von Benutzern ohne eigene Wahl."
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_einwilligung_nachweis__loeschen_ab
+msgid "Delete after"
+msgstr "Löschen nach"
+
+#. module: wb_voip_kampagne
+#. odoo-javascript
+#: code:addons/wb_voip_kampagne/static/src/steuerung/listen_steuerung.xml:0
+msgid "Dialing…"
+msgstr "Wähle …"
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_crm_lead__display_name
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_ir_http__display_name
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_res_company__display_name
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_res_config_settings__display_name
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_res_users__display_name
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_abschluss__display_name
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_buchung__display_name
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_eingang__display_name
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_eintrag__display_name
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_einwilligung_nachweis__display_name
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_einwilligungsart__display_name
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_gruppe__display_name
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_gruppe_vk__display_name
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_liste__display_name
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_nummer__display_name
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_sperrfrist_ergebnis__display_name
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_sperrliste__display_name
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_statistik__display_name
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_webhook_feld__display_name
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_webhook_url__display_name
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_layout__display_name
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_layout_block__display_name
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_protokoll__display_name
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_skript_antwort__display_name
+msgid "Display Name"
+msgstr "Anzeigename"
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_gruppe__verteilung
+msgid "Distribution"
+msgstr "Verteilung"
+
+#. module: wb_voip_kampagne
+#. odoo-python
+#: code:addons/wb_voip_kampagne/models/liste.py:0
+#: model:ir.model.fields.selection,name:wb_voip_kampagne.selection__wb_voip_kampagne_abschluss__folge__sperren
+msgid "Do not call again"
+msgstr "Nicht mehr anrufen"
+
+#. module: wb_voip_kampagne
+#: model:ir.actions.act_window,name:wb_voip_kampagne.sperrliste_action
+#: model:ir.model,name:wb_voip_kampagne.model_wb_voip_kampagne_sperrliste
+#: model:ir.ui.menu,name:wb_voip_kampagne.menu_sperrliste
+msgid "Do-not-call list"
+msgstr "Sperrliste"
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields.selection,name:wb_voip_kampagne.selection__wb_voip_kampagne_eingang__ergebnis__dublette
+msgid "Duplicate"
+msgstr "Dublette"
+
+#. module: wb_voip_kampagne
+#: model_terms:ir.ui.view,arch_db:wb_voip_kampagne.eingang_view_search
+msgid "Duplicates"
+msgstr "Dubletten"
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields.selection,name:wb_voip_kampagne.selection__wb_voip_kampagne_liste__zuordnung_art__dynamisch
+msgid "Dynamic"
+msgstr "Dynamisch"
+
+#. module: wb_voip_kampagne
+#: model:ir.model.constraint,message:wb_voip_kampagne.constraint_wb_voip_kampagne_einwilligungsart_code_eindeutig
+msgid "Each consent type exists only once."
+msgstr "Jede Einwilligungsart gibt es nur einmal."
+
+#. module: wb_voip_kampagne
+#: model:ir.model.constraint,message:wb_voip_kampagne.constraint_wb_voip_kampagne_webhook_feld_feld_eindeutig
+msgid "Each incoming field can be mapped only once per call list."
+msgstr "Jedes Eingangsfeld kann je Anrufliste nur einmal zugeordnet werden."
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields.selection,name:wb_voip_kampagne.selection__wb_voip_kampagne_webhook_feld__ziel__email
+msgid "Email"
+msgstr "E-Mail"
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields,help:wb_voip_kampagne.field_wb_voip_kampagne_gruppe__agent_ids
+msgid "Empty: all agents of the list without a group of their own."
+msgstr "Leer: alle Agenten der Liste ohne eigene Gruppe."
+
+#. module: wb_voip_kampagne
+#: model_terms:ir.ui.view,arch_db:wb_voip_kampagne.res_users_view_form_simple_wb_voip_kampagne
+msgid "Empty: the default of the company. Takes effect after reloading the page."
+msgstr "Leer: der Standard der Firma. Wirkt nach dem Neuladen der Seite."
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_liste__eintrag_ids
+#: model_terms:ir.ui.view,arch_db:wb_voip_kampagne.liste_view_form
+msgid "Entries"
+msgstr "Einträge"
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_buchung__eintrag_id
+msgid "Entry"
+msgstr "Eintrag"
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields.selection,name:wb_voip_kampagne.selection__wb_voip_kampagne_eintrag__zustand__erschoepft
+msgid "Exhausted"
+msgstr "Ausgeschöpft"
+
+#. module: wb_voip_kampagne
+#. odoo-javascript
+#: code:addons/wb_voip_kampagne/static/src/steuerung/listen_steuerung.js:0
+#: model:ir.model.fields.selection,name:wb_voip_kampagne.selection__crm_lead__wb_voip_einwilligung__bestandskunde
+#: model:ir.model.fields.selection,name:wb_voip_kampagne.selection__wb_voip_kampagne_einwilligung_nachweis__art__bestandskunde
+#: model:ir.model.fields.selection,name:wb_voip_kampagne.selection__wb_voip_kampagne_einwilligungsart__code__bestandskunde
+#: model:ir.model.fields.selection,name:wb_voip_kampagne.selection__wb_voip_kampagne_liste__webhook_einwilligung_standard__bestandskunde
+#: model:wb.voip.kampagne.einwilligungsart,name:wb_voip_kampagne.einwilligungsart_bestandskunde
+msgid "Existing customer"
+msgstr "Bestandskunde"
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields.selection,name:wb_voip_kampagne.selection__crm_lead__wb_voip_einwilligung__ausdruecklich
+#: model:ir.model.fields.selection,name:wb_voip_kampagne.selection__wb_voip_kampagne_einwilligung_nachweis__art__ausdruecklich
+#: model:ir.model.fields.selection,name:wb_voip_kampagne.selection__wb_voip_kampagne_einwilligungsart__code__ausdruecklich
+#: model:ir.model.fields.selection,name:wb_voip_kampagne.selection__wb_voip_kampagne_liste__webhook_einwilligung_standard__ausdruecklich
+#: model:wb.voip.kampagne.einwilligungsart,name:wb_voip_kampagne.einwilligungsart_ausdruecklich
+msgid "Explicit consent"
+msgstr "Ausdrückliche Einwilligung"
+
+#. module: wb_voip_kampagne
+#. odoo-javascript
+#: code:addons/wb_voip_kampagne/static/src/steuerung/listen_steuerung.js:0
+msgid "Express consent"
+msgstr "Ausdrückliche Einwilligung"
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_liste__filter_domain
+#: model:ir.model.fields.selection,name:wb_voip_kampagne.selection__wb_voip_kampagne_eintrag__herkunft__filter
+msgid "Filter"
+msgstr "Filter"
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_crm_lead__wb_voip_erstkontakt_id
+msgid "First contact by"
+msgstr "Erstkontakt durch"
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields.selection,name:wb_voip_kampagne.selection__wb_voip_kampagne_webhook_feld__ziel__vorname
+msgid "First name"
+msgstr "Vorname"
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_abschluss__folge
+msgid "Follow-up"
+msgstr "Folge"
+
+#. module: wb_voip_kampagne
+#. odoo-python
+#: code:addons/wb_voip_kampagne/models/liste.py:0
+#: code:addons/wb_voip_kampagne/models/listeneintrag.py:0
+msgid "For call list managers only."
+msgstr "Nur für Verwalter der Anruflisten."
+
+#. module: wb_voip_kampagne
+#. odoo-javascript
+#: code:addons/wb_voip_kampagne/static/src/steuerung/listen_steuerung.xml:0
+msgid "Form fields"
+msgstr "Formularfelder"
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_liste__anrufzeit_fr
+msgid "Friday"
+msgstr "Freitag"
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields.selection,name:wb_voip_kampagne.selection__res_company__wb_voip_kampagne_arbeitsplatz__voll
+#: model:ir.model.fields.selection,name:wb_voip_kampagne.selection__res_users__wb_voip_kampagne_arbeitsplatz__voll
+msgid "Full screen"
+msgstr "Vollbild"
+
+#. module: wb_voip_kampagne
+#. odoo-javascript
+#: code:addons/wb_voip_kampagne/static/src/arbeitsplatz/arbeitsplatz.js:0
+#: code:addons/wb_voip_kampagne/static/src/reiter/listen_reiter.js:0
+msgid "Further attempt"
+msgstr "Weiterer Versuch"
+
+#. module: wb_voip_kampagne
+#: model_terms:ir.ui.view,arch_db:wb_voip_kampagne.liste_view_form
+msgid "Generate new webhook URL"
+msgstr "Neue Webhook-URL erzeugen"
+
+#. module: wb_voip_kampagne
+#: model_terms:ir.ui.view,arch_db:wb_voip_kampagne.liste_view_form
+msgid "Generate webhook URL"
+msgstr "Webhook-URL erzeugen"
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_gruppe_vk__gruppe_id
+msgid "Group"
+msgstr "Gruppe"
+
+#. module: wb_voip_kampagne
+#: model:ir.model,name:wb_voip_kampagne.model_ir_http
+msgid "HTTP Routing"
+msgstr "HTTP-Routing"
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_sperrfrist_ergebnis__stunden
+msgid "Hours"
+msgstr "Stunden"
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_crm_lead__id
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_ir_http__id
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_res_company__id
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_res_config_settings__id
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_res_users__id
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_abschluss__id
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_buchung__id
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_eingang__id
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_eintrag__id
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_einwilligung_nachweis__id
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_einwilligungsart__id
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_gruppe__id
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_gruppe_vk__id
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_liste__id
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_nummer__id
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_sperrfrist_ergebnis__id
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_sperrliste__id
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_statistik__id
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_webhook_feld__id
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_webhook_url__id
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_layout__id
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_layout_block__id
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_protokoll__id
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_skript_antwort__id
+msgid "ID"
+msgstr "ID"
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields,help:wb_voip_kampagne.field_wb_voip_kampagne_gruppe__rr_zeiger
+msgid "ID of the seller line that got the last lead (any distribution); round robin continues with the next line."
+msgstr "ID der Verkäuferzeile, die den letzten Lead bekam (bei jeder Verteilung); Reihum macht mit der nächsten Zeile weiter."
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_eingang__ip_hash
+msgid "IP hash"
+msgstr "IP-Hash"
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_eingang__schluessel
+msgid "Idempotency key"
+msgstr "Idempotenzschlüssel"
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields,help:wb_voip_kampagne.field_res_company__wb_voip_kampagne_agent_auswertung
+msgid "If set, managers may see call results per agent. Off by default: a per-person performance view needs a works council agreement where one exists."
+msgstr "Wenn gesetzt, dürfen Verwalter Anrufergebnisse je Agent sehen. Standardmäßig aus: Eine Leistungsauswertung je Person braucht, wo es einen gibt, eine Vereinbarung mit dem Betriebsrat."
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields.selection,name:wb_voip_kampagne.selection__wb_voip_kampagne_eintrag__zustand__in_arbeit
+msgid "In progress"
+msgstr "In Bearbeitung"
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_webhook_feld__eingangsfeld
+msgid "Incoming field"
+msgstr "Eingangsfeld"
+
+#. module: wb_voip_kampagne
+#. odoo-python
+#: code:addons/wb_voip_kampagne/models/liste.py:0
+msgid "Interested"
+msgstr "Interessiert"
+
+#. module: wb_voip_kampagne
+#. odoo-javascript
+#. odoo-python
+#: code:addons/wb_voip_kampagne/models/ergebnis.py:0
+#: code:addons/wb_voip_kampagne/static/src/steuerung/listen_steuerung.js:0
+msgid "Invalid callback date."
+msgstr "Ungültiges Rückrufdatum."
+
+#. module: wb_voip_kampagne
+#. odoo-python
+#: code:addons/wb_voip_kampagne/models/liste.py:0
+msgid "Invalid filter: %s"
+msgstr "Ungültiger Filter: %s"
+
+#. module: wb_voip_kampagne
+#. odoo-python
+#: code:addons/wb_voip_kampagne/models/liste.py:0
+msgid "Invalid opportunities."
+msgstr "Ungültige Vorgänge."
+
+#. module: wb_voip_kampagne
+#. odoo-python
+#: code:addons/wb_voip_kampagne/models/sperrliste.py:0
+msgid "Invalid phone number."
+msgstr "Ungültige Rufnummer."
+
+#. module: wb_voip_kampagne
+#. odoo-python
+#: code:addons/wb_voip_kampagne/models/ergebnis.py:0
+#: code:addons/wb_voip_kampagne/models/holen.py:0
+msgid "Invalid request."
+msgstr "Ungültige Anfrage."
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_abschluss__write_uid
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_buchung__write_uid
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_eingang__write_uid
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_eintrag__write_uid
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_einwilligung_nachweis__write_uid
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_einwilligungsart__write_uid
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_gruppe__write_uid
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_gruppe_vk__write_uid
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_liste__write_uid
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_nummer__write_uid
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_sperrfrist_ergebnis__write_uid
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_sperrliste__write_uid
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_webhook_feld__write_uid
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_webhook_url__write_uid
+msgid "Last Updated by"
+msgstr "Zuletzt aktualisiert von"
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_abschluss__write_date
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_buchung__write_date
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_eingang__write_date
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_eintrag__write_date
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_einwilligung_nachweis__write_date
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_einwilligungsart__write_date
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_gruppe__write_date
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_gruppe_vk__write_date
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_liste__write_date
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_nummer__write_date
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_sperrfrist_ergebnis__write_date
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_sperrliste__write_date
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_webhook_feld__write_date
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_webhook_url__write_date
+msgid "Last Updated on"
+msgstr "Zuletzt aktualisiert am"
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_gruppe__rr_zeiger
+msgid "Last assignment"
+msgstr "Letzte Zuordnung"
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_eintrag__letzter_versuch
+msgid "Last attempt"
+msgstr "Letzter Versuch"
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_eintrag__letzter_abschluss_id
+msgid "Last closing code"
+msgstr "Letzter Abschlusscode"
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_gruppe_vk__letzte_zuteilung
+msgid "Last lead"
+msgstr "Letzter Lead"
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields.selection,name:wb_voip_kampagne.selection__wb_voip_kampagne_webhook_feld__ziel__nachname
+msgid "Last name"
+msgstr "Nachname"
+
+#. module: wb_voip_kampagne
+#. odoo-javascript
+#: code:addons/wb_voip_kampagne/static/src/steuerung/listen_steuerung.xml:0
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_eintrag__letzte_notiz
+msgid "Last note"
+msgstr "Letzte Notiz"
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_eintrag__letztes_ergebnis
+msgid "Last result"
+msgstr "Letztes Ergebnis"
+
+#. module: wb_voip_kampagne
+#: model:ir.model,name:wb_voip_kampagne.model_crm_lead
+msgid "Lead"
+msgstr "Lead"
+
+#. module: wb_voip_kampagne
+#. odoo-python
+#: code:addons/wb_voip_kampagne/models/ergebnis.py:0
+msgid "Lead no longer available."
+msgstr "Der Lead ist nicht mehr verfügbar."
+
+#. module: wb_voip_kampagne
+#: model_terms:ir.ui.view,arch_db:wb_voip_kampagne.liste_view_form
+msgid ""
+"Leads can be sent by POST (JSON or form) to a secret URL. The URL is shown only once\n"
+"                                after generating it; only a hash is stored. Without a mapping, incoming fields with\n"
+"                                the target name are used (e.g. telefon, email, notiz)."
+msgstr ""
+"Leads lassen sich per POST (JSON oder Formular) an eine geheime URL senden. Die URL wird nur\n"
+"                                einmal nach dem Erzeugen angezeigt; gespeichert wird nur ein Hash. Ohne Zuordnung werden\n"
+"                                Eingangsfelder mit dem Zielnamen verwendet (z. B. telefon, email, notiz)."
+
+#. module: wb_voip_kampagne
+#. odoo-javascript
+#: code:addons/wb_voip_kampagne/static/src/steuerung/verlassen.js:0
+msgid "Leave"
+msgstr "Verlassen"
+
+#. module: wb_voip_kampagne
+#. odoo-javascript
+#: code:addons/wb_voip_kampagne/static/src/steuerung/verlassen.js:0
+msgid "Leave the call list?"
+msgstr "Anrufliste verlassen?"
+
+#. module: wb_voip_kampagne
+#: model_terms:ir.ui.view,arch_db:wb_voip_kampagne.liste_view_form
+msgid "Limits"
+msgstr "Grenzen"
+
+#. module: wb_voip_kampagne
+#. odoo-javascript
+#: code:addons/wb_voip_kampagne/static/src/reiter/listen_reiter.js:0
+msgid "Lists"
+msgstr "Listen"
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_eintrag__sperre_user_id
+msgid "Locked by"
+msgstr "Gesperrt von"
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_eintrag__sperre_bis
+msgid "Locked until"
+msgstr "Gesperrt bis"
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_abschluss__lost_reason_id
+msgid "Lost reason"
+msgstr "Verlustgrund"
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_liste__verwalter_ids
+msgid "Managers"
+msgstr "Verwalter"
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields.selection,name:wb_voip_kampagne.selection__wb_voip_kampagne_eintrag__herkunft__manuell
+msgid "Manual"
+msgstr "Manuell"
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields.selection,name:wb_voip_kampagne.selection__wb_voip_kampagne_abschluss__folge__verloren
+msgid "Mark as lost"
+msgstr "Als verloren markieren"
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_liste__versuche_max
+msgid "Max. attempts"
+msgstr "Max. Versuche"
+
+#. module: wb_voip_kampagne
+#: model:res.groups,comment:wb_voip_kampagne.group_manager
+msgid "May create and edit call lists. Sees all opportunities."
+msgstr "Darf Anruflisten anlegen und bearbeiten. Sieht alle Vorgänge."
+
+#. module: wb_voip_kampagne
+#: model:res.groups,comment:wb_voip_kampagne.group_agent
+msgid "May fetch and call leads from call lists."
+msgstr "Darf Leads aus Anruflisten holen und anrufen."
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_liste__modus
+msgid "Mode"
+msgstr "Modus"
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_liste__anrufzeit_mo
+msgid "Monday"
+msgstr "Montag"
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_abschluss__name
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_einwilligungsart__name
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_gruppe__name
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_liste__name
+#: model:ir.model.fields.selection,name:wb_voip_kampagne.selection__wb_voip_kampagne_webhook_feld__ziel__name
+msgid "Name"
+msgstr "Name"
+
+#. module: wb_voip_kampagne
+#. odoo-javascript
+#: code:addons/wb_voip_kampagne/static/src/arbeitsplatz/arbeitsplatz.js:0
+#: code:addons/wb_voip_kampagne/static/src/reiter/listen_reiter.js:0
+msgid "New"
+msgstr "Neu"
+
+#. module: wb_voip_kampagne
+#. odoo-python
+#: code:addons/wb_voip_kampagne/models/ergebnis.py:0
+msgid "New lead from %s"
+msgstr "Neuer Lead von %s"
+
+#. module: wb_voip_kampagne
+#. odoo-python
+#: code:addons/wb_voip_kampagne/models/eingang.py:0
+msgid "New submission via call list webhook %s."
+msgstr "Neue Einreichung über den Webhook der Anrufliste %s."
+
+#. module: wb_voip_kampagne
+#. odoo-javascript
+#: code:addons/wb_voip_kampagne/static/src/steuerung/listen_steuerung.xml:0
+msgid "Next call in"
+msgstr "Nächster Anruf in"
+
+#. module: wb_voip_kampagne
+#. odoo-javascript
+#: code:addons/wb_voip_kampagne/static/src/steuerung/listen_steuerung.xml:0
+msgid "Next lead"
+msgstr "Nächster Lead"
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields.selection,name:wb_voip_kampagne.selection__wb_voip_kampagne_abschluss__folge__weiter
+msgid "Next stage"
+msgstr "Nächste Phase"
+
+#. module: wb_voip_kampagne
+#: model_terms:ir.actions.act_window,help:wb_voip_kampagne.statistik_action
+msgid "No call list data yet"
+msgstr "Noch keine Daten zu Anruflisten"
+
+#. module: wb_voip_kampagne
+#. odoo-javascript
+#: code:addons/wb_voip_kampagne/static/src/einstieg/einstieg.js:0
+#: code:addons/wb_voip_kampagne/static/src/steuerung/listen_steuerung.js:0
+msgid "No lead available right now."
+msgstr "Im Moment ist kein Lead verfügbar."
+
+#. module: wb_voip_kampagne
+#. odoo-javascript
+#: code:addons/wb_voip_kampagne/static/src/arbeitsplatz/arbeitsplatz.xml:0
+#: code:addons/wb_voip_kampagne/static/src/reiter/listen_reiter.xml:0
+msgid "No leads waiting."
+msgstr "Keine Leads in der Warteschlange."
+
+#. module: wb_voip_kampagne
+#. odoo-python
+#: code:addons/wb_voip_kampagne/models/zuordnung.py:0
+msgid "No seller of group %(gruppe)s in call list %(liste)s takes leads: the lead was assigned to %(agent)s. Please check the seller assignment."
+msgstr "Kein Verkäufer der Gruppe %(gruppe)s in der Anrufliste %(liste)s nimmt Leads an: Der Lead wurde %(agent)s zugeordnet. Bitte prüfen Sie die Verkäuferzuordnung."
+
+#. module: wb_voip_kampagne
+#: model_terms:ir.actions.act_window,help:wb_voip_kampagne.eingang_action
+msgid "No webhook requests in the last 30 days"
+msgstr "Keine Webhook-Anfragen in den letzten 30 Tagen"
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields.selection,name:wb_voip_kampagne.selection__crm_lead__wb_voip_einwilligung__keine
+#: model:ir.model.fields.selection,name:wb_voip_kampagne.selection__wb_voip_kampagne_einwilligungsart__code__keine
+#: model:ir.model.fields.selection,name:wb_voip_kampagne.selection__wb_voip_kampagne_liste__webhook_einwilligung_standard__keine
+#: model:wb.voip.kampagne.einwilligungsart,name:wb_voip_kampagne.einwilligungsart_keine
+msgid "None"
+msgstr "Keine"
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_nummer__nicht_vor
+msgid "Not before"
+msgstr "Nicht vor"
+
+#. module: wb_voip_kampagne
+#. odoo-python
+#: code:addons/wb_voip_kampagne/models/liste.py:0
+msgid "Not interested"
+msgstr "Kein Interesse"
+
+#. module: wb_voip_kampagne
+#. odoo-javascript
+#. odoo-python
+#: code:addons/wb_voip_kampagne/models/liste.py:0
+#: code:addons/wb_voip_kampagne/static/src/steuerung/listen_steuerung.js:0
+msgid "Not reached"
+msgstr "Nicht erreicht"
+
+#. module: wb_voip_kampagne
+#. odoo-javascript
+#: code:addons/wb_voip_kampagne/static/src/steuerung/listen_steuerung.xml:0
+#: model:ir.model.fields.selection,name:wb_voip_kampagne.selection__wb_voip_kampagne_webhook_feld__ziel__notiz
+msgid "Note"
+msgstr "Notiz"
+
+#. module: wb_voip_kampagne
+#. odoo-javascript
+#: code:addons/wb_voip_kampagne/static/src/steuerung/listen_steuerung.xml:0
+msgid "Now"
+msgstr "Jetzt"
+
+#. module: wb_voip_kampagne
+#: model:ir.model,name:wb_voip_kampagne.model_wb_voip_kampagne_nummer
+msgid "Number call block"
+msgstr "Rufnummernsperre"
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_einwilligung_nachweis__nummer_hash
+msgid "Number hash"
+msgstr "Hash der Rufnummer"
+
+#. module: wb_voip_kampagne
+#: model_terms:ir.ui.view,arch_db:wb_voip_kampagne.liste_view_form_statistik
+msgid "Objections"
+msgstr "Einwände"
+
+#. module: wb_voip_kampagne
+#. odoo-javascript
+#: code:addons/wb_voip_kampagne/static/src/steuerung/listen_steuerung.xml:0
+msgid "On the call."
+msgstr "Im Gespräch."
+
+#. module: wb_voip_kampagne
+#. odoo-python
+#: code:addons/wb_voip_kampagne/models/liste.py:0
+msgid "Only opportunities of the list's company can be added."
+msgstr "Es können nur Vorgänge der Firma der Liste hinzugefügt werden."
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_statistik__offen
+#: model:ir.model.fields.selection,name:wb_voip_kampagne.selection__wb_voip_kampagne_eintrag__zustand__offen
+#: model_terms:ir.ui.view,arch_db:wb_voip_kampagne.statistik_view_list
+msgid "Open"
+msgstr "Offen"
+
+#. module: wb_voip_kampagne
+#: model_terms:ir.ui.view,arch_db:wb_voip_kampagne.statistik_view_search
+msgid "Open entries"
+msgstr "Offene Einträge"
+
+#. module: wb_voip_kampagne
+#: model_terms:ir.actions.act_window,help:wb_voip_kampagne.statistik_action
+msgid "Open entries and every booked call result of the call lists are counted here."
+msgstr "Hier werden offene Einträge und jedes gebuchte Anrufergebnis der Anruflisten gezählt."
+
+#. module: wb_voip_kampagne
+#. odoo-javascript
+#: code:addons/wb_voip_kampagne/static/src/steuerung/listen_steuerung.xml:0
+msgid "Open opportunity"
+msgstr "Vorgang öffnen"
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields,help:wb_voip_kampagne.field_wb_voip_kampagne_liste__filter_domain
+msgid "Opportunities matching this filter are added to the list. Empty: only webhook and manual."
+msgstr "Vorgänge, die diesem Filter entsprechen, werden der Liste hinzugefügt. Leer: nur Webhook und manuell."
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_eingang__lead_id
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_eintrag__lead_id
+msgid "Opportunity"
+msgstr "Vorgang"
+
+#. module: wb_voip_kampagne
+#. odoo-javascript
+#: code:addons/wb_voip_kampagne/static/src/steuerung/listen_steuerung.js:0
+msgid "Outside the call time of this list."
+msgstr "Außerhalb der Anrufzeit dieser Liste."
+
+#. module: wb_voip_kampagne
+#. odoo-javascript
+#: code:addons/wb_voip_kampagne/static/src/steuerung/listen_steuerung.xml:0
+msgid "Pause"
+msgstr "Pause"
+
+#. module: wb_voip_kampagne
+#. odoo-javascript
+#: code:addons/wb_voip_kampagne/static/src/steuerung/listen_steuerung.xml:0
+#: model:ir.model.fields.selection,name:wb_voip_kampagne.selection__wb_voip_kampagne_webhook_feld__ziel__telefon
+msgid "Phone"
+msgstr "Telefon"
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_crm_lead__wb_voip_nummer_e164
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_eintrag__nummer_e164
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_nummer__nummer_e164
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_sperrliste__nummer_e164
+msgid "Phone number (E.164)"
+msgstr "Rufnummer (E.164)"
+
+#. module: wb_voip_kampagne
+#. odoo-javascript
+#. odoo-python
+#: code:addons/wb_voip_kampagne/models/ergebnis.py:0
+#: code:addons/wb_voip_kampagne/static/src/steuerung/listen_steuerung.js:0
+msgid "Please enter the callback date."
+msgstr "Bitte tragen Sie das Rückrufdatum ein."
+
+#. module: wb_voip_kampagne
+#. odoo-python
+#: code:addons/wb_voip_kampagne/models/ergebnis.py:0
+msgid "Please work through the call script first."
+msgstr "Bitte arbeiten Sie zuerst das Gesprächsskript durch."
+
+#. module: wb_voip_kampagne
+#. odoo-python
+#: code:addons/wb_voip_kampagne/models/eingang.py:0
+msgid "Possible duplicate contact."
+msgstr "Möglicherweise doppelter Kontakt."
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields.selection,name:wb_voip_kampagne.selection__wb_voip_kampagne_liste__modus__power
+msgid "Power"
+msgstr "Power"
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields.selection,name:wb_voip_kampagne.selection__crm_lead__wb_voip_einwilligung__b2b_mutmasslich
+#: model:ir.model.fields.selection,name:wb_voip_kampagne.selection__wb_voip_kampagne_einwilligung_nachweis__art__b2b_mutmasslich
+#: model:ir.model.fields.selection,name:wb_voip_kampagne.selection__wb_voip_kampagne_einwilligungsart__code__b2b_mutmasslich
+#: model:ir.model.fields.selection,name:wb_voip_kampagne.selection__wb_voip_kampagne_liste__webhook_einwilligung_standard__b2b_mutmasslich
+#: model:wb.voip.kampagne.einwilligungsart,name:wb_voip_kampagne.einwilligungsart_b2b_mutmasslich
+msgid "Presumed B2B interest"
+msgstr "Mutmaßliches B2B-Interesse"
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields.selection,name:wb_voip_kampagne.selection__wb_voip_kampagne_liste__modus__preview
+msgid "Preview"
+msgstr "Vorschau"
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields.selection,name:wb_voip_kampagne.selection__wb_voip_kampagne_gruppe__verteilung__zufall
+msgid "Random"
+msgstr "Zufall"
+
+#. module: wb_voip_kampagne
+#: model_terms:ir.ui.view,arch_db:wb_voip_kampagne.crm_lead_view_form_wb_voip_kampagne
+msgid "Raw data of the source"
+msgstr "Rohdaten der Quelle"
+
+#. module: wb_voip_kampagne
+#. odoo-javascript
+#: code:addons/wb_voip_kampagne/static/src/arbeitsplatz/arbeitsplatz.xml:0
+#: code:addons/wb_voip_kampagne/static/src/steuerung/listen_steuerung.js:0
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_statistik__erreicht
+#: model_terms:ir.ui.view,arch_db:wb_voip_kampagne.statistik_view_list
+msgid "Reached"
+msgstr "Erreicht"
+
+#. module: wb_voip_kampagne
+#. odoo-javascript
+#: code:addons/wb_voip_kampagne/static/src/steuerung/listen_steuerung.xml:0
+msgid "Ready for the next lead."
+msgstr "Bereit für den nächsten Lead."
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_sperrliste__grund
+msgid "Reason"
+msgstr "Grund"
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_eingang__zeit
+msgid "Received"
+msgstr "Empfangen"
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields.selection,name:wb_voip_kampagne.selection__wb_voip_kampagne_eingang__ergebnis__abgelehnt
+#: model_terms:ir.ui.view,arch_db:wb_voip_kampagne.eingang_view_search
+msgid "Rejected"
+msgstr "Abgelehnt"
+
+#. module: wb_voip_kampagne
+#: model_terms:ir.ui.view,arch_db:wb_voip_kampagne.liste_view_form
+msgid "Remove"
+msgstr "Entfernen"
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields.selection,name:wb_voip_kampagne.selection__wb_voip_kampagne_abschluss__folge__entfernen
+msgid "Remove from list"
+msgstr "Aus der Liste entfernen"
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields.selection,name:wb_voip_kampagne.selection__wb_voip_kampagne_eintrag__zustand__entfernt
+msgid "Removed"
+msgstr "Entfernt"
+
+#. module: wb_voip_kampagne
+#. odoo-python
+#: code:addons/wb_voip_kampagne/models/ergebnis.py:0
+msgid "Removed from call list %(liste)s (%(abschluss)s)."
+msgstr "Aus der Anrufliste %(liste)s entfernt (%(abschluss)s)."
+
+#. module: wb_voip_kampagne
+#. odoo-python
+#: code:addons/wb_voip_kampagne/models/ergebnis.py:0
+msgid "Required questions are still open: %s"
+msgstr "Pflichtfragen sind noch offen: %s"
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_abschluss__braucht_pflichtfragen
+msgid "Requires mandatory questions"
+msgstr "Setzt beantwortete Pflichtfragen voraus"
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_eintrag__zustaendig_id
+msgid "Responsible agent"
+msgstr "Zuständiger Agent"
+
+#. module: wb_voip_kampagne
+#. odoo-javascript
+#: code:addons/wb_voip_kampagne/static/src/steuerung/listen_steuerung.xml:0
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_abschluss__ergebnis
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_buchung__ergebnis
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_eingang__ergebnis
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_sperrfrist_ergebnis__ergebnis
+#: model_terms:ir.ui.view,arch_db:wb_voip_kampagne.eingang_view_search
+msgid "Result"
+msgstr "Ergebnis"
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields.selection,name:wb_voip_kampagne.selection__wb_voip_kampagne_gruppe__verteilung__reihum
+msgid "Round robin"
+msgstr "Reihum"
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_liste__anrufzeit_sa
+msgid "Saturday"
+msgstr "Samstag"
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_gruppe_vk__user_id
+msgid "Seller"
+msgstr "Verkäufer"
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_liste__zuordnung_art
+msgid "Seller assignment"
+msgstr "Verkäuferzuordnung"
+
+#. module: wb_voip_kampagne
+#: model:ir.model,name:wb_voip_kampagne.model_wb_voip_kampagne_gruppe
+msgid "Seller assignment group"
+msgstr "Zuordnungsgruppe der Verkäufer"
+
+#. module: wb_voip_kampagne
+#: model:ir.model,name:wb_voip_kampagne.model_wb_voip_kampagne_gruppe_vk
+msgid "Seller of an assignment group"
+msgstr "Verkäufer einer Zuordnungsgruppe"
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_gruppe__mitglied_ids
+msgid "Sellers"
+msgstr "Verkäufer"
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_abschluss__sequence
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_einwilligungsart__sequence
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_webhook_feld__sequence
+msgid "Sequence"
+msgstr "Reihenfolge"
+
+#. module: wb_voip_kampagne
+#. odoo-javascript
+#: code:addons/wb_voip_kampagne/static/src/steuerung/listen_steuerung.xml:0
+msgid "Skip"
+msgstr "Überspringen"
+
+#. module: wb_voip_kampagne
+#. odoo-python
+#: code:addons/wb_voip_kampagne/models/holen.py:0
+msgid "Skipped in call list %(liste)s."
+msgstr "In der Anrufliste %(liste)s übersprungen."
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields.selection,name:wb_voip_kampagne.selection__res_company__wb_voip_kampagne_arbeitsplatz__reiter
+#: model:ir.model.fields.selection,name:wb_voip_kampagne.selection__res_users__wb_voip_kampagne_arbeitsplatz__reiter
+msgid "Softphone tab \"Lists\""
+msgstr "Softphone-Reiter „Listen“"
+
+#. module: wb_voip_kampagne
+#. odoo-javascript
+#: code:addons/wb_voip_kampagne/static/src/steuerung/listen_steuerung.xml:0
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_eintrag__herkunft
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_einwilligung_nachweis__quelle
+#: model_terms:ir.ui.view,arch_db:wb_voip_kampagne.liste_view_form
+msgid "Source"
+msgstr "Quelle"
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_abschluss__stage_id
+msgid "Stage"
+msgstr "Phase"
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_liste__erschoepft_stage_id
+msgid "Stage when exhausted"
+msgstr "Phase bei Ausschöpfung"
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_gruppe__ist_standard
+msgid "Standard group"
+msgstr "Standardgruppe"
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_eintrag__zustand
+msgid "State"
+msgstr "Zustand"
+
+#. module: wb_voip_kampagne
+#: model:ir.ui.menu,name:wb_voip_kampagne.menu_statistik
+#: model_terms:ir.ui.view,arch_db:wb_voip_kampagne.liste_view_form_statistik
+msgid "Statistics"
+msgstr "Auswertung"
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_liste__anrufzeit_so
+msgid "Sunday"
+msgstr "Sonntag"
+
+#. module: wb_voip_kampagne
+#: model_terms:ir.ui.view,arch_db:wb_voip_kampagne.liste_view_form
+msgid "Sync filter now"
+msgstr "Filter jetzt abgleichen"
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_liste__erschoepft_tag_ids
+msgid "Tags when exhausted"
+msgstr "Tags bei Ausschöpfung"
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_gruppe_vk__nimmt_leads
+msgid "Takes leads"
+msgstr "Nimmt Leads an"
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_webhook_feld__ziel
+msgid "Target"
+msgstr "Ziel"
+
+#. module: wb_voip_kampagne
+#. odoo-javascript
+#: code:addons/wb_voip_kampagne/static/src/steuerung/listen_steuerung.js:0
+msgid "The call could not be started."
+msgstr "Der Anruf konnte nicht gestartet werden."
+
+#. module: wb_voip_kampagne
+#. odoo-python
+#: code:addons/wb_voip_kampagne/report/statistik.py:0
+msgid "The call list has no call script."
+msgstr "Die Anrufliste hat kein Gesprächsskript."
+
+#. module: wb_voip_kampagne
+#. odoo-javascript
+#: code:addons/wb_voip_kampagne/static/src/einstieg/einstieg.js:0
+msgid "The call lists could not be opened as set up. The full-screen workplace opens instead."
+msgstr "Die Anruflisten konnten nicht wie eingestellt geöffnet werden. Stattdessen öffnet sich der Vollbild-Arbeitsplatz."
+
+#. module: wb_voip_kampagne
+#. odoo-python
+#: code:addons/wb_voip_kampagne/models/liste.py:0
+msgid "The call time must start before it ends (0 to 24 h)."
+msgstr "Die Anrufzeit muss vor ihrem Ende beginnen (0 bis 24 Uhr)."
+
+#. module: wb_voip_kampagne
+#. odoo-python
+#: code:addons/wb_voip_kampagne/models/ergebnis.py:0
+msgid "The callback must lie in the future, at most one year ahead."
+msgstr "Der Rückruf muss in der Zukunft liegen, höchstens ein Jahr im Voraus."
+
+#. module: wb_voip_kampagne
+#. odoo-python
+#: code:addons/wb_voip_kampagne/models/abschluss.py:0
+msgid "The code may only contain lower-case letters, digits and underscores (at most 32)."
+msgstr "Der Code darf nur Kleinbuchstaben, Ziffern und Unterstriche enthalten (höchstens 32)."
+
+#. module: wb_voip_kampagne
+#. odoo-python
+#: code:addons/wb_voip_kampagne/models/einwilligungsart.py:0
+msgid "The code of a consent type cannot be changed."
+msgstr "Der Code einer Einwilligungsart kann nicht geändert werden."
+
+#. module: wb_voip_kampagne
+#. odoo-python
+#: code:addons/wb_voip_kampagne/models/liste.py:0
+msgid "The company of a call list with entries cannot be changed."
+msgstr "Die Firma einer Anrufliste mit Einträgen kann nicht geändert werden."
+
+#. module: wb_voip_kampagne
+#. odoo-python
+#: code:addons/wb_voip_kampagne/models/crm_lead.py:0
+msgid "The consent evidence is too long."
+msgstr "Der Einwilligungsnachweis ist zu lang."
+
+#. module: wb_voip_kampagne
+#. odoo-python
+#: code:addons/wb_voip_kampagne/models/einwilligungsart.py:0
+msgid "The consent types are fixed and cannot be deleted."
+msgstr "Die Einwilligungsarten sind fest vorgegeben und können nicht gelöscht werden."
+
+#. module: wb_voip_kampagne
+#. odoo-python
+#: code:addons/wb_voip_kampagne/models/crm_lead.py:0
+msgid "The consent wording is too long."
+msgstr "Der Wortlaut der Einwilligung ist zu lang."
+
+#. module: wb_voip_kampagne
+#: model_terms:ir.ui.view,arch_db:wb_voip_kampagne.liste_view_form
+msgid "The current URL stops working. Continue?"
+msgstr "Die aktuelle URL funktioniert dann nicht mehr. Fortfahren?"
+
+#. module: wb_voip_kampagne
+#. odoo-python
+#: code:addons/wb_voip_kampagne/models/liste.py:0
+msgid "The filter is too long."
+msgstr "Der Filter ist zu lang."
+
+#. module: wb_voip_kampagne
+#. odoo-python
+#: code:addons/wb_voip_kampagne/models/eingang.py:0
+msgid "The incoming field must be 1 to 64 characters without leading or trailing spaces."
+msgstr "Das Eingangsfeld muss 1 bis 64 Zeichen lang sein, ohne Leerzeichen am Anfang oder Ende."
+
+#. module: wb_voip_kampagne
+#: model:ir.model.constraint,message:wb_voip_kampagne.constraint_wb_voip_kampagne_eintrag_liste_lead_eindeutig
+msgid "The opportunity is already on this call list."
+msgstr "Der Vorgang steht bereits auf dieser Anrufliste."
+
+#. module: wb_voip_kampagne
+#. odoo-javascript
+#: code:addons/wb_voip_kampagne/static/src/steuerung/listen_steuerung.js:0
+msgid "The phone runs in another Odoo tab. Please work on the call list in that tab."
+msgstr "Das Telefon läuft in einem anderen Odoo-Tab. Bitte arbeiten Sie die Anrufliste in diesem Tab ab."
+
+#. module: wb_voip_kampagne
+#. odoo-python
+#: code:addons/wb_voip_kampagne/models/ergebnis.py:0
+msgid "The script run does not belong to this call list."
+msgstr "Der Skriptlauf gehört nicht zu dieser Anrufliste."
+
+#. module: wb_voip_kampagne
+#. odoo-python
+#: code:addons/wb_voip_kampagne/models/ergebnis.py:0
+msgid "The seller %(verkaeufer)s of this lead cannot handle it (archived or no access): the hand-over from call list %(liste)s went to %(agent)s. Please check the seller."
+msgstr "Der Verkäufer %(verkaeufer)s dieses Leads kann ihn nicht bearbeiten (archiviert oder ohne Zugriff): Die Übergabe aus der Anrufliste %(liste)s ging an %(agent)s. Bitte prüfen Sie den Verkäufer."
+
+#. module: wb_voip_kampagne
+#. odoo-javascript
+#: code:addons/wb_voip_kampagne/static/src/einstieg/einstieg.js:0
+msgid "The softphone tab is not available. The full-screen workplace opens instead."
+msgstr "Der Softphone-Reiter ist nicht verfügbar. Stattdessen öffnet sich der Vollbild-Arbeitsplatz."
+
+#. module: wb_voip_kampagne
+#. odoo-python
+#: code:addons/wb_voip_kampagne/models/abschluss.py:0
+#: code:addons/wb_voip_kampagne/models/liste.py:0
+msgid "The waiting time must be between 0 and 8760 hours."
+msgstr "Die Wartezeit muss zwischen 0 und 8760 Stunden liegen."
+
+#. module: wb_voip_kampagne
+#. odoo-python
+#: code:addons/wb_voip_kampagne/models/zuordnung.py:0
+msgid "The weight must be greater than 0."
+msgstr "Das Gewicht muss größer als 0 sein."
+
+#. module: wb_voip_kampagne
+#. odoo-python
+#: code:addons/wb_voip_kampagne/models/liste.py:0
+msgid "The wrap-up time must be between 0 and 600 seconds."
+msgstr "Die Nachbearbeitungszeit muss zwischen 0 und 600 Sekunden liegen."
+
+#. module: wb_voip_kampagne
+#: model:ir.model.constraint,message:wb_voip_kampagne.constraint_wb_voip_kampagne_sperrfrist_ergebnis_ergebnis_je_liste
+msgid "There is already a waiting time for this result."
+msgstr "Für dieses Ergebnis gibt es bereits eine Wartezeit."
+
+#. module: wb_voip_kampagne
+#: model:ir.model.constraint,message:wb_voip_kampagne.constraint_wb_voip_kampagne_buchung_protokoll_eindeutig
+msgid "This call log has already been booked."
+msgstr "Dieses Anrufprotokoll wurde bereits gebucht."
+
+#. module: wb_voip_kampagne
+#: model:ir.model.constraint,message:wb_voip_kampagne.constraint_wb_voip_kampagne_abschluss_code_je_liste
+msgid "This code already exists in the call list."
+msgstr "Dieser Code existiert in der Anrufliste bereits."
+
+#. module: wb_voip_kampagne
+#. odoo-python
+#: code:addons/wb_voip_kampagne/models/crm_lead.py:0
+msgid "This consent type is only valid for companies. Set a company contact or a company name."
+msgstr "Diese Einwilligungsart gilt nur für Firmen. Hinterlegen Sie einen Firmenkontakt oder einen Firmennamen."
+
+#. module: wb_voip_kampagne
+#. odoo-python
+#: code:addons/wb_voip_kampagne/models/holen.py:0
+msgid "This entry is not locked by you."
+msgstr "Dieser Eintrag ist nicht von Ihnen gesperrt."
+
+#. module: wb_voip_kampagne
+#: model:ir.model.constraint,message:wb_voip_kampagne.constraint_wb_voip_kampagne_eingang_schluessel_eindeutig
+msgid "This idempotency key was already used for this call list."
+msgstr "Dieser Idempotenzschlüssel wurde für diese Anrufliste bereits verwendet."
+
+#. module: wb_voip_kampagne
+#. odoo-javascript
+#: code:addons/wb_voip_kampagne/static/src/steuerung/listen_steuerung.js:0
+msgid "This lead has no phone number."
+msgstr "Dieser Lead hat keine Rufnummer."
+
+#. module: wb_voip_kampagne
+#. odoo-javascript
+#: code:addons/wb_voip_kampagne/static/src/steuerung/listen_steuerung.js:0
+msgid "This lead may no longer be called."
+msgstr "Dieser Lead darf nicht mehr angerufen werden."
+
+#. module: wb_voip_kampagne
+#: model:ir.model.constraint,message:wb_voip_kampagne.constraint_wb_voip_kampagne_nummer_nummer_je_firma
+msgid "This number already has a block."
+msgstr "Für diese Rufnummer besteht bereits eine Sperre."
+
+#. module: wb_voip_kampagne
+#: model:ir.model.constraint,message:wb_voip_kampagne.constraint_wb_voip_kampagne_sperrliste_nummer_je_firma
+msgid "This number is already on the do-not-call list."
+msgstr "Diese Rufnummer steht bereits auf der Sperrliste."
+
+#. module: wb_voip_kampagne
+#: model:ir.model.constraint,message:wb_voip_kampagne.constraint_wb_voip_kampagne_gruppe_vk_verkaeufer_je_gruppe
+msgid "This seller is already in the group."
+msgstr "Dieser Verkäufer ist bereits in der Gruppe."
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_liste__anrufzeit_do
+msgid "Thursday"
+msgstr "Donnerstag"
+
+#. module: wb_voip_kampagne
+#. odoo-javascript
+#: code:addons/wb_voip_kampagne/static/src/arbeitsplatz/arbeitsplatz.xml:0
+msgid "Today"
+msgstr "Heute"
+
+#. module: wb_voip_kampagne
+#. odoo-javascript
+#: code:addons/wb_voip_kampagne/static/src/steuerung/listen_steuerung.xml:0
+msgid "Try again later or choose another list."
+msgstr "Versuchen Sie es später erneut oder wählen Sie eine andere Liste."
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_liste__anrufzeit_di
+msgid "Tuesday"
+msgstr "Dienstag"
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_einwilligung_nachweis__art
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_layout_block__art
+msgid "Type"
+msgstr "Art"
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields.selection,name:wb_voip_kampagne.selection__wb_voip_kampagne_webhook_feld__ziel__utm_campaign
+msgid "UTM campaign"
+msgstr "UTM-Kampagne"
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields.selection,name:wb_voip_kampagne.selection__wb_voip_kampagne_webhook_feld__ziel__utm_source
+msgid "UTM source"
+msgstr "UTM-Quelle"
+
+#. module: wb_voip_kampagne
+#. odoo-javascript
+#: code:addons/wb_voip_kampagne/static/src/arbeitsplatz/arbeitsplatz.js:0
+#: code:addons/wb_voip_kampagne/static/src/reiter/listen_reiter.js:0
+#: code:addons/wb_voip_kampagne/static/src/steuerung/listen_steuerung.js:0
+msgid "Unknown error"
+msgstr "Unbekannter Fehler"
+
+#. module: wb_voip_kampagne
+#. odoo-python
+#: code:addons/wb_voip_kampagne/models/arbeitsplatz.py:0
+msgid "Unnamed lead"
+msgstr "Lead ohne Namen"
+
+#. module: wb_voip_kampagne
+#. odoo-javascript
+#: code:addons/wb_voip_kampagne/static/src/arbeitsplatz/arbeitsplatz.xml:0
+#: code:addons/wb_voip_kampagne/static/src/reiter/listen_reiter.xml:0
+msgid "Up next"
+msgstr "Als Nächstes"
+
+#. module: wb_voip_kampagne
+#: model:ir.model,name:wb_voip_kampagne.model_res_users
+msgid "User"
+msgstr "Benutzer"
+
+#. module: wb_voip_kampagne
+#. odoo-javascript
+#. odoo-python
+#: code:addons/wb_voip_kampagne/models/liste.py:0
+#: code:addons/wb_voip_kampagne/static/src/steuerung/listen_steuerung.js:0
+msgid "Voicemail"
+msgstr "Mailbox"
+
+#. module: wb_voip_kampagne
+#: model:res.groups,name:wb_voip_kampagne.group_agent
+msgid "WB VoIP Campaigns: Agent"
+msgstr "WB VoIP Anruflisten: Agent"
+
+#. module: wb_voip_kampagne
+#: model:res.groups,name:wb_voip_kampagne.group_manager
+msgid "WB VoIP Campaigns: Manager"
+msgstr "WB VoIP Anruflisten: Verwalter"
+
+#. module: wb_voip_kampagne
+#: model:ir.actions.server,name:wb_voip_kampagne.cron_nachweis_loeschen_ir_actions_server
+msgid "WB VoIP Campaigns: delete expired consent evidence"
+msgstr "WB VoIP Anruflisten: abgelaufene Einwilligungsnachweise löschen"
+
+#. module: wb_voip_kampagne
+#: model:ir.actions.server,name:wb_voip_kampagne.cron_buchung_aufraeumen_ir_actions_server
+msgid "WB VoIP Campaigns: delete old call list bookings"
+msgstr "WB VoIP Anruflisten: alte Buchungen der Anruflisten löschen"
+
+#. module: wb_voip_kampagne
+#: model:ir.actions.server,name:wb_voip_kampagne.cron_eingang_aufraeumen_ir_actions_server
+msgid "WB VoIP Campaigns: delete old webhook intake log"
+msgstr "WB VoIP Anruflisten: altes Webhook-Eingangsprotokoll löschen"
+
+#. module: wb_voip_kampagne
+#: model:ir.actions.server,name:wb_voip_kampagne.cron_sperren_loesen_ir_actions_server
+msgid "WB VoIP Campaigns: release expired edit locks"
+msgstr "WB VoIP Anruflisten: abgelaufene Bearbeitungssperren lösen"
+
+#. module: wb_voip_kampagne
+#: model:ir.actions.server,name:wb_voip_kampagne.cron_wiedervorlagen_zurueck_ir_actions_server
+msgid "WB VoIP Campaigns: return overdue callbacks to the pool"
+msgstr "WB VoIP Anruflisten: überfällige Rückrufe in den Topf zurückgeben"
+
+#. module: wb_voip_kampagne
+#: model:ir.actions.server,name:wb_voip_kampagne.cron_abgleich_ir_actions_server
+msgid "WB VoIP Campaigns: sync call list filters"
+msgstr "WB VoIP Anruflisten: Filter der Anruflisten abgleichen"
+
+#. module: wb_voip_kampagne
+#: model:ir.model,name:wb_voip_kampagne.model_wb_voip_protokoll
+msgid "WB VoIP: Call log"
+msgstr "WB VoIP: Anrufprotokoll"
+
+#. module: wb_voip_kampagne
+#: model:ir.model,name:wb_voip_kampagne.model_wb_voip_layout_block
+msgid "WB VoIP: Layout block"
+msgstr "WB VoIP: Layout-Block"
+
+#. module: wb_voip_kampagne
+#: model:ir.model,name:wb_voip_kampagne.model_wb_voip_layout
+msgid "WB VoIP: Window layout"
+msgstr "WB VoIP: Fensterlayout"
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_liste__sperrfrist_h
+msgid "Waiting time (h)"
+msgstr "Wartezeit (h)"
+
+#. module: wb_voip_kampagne
+#: model:ir.model,name:wb_voip_kampagne.model_wb_voip_kampagne_sperrfrist_ergebnis
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_liste__sperrfrist_ergebnis_ids
+msgid "Waiting time per result"
+msgstr "Wartezeit je Ergebnis"
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields.selection,name:wb_voip_kampagne.selection__wb_voip_kampagne_eintrag__herkunft__webhook
+#: model_terms:ir.ui.view,arch_db:wb_voip_kampagne.liste_view_form
+msgid "Webhook"
+msgstr "Webhook"
+
+#. module: wb_voip_kampagne
+#. odoo-python
+#: code:addons/wb_voip_kampagne/models/eingang.py:0
+msgid "Webhook %s (UTC)"
+msgstr "Webhook %s (UTC)"
+
+#. module: wb_voip_kampagne
+#. odoo-python
+#: code:addons/wb_voip_kampagne/models/eingang.py:0
+#: model:ir.model,name:wb_voip_kampagne.model_wb_voip_kampagne_webhook_url
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_webhook_url__url
+#: model_terms:ir.ui.view,arch_db:wb_voip_kampagne.webhook_url_view_form
+msgid "Webhook URL"
+msgstr "Webhook-URL"
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_liste__webhook_gesetzt
+msgid "Webhook URL generated"
+msgstr "Webhook-URL erzeugt"
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_liste__webhook_aktiv
+msgid "Webhook active"
+msgstr "Webhook aktiv"
+
+#. module: wb_voip_kampagne
+#: model:ir.model,name:wb_voip_kampagne.model_wb_voip_kampagne_webhook_feld
+msgid "Webhook field mapping"
+msgstr "Feldzuordnung des Webhooks"
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_liste__webhook_zuordnung_ids
+msgid "Webhook fields"
+msgstr "Webhook-Felder"
+
+#. module: wb_voip_kampagne
+#: model:ir.actions.act_window,name:wb_voip_kampagne.eingang_action
+#: model:ir.model,name:wb_voip_kampagne.model_wb_voip_kampagne_eingang
+#: model:ir.ui.menu,name:wb_voip_kampagne.menu_eingang
+#: model_terms:ir.ui.view,arch_db:wb_voip_kampagne.eingang_view_list
+msgid "Webhook intake"
+msgstr "Webhook-Eingang"
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_liste__webhook_hash
+msgid "Webhook secret hash"
+msgstr "Hash des Webhook-Geheimnisses"
+
+#. module: wb_voip_kampagne
+#. odoo-python
+#: code:addons/wb_voip_kampagne/models/eingang.py:0
+msgid "Webhook: %s"
+msgstr "Webhook: %s"
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_liste__anrufzeit_mi
+msgid "Wednesday"
+msgstr "Mittwoch"
+
+#. module: wb_voip_kampagne
+#: model_terms:ir.ui.view,arch_db:wb_voip_kampagne.statistik_view_search
+msgid "Week"
+msgstr "Woche"
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_gruppe_vk__gewicht
+msgid "Weight"
+msgstr "Gewicht"
+
+#. module: wb_voip_kampagne
+#: model_terms:ir.ui.view,arch_db:wb_voip_kampagne.liste_view_form
+msgid "When exhausted"
+msgstr "Bei Ausschöpfung"
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields,help:wb_voip_kampagne.field_res_users__wb_voip_kampagne_arbeitsplatz
+msgid "Where you work on call lists. Empty: the default of the company."
+msgstr "Wo Sie Anruflisten abarbeiten. Leer: der Standard der Firma."
+
+#. module: wb_voip_kampagne
+#: model_terms:ir.ui.view,arch_db:wb_voip_kampagne.crm_lead_view_form_wb_voip_kampagne
+msgid "Wording of the consent"
+msgstr "Wortlaut der Einwilligung"
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields.selection,name:wb_voip_kampagne.selection__wb_voip_kampagne_gruppe__verteilung__last
+msgid "Workload"
+msgstr "Auslastung"
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields,help:wb_voip_kampagne.field_wb_voip_kampagne_gruppe_vk__gewicht
+msgid "Workload distribution: open leads are divided by this weight."
+msgstr "Auslastungsverteilung: Offene Leads werden durch dieses Gewicht geteilt."
+
+#. module: wb_voip_kampagne
+#: model:ir.ui.menu,name:wb_voip_kampagne.menu_arbeitsplatz
+msgid "Workplace"
+msgstr "Arbeitsplatz"
+
+#. module: wb_voip_kampagne
+#: model_terms:ir.ui.view,arch_db:wb_voip_kampagne.res_config_settings_view_form_wb_voip_kampagne
+msgid "Workplace for call lists"
+msgstr "Arbeitsplatz für Anruflisten"
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_liste__nachbearbeitung_s
+msgid "Wrap-up time (s)"
+msgstr "Nachbearbeitungszeit (s)"
+
+#. module: wb_voip_kampagne
+#. odoo-javascript
+#. odoo-python
+#: code:addons/wb_voip_kampagne/models/liste.py:0
+#: code:addons/wb_voip_kampagne/static/src/steuerung/listen_steuerung.js:0
+msgid "Wrong number"
+msgstr "Falsche Nummer"
+
+#. module: wb_voip_kampagne
+#. odoo-javascript
+#: code:addons/wb_voip_kampagne/static/src/arbeitsplatz/arbeitsplatz.xml:0
+#: code:addons/wb_voip_kampagne/static/src/reiter/listen_reiter.xml:0
+msgid "You are not an agent of any active call list."
+msgstr "Sie sind Agent keiner aktiven Anrufliste."
+
+#. module: wb_voip_kampagne
+#. odoo-javascript
+#. odoo-python
+#: code:addons/wb_voip_kampagne/models/holen.py:0
+#: code:addons/wb_voip_kampagne/static/src/steuerung/listen_steuerung.js:0
+msgid "You are not an agent of this call list."
+msgstr "Sie sind kein Agent dieser Anrufliste."
+
+#. module: wb_voip_kampagne
+#: model_terms:ir.ui.view,arch_db:wb_voip_kampagne.liste_view_form
+msgid "e.g. New leads from the website"
+msgstr "z. B. Neue Leads von der Website"
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields.selection,name:wb_voip_kampagne.selection__wb_voip_kampagne_liste__zuordnung_art__n_zu_m
+msgid "n:m"
+msgstr "n:m"
+
+#. module: wb_voip_kampagne
+#. odoo-javascript
+#: code:addons/wb_voip_kampagne/static/src/steuerung/listen_steuerung.xml:0
+msgid "s"
+msgstr "s"
