@@ -4,7 +4,7 @@ from dateutil.relativedelta import relativedelta
 from psycopg2 import IntegrityError
 
 from odoo import fields
-from odoo.exceptions import AccessError, ValidationError
+from odoo.exceptions import AccessError, UserError, ValidationError
 from odoo.tools import mute_logger
 
 from .common import KampagneCase
@@ -155,3 +155,45 @@ class TestEinwilligung(KampagneCase):
         vom_manager = self._lead('+49 170 1110024', 'ausdruecklich', user_id=self.manager.id,
                                  wb_voip_einwilligung_nachweis='{"roh": 3}')
         self.assertEqual(vom_manager.with_user(self.manager).wb_voip_einwilligung_nachweis, '{"roh": 3}')
+
+    def test_sperre_und_sperrliste_fuer_andere_firma(self):
+        firma_b = self.env['res.company'].create({'name': 'Firma B'})
+        Liste = self.env['wb.voip.kampagne.sperrliste']
+        Sperre = self.env['wb.voip.kampagne.nummer']
+        Liste.create({'nummer_e164': '+491701110030', 'company_id': firma_b.id})
+        # Kontext Firma A (aktuelle), Prüfung gezielt für B
+        self.assertFalse(Liste._ist_gesperrt('+491701110030'))
+        self.assertTrue(Liste._ist_gesperrt('+491701110030', company=firma_b))
+        # auch für einen Benutzer, der Firma B nicht sehen darf
+        self.assertTrue(Liste.with_user(self.agent1)._ist_gesperrt('+491701110030', company=firma_b))
+        bis = fields.Datetime.now() + datetime.timedelta(days=1)
+        Sperre._sperre_setzen('+491701110031', bis, company=firma_b)
+        zeile = Sperre.sudo().search([('nummer_e164', '=', '+491701110031')])
+        self.assertEqual(zeile.company_id, firma_b)
+        self.assertEqual(len(zeile), 1)
+
+    def test_sperrliste_normalisiert_nummer(self):
+        Liste = self.env['wb.voip.kampagne.sperrliste']
+        eintrag = Liste.create({'nummer_e164': '0170 1110032'})
+        self.assertEqual(eintrag.nummer_e164, '+491701110032')
+        self.assertTrue(Liste._ist_gesperrt('+491701110032'))
+        eintrag.write({'nummer_e164': '0170 1110033'})
+        self.assertEqual(eintrag.nummer_e164, '+491701110033')
+        eintrag.write({'grund': 'Test'})
+        self.assertEqual(eintrag.nummer_e164, '+491701110033')
+        with self.assertRaises(ValidationError):
+            Liste.create({'nummer_e164': 'abc'})
+        with self.assertRaises(ValidationError):
+            eintrag.write({'nummer_e164': '12'})
+
+    def test_erstkontakt_nur_server(self):
+        lead = self._lead('+49 170 1110034', user_id=self.agent1.id)
+        with self.assertRaises(UserError):
+            lead.with_user(self.agent1).write({'wb_voip_erstkontakt_id': self.agent1.id})
+        with self.assertRaises(UserError):
+            self.env['crm.lead'].with_user(self.agent1).create({
+                'name': 'X', 'type': 'opportunity', 'user_id': self.agent1.id,
+                'wb_voip_erstkontakt_id': self.agent1.id})
+        # Server (sudo) darf
+        lead.sudo().write({'wb_voip_erstkontakt_id': self.agent1.id})
+        self.assertEqual(lead.wb_voip_erstkontakt_id, self.agent1)

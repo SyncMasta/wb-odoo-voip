@@ -5,6 +5,7 @@ from dateutil.relativedelta import relativedelta
 from odoo import api, fields, models
 from odoo.exceptions import ValidationError
 
+from odoo.addons.wb_voip.tools import serverfelder
 from odoo.addons.wb_voip.tools.nummer import e164
 
 EINWILLIGUNG_ARTEN = [
@@ -15,6 +16,8 @@ EINWILLIGUNG_ARTEN = [
 ]
 # Arten, die nur für Unternehmen gelten (Firmenregel)
 FIRMEN_ARTEN = ('bestandskunde', 'b2b_mutmasslich')
+# Nur der Server setzt diese Felder (sudo); Clients schicken beliebige Werte per RPC
+_NUR_SERVER = ('wb_voip_erstkontakt_id',)
 MAX_TEXT = 2000
 MAX_NACHWEIS = 4000
 # Aufbewahrung des Nachweises nach dem Löschen des Vorgangs
@@ -88,12 +91,18 @@ class CrmLead(models.Model):
 
     @api.model_create_multi
     def create(self, vals_list):
+        if not self.env.su:
+            for vals in vals_list:
+                serverfelder.pruefen(self.env, vals, _NUR_SERVER)
+            self = self.with_context(serverfelder.kontext_ohne_defaults(self.env, _NUR_SERVER))
         for vals in vals_list:
             if vals.get('wb_voip_einwilligung', 'keine') != 'keine':
                 vals.setdefault('wb_voip_einwilligung_datum', fields.Datetime.now())
         return super().create(vals_list)
 
     def write(self, vals):
+        if not self.env.su:
+            serverfelder.pruefen(self.env, vals, _NUR_SERVER)
         neu = vals.get('wb_voip_einwilligung')
         ohne_datum = self.browse()
         if neu and neu != 'keine' and 'wb_voip_einwilligung_datum' not in vals:

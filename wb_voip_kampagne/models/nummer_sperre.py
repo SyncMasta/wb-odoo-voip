@@ -19,7 +19,7 @@ class WbVoipKampagneNummer(models.Model):
     _nummer_je_firma = models.UniqueIndex('(company_id, nummer_e164)', "This number already has a block.")
 
     @api.model
-    def _sperre_setzen(self, nummer_e164: str, bis: datetime.datetime) -> None:
+    def _sperre_setzen(self, nummer_e164: str, bis: datetime.datetime, company=None) -> None:
         """Block the number until ``bis``; an existing later block stays.
 
         One atomic statement: two agents setting blocks at the same time cannot shorten each other.
@@ -37,6 +37,6 @@ class WbVoipKampagneNummer(models.Model):
                SET nicht_vor = GREATEST(%(tabelle)s.nicht_vor, EXCLUDED.nicht_vor),
                    write_uid = EXCLUDED.write_uid, write_date = EXCLUDED.write_date
             """,
-            tabelle=SQL.identifier(self._table), firma=self.env.company.id, nummer=nummer_e164,
+            tabelle=SQL.identifier(self._table), firma=(company or self.env.company).id, nummer=nummer_e164,
             bis=bis, uid=self.env.uid))
         self.invalidate_model(['nicht_vor'])
