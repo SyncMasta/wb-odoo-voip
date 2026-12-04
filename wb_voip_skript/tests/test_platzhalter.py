@@ -48,3 +48,22 @@ class TestPlatzhalter(SkriptCase):
         ergebnis = platzhalter.ersetzen('<p>{name}{vorgang}{agent}</p>', None, None, None)
         self.assertEqual(str(ergebnis), '<p></p>')
         self.assertEqual(str(platzhalter.ersetzen(False, None, None, None)), '')
+
+    def test_platzhalter_nicht_in_attributen(self):
+        # Nur Textknoten: ein Kontaktname „javascript:…“ landet nie in href, src, title oder alt
+        self.kontakt.name = 'javascript:alert(1)'
+        ergebnis = str(platzhalter.ersetzen(
+            '<p><a href="{name}" title="{name}">Link {name}</a>'
+            '<img src="{name}" alt="{Name}" onerror="{name}"><!-- {name} -->Ende {name}</p>',
+            self.lead, self.kontakt, {}))
+        self.assertNotIn('="javascript', ergebnis)
+        self.assertNotIn('alert(1)"', ergebnis)
+        self.assertIn('<a href="%7Bname%7D" title="{name}">Link javascript:alert(1)</a>', ergebnis)
+        self.assertIn('<!-- {name} -->Ende javascript:alert(1)</p>', ergebnis)
+
+    def test_platzhalter_text_vor_und_nach_elementen(self):
+        self.kontakt.name = 'Erika & "Max"'
+        ergebnis = platzhalter.ersetzen(
+            'Vorne {name} <b>fett {name}</b> hinten {name}', self.lead, self.kontakt, {})
+        self.assertEqual(str(ergebnis), 'Vorne Erika &amp; "Max" <b>fett Erika &amp; "Max"</b> '
+                                        'hinten Erika &amp; "Max"')

@@ -1,11 +1,14 @@
 """Placeholders like ``{name}`` in the HTML text of script steps.
 
-Only a fixed whitelist is supported; every value is HTML-escaped and inserted in a single pass
-(no ``str.format``, no ``eval``), so values containing ``{...}`` are never expanded again.
+Only a fixed whitelist is supported. Placeholders are replaced in text nodes only, never in tags or
+attributes (a contact named ``javascript:…`` must not end up in ``<a href>``); values are inserted as
+text and escaped when the HTML is written again. One pass per text node (no ``str.format``, no
+``eval``), so values containing ``{...}`` are never expanded again.
 """
 import re
 
-from markupsafe import Markup, escape
+from lxml import etree, html
+from markupsafe import Markup
 
 # Platzhalter → (Datensatz, Feld); nur diese Felder werden je gelesen
 FELDER = {
@@ -19,6 +22,8 @@ FELDER = {
 EXTRAS = frozenset({'agent', 'liste'})
 
 _MUSTER = re.compile(r'\{([A-Za-z_]{1,40})\}')
+# Hülle um das Fragment beim Parsen; Name ohne Bedeutung für die Anzeige
+_HUELLE = 'div'
 
 
 def _feldwert(datensatz, feld):
@@ -52,11 +57,24 @@ def ersetzen(text_html, lead, partner, extras):
         name = treffer.group(1).lower()
         if name in FELDER:
             quelle, feld = FELDER[name]
-            return str(escape(_feldwert(datensaetze[quelle], feld)))
+            return _feldwert(datensaetze[quelle], feld)
         if name in EXTRAS:
             wert = extras.get(name)
-            return str(escape(wert)) if isinstance(wert, str) else ''
+            return wert if isinstance(wert, str) else ''
         return ''
 
-    # Ein Durchlauf: eingesetzte Werte werden nicht erneut untersucht
-    return Markup(_MUSTER.sub(_wert, str(text_html)))
+    def _ersetzt(text):
+        # Ein Durchlauf: eingesetzte Werte werden nicht erneut untersucht
+        return _MUSTER.sub(_wert, text) if text else text
+
+    # Gemeinsamer Elternknoten, damit auch Text vor dem ersten Element ein Textknoten ist
+    wurzel = html.fragment_fromstring(str(text_html), create_parent=_HUELLE)
+    for knoten in wurzel.iter():
+        # Kommentare und Verarbeitungsanweisungen sind kein angezeigter Text
+        if isinstance(knoten.tag, str):
+            knoten.text = _ersetzt(knoten.text)
+        if knoten is not wurzel:
+            knoten.tail = _ersetzt(knoten.tail)
+    # Werte werden hier als Text escaped; Attribute bleiben unverändert
+    ergebnis = etree.tostring(wurzel, encoding='unicode', method='html')
+    return Markup(ergebnis[len(_HUELLE) + 2:-(len(_HUELLE) + 3)])
