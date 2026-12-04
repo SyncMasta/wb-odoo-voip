@@ -1,0 +1,370 @@
+import datetime
+import logging
+
+import psycopg2
+from markupsafe import Markup
+
+from odoo import api, fields, models
+from odoo.exceptions import UserError
+from odoo.tools import SQL, plaintext2html
+
+from odoo.addons.wb_license_client.models.wb_license_client import license_required
+from odoo.addons.wb_voip.models import PRODUKT_CODE as VOIP_CODE
+from odoo.addons.wb_voip.tools.rechte import nur_voip_benutzer
+
+from . import PRODUKT_CODE
+from .holen import NIE_ERLAUBT, SPERRE_MIN, _id_pruefen, _jetzt, _lokal, _zeitzone
+
+_logger = logging.getLogger(__name__)
+
+MAX_NOTIZ = 2000
+MAX_TERMIN_TEXT = 40
+WIEDERVORLAGE_MAX = datetime.timedelta(days=365)
+# Kennzeichnet Protokolle, die eine Listenbuchung schreibt; wirkt nur mit sudo (siehe wb_voip_protokoll)
+BUCHUNG_KONTEXT = 'wb_voip_kampagne_buchung'
+# Vorfilter: vor einem Tag nach dem Termin ist keine Wiedervorlage überfällig
+UEBERFAELLIG_FRUEHESTENS = datetime.timedelta(days=1)
+# Folgen, nach denen der Eintrag die Liste verlässt
+FOLGEN_ENTFERNT = ('verloren', 'sperren', 'entfernen')
+AKTIVITAET_ANRUF = 'mail.mail_activity_data_call'
+
+
+def _id_oder_nichts(env, wert):
+    """Return ``wert`` as record id, ``0`` for ``False``/``None``; raise ``UserError`` otherwise."""
+    if wert is False or wert is None:
+        return 0
+    return _id_pruefen(env, wert)
+
+
+def _notiz_lesen(env, notiz):
+    """Return the agent's note (stripped, ``''`` if empty); at most ``MAX_NOTIZ`` characters."""
+    if notiz is False or notiz is None:
+        return ''
+    if not isinstance(notiz, str) or len(notiz) > MAX_NOTIZ:
+        raise UserError(env._("Invalid request."))
+    return notiz.strip()
+
+
+def _termin_lesen(env, wert):
+    """Return an ISO 8601 date-time (without zone: UTC) as naive UTC ``datetime``, ``False`` if empty."""
+    if wert is False or wert is None or wert == '':
+        return False
+    if not isinstance(wert, str) or len(wert) > MAX_TERMIN_TEXT:
+        raise UserError(env._("Invalid request."))
+    try:
+        termin = datetime.datetime.fromisoformat(wert.strip())
+    except ValueError:
+        raise UserError(env._("Invalid callback date.")) from None
+    if termin.tzinfo:
+        termin = termin.astimezone(datetime.timezone.utc).replace(tzinfo=None)
+    return termin.replace(microsecond=0)
+
+
+def _ueberfaellig_ab(termin, zone):
+    """Return the moment (naive UTC) from which a callback at ``termin`` counts as overdue.
+
+    One working day of grace: the callback stays with its agent until the end of the next working
+    day (Monday to Friday in ``zone``) after the day of the appointment. Public holidays are not
+    taken into account.
+    """
+    tag = _lokal(termin, zone).date() + datetime.timedelta(days=1)
+    while tag.weekday() >= 5:
+        tag += datetime.timedelta(days=1)
+    ende = datetime.datetime.combine(tag + datetime.timedelta(days=1), datetime.time.min, tzinfo=zone)
+    return ende.astimezone(datetime.timezone.utc).replace(tzinfo=None)
+
+
+class WbVoipKampagneEintragErgebnis(models.Model):
+    """Booking the result of a call list entry, keeping the edit lock, overdue callbacks."""
+
+    _inherit = 'wb.voip.kampagne.eintrag'
+
+    # ------------------------------------------------------------------ Öffentlich
+
+    @nur_voip_benutzer
+    @license_required(VOIP_CODE)
+    @license_required(PRODUKT_CODE)
+    def wb_voip_kampagne_ergebnis(self, abschluss_id, protokoll_id=False, notiz='', wiedervorlage_am=False,
+                                  lauf_id=False):
+        """Book the closing code of the call on the entry locked by the caller; release the lock.
+
+        Writes the base result and the note to the call log (own log of this lead or number), counts
+        the attempt and applies the follow-up of the closing code (back to pool with waiting time,
+        callback, next stage, lost, do-not-call list, removed). Everything happens in one transaction:
+        on any error nothing is written.
+
+        :param abschluss_id: closing code of the entry's list
+        :param protokoll_id: own call log of the call, or ``False``
+        :param notiz: note of the agent (≤ 2000 characters)
+        :param wiedervorlage_am: callback date-time (ISO 8601, UTC), required for callbacks
+        :param lauf_id: own script run of this lead, or ``False``
+        :return: ``{"ok": True, "naechster_in_s": wrap-up seconds (power) or None}``
+        """
+        abschluss_id = _id_pruefen(self.env, abschluss_id)
+        protokoll_id = _id_oder_nichts(self.env, protokoll_id)
+        lauf_id = _id_oder_nichts(self.env, lauf_id)
+        notiz = _notiz_lesen(self.env, notiz)
+        termin = _termin_lesen(self.env, wiedervorlage_am)
+        jetzt = _jetzt()
+
+        eintrag = self._eigene_sperre()
+        if not eintrag.lead_id.active:
+            # Der Fehler rollt die Transaktion zurück; die Sperre löst das nächste Holen (Prüfung der
+            # eigenen Sperre) oder der Cron nach Ablauf
+            raise UserError(self.env._("Lead no longer available."))
+        liste = eintrag.liste_id
+        abschluss = liste.abschluss_ids.filtered(lambda a: a.id == abschluss_id)
+        if not abschluss:
+            raise UserError(self.env._("Invalid request."))
+        protokoll = eintrag._protokoll_pruefen(protokoll_id)
+        lauf = eintrag._lauf_pruefen(lauf_id)
+        if abschluss.folge == 'wiedervorlage':
+            if not termin:
+                raise UserError(self.env._("Please enter the callback date."))
+            if not jetzt < termin <= jetzt + WIEDERVORLAGE_MAX:
+                raise UserError(self.env._("The callback must lie in the future, at most one year ahead."))
+        if abschluss.folge == 'weiter' and abschluss.braucht_pflichtfragen:
+            eintrag._pflichtfragen_pruefen(lauf)
+
+        eintrag._buchen(abschluss, protokoll, notiz, termin, jetzt)
+        return {'ok': True, 'naechster_in_s': liste.nachbearbeitung_s if liste.modus == 'power' else None}
+
+    @nur_voip_benutzer
+    @license_required(VOIP_CODE)
+    @license_required(PRODUKT_CODE)
+    def wb_voip_kampagne_halten(self):
+        """Extend the caller's edit lock to now + 10 minutes (card open, call running).
+
+        Without it the lock ends after 10 minutes and the number could be fetched in another list
+        during a long call. If the lead may no longer be called (archived, do-not-call list, consent,
+        waiting time), raises ``UserError``.
+
+        :return: new end of the lock (Odoo date-time string, UTC)
+        """
+        eintrag = self._eigene_sperre()
+        liste = eintrag.liste_id
+        jetzt = _jetzt()
+        erlaubte = liste._einwilligung_codes() - NIE_ERLAUBT
+        if not (liste.active and erlaubte and eintrag._noch_anrufbar(liste, jetzt, erlaubte)):
+            # Der Fehler rollt die Transaktion zurück; die Sperre löst das nächste Holen, das die eigene
+            # Sperre neu prüft, sonst der Cron nach Ablauf. Ein Ergebnis bleibt bis dahin buchbar.
+            raise UserError(self.env._("Lead no longer available."))
+        bis = jetzt + datetime.timedelta(minutes=SPERRE_MIN)
+        eintrag.write({'sperre_bis': bis})
+        return fields.Datetime.to_string(bis)
+
+    # ------------------------------------------------------------------ Cron
+
+    @api.model
+    def _cron_wiedervorlagen_zurueck(self):
+        """Return overdue callbacks to the pool (daily; fetching does it for its list, too).
+
+        Runs without a license check: a lead never stays with an agent because a license ended.
+        """
+        self._wiedervorlagen_zurueck(_jetzt())
+
+    def _wiedervorlagen_zurueck(self, jetzt, liste=None):
+        """Put callbacks overdue by one working day (see ``_ueberfaellig_ab``) back to ``offen``.
+
+        Clears agent and date and posts a note on the lead. Limited to ``liste`` if given.
+        """
+        domain = [('zustand', '=', 'wiedervorlage'), ('wiedervorlage_am', '<', jetzt - UEBERFAELLIG_FRUEHESTENS)]
+        if liste:
+            domain.append(('liste_id', '=', liste.id))
+        # sudo: Server-Lauf (Cron, Holen) über Wiedervorlagen aller Agenten; schreibt nur Zustand und
+        # Zuständigkeit und eine Notiz am Vorgang
+        kandidaten = self.sudo().search(domain)
+        zonen = {}
+
+        def zone(firma):
+            if firma.id not in zonen:
+                zonen[firma.id] = _zeitzone(firma)
+            return zonen[firma.id]
+
+        faellig = kandidaten.filtered(lambda e: _ueberfaellig_ab(e.wiedervorlage_am, zone(e.company_id)) <= jetzt)
+        for eintrag in faellig:
+            text = self.env._("Callback of %(agent)s overdue: back to the pool of call list %(liste)s.",
+                              agent=eintrag.zustaendig_id.name or '', liste=eintrag.liste_id.name)
+            eintrag.lead_id.message_post(
+                body=Markup('<p>%s</p>') % text, message_type='comment', subtype_xmlid='mail.mt_note')
+        faellig.write({'zustand': 'offen', 'zustaendig_id': False, 'wiedervorlage_am': False})
+        if faellig:
+            _logger.info("Wiedervorlagen überfällig: %s Einträge zurück in den Topf", len(faellig))
+
+    # ------------------------------------------------------------------ Prüfungen
+
+    def _eigene_sperre(self):
+        """Return the single entry (sudo, row-locked) if the caller holds its edit lock.
+
+        Raises ``UserError("Lead no longer available.")`` if the entry is gone, booked already or
+        locked by someone else. The row lock serializes two bookings of the same entry (two tabs).
+        """
+        if len(self) != 1:
+            raise UserError(self.env._("Invalid request."))
+        # sudo: Agenten haben kein Leserecht auf Einträge; maßgeblich ist die eigene Sperre (unten)
+        eintrag = self.sudo().exists()
+        if eintrag:
+            self.env.cr.execute(SQL(
+                "SELECT id FROM %s WHERE id = %s FOR UPDATE", SQL.identifier(self._table), eintrag.id))
+            eintrag.invalidate_recordset()
+        if not eintrag or eintrag.zustand != 'in_arbeit' or eintrag.sperre_user_id != self.env.user:
+            raise UserError(self.env._("Lead no longer available."))
+        return eintrag
+
+    def _protokoll_pruefen(self, protokoll_id):
+        """Return the call log (sudo) if it is the caller's own, readable and belongs to this entry.
+
+        "Belongs" means linked to the entry's lead or written for a call to the entry's number.
+        """
+        Protokoll = self.env['wb.voip.protokoll'].sudo(False)
+        if not protokoll_id:
+            return Protokoll.sudo()
+        protokoll = Protokoll.browse(protokoll_id).exists()
+        if not protokoll or not protokoll.has_access('read') or protokoll.user_id != self.env.user:
+            raise UserError(self.env._("Invalid request."))
+        # sudo: Protokoll ist oben als eigenes und lesbares geprüft; Anruf und Verknüpfung liest der Server
+        protokoll = protokoll.sudo()
+        am_vorgang = protokoll.res_model == 'crm.lead' and protokoll.res_id == self.lead_id.id
+        gleiche_nummer = bool(self.nummer_e164) and protokoll.anruf_id.nummer_e164 == self.nummer_e164
+        if not (am_vorgang or gleiche_nummer):
+            raise UserError(self.env._("Invalid request."))
+        return protokoll
+
+    def _lauf_pruefen(self, lauf_id):
+        """Return the script run (sudo) if it is the caller's own, readable and of this entry's lead."""
+        Lauf = self.env['wb.voip.skript.lauf'].sudo(False)
+        if not lauf_id:
+            return Lauf.sudo()
+        lauf = Lauf.browse(lauf_id).exists()
+        if not lauf or not lauf.has_access('read') or lauf.user_id != self.env.user:
+            raise UserError(self.env._("Invalid request."))
+        # sudo: Lauf ist oben als eigener geprüft; Vorgang und Fassung liest der Server
+        lauf = lauf.sudo()
+        if lauf.lead_id != self.lead_id:
+            raise UserError(self.env._("Invalid request."))
+        return lauf
+
+    def _pflichtfragen_pruefen(self, lauf):
+        """Raise ``UserError`` while required questions of the list's script are unanswered.
+
+        A run is required if the list has an active script with a published version (only then the
+        workplace offers one); it must be a run of that script.
+        """
+        skript = self.liste_id.skript_id
+        mit_skript = bool(skript.active and skript.aktuelle_id)
+        if not lauf:
+            if mit_skript:
+                raise UserError(self.env._("Please work through the call script first."))
+            return
+        if skript and lauf.fassung_id.skript_id != skript:
+            raise UserError(self.env._("The script run does not belong to this call list."))
+        offen = lauf._pflicht_offen()
+        if offen:
+            raise UserError(self.env._("Required questions are still open: %s", ", ".join(offen)))
+
+    # ------------------------------------------------------------------ Buchen
+
+    def _buchen(self, abschluss, protokoll, notiz, termin, jetzt):
+        """Write the booking (entry is the caller's locked entry with sudo; inputs are checked)."""
+        self.ensure_one()
+        liste, lead = self.liste_id, self.lead_id
+        agent = self.env.user
+        folge = abschluss.folge
+        if protokoll:
+            werte = {'ergebnis': abschluss.ergebnis}
+            if notiz:
+                werte['beschreibung'] = (protokoll.beschreibung or Markup()) + plaintext2html(notiz)
+            # Kontext: der Protokoll-Hook setzt für Listenbuchungen keine eigene Sperrfrist
+            protokoll.with_context(**{BUCHUNG_KONTEXT: True}).write(werte)
+
+        versuche = self.versuche + 1
+        werte = {
+            'versuche': versuche, 'letzter_versuch': jetzt, 'letztes_ergebnis': abschluss.ergebnis,
+            'letzter_abschluss_id': abschluss.id, 'sperre_user_id': False, 'sperre_bis': False,
+            'zustaendig_id': False, 'wiedervorlage_am': False,
+        }
+        if folge == 'topf':
+            regel = liste.sperrfrist_ergebnis_ids.filtered(lambda r: r.ergebnis == abschluss.ergebnis)[:1]
+            stunden = regel.stunden if regel else liste.sperrfrist_h
+            ende = protokoll.anruf_id.ende or jetzt
+            self.env['wb.voip.kampagne.nummer']._sperre_setzen(
+                self.nummer_e164, ende + datetime.timedelta(hours=stunden), company=liste.company_id)
+            werte['zustand'] = 'erschoepft' if versuche >= liste.versuche_max else 'offen'
+        elif folge == 'wiedervorlage':
+            werte.update(zustand='wiedervorlage', zustaendig_id=agent.id, wiedervorlage_am=termin)
+            lead.activity_schedule(
+                AKTIVITAET_ANRUF, date_deadline=_lokal(termin, _zeitzone(liste.company_id)).date(),
+                summary=self.env._("Callback (%s)", liste.name),
+                note=plaintext2html(notiz) if notiz else '', user_id=agent.id)
+        elif folge == 'weiter':
+            werte['zustand'] = 'zugeordnet'
+            self._weiter(abschluss, agent)
+        elif folge == 'verloren':
+            lead.action_set_lost(**({'lost_reason_id': abschluss.lost_reason_id.id}
+                                    if abschluss.lost_reason_id else {}))
+        elif folge == 'sperren':
+            self._nummer_sperrliste(abschluss)
+        if folge in FOLGEN_ENTFERNT:
+            werte['zustand'] = 'entfernt'
+
+        if folge == 'entfernen':
+            self._vorgang_notiz(self.env._(
+                "Removed from call list %(liste)s (%(abschluss)s). %(notiz)s",
+                liste=liste.name, abschluss=abschluss.name, notiz=notiz if not protokoll else ''))
+        elif notiz and not protokoll:
+            # Ohne Protokoll ginge die Notiz verloren: am Vorgang festhalten
+            self._vorgang_notiz(self.env._(
+                "Call list %(liste)s (%(abschluss)s): %(notiz)s",
+                liste=liste.name, abschluss=abschluss.name, notiz=notiz))
+        self.write(werte)
+        if werte['zustand'] == 'erschoepft':
+            self._erschoepft()
+
+    def _weiter(self, abschluss, agent):
+        """Move the lead on: stage of the closing code (if any), seller, first contact."""
+        lead = self.lead_id
+        verkaeufer, _hinweis = self.liste_id._verkaeufer_fuer(agent)
+        lead_werte = {}
+        if abschluss.stage_id:
+            lead_werte['stage_id'] = abschluss.stage_id.id
+        # Ein vorhandener Verkäufer wird nie überschrieben
+        if verkaeufer and not lead.user_id:
+            lead_werte['user_id'] = verkaeufer.id
+        if not lead.wb_voip_erstkontakt_id:
+            # Server-Feld: nur mit sudo schreibbar (self ist der geprüfte Eintrag mit sudo)
+            lead_werte['wb_voip_erstkontakt_id'] = agent.id
+        if lead_werte:
+            lead.write(lead_werte)
+
+    def _nummer_sperrliste(self, abschluss):
+        """Put the entry's number on the do-not-call list of the list's company (once)."""
+        Sperrliste = self.env['wb.voip.kampagne.sperrliste']
+        firma = self.liste_id.company_id
+        if Sperrliste._ist_gesperrt(self.nummer_e164, company=firma):
+            return
+        try:
+            with self.env.cr.savepoint():
+                Sperrliste.create({'company_id': firma.id, 'nummer_e164': self.nummer_e164,
+                                   'grund': abschluss.name})
+        except psycopg2.errors.UniqueViolation:
+            # Gleichzeitig von anderer Stelle eingetragen: die Nummer ist gesperrt, wie gewünscht
+            _logger.info("Sperrliste: Nummer von Eintrag %s war schon eingetragen", self.id)
+
+    def _erschoepft(self):
+        """Apply stage and tags of the list to the lead of an exhausted entry."""
+        liste = self.liste_id
+        lead_werte = {}
+        if liste.erschoepft_stage_id:
+            lead_werte['stage_id'] = liste.erschoepft_stage_id.id
+        if liste.erschoepft_tag_ids:
+            lead_werte['tag_ids'] = [(4, tag.id) for tag in liste.erschoepft_tag_ids]
+        if lead_werte:
+            self.lead_id.write(lead_werte)
+
+    def _vorgang_notiz(self, text):
+        """Post ``text`` (escaped) as note on the lead, authored by the agent."""
+        # Markup %: der Text (auch die Notiz des Agenten) wird escapet, nie als HTML übernommen.
+        # sudo (self): Notiz ohne Schreibrecht des Agenten am Vorgang; Autor bleibt der Agent
+        self.lead_id.message_post(
+            body=Markup('<p>%s</p>') % text.strip(), author_id=self.env.user.partner_id.id,
+            message_type='comment', subtype_xmlid='mail.mt_note')

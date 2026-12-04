@@ -32,4 +32,15 @@
         <field name="interval_type">minutes</field>
         <field name="active" eval="True"/>
     </record>
+
+    <!-- Wiedervorlagen, die einen Werktag überfällig sind, zurück in den Topf (Holen tut es je Liste auch) -->
+    <record id="cron_wiedervorlagen_zurueck" model="ir.cron">
+        <field name="name">WB VoIP Campaigns: return overdue callbacks to the pool</field>
+        <field name="model_id" ref="model_wb_voip_kampagne_eintrag"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_wiedervorlagen_zurueck()</field>
+        <field name="interval_number">1</field>
+        <field name="interval_type">days</field>
+        <field name="active" eval="True"/>
+    </record>
 </odoo>

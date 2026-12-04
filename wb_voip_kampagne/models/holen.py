@@ -41,15 +41,24 @@ def _id_pruefen(env, wert):
     return wert
 
 
+def _zeitzone(firma):
+    """Return the time zone of ``firma`` (its contact), ``Europe/Berlin`` if unset or unknown."""
+    # sudo: Zeitzone des Firmenkontakts, unabhängig vom Leserecht des Agenten auf Kontakte
+    name = firma.sudo().partner_id.tz or ZEITZONE_STANDARD
+    try:
+        return ZoneInfo(name)
+    except (ZoneInfoNotFoundError, ValueError):
+        return ZoneInfo(ZEITZONE_STANDARD)
+
+
+def _lokal(zeit, zone):
+    """Return ``zeit`` (naive UTC) as aware local time in ``zone``."""
+    return zeit.replace(tzinfo=datetime.timezone.utc).astimezone(zone)
+
+
 def _in_anrufzeit(liste, jetzt):
     """Return whether ``jetzt`` (naive UTC) lies in the call time of ``liste``, in the company's time zone."""
-    # sudo: Zeitzone des Firmenkontakts, unabhängig vom Leserecht des Agenten auf Kontakte
-    name = liste.company_id.sudo().partner_id.tz or ZEITZONE_STANDARD
-    try:
-        zone = ZoneInfo(name)
-    except (ZoneInfoNotFoundError, ValueError):
-        zone = ZoneInfo(ZEITZONE_STANDARD)
-    lokal = jetzt.replace(tzinfo=datetime.timezone.utc).astimezone(zone)
+    lokal = _lokal(jetzt, _zeitzone(liste.company_id))
     if not liste[f'anrufzeit_{WOCHENTAGE[lokal.weekday()]}']:
         return False
     stunde = lokal.hour + lokal.minute / 60 + lokal.second / 3600
@@ -83,6 +92,8 @@ class WbVoipKampagneEintragHolen(models.Model):
         # sudo: Agenten haben (bis Task 8) kein Leserecht auf Einträge und Vorgänge; die Liste ist
         # oben als eigene Liste geprüft, gelesen und geschrieben wird nur in ihr
         Eintrag = self.sudo()
+        # Überfällige Wiedervorlagen dieser Liste nicht erst mit dem täglichen Cron zurück in den Topf
+        Eintrag._wiedervorlagen_zurueck(jetzt, liste)
         erlaubte = liste._einwilligung_codes() - NIE_ERLAUBT
         # Neuladen oder doppelter Klick: die eigene laufende Sperre zurückgeben statt eine zweite zu
         # holen, aber nur, wenn der Eintrag noch alle Prüfungen besteht (sonst Sperre lösen, weiter)
