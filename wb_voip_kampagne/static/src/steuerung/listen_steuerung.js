@@ -33,6 +33,9 @@ const LEER_GRUND = {
     keine: _t("No lead available right now."),
 };
 
+/** Zustände mit laufendem Anruf oder noch nicht gebuchtem Ergebnis: Verlassen nur nach Rückfrage. */
+export const IM_GESPRAECH = ["waehlt", "gespraech", "ergebnis"];
+
 /** Server-Fehlertext für die Anzeige. */
 function fehlertext(fehler) {
     return fehler?.data?.message || fehler?.message || _t("Unknown error");
@@ -61,7 +64,9 @@ export class ListenSteuerung extends Component {
     };
 
     setup() {
-        this.orm = useService("orm");
+        // Ungeschützter ORM-Dienst: Antworten (z. B. ein geholter Lead) kommen auch nach dem Aushängen an,
+        // damit die Steuerung die Sperre dann freigeben kann; danach prüft jeder Schritt ``zerstoert``
+        this.orm = this.env.services.orm;
         this.telefon = useService("wb_voip_telefon");
         this.state = useState({
             zustand: "pause",
@@ -77,26 +82,57 @@ export class ListenSteuerung extends Component {
             lauf: null,
             anrufbar: true,
             protokollId: false,
+            // ID des eigenen Anrufs zur Karte (unterscheidet ihn von eingehenden Anrufen)
+            anrufId: false,
         });
-        // ID des eigenen Anrufs zur Karte (unterscheidet ihn von eingehenden Anrufen)
-        this.anrufId = false;
+        // Anruf-Objekt des Telefon-Dienstes nach dem eigenen Wählen; seine ID setzt der Dienst später
+        this.eigenerAnruf = null;
         this.haltenTimer = null;
         this.countdownTimer = null;
+        this.zerstoert = false;
+        // Überspringen im Countdown wartet auf den Server: eine Pause in dieser Zeit gilt danach
+        this.countdownFolgt = false;
+        this.pauseGewuenscht = false;
 
         useBus(this.telefon.bus, "anruf-aktiv", ({ detail }) => this.anrufAktiv(detail));
         useBus(this.telefon.bus, "anruf-angenommen", ({ detail }) => this.anrufAngenommen(detail));
         useBus(this.telefon.bus, "anruf-beendet", ({ detail }) => this.anrufBeendet(detail));
-        useExternalListener(window, "beforeunload", () => this.countdownUnterbrechen());
+        useExternalListener(window, "beforeunload", (ev) => this.vorUnload(ev));
         useExternalListener(document, "visibilitychange", () => {
             if (document.visibilityState === "hidden") {
                 this.countdownUnterbrechen();
             }
         });
         onWillStart(() => (this.state.liste ? null : this.listeLaden()));
-        onWillUnmount(() => {
-            this.haltenStoppen();
-            this.countdownAnhalten();
+        onWillUnmount(() => this.aushaengen());
+    }
+
+    /** Beim Aushängen: Timer aus, eine noch nicht angerufene Karte zurückgeben (K39). */
+    aushaengen() {
+        const karte = this.state.karte;
+        const freigeben = karte && ["karte", "countdown", "pause"].includes(this.state.zustand);
+        this.zerstoert = true;
+        this.haltenStoppen();
+        this.countdownAnhalten();
+        if (freigeben) {
+            this.freigebenSenden(karte);
+        }
+    }
+
+    /** Gibt ``karte`` frei, ohne auf die Antwort zu warten (Aushängen, verspätet geholter Lead). */
+    freigebenSenden(karte) {
+        this.orm.call(MODELL, "wb_voip_kampagne_freigeben", [[karte.eintrag_id]]).catch(() => {
+            // Sperre läuft nach 10 Minuten ab, der Cron gibt den Eintrag zurück
         });
+    }
+
+    /** Seite wird verlassen: Countdown stoppt; mitten im Gespräch fragt der Browser nach. */
+    vorUnload(ev) {
+        this.countdownUnterbrechen();
+        if (IM_GESPRAECH.includes(this.state.zustand)) {
+            ev.preventDefault();
+            ev.returnValue = "";
+        }
     }
 
     // --- Anzeige ------------------------------------------------------------------------------
@@ -193,6 +229,12 @@ export class ListenSteuerung extends Component {
         this.state.hinweis = "";
         try {
             const karte = await this.orm.call(MODELL, "wb_voip_kampagne_holen", [this.props.listeId]);
+            if (this.zerstoert) {
+                if (karte && !karte.leer) {
+                    this.freigebenSenden(karte);
+                }
+                return false;
+            }
             if (!karte || karte.leer) {
                 this.karteWeg();
                 this.state.grund = karte?.grund || "keine";
@@ -209,18 +251,24 @@ export class ListenSteuerung extends Component {
             return false;
         } finally {
             this.state.laedt = false;
-            this.melden();
+            if (!this.zerstoert) {
+                this.melden();
+            }
         }
     }
 
     karteZeigen(karte) {
+        if (this.zerstoert) {
+            return;
+        }
         this.state.karte = karte;
         this.state.notiz = "";
         this.state.termin = "";
         this.state.lauf = null;
         this.state.protokollId = false;
         this.state.anrufbar = true;
-        this.anrufId = false;
+        this.state.anrufId = false;
+        this.eigenerAnruf = null;
         this.state.zustand = "karte";
         this.haltenStarten();
     }
@@ -232,7 +280,8 @@ export class ListenSteuerung extends Component {
         this.state.termin = "";
         this.state.lauf = null;
         this.state.protokollId = false;
-        this.anrufId = false;
+        this.state.anrufId = false;
+        this.eigenerAnruf = null;
     }
 
     /** „Next“/„Start“/„Resume“: holen, im Power-Modus sofort wählen. */
@@ -246,7 +295,7 @@ export class ListenSteuerung extends Component {
 
     async anrufen() {
         const karte = this.state.karte;
-        if (!karte || !["karte", "countdown"].includes(this.state.zustand)) {
+        if (this.zerstoert || !karte || !["karte", "countdown"].includes(this.state.zustand)) {
             return;
         }
         this.countdownAnhalten();
@@ -269,7 +318,8 @@ export class ListenSteuerung extends Component {
             return;
         }
         this.state.hinweis = "";
-        this.anrufId = false;
+        this.state.anrufId = false;
+        this.eigenerAnruf = null;
         this.state.zustand = "waehlt";
         let ok = false;
         try {
@@ -280,6 +330,10 @@ export class ListenSteuerung extends Component {
             });
         } catch (fehler) {
             this.state.hinweis = fehlertext(fehler);
+        }
+        if (ok) {
+            // Der Dienst legt das Anruf-Objekt beim Wählen an und trägt die Server-ID später ein
+            this.eigenerAnruf = this.telefon.state.anruf || null;
         }
         if (!ok && this.state.zustand === "waehlt" && this.state.karte === karte) {
             this.state.zustand = "karte";
@@ -304,33 +358,44 @@ export class ListenSteuerung extends Component {
         if (!detail?.eigenerTab || !Number.isInteger(anrufId)) {
             return;
         }
-        if (this.state.zustand === "waehlt" && !this.anrufId) {
-            const anruf = this.telefon.state.anruf;
-            if (anruf?.id === anrufId && anruf.richtung === "ausgehend") {
-                this.anrufId = anrufId;
-                return;
-            }
+        if (this.state.zustand === "waehlt" && !this.state.anrufId && this.istEigenerAnruf(anrufId)) {
+            this.state.anrufId = anrufId;
+            return;
         }
-        if (anrufId !== this.anrufId && this.state.zustand === "countdown") {
+        if (anrufId !== this.state.anrufId && this.state.zustand === "countdown") {
             // Eingehender (fremder) Anruf: kein automatisches Wählen mehr
             this.countdownUnterbrechen();
         }
     }
 
+    /** Ob ``anrufId`` der beim Wählen angelegte eigene Anruf ist. */
+    istEigenerAnruf(anrufId) {
+        if (this.eigenerAnruf?.id === anrufId) {
+            return true;
+        }
+        const anruf = this.telefon.state.anruf;
+        return Boolean(this.eigenerAnruf && anruf?.id === anrufId && anruf.richtung === "ausgehend");
+    }
+
     anrufAngenommen(detail) {
-        if (this.anrufId && detail?.anrufId === this.anrufId && this.state.zustand === "waehlt") {
+        if (this.state.anrufId && detail?.anrufId === this.state.anrufId && this.state.zustand === "waehlt") {
             this.state.zustand = "gespraech";
             this.melden();
         }
     }
 
     anrufBeendet(detail) {
-        if (!detail?.eigenerTab || !this.anrufId || detail.anrufId !== this.anrufId) {
+        if (!detail?.eigenerTab || !Number.isInteger(detail.anrufId)) {
             return;
         }
         if (!["waehlt", "gespraech"].includes(this.state.zustand)) {
             return;
         }
+        // Endet der Anruf vor dem Klingeln (besetzt, abgelehnt), kam nie ``anruf-aktiv``
+        if (this.state.anrufId ? detail.anrufId !== this.state.anrufId : !this.istEigenerAnruf(detail.anrufId)) {
+            return;
+        }
+        this.state.anrufId = detail.anrufId;
         this.state.protokollId = Number.isInteger(detail.protokollId) ? detail.protokollId : false;
         this.state.zustand = "ergebnis";
         this.melden();
@@ -392,12 +457,20 @@ export class ListenSteuerung extends Component {
         } finally {
             this.state.laedt = false;
         }
+        if (this.zerstoert) {
+            return;
+        }
         this.karteWeg();
         this.state.zustand = "pause";
         this.melden();
         const sekunden = antwort?.naechster_in_s;
-        if (Number.isInteger(sekunden) && (await this.holen())) {
-            this.countdownStarten(sekunden);
+        if (Number.isInteger(sekunden)) {
+            this.countdownFolgt = true;
+            this.pauseGewuenscht = false;
+            if (await this.holen()) {
+                this.countdownStarten(sekunden);
+            }
+            this.countdownFolgt = false;
         }
     }
 
@@ -405,11 +478,23 @@ export class ListenSteuerung extends Component {
 
     countdownStarten(sekunden) {
         this.countdownAnhalten();
+        if (this.zerstoert || !this.state.karte) {
+            return;
+        }
+        this.state.rest = Math.max(0, sekunden);
+        this.state.zustand = "countdown";
+        // Spec 7.6: nicht bei laufendem Anruf (z. B. eingehend), verdecktem Tab oder gewünschter Pause
+        const pause =
+            this.pauseGewuenscht ||
+            Boolean(this.telefon.state.anruf) ||
+            document.visibilityState === "hidden";
+        this.pauseGewuenscht = false;
+        if (pause) {
+            return this.countdownUnterbrechen();
+        }
         if (sekunden <= 0) {
             return this.anrufen();
         }
-        this.state.rest = sekunden;
-        this.state.zustand = "countdown";
         this.countdownTimer = setInterval(() => {
             this.state.rest -= 1;
             if (this.state.rest <= 0) {
@@ -429,6 +514,10 @@ export class ListenSteuerung extends Component {
     /** Pause (Knopf, eingehender Anruf, Tab versteckt, Seite verlassen): stoppt und gibt den Lead frei. */
     countdownUnterbrechen() {
         if (this.state.zustand !== "countdown") {
+            if (this.countdownFolgt) {
+                // gleich startet ein Countdown (Überspringen/Buchen wartet auf den Server)
+                this.pauseGewuenscht = true;
+            }
             return;
         }
         this.countdownAnhalten();
@@ -459,12 +548,14 @@ export class ListenSteuerung extends Component {
             return;
         }
         this.countdownAnhalten();
+        const power = this.modus === "power";
+        this.countdownFolgt = power;
+        this.pauseGewuenscht = false;
         await this.freigeben();
-        if (await this.holen()) {
-            if (this.modus === "power") {
-                this.countdownStarten(this.state.karte.nachbearbeitung_s || 0);
-            }
+        if ((await this.holen()) && power) {
+            this.countdownStarten(this.state.karte.nachbearbeitung_s || 0);
         }
+        this.countdownFolgt = false;
     }
 
     jetzt() {
@@ -477,6 +568,9 @@ export class ListenSteuerung extends Component {
 
     haltenStarten() {
         this.haltenStoppen();
+        if (this.zerstoert) {
+            return;
+        }
         this.haltenTimer = setInterval(() => this.halten(), HALTEN_MS);
     }
 
@@ -498,16 +592,25 @@ export class ListenSteuerung extends Component {
                 return;
             }
             this.state.anrufbar = antwort?.anrufbar !== false;
-            if (!this.state.anrufbar && this.state.zustand === "countdown") {
-                this.countdownAnhalten();
-                this.state.zustand = "karte";
-                this.state.hinweis = _t("This lead may no longer be called.");
+            if (!this.state.anrufbar) {
+                this.nichtMehrWaehlen(_t("This lead may no longer be called."));
             }
         } catch (fehler) {
-            // Nie auflegen und nie selbst buchen: der Agent entscheidet
-            if (this.state.karte === karte) {
-                this.state.hinweis = fehlertext(fehler);
+            // Nie auflegen und nie selbst buchen: der Agent entscheidet. Vor dem Wählen wird nicht mehr
+            // gewählt (der Lead gehört nicht mehr dem Agenten)
+            if (this.state.karte === karte && !this.zerstoert) {
+                this.state.anrufbar = false;
+                this.nichtMehrWaehlen(fehlertext(fehler));
             }
         }
+    }
+
+    /** Hält den Countdown an und sperrt das Wählen; ein laufendes Gespräch bleibt unberührt. */
+    nichtMehrWaehlen(text) {
+        if (this.state.zustand === "countdown") {
+            this.countdownAnhalten();
+            this.state.zustand = "karte";
+        }
+        this.state.hinweis = text;
     }
 }

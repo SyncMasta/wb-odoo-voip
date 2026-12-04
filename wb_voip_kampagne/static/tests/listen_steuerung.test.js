@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test } from "@odoo/hoot";
 import { click, edit, queryAll, queryAllTexts } from "@odoo/hoot-dom";
-import { advanceTime, animationFrame } from "@odoo/hoot-mock";
-import { EventBus, reactive } from "@odoo/owl";
+import { Deferred, advanceTime, animationFrame } from "@odoo/hoot-mock";
+import { Component, EventBus, reactive, useState, xml } from "@odoo/owl";
 import { defineMailModels } from "@mail/../tests/mail_test_helpers";
 import {
     makeServerError,
@@ -96,7 +96,13 @@ function telefonAttrappe({ ok = true } = {}) {
 }
 
 /** Hängt die Steuerung ein; ``holen`` liefert der Reihe nach die Antworten aus ``karten``. */
-async function einhaengen({ listeDaten = liste(), karten = [karte()], telefon = telefonAttrappe() } = {}) {
+async function einhaengen({
+    listeDaten = liste(),
+    karten = [karte()],
+    telefon = telefonAttrappe(),
+    nachbearbeitung = 15,
+    halten = () => ({ bis: "2026-12-04 10:10:00", anrufbar: true }),
+} = {}) {
     mockService("wb_voip_telefon", () => telefon);
     const aufrufe = { holen: 0, freigeben: [], ergebnis: [], halten: [] };
     const rest = [...karten];
@@ -116,11 +122,11 @@ async function einhaengen({ listeDaten = liste(), karten = [karte()], telefon = 
     });
     onRpc(MODELL, "wb_voip_kampagne_ergebnis", ({ args }) => {
         aufrufe.ergebnis.push(args);
-        return { ok: true, naechster_in_s: listeDaten.modus === "power" ? 15 : null };
+        return { ok: true, naechster_in_s: listeDaten.modus === "power" ? nachbearbeitung : null };
     });
     onRpc(MODELL, "wb_voip_kampagne_halten", ({ args }) => {
         aufrufe.halten.push(args);
-        return { bis: "2026-12-04 10:10:00", anrufbar: true };
+        return halten();
     });
     await mountWithCleanup(ListenSteuerung, { props: { listeId: 1, variante: "voll" } });
     await animationFrame();
@@ -534,4 +540,193 @@ test("block_listeneintrag_zeigt_zustaendig", async () => {
     expect(queryAllTexts(".o_wb_voip_kampagne_lb_zustand")).toEqual(["Callback", "Open"]);
     expect(".o_wb_voip_kampagne_lb_ansprechpartner").toHaveCount(1);
     expect(".o_wb_voip_kampagne_lb_ansprechpartner").toHaveText("Contact person: Anna Agent");
+});
+
+test("anruf_beendet_ohne_aktiv_fuehrt_zum_ergebnis", async () => {
+    const { telefon, aufrufe } = await einhaengen();
+    await naechster();
+    await click(".o_wb_voip_kampagne_anrufen");
+    await animationFrame();
+    expect(".o_wb_voip_kampagne_ohne_anruf").toHaveCount(1);
+    // Besetzt vor dem Klingeln: der Dienst trägt die Server-ID ein, meldet aber nie „anruf-aktiv“
+    telefon.state.anruf.id = 77;
+    telefon.state.anruf = null;
+    telefon.bus.trigger("anruf-beendet", { anrufId: 77, protokollId: 88, eigenerTab: true, popup: false });
+    await animationFrame();
+    expect(zustand()).toBe("ergebnis");
+    await click(abschlussKnopf("nicht_erreicht"));
+    await animationFrame();
+    expect(aufrufe.ergebnis).toEqual([[[11], 1, 88, "", false, false]]);
+});
+
+test("ohne_anruf_knopf_nur_bis_der_anruf_bekannt_ist", async () => {
+    const { telefon } = await einhaengen();
+    await naechster();
+    await click(".o_wb_voip_kampagne_anrufen");
+    await animationFrame();
+    expect(".o_wb_voip_kampagne_ohne_anruf").toHaveCount(1);
+    telefon.state.anruf.id = 77;
+    telefon.bus.trigger("anruf-aktiv", { anrufId: 77, eigenerTab: true });
+    await animationFrame();
+    expect(zustand()).toBe("waehlt");
+    expect(".o_wb_voip_kampagne_ohne_anruf").toHaveCount(0);
+});
+
+test("aushaengen_waehrend_holen_gibt_frei", async () => {
+    const telefon = telefonAttrappe();
+    mockService("wb_voip_telefon", () => telefon);
+    const holen = new Deferred();
+    const aufrufe = { freigeben: [], halten: 0 };
+    onRpc(MODELL, "wb_voip_kampagne_listen", () => [liste({ modus: "power" })]);
+    onRpc(MODELL, "wb_voip_kampagne_holen", () => holen);
+    onRpc(MODELL, "wb_voip_kampagne_freigeben", ({ args }) => {
+        aufrufe.freigeben.push(args);
+        return true;
+    });
+    onRpc(MODELL, "wb_voip_kampagne_halten", () => {
+        aufrufe.halten++;
+        return { anrufbar: true };
+    });
+    class Rahmen extends Component {
+        static components = { ListenSteuerung };
+        static props = {};
+        static template = xml`<ListenSteuerung t-if="state.an" listeId="1" variante="'voll'"/>`;
+        setup() {
+            this.state = useState({ an: true });
+        }
+    }
+    const rahmen = await mountWithCleanup(Rahmen);
+    await animationFrame();
+    await click(".o_wb_voip_kampagne_naechster");
+    await animationFrame();
+    rahmen.state.an = false;
+    await animationFrame();
+    expect(WURZEL).toHaveCount(0);
+    holen.resolve(karte({ modus: "power" }));
+    await animationFrame();
+    await advanceTime(HALTEN_MS + 30_000);
+    await animationFrame();
+    expect(telefon.gewaehlt).toEqual([]);
+    expect(aufrufe.halten).toBe(0);
+    expect(aufrufe.freigeben).toEqual([[[11]]]);
+});
+
+test("aushaengen_im_countdown_gibt_frei", async () => {
+    const telefon = telefonAttrappe();
+    mockService("wb_voip_telefon", () => telefon);
+    const freigeben = [];
+    onRpc(MODELL, "wb_voip_kampagne_listen", () => [liste({ modus: "power" })]);
+    onRpc(MODELL, "wb_voip_kampagne_holen", () => karte({ modus: "power", eintrag_id: 12, lead_id: 6 }));
+    onRpc(MODELL, "wb_voip_kampagne_ergebnis", () => ({ ok: true, naechster_in_s: 15 }));
+    onRpc(MODELL, "wb_voip_kampagne_freigeben", ({ args }) => {
+        freigeben.push(args);
+        return true;
+    });
+    class Rahmen extends Component {
+        static components = { ListenSteuerung };
+        static props = {};
+        static template = xml`<ListenSteuerung t-if="state.an" listeId="1" variante="'voll'"/>`;
+        setup() {
+            this.state = useState({ an: true });
+        }
+    }
+    const rahmen = await mountWithCleanup(Rahmen);
+    await animationFrame();
+    await naechster();
+    await gespraechFuehren(telefon);
+    await click(abschlussKnopf("nicht_erreicht"));
+    await animationFrame();
+    expect(zustand()).toBe("countdown");
+    rahmen.state.an = false;
+    await animationFrame();
+    await advanceTime(30_000);
+    await animationFrame();
+    expect(freigeben).toEqual([[[12]]]);
+    expect(telefon.gewaehlt.length).toBe(1);
+});
+
+test("verlassen_im_gespraech_fragt_nach", async () => {
+    const telefon = telefonAttrappe();
+    mockService("wb_voip_telefon", () => telefon);
+    const dialoge = [];
+    let antwort = false;
+    mockService("dialog", {
+        add(_komponente, props) {
+            dialoge.push(props.title);
+            if (antwort) {
+                props.confirm();
+            } else {
+                props.cancel();
+            }
+            return () => {};
+        },
+    });
+    onRpc(MODELL, "wb_voip_kampagne_listen", () => [liste()]);
+    onRpc(MODELL, "wb_voip_kampagne_vorschau", () => []);
+    onRpc(MODELL, "wb_voip_kampagne_tag", () => ({ anrufe: 0, erreicht: 0, dauer_s: 0 }));
+    onRpc(MODELL, "wb_voip_kampagne_holen", () => karte());
+    const arbeitsplatz = await mountWithCleanup(Arbeitsplatz, { props: { action: {} } });
+    await animationFrame();
+    // Ohne Anruf: verlassen ohne Rückfrage
+    expect(await arbeitsplatz.verlassenErlaubt()).toBe(true);
+    await naechster();
+    await click(".o_wb_voip_kampagne_anrufen");
+    await animationFrame();
+    telefon.state.anruf.id = 77;
+    telefon.bus.trigger("anruf-aktiv", { anrufId: 77, eigenerTab: true });
+    telefon.bus.trigger("anruf-angenommen", { anrufId: 77 });
+    await animationFrame();
+    expect(zustand()).toBe("gespraech");
+    expect(dialoge).toEqual([]);
+    expect(await arbeitsplatz.verlassenErlaubt()).toBe(false);
+    antwort = true;
+    expect(await arbeitsplatz.verlassenErlaubt()).toBe(true);
+    expect(dialoge.length).toBe(2);
+    // Seite schließen: der Browser fragt nach
+    const ereignis = new Event("beforeunload", { cancelable: true });
+    window.dispatchEvent(ereignis);
+    expect(ereignis.defaultPrevented).toBe(true);
+    expect(zustand()).toBe("gespraech");
+});
+
+test("countdown_startet_nicht_bei_laufendem_anruf", async () => {
+    const { telefon, aufrufe } = await einhaengen({
+        listeDaten: liste({ modus: "power" }),
+        karten: [karte({ modus: "power" }), karte({ modus: "power", eintrag_id: 12, lead_id: 6 })],
+    });
+    await naechster();
+    await gespraechFuehren(telefon);
+    // Während des Buchens klingelt ein eingehender Anruf
+    telefon.state.anruf = { id: 99, richtung: "eingehend", nummer: "+49 30 1111" };
+    await click(abschlussKnopf("nicht_erreicht"));
+    await animationFrame();
+    expect(zustand()).toBe("pause");
+    expect(aufrufe.freigeben).toEqual([[[12]]]);
+    await advanceTime(30_000);
+    await animationFrame();
+    expect(telefon.gewaehlt.length).toBe(1);
+});
+
+test("halten_fehler_im_countdown_stoppt", async () => {
+    const { telefon } = await einhaengen({
+        listeDaten: liste({ modus: "power" }),
+        karten: [karte({ modus: "power" }), karte({ modus: "power", eintrag_id: 12, lead_id: 6 })],
+        nachbearbeitung: 300,
+        halten: () => {
+            throw makeServerError({ message: "Lead no longer available." });
+        },
+    });
+    await naechster();
+    await gespraechFuehren(telefon);
+    await click(abschlussKnopf("nicht_erreicht"));
+    await animationFrame();
+    expect(zustand()).toBe("countdown");
+    await advanceTime(HALTEN_MS);
+    await animationFrame();
+    expect(zustand()).toBe("karte");
+    expect(".o_wb_voip_kampagne_hinweis").toHaveText("Lead no longer available.");
+    expect(".o_wb_voip_kampagne_anrufen").toHaveAttribute("disabled");
+    await advanceTime(120_000);
+    await animationFrame();
+    expect(telefon.gewaehlt.length).toBe(1);
 });

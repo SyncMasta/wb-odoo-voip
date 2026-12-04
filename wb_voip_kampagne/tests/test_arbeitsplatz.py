@@ -49,6 +49,9 @@ class TestArbeitsplatz(ErgebnisCase):
             _nummer(), user_id=self.vk1.id, contact_name='Erika Muster', partner_name=False,
             description=f'<p>{ART9}</p>', wb_voip_einwilligung_text=f'Ja, wegen {ART9}'),
             erstellt_am=jetzt - datetime.timedelta(hours=1))
+        # Ohne Kontaktnamen: fester Text, nie der Titel des Vorgangs (Freitext, K42)
+        self._eintrag(liste, self._lead(_nummer(), name=f'Anruf wegen {ART9}'),
+                      erstellt_am=jetzt - datetime.timedelta(hours=2))
         wv = self._eintrag(liste, self._lead(_nummer(), contact_name='Rückruf Rudi'), zustand='wiedervorlage',
                            zustaendig_id=self.agent1.id, wiedervorlage_am=jetzt - datetime.timedelta(minutes=5),
                            versuche=1)
@@ -69,6 +72,7 @@ class TestArbeitsplatz(ErgebnisCase):
         self.assertEqual(vorschau, [
             {'name': 'Rückruf Rudi', 'grund': 'wiedervorlage'},
             {'name': 'Erika Muster', 'grund': 'neu'},
+            {'name': 'Unnamed lead', 'grund': 'neu'},
             {'name': 'Zweiter Versuch', 'grund': 'erneut'},
         ])
         # Keine Sperre gesetzt, nichts geschrieben

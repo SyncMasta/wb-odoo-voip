@@ -1,10 +1,12 @@
 import { Component, onWillStart, useState } from "@odoo/owl";
+import { ConfirmationDialog } from "@web/core/confirmation_dialog/confirmation_dialog";
 import { _t } from "@web/core/l10n/translation";
 import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
+import { useSetupAction } from "@web/search/action_hook";
 
 import { formatDauer } from "@wb_voip/softphone/waehlen_hilfe";
-import { ListenSteuerung } from "../steuerung/listen_steuerung";
+import { IM_GESPRAECH, ListenSteuerung } from "../steuerung/listen_steuerung";
 
 const MODELL = "wb.voip.kampagne.eintrag";
 
@@ -22,7 +24,8 @@ function fehlertext(fehler) {
 /**
  * Client-Aktion ``wb_voip_kampagne.arbeitsplatz`` (Variante A, Vollbild): links Vorschau der
  * nächsten Leads und die eigenen Tageszahlen, daneben die Listen-Steuerung (Karte und Skript,
- * Gespräch und Ergebnis). Die Liste lässt sich nur wechseln, solange keine Karte offen ist.
+ * Gespräch und Ergebnis). Die Liste lässt sich nur wechseln, solange keine Karte offen ist. Wer den
+ * Arbeitsplatz während eines Anrufs oder vor dem Buchen verlässt, wird gefragt.
  */
 export class Arbeitsplatz extends Component {
     static template = "wb_voip_kampagne.Arbeitsplatz";
@@ -31,6 +34,7 @@ export class Arbeitsplatz extends Component {
 
     setup() {
         this.orm = useService("orm");
+        this.dialog = useService("dialog");
         this.state = useState({
             geladen: false,
             hinweis: "",
@@ -39,8 +43,10 @@ export class Arbeitsplatz extends Component {
             vorschau: [],
             tag: null,
             beschaeftigt: false,
+            zustand: false,
         });
         onWillStart(() => this.laden());
+        useSetupAction({ beforeLeave: () => this.verlassenErlaubt() });
     }
 
     get liste() {
@@ -98,9 +104,32 @@ export class Arbeitsplatz extends Component {
         this.seiteLaden();
     }
 
-    aenderung({ karte }) {
+    aenderung({ zustand, karte }) {
         this.state.beschaeftigt = Boolean(karte);
+        this.state.zustand = zustand;
         this.seiteLaden();
+    }
+
+    /** Verlassen in der App: mitten im Anruf oder vor dem Buchen nur nach Rückfrage (Promise auf bool). */
+    verlassenErlaubt() {
+        if (!IM_GESPRAECH.includes(this.state.zustand)) {
+            return true;
+        }
+        return new Promise((resolve) => {
+            this.dialog.add(
+                ConfirmationDialog,
+                {
+                    title: _t("Leave the call list?"),
+                    body: _t(
+                        "A call is in progress or its result is not booked yet. If you leave, the result is not recorded."
+                    ),
+                    confirmLabel: _t("Leave"),
+                    confirm: () => resolve(true),
+                    cancel: () => resolve(false),
+                },
+                { onClose: () => resolve(false) }
+            );
+        });
     }
 }
 

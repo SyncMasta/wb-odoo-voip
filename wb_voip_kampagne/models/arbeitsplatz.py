@@ -32,11 +32,13 @@ def _benutzer_zeitzone(env):
     return _zeitzone(env.company)
 
 
-def _kartenname(lead):
-    """Name shown for ``lead`` on cards and in the preview: contact, company, contact name, title."""
-    if lead.partner_id:
-        return lead.partner_id.display_name or ''
-    return lead.partner_name or lead.contact_name or lead.name or ''
+def _vorschau_name(lead):
+    """Name of ``lead`` in the preview: contact, company or contact name, else a fixed text.
+
+    Never the lead title: it is free text and may hint at special categories of personal data.
+    """
+    name = (lead.partner_id.display_name if lead.partner_id else False) or lead.partner_name or lead.contact_name
+    return name or lead.env._("Unnamed lead")
 
 
 class WbVoipKampagneEintragArbeitsplatz(models.Model):
@@ -116,7 +118,7 @@ class WbVoipKampagneEintragArbeitsplatz(models.Model):
                 grund = 'wiedervorlage'
             else:
                 grund = 'erneut' if eintrag.versuche else 'neu'
-            vorschau.append({'name': _kartenname(eintrag.lead_id), 'grund': grund})
+            vorschau.append({'name': _vorschau_name(eintrag.lead_id), 'grund': grund})
             if len(vorschau) == VORSCHAU_ANZAHL:
                 break
         return vorschau

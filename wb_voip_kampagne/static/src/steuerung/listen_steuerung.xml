@@ -96,7 +96,7 @@
                         <t t-if="state.zustand === 'waehlt'">Dialing…</t>
                         <t t-else="">On the call.</t>
                     </p>
-                    <button t-if="state.zustand === 'waehlt'" type="button"
+                    <button t-if="state.zustand === 'waehlt' and !state.anrufId" type="button"
                             class="o_wb_voip_kampagne_ohne_anruf btn btn-sm btn-link p-0"
                             t-on-click="ergebnisOhneAnruf">Call did not start: enter result</button>
                 </t>
