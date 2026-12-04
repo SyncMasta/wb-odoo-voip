@@ -1,0 +1,23 @@
+{
+    'name': 'WB VoIP Campaigns',
+    'version': '19.0.1.0.0',
+    'category': 'Productivity/VoIP',
+    'summary': 'Call lists with power and preview dialer for the WB VoIP softphone',
+    'description': """
+WB VoIP Campaigns
+=================
+Call lists built from CRM filters, handed out lead by lead to agents (power and preview dialer),
+with call scripts, callbacks, consent checks and seller assignment.
+""",
+    'author': 'WISSEN BERATUNG (Tobias Wissen)',
+    'website': 'https://www.wissen-beratung.de',
+    'license': 'OPL-1',
+    'depends': ['wb_voip_skript'],
+    'data': [
+        'security/wb_voip_kampagne_security.xml',
+        'security/ir.model.access.csv',
+    ],
+    'installable': True,
+    'application': False,
+    'auto_install': False,
+}
