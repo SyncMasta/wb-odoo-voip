@@ -1,0 +1,151 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="liste_view_list" model="ir.ui.view">
+        <field name="name">wb.voip.kampagne.liste.list</field>
+        <field name="model">wb.voip.kampagne.liste</field>
+        <field name="arch" type="xml">
+            <list string="Call lists">
+                <field name="name"/>
+                <field name="modus"/>
+                <field name="skript_id"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="liste_view_form" model="ir.ui.view">
+        <field name="name">wb.voip.kampagne.liste.form</field>
+        <field name="model">wb.voip.kampagne.liste</field>
+        <field name="arch" type="xml">
+            <form string="Call list">
+                <header>
+                    <button name="action_abgleich_starten" type="object" string="Sync filter now"
+                            invisible="not id or not filter_domain" groups="wb_voip_kampagne.group_manager"/>
+                </header>
+                <sheet>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="e.g. New leads from the website"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="modus"/>
+                            <field name="nachbearbeitung_s" invisible="modus != 'power'"/>
+                            <field name="skript_id"/>
+                        </group>
+                        <group>
+                            <field name="verwalter_ids" widget="many2many_tags"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                            <field name="active" invisible="1"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Source" name="quelle">
+                            <group>
+                                <field name="filter_domain" widget="domain"
+                                       options="{'model': 'crm.lead', 'in_dialog': True}"/>
+                            </group>
+                        </page>
+                        <page string="Agents" name="agenten">
+                            <group>
+                                <field name="agent_ids" widget="many2many_tags"/>
+                                <field name="team_ids" widget="many2many_tags"/>
+                            </group>
+                        </page>
+                        <page string="Calling rules" name="regeln">
+                            <group>
+                                <group string="Call days">
+                                    <field name="anrufzeit_mo"/>
+                                    <field name="anrufzeit_di"/>
+                                    <field name="anrufzeit_mi"/>
+                                    <field name="anrufzeit_do"/>
+                                    <field name="anrufzeit_fr"/>
+                                    <field name="anrufzeit_sa"/>
+                                    <field name="anrufzeit_so"/>
+                                </group>
+                                <group string="Limits">
+                                    <field name="anrufzeit_von" widget="float_time"/>
+                                    <field name="anrufzeit_bis" widget="float_time"/>
+                                    <field name="versuche_max"/>
+                                    <field name="sperrfrist_h"/>
+                                    <field name="einwilligung_arten" widget="many2many_checkboxes"/>
+                                </group>
+                                <group string="When exhausted">
+                                    <field name="erschoepft_stage_id"/>
+                                    <field name="erschoepft_tag_ids" widget="many2many_tags"/>
+                                </group>
+                            </group>
+                            <field name="sperrfrist_ergebnis_ids">
+                                <list editable="bottom">
+                                    <field name="ergebnis"/>
+                                    <field name="stunden"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Closing codes" name="abschluesse">
+                            <field name="abschluss_ids">
+                                <list editable="bottom">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="name"/>
+                                    <field name="code"/>
+                                    <field name="ergebnis"/>
+                                    <field name="folge"/>
+                                    <field name="stage_id" invisible="folge != 'weiter'"/>
+                                    <field name="lost_reason_id" invisible="folge != 'verloren'"/>
+                                    <field name="ist_abschluss"/>
+                                    <field name="braucht_pflichtfragen"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Entries" name="eintraege" invisible="not id">
+                            <field name="eintrag_ids" readonly="1">
+                                <list>
+                                    <field name="lead_id"/>
+                                    <field name="zustand"/>
+                                    <field name="versuche"/>
+                                    <field name="letzter_versuch"/>
+                                    <field name="letztes_ergebnis"/>
+                                    <field name="herkunft"/>
+                                    <field name="erstellt_am"/>
+                                    <button name="action_entfernen" type="object" string="Remove" icon="fa-times"
+                                            invisible="zustand == 'entfernt'"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="liste_view_search" model="ir.ui.view">
+        <field name="name">wb.voip.kampagne.liste.search</field>
+        <field name="model">wb.voip.kampagne.liste</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <filter name="archiviert" string="Archived" domain="[('active', '=', False)]"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="liste_action" model="ir.actions.act_window">
+        <field name="name">Call lists</field>
+        <field name="res_model">wb.voip.kampagne.liste</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Create a call list</p>
+            <p>A filter on opportunities decides who is called; agents fetch one lead after the other.</p>
+        </field>
+    </record>
+
+    <!-- Hauptmenü vorerst nur für Manager; der Einstieg für Agenten (Arbeitsplatz) kommt später -->
+    <menuitem id="menu_root" name="Call lists" sequence="61" groups="wb_voip_kampagne.group_manager"/>
+    <menuitem id="menu_konfiguration" name="Configuration" parent="menu_root" sequence="90"
+              groups="wb_voip_kampagne.group_manager"/>
+    <menuitem id="menu_listen" name="Call lists" parent="menu_konfiguration" action="liste_action"
+              sequence="10" groups="wb_voip_kampagne.group_manager"/>
+    <menuitem id="menu_sperrliste" name="Do-not-call list" parent="menu_konfiguration"
+              action="sperrliste_action" sequence="20" groups="wb_voip_kampagne.group_manager"/>
+</odoo>

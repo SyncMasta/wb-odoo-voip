@@ -98,7 +98,10 @@ class CrmLead(models.Model):
         for vals in vals_list:
             if vals.get('wb_voip_einwilligung', 'keine') != 'keine':
                 vals.setdefault('wb_voip_einwilligung_datum', fields.Datetime.now())
-        return super().create(vals_list)
+        leads = super().create(vals_list)
+        # Neue Vorgänge sofort in passende Anruflisten (scheitert nie, siehe _abgleich_neue_leads)
+        self.env['wb.voip.kampagne.liste']._abgleich_neue_leads(leads)
+        return leads
 
     def write(self, vals):
         if not self.env.su:

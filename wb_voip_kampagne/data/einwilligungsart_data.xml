@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <!-- Feste Einwilligungsarten, Codes wie crm.lead.wb_voip_einwilligung -->
+    <record id="einwilligungsart_ausdruecklich" model="wb.voip.kampagne.einwilligungsart">
+        <field name="name">Explicit consent</field>
+        <field name="code">ausdruecklich</field>
+        <field name="sequence">10</field>
+    </record>
+    <record id="einwilligungsart_bestandskunde" model="wb.voip.kampagne.einwilligungsart">
+        <field name="name">Existing customer</field>
+        <field name="code">bestandskunde</field>
+        <field name="sequence">20</field>
+    </record>
+    <record id="einwilligungsart_b2b_mutmasslich" model="wb.voip.kampagne.einwilligungsart">
+        <field name="name">Presumed B2B interest</field>
+        <field name="code">b2b_mutmasslich</field>
+        <field name="sequence">30</field>
+    </record>
+    <record id="einwilligungsart_keine" model="wb.voip.kampagne.einwilligungsart">
+        <field name="name">None</field>
+        <field name="code">keine</field>
+        <field name="sequence">40</field>
+    </record>
+</odoo>

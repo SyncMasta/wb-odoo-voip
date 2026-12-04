@@ -16,9 +16,11 @@ with call scripts, callbacks, consent checks and seller assignment.
     'data': [
         'security/wb_voip_kampagne_security.xml',
         'security/ir.model.access.csv',
+        'data/einwilligungsart_data.xml',
         'data/wb_voip_kampagne_cron.xml',
         'views/crm_lead_views.xml',
         'views/sperrliste_views.xml',
+        'views/liste_views.xml',
     ],
     'installable': True,
     'application': False,

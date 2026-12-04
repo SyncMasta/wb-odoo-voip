@@ -32,7 +32,7 @@
         </field>
     </record>
 
-    <!-- Das Menü kommt mit der Listen-Aufgabe -->
+    <!-- Menü: Anruflisten › Konfiguration (views/liste_views.xml) -->
     <record id="sperrliste_action" model="ir.actions.act_window">
         <field name="name">Do-not-call list</field>
         <field name="res_model">wb.voip.kampagne.sperrliste</field>

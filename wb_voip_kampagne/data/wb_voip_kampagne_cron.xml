@@ -10,4 +10,15 @@
         <field name="interval_type">days</field>
         <field name="active" eval="True"/>
     </record>
+
+    <!-- Filter-Abgleich der Anruflisten; neue Vorgänge kommen zusätzlich sofort über crm.lead.create -->
+    <record id="cron_abgleich" model="ir.cron">
+        <field name="name">WB VoIP Campaigns: sync call list filters</field>
+        <field name="model_id" ref="model_wb_voip_kampagne_liste"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_abgleich()</field>
+        <field name="interval_number">5</field>
+        <field name="interval_type">minutes</field>
+        <field name="active" eval="True"/>
+    </record>
 </odoo>

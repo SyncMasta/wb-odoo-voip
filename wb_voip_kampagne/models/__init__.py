@@ -6,3 +6,7 @@ from . import crm_lead  # noqa: E402
 from . import sperrliste  # noqa: E402
 from . import nummer_sperre  # noqa: E402
 from . import einwilligung_nachweis  # noqa: E402
+from . import einwilligungsart  # noqa: E402
+from . import abschluss  # noqa: E402
+from . import liste  # noqa: E402
+from . import listeneintrag  # noqa: E402
