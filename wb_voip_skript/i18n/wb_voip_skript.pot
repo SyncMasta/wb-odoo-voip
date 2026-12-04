@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 19.0-20261123\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-03 22:01+0000\n"
-"PO-Revision-Date: 2026-12-03 22:01+0000\n"
+"POT-Creation-Date: 2026-12-04 08:17+0000\n"
+"PO-Revision-Date: 2026-12-04 08:17+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "MIME-Version: 1.0\n"
@@ -1254,6 +1254,8 @@ msgstr ""
 #. module: wb_voip_skript
 #. odoo-python
 #: code:addons/wb_voip_skript/models/editor.py:0
+#: code:addons/wb_voip_skript/models/fassung.py:0
+#: code:addons/wb_voip_skript/models/frage.py:0
 msgid "Texts must not contain control characters."
 msgstr ""
 
@@ -1321,6 +1323,12 @@ msgstr ""
 #. module: wb_voip_skript
 #. odoo-python
 #: code:addons/wb_voip_skript/models/lauf.py:0
+msgid "The contact does not belong to the opportunity."
+msgstr ""
+
+#. module: wb_voip_skript
+#. odoo-python
+#: code:addons/wb_voip_skript/models/lauf.py:0
 msgid "The contact was not found."
 msgstr ""
 
@@ -1335,6 +1343,12 @@ msgstr ""
 #: code:addons/wb_voip_skript/models/editor.py:0
 #: code:addons/wb_voip_skript/models/frage.py:0
 msgid "The field \"%(feld)s\" cannot be used for this question."
+msgstr ""
+
+#. module: wb_voip_skript
+#. odoo-python
+#: code:addons/wb_voip_skript/models/fassung.py:0
+msgid "The field \"%(feld)s\" is too long (at most %(max)s characters)."
 msgstr ""
 
 #. module: wb_voip_skript
@@ -1461,6 +1475,11 @@ msgstr ""
 #. odoo-python
 #: code:addons/wb_voip_skript/models/fassung.py:0
 msgid "The version has no steps."
+msgstr ""
+
+#. module: wb_voip_skript
+#: model:ir.model.constraint,message:wb_voip_skript.constraint_wb_voip_skript_lauf_offen_ohne_anruf_eindeutig
+msgid "There is already an open run of this script for the same record."
 msgstr ""
 
 #. module: wb_voip_skript
