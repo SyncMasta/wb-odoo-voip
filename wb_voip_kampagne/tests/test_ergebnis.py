@@ -184,7 +184,7 @@ class TestErgebnis(ErgebnisCase):
         self._buchen(eintrag, 'termin', self._protokoll(eintrag, ergebnis='erreicht'), notiz='Termin Di')
         self.assertEqual(eintrag.zustand, 'zugeordnet')
         self.assertEqual(lead.stage_id, stufe)
-        # Vorläufige Zuordnung (Task 7 ersetzt sie): Agent selbst
+        # Zuordnungsart der Liste „Agent selbst“ (Standard): der Agent wird Verkäufer
         self.assertEqual(lead.user_id, self.agent1)
         self.assertEqual(lead.wb_voip_erstkontakt_id, self.agent1)
         self.assertFalse(eintrag.sperre_user_id)

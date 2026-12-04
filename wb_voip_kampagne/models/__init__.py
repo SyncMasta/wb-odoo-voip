@@ -11,5 +11,6 @@ from . import abschluss  # noqa: E402
 from . import liste  # noqa: E402
 from . import listeneintrag  # noqa: E402
 from . import holen  # noqa: E402
+from . import zuordnung  # noqa: E402
 from . import ergebnis  # noqa: E402
 from . import wb_voip_protokoll  # noqa: E402

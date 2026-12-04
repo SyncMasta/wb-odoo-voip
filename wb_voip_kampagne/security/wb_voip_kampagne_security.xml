@@ -59,6 +59,17 @@
         <field name="domain_force">[('company_id', 'in', company_ids)]</field>
     </record>
 
+    <record id="regel_gruppe_firma" model="ir.rule">
+        <field name="name">WB VoIP Campaigns: gruppe – erlaubte Firmen</field>
+        <field name="model_id" ref="model_wb_voip_kampagne_gruppe"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="regel_gruppe_vk_firma" model="ir.rule">
+        <field name="name">WB VoIP Campaigns: gruppe_vk – erlaubte Firmen</field>
+        <field name="model_id" ref="model_wb_voip_kampagne_gruppe_vk"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+
     <!-- Agenten lesen nur Listen, in denen sie Agent sind (direkt oder über ein Team), samt deren
          Abschlusscodes und Ergebnisregeln; Manager alle (Gruppenregeln werden ODER-verknüpft) -->
     <record id="regel_liste_agent" model="ir.rule">

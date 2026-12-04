@@ -221,14 +221,6 @@ class WbVoipKampagneListe(models.Model):
         benutzer = (self.agent_ids | self.team_ids.member_ids).filtered('active')
         return benutzer.filtered(lambda u: u.has_group(GRUPPE_AGENT))
 
-    def _verkaeufer_fuer(self, agent):
-        """Return ``(seller, hint)`` for a lead ``agent`` moves on to the next stage.
-
-        Preliminary rule: the agent himself, no hint (assignment groups replace it).
-        """
-        self.ensure_one()
-        return agent, False
-
     def _einwilligung_codes(self):
         """Return the consent codes (``crm.lead.wb_voip_einwilligung``) this list accepts."""
         self.ensure_one()

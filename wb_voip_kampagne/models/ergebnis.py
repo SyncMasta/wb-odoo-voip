@@ -30,6 +30,7 @@ UEBERFAELLIG_FRUEHESTENS = datetime.timedelta(days=1)
 # Folgen, nach denen der Eintrag die Liste verlässt
 FOLGEN_ENTFERNT = ('verloren', 'sperren', 'entfernen')
 AKTIVITAET_ANRUF = 'mail.mail_activity_data_call'
+AKTIVITAET_UEBERGABE = 'mail.mail_activity_data_todo'
 
 
 def _id_oder_nichts(env, wert):
@@ -349,20 +350,36 @@ class WbVoipKampagneEintragErgebnis(models.Model):
             self._erschoepft()
 
     def _weiter(self, abschluss, agent):
-        """Move the lead on: stage of the closing code (if any), seller, first contact."""
-        lead = self.lead_id
-        verkaeufer, _hinweis = self.liste_id._verkaeufer_fuer(agent)
+        """Move the lead on: stage of the closing code (if any), seller, first contact, hand-over.
+
+        A seller already set on the lead stays and gets the hand-over activity; otherwise the
+        assignment of the list picks one. A hint of the assignment goes to the list's managers.
+        """
+        liste, lead = self.liste_id, self.lead_id
         lead_werte = {}
         if abschluss.stage_id:
             lead_werte['stage_id'] = abschluss.stage_id.id
-        # Ein vorhandener Verkäufer wird nie überschrieben
-        if verkaeufer and not lead.user_id:
+        verkaeufer, hinweis = lead.user_id, False
+        # Ein vorhandener Verkäufer wird nie überschrieben (und verbraucht keine Zuteilung)
+        if not verkaeufer:
+            verkaeufer, hinweis = liste._verkaeufer_fuer(agent)
             lead_werte['user_id'] = verkaeufer.id
         if not lead.wb_voip_erstkontakt_id:
-            # Server-Feld: nur mit sudo schreibbar (self ist der geprüfte Eintrag mit sudo)
             lead_werte['wb_voip_erstkontakt_id'] = agent.id
         if lead_werte:
+            # sudo (self ist der Eintrag mit sudo, Sperre des Agenten in _eigene_sperre geprüft): Phase,
+            # Verkäufer und das Server-Feld Erstkontakt schreibt die Buchung, auch wenn der Agent den
+            # Vorgang nach dem Verkäuferwechsel nicht mehr schreiben dürfte
             lead.write(lead_werte)
+        # Nur feste Texte (K21): die Notiz des Agenten steht im Anrufprotokoll, nie in der Aktivität
+        lead.activity_schedule(
+            AKTIVITAET_UEBERGABE, summary=self.env._("New lead from %s", agent.name),
+            note=Markup('<p>%s</p>') % self.env._(
+                "Call list %(liste)s, closing code %(abschluss)s. The agent's note is in the call log.",
+                liste=liste.name, abschluss=abschluss.name),
+            user_id=verkaeufer.id)
+        if hinweis:
+            self._vorgang_notiz(hinweis, empfaenger=liste.verwalter_ids.filtered('active').partner_id)
 
     def _nummer_sperrliste(self, abschluss):
         """Put the entry's number on the do-not-call list of the list's company (once)."""
@@ -389,10 +406,11 @@ class WbVoipKampagneEintragErgebnis(models.Model):
         if lead_werte:
             self.lead_id.write(lead_werte)
 
-    def _vorgang_notiz(self, text):
-        """Post ``text`` (escaped) as note on the lead, authored by the agent."""
+    def _vorgang_notiz(self, text, empfaenger=None):
+        """Post ``text`` (escaped) as note on the lead, authored by the agent; notify ``empfaenger``."""
         # Nur feste Texte (Liste, Abschlusscode); Markup % escapet sie trotzdem.
         # sudo (self): Notiz ohne Schreibrecht des Agenten am Vorgang; Autor bleibt der Agent
         self.lead_id.message_post(
             body=Markup('<p>%s</p>') % text.strip(), author_id=self.env.user.partner_id.id,
-            message_type='comment', subtype_xmlid='mail.mt_note')
+            message_type='comment', subtype_xmlid='mail.mt_note',
+            partner_ids=empfaenger.ids if empfaenger else None)

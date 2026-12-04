@@ -53,6 +53,45 @@
                                 <field name="team_ids" widget="many2many_tags"/>
                             </group>
                         </page>
+                        <page string="Assignment" name="zuordnung" groups="wb_voip_kampagne.group_manager">
+                            <group>
+                                <field name="zuordnung_art" widget="radio"/>
+                            </group>
+                            <div class="text-muted mb-2" invisible="zuordnung_art == 'agent'">
+                                Agents without a group use the standard group (group without agents). Without a
+                                group or an available seller the agent becomes the seller and the managers get a hint.
+                            </div>
+                            <field name="gruppe_ids" invisible="zuordnung_art == 'agent'">
+                                <list>
+                                    <field name="name"/>
+                                    <field name="agent_ids" widget="many2many_tags"
+                                           column_invisible="parent.zuordnung_art == 'dynamisch'"/>
+                                    <field name="verteilung"
+                                           column_invisible="parent.zuordnung_art == 'eins_zu_eins'"/>
+                                    <field name="ist_standard"/>
+                                </list>
+                                <form string="Assignment group">
+                                    <group>
+                                        <group>
+                                            <field name="name"/>
+                                            <field name="agent_ids" widget="many2many_tags"/>
+                                        </group>
+                                        <group>
+                                            <field name="verteilung"/>
+                                            <field name="ist_standard"/>
+                                        </group>
+                                    </group>
+                                    <field name="mitglied_ids">
+                                        <list editable="bottom">
+                                            <field name="user_id"/>
+                                            <field name="nimmt_leads"/>
+                                            <field name="gewicht" column_invisible="parent.verteilung != 'last'"/>
+                                            <field name="letzte_zuteilung"/>
+                                        </list>
+                                    </field>
+                                </form>
+                            </field>
+                        </page>
                         <page string="Calling rules" name="regeln">
                             <group>
                                 <group string="Call days">
