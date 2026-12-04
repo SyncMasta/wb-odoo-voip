@@ -185,11 +185,59 @@ class TestHolen(HolenMixin, KampagneCase):
         self.assertEqual(self._holen(liste)['eintrag_id'], eigen.id)
 
     def test_holen_ohne_einwilligung_nie(self):
-        alle_arten = self.env['wb.voip.kampagne.einwilligungsart'].search([])
+        Art = self.env['wb.voip.kampagne.einwilligungsart']
+        erlaubt = Art.search([('code', '!=', 'keine')])
         for modus in ('preview', 'power'):
-            liste = self._liste(modus=modus, einwilligung_arten=[(6, 0, alle_arten.ids)])
+            liste = self._liste(modus=modus, einwilligung_arten=[(6, 0, erlaubt.ids)])
             self._eintrag(liste, self._lead(_nummer(), einwilligung='keine'))
             self.assertEqual(self._holen(liste), LEER_KEINE, modus)
+            # Auch eine Liste, die „keine“ an der Prüfung vorbei (Altbestand, SQL) enthält, holt nie
+            self.env.flush_all()
+            self.env.cr.execute(
+                "INSERT INTO wb_voip_kampagne_liste_einwilligung_rel (liste_id, art_id) VALUES (%s, %s)",
+                [liste.id, self.env.ref('wb_voip_kampagne.einwilligungsart_keine').id])
+            self.env.invalidate_all()
+            self.assertIn('keine', liste._einwilligung_codes())
+            self.assertEqual(self._holen(liste), LEER_KEINE, modus)
+
+    def test_holen_gewonnen_nie(self):
+        liste = self._liste()
+        eintrag = self._eintrag(liste, self._lead(_nummer()))
+        eintrag.lead_id.action_set_won()
+        self.assertEqual(eintrag.lead_id.won_status, 'won')
+        self.assertEqual(self._holen(liste), LEER_KEINE)
+
+    def test_eigene_sperre_neu_geprueft_sperrliste(self):
+        liste = self._liste()
+        gesperrt = self._eintrag(liste, self._lead(_nummer()))
+        anderer = self._eintrag(liste, self._lead(_nummer()),
+                                erstellt_am=fields.Datetime.now() - datetime.timedelta(days=1))
+        self.assertEqual(self._holen(liste)['eintrag_id'], gesperrt.id)
+        self.env['wb.voip.kampagne.sperrliste'].create({'nummer_e164': gesperrt.nummer_e164})
+        # Statt der eigenen, inzwischen gesperrten Nummer kommt der nächste Eintrag
+        self.assertEqual(self._holen(liste)['eintrag_id'], anderer.id)
+        self.assertEqual(gesperrt.zustand, 'offen')
+        self.assertFalse(gesperrt.sperre_user_id)
+
+    def test_eigene_sperre_neu_geprueft_einwilligung(self):
+        liste = self._liste()
+        eintrag = self._eintrag(liste, self._lead(_nummer()))
+        wv = self._eintrag(liste, self._lead(_nummer()), zustand='wiedervorlage', zustaendig_id=self.agent1.id,
+                           wiedervorlage_am=fields.Datetime.now() - datetime.timedelta(hours=1))
+        self.assertEqual(self._holen(liste)['eintrag_id'], wv.id)
+        wv.lead_id.wb_voip_einwilligung = 'keine'
+        self.assertEqual(self._holen(liste)['eintrag_id'], eintrag.id)
+        # Die gelöste Wiedervorlage bleibt beim Agenten, wird aber ohne Einwilligung nicht geholt
+        self.assertEqual((wv.zustand, wv.zustaendig_id), ('wiedervorlage', self.agent1))
+        self.assertEqual(eintrag.zustand, 'in_arbeit')
+
+    def test_eigene_sperre_neu_geprueft_archiviert(self):
+        liste = self._liste()
+        eintrag = self._eintrag(liste, self._lead(_nummer()))
+        self._holen(liste)
+        eintrag.lead_id.active = False
+        self.assertEqual(self._holen(liste), LEER_KEINE)
+        self.assertEqual(eintrag.zustand, 'offen')
 
     def test_holen_einwilligung_nicht_in_liste(self):
         liste = self._liste()  # Standard: nur ausdrücklich

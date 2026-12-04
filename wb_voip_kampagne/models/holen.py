@@ -83,13 +83,16 @@ class WbVoipKampagneEintragHolen(models.Model):
         # sudo: Agenten haben (bis Task 8) kein Leserecht auf Einträge und Vorgänge; die Liste ist
         # oben als eigene Liste geprüft, gelesen und geschrieben wird nur in ihr
         Eintrag = self.sudo()
-        # Neuladen oder doppelter Klick: die eigene laufende Sperre zurückgeben statt eine zweite zu holen
+        erlaubte = liste._einwilligung_codes() - NIE_ERLAUBT
+        # Neuladen oder doppelter Klick: die eigene laufende Sperre zurückgeben statt eine zweite zu
+        # holen, aber nur, wenn der Eintrag noch alle Prüfungen besteht (sonst Sperre lösen, weiter)
         eigen = Eintrag.search([
             ('liste_id', '=', liste.id), ('zustand', '=', 'in_arbeit'),
             ('sperre_user_id', '=', self.env.uid), ('sperre_bis', '>', jetzt)], limit=1)
         if eigen:
-            return eigen.with_env(self.env)._karte()
-        erlaubte = liste._einwilligung_codes() - NIE_ERLAUBT
+            if erlaubte and eigen._noch_anrufbar(liste, jetzt, erlaubte):
+                return eigen.with_env(self.env)._karte()
+            eigen.write({'zustand': eigen._zustand_nach_sperre(), 'sperre_user_id': False, 'sperre_bis': False})
         if not erlaubte:
             return {'leer': True, 'grund': 'keine'}
         eintrag = Eintrag._naechster(liste, jetzt, erlaubte)
@@ -177,6 +180,12 @@ class WbVoipKampagneEintragHolen(models.Model):
             raise AccessError(self.env._("You are not an agent of this call list."))
         return liste
 
+    def _flushen(self):
+        """Write pending ORM changes of the models the choice statements read."""
+        for modell in ('wb.voip.kampagne.eintrag', 'crm.lead', 'wb.voip.kampagne.nummer',
+                       'wb.voip.kampagne.sperrliste'):
+            self.env[modell].flush_model()
+
     def _naechster(self, liste, jetzt, erlaubte):
         """Return the next entry of ``liste`` (row-locked) or an empty recordset.
 
@@ -185,9 +194,7 @@ class WbVoipKampagneEintragHolen(models.Model):
         of the consent) and takes a lock on the number, so that one number is never in progress with
         two agents, also across lists. Rejected candidates are skipped, at most ``MAX_HOLVERSUCHE``.
         """
-        for modell in ('wb.voip.kampagne.eintrag', 'crm.lead', 'wb.voip.kampagne.nummer',
-                       'wb.voip.kampagne.sperrliste'):
-            self.env[modell].flush_model()
+        self._flushen()
         uebersprungen = []
         for _versuch in range(MAX_HOLVERSUCHE):
             self.env.cr.execute(self._auswahl_sql(liste, jetzt, erlaubte, uebersprungen))
@@ -204,34 +211,67 @@ class WbVoipKampagneEintragHolen(models.Model):
         _logger.warning("Holen Liste %s: nach %s verworfenen Kandidaten abgebrochen", liste.id, MAX_HOLVERSUCHE)
         return self.browse()
 
-    def _auswahl_sql(self, liste, jetzt, erlaubte, uebersprungen):
-        """Build the choice statement (see ``_naechster``).
+    def _noch_anrufbar(self, liste, jetzt, erlaubte):
+        """Return whether the entry (already locked by the agent) still passes every fetch check.
 
-        Waiting time and do-not-call list of the list's company apply; for a lead without company
-        (it may stand in lists of several companies) those of every company apply.
+        Same lead and number conditions as the choice (``_anrufbar_sql``) plus the company rule of
+        the consent; used before an existing lock is handed out again.
         """
+        self.ensure_one()
+        self._flushen()
+        self.env.cr.execute(SQL(
+            """
+            SELECT 1
+              FROM %(eintrag)s e
+              JOIN crm_lead l ON l.id = e.lead_id
+             WHERE e.id = %(id)s AND %(anrufbar)s
+            """,
+            eintrag=SQL.identifier(self._table), id=self.id,
+            anrufbar=self._anrufbar_sql(liste, jetzt, erlaubte)))
+        return bool(self.env.cr.fetchone()) and self.lead_id._wb_voip_einwilligung_ok(erlaubte)
+
+    def _anrufbar_sql(self, liste, jetzt, erlaubte):
+        """Conditions on lead ``l`` and number of entry ``e`` that every fetched entry must meet.
+
+        Active and neither won nor lost (as the filter sync), a normalized number, an accepted consent
+        type, no waiting time and not on the do-not-call list. Waiting time and do-not-call list of
+        the list's company apply; for a lead without company (it may stand in lists of several
+        companies) those of every company apply.
+        """
+        return SQL(
+            """
+                l.active
+            AND l.won_status = 'pending'
+            AND e.nummer_e164 IS NOT NULL
+            AND l.wb_voip_einwilligung = ANY(%(erlaubte)s)
+            AND NOT EXISTS (
+                SELECT 1 FROM %(nummer)s n
+                 WHERE n.nummer_e164 = e.nummer_e164 AND n.nicht_vor > %(jetzt)s
+                   AND (n.company_id = %(firma)s OR l.company_id IS NULL))
+            AND NOT EXISTS (
+                SELECT 1 FROM %(sperrliste)s s
+                 WHERE s.nummer_e164 = e.nummer_e164
+                   AND (s.company_id = %(firma)s OR l.company_id IS NULL))
+            """,
+            nummer=SQL.identifier(self.env['wb.voip.kampagne.nummer']._table),
+            sperrliste=SQL.identifier(self.env['wb.voip.kampagne.sperrliste']._table),
+            jetzt=jetzt, erlaubte=sorted(erlaubte), firma=liste.company_id.id,
+        )
+
+    def _auswahl_sql(self, liste, jetzt, erlaubte, uebersprungen):
+        """Build the choice statement (see ``_naechster`` and ``_anrufbar_sql``)."""
         return SQL(
             """
             SELECT e.id, e.nummer_e164
               FROM %(eintrag)s e
               JOIN crm_lead l ON l.id = e.lead_id
              WHERE e.liste_id = %(liste)s
-               AND l.active
-               AND e.nummer_e164 IS NOT NULL
+               AND %(anrufbar)s
                AND (e.zustand = 'offen'
                     OR (e.zustand = 'wiedervorlage' AND e.zustaendig_id = %(agent)s
                         AND e.wiedervorlage_am <= %(jetzt)s))
                AND (e.sperre_bis IS NULL OR e.sperre_bis < %(jetzt)s)
-               AND l.wb_voip_einwilligung = ANY(%(erlaubte)s)
                AND NOT (e.id = ANY(%(uebersprungen)s))
-               AND NOT EXISTS (
-                   SELECT 1 FROM %(nummer)s n
-                    WHERE n.nummer_e164 = e.nummer_e164 AND n.nicht_vor > %(jetzt)s
-                      AND (n.company_id = %(firma)s OR l.company_id IS NULL))
-               AND NOT EXISTS (
-                   SELECT 1 FROM %(sperrliste)s s
-                    WHERE s.nummer_e164 = e.nummer_e164
-                      AND (s.company_id = %(firma)s OR l.company_id IS NULL))
                AND NOT EXISTS (
                    SELECT 1 FROM %(eintrag)s o
                     WHERE o.nummer_e164 = e.nummer_e164 AND o.id <> e.id
@@ -245,10 +285,9 @@ class WbVoipKampagneEintragHolen(models.Model):
                FOR UPDATE OF e SKIP LOCKED
             """,
             eintrag=SQL.identifier(self._table),
-            nummer=SQL.identifier(self.env['wb.voip.kampagne.nummer']._table),
-            sperrliste=SQL.identifier(self.env['wb.voip.kampagne.sperrliste']._table),
+            anrufbar=self._anrufbar_sql(liste, jetzt, erlaubte),
             liste=liste.id, agent=self.env.uid,  # sudo() behält die uid des Agenten
-            jetzt=jetzt, erlaubte=sorted(erlaubte), uebersprungen=uebersprungen, firma=liste.company_id.id,
+            jetzt=jetzt, uebersprungen=uebersprungen,
         )
 
     def _nummer_sperren(self, eintrag_id, nummer):

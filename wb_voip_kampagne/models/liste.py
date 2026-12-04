@@ -88,7 +88,9 @@ class WbVoipKampagneListe(models.Model):
     sperrfrist_h = fields.Float(string='Waiting time (h)', default=72.0)
     einwilligung_arten = fields.Many2many(
         'wb.voip.kampagne.einwilligungsart', 'wb_voip_kampagne_liste_einwilligung_rel', 'liste_id', 'art_id',
-        string='Accepted consent', default=lambda self: self._standard_einwilligung())
+        string='Accepted consent', default=lambda self: self._standard_einwilligung(),
+        # Ohne Einwilligung wird nie gewählt (§ 7 UWG); die Art „keine“ ist hier nicht wählbar
+        domain="[('code', '!=', 'keine')]")
     skript_id = fields.Many2one('wb.voip.skript', string='Call script', check_company=True, ondelete='set null')
     erschoepft_stage_id = fields.Many2one('crm.stage', string='Stage when exhausted', ondelete='set null')
     erschoepft_tag_ids = fields.Many2many(
@@ -142,6 +144,12 @@ class WbVoipKampagneListe(models.Model):
         if 'filter_domain' in vals:
             self._filter_als_bearbeiter_pruefen()
         return ergebnis
+
+    @api.constrains('einwilligung_arten')
+    def _check_einwilligung_arten(self):
+        for liste in self:
+            if 'keine' in liste.einwilligung_arten.mapped('code'):
+                raise ValidationError(self.env._("A call list cannot accept leads without consent."))
 
     @api.constrains('filter_domain')
     def _check_filter_domain(self):

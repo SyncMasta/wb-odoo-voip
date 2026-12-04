@@ -1,3 +1,4 @@
+import ast
 from unittest.mock import patch
 
 from psycopg2 import IntegrityError
@@ -76,6 +77,17 @@ class TestListe(KampagneCase):
                          {'ausdruecklich', 'bestandskunde', 'b2b_mutmasslich', 'keine'})
         with self.assertRaises(UserError):
             arten[:1].with_user(self.manager).unlink()
+
+    def test_einwilligung_keine_nicht_waehlbar(self):
+        keine = self.env.ref('wb_voip_kampagne.einwilligungsart_keine')
+        feld = self.env[LISTE]._fields['einwilligung_arten']
+        self.assertNotIn(keine, self.env['wb.voip.kampagne.einwilligungsart'].search(Domain(ast.literal_eval(feld.domain))))
+        with self.assertRaises(ValidationError):
+            self._liste(einwilligung_arten=[(4, keine.id)])
+        liste = self._liste()
+        with self.assertRaises(ValidationError):
+            liste.with_user(self.manager).write({'einwilligung_arten': [(4, keine.id)]})
+        self.assertEqual(liste._einwilligung_codes(), {'ausdruecklich'})
 
     def test_grenzen_der_liste(self):
         with self.assertRaises(ValidationError):
