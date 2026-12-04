@@ -105,6 +105,7 @@ class WbVoipKampagneListe(models.Model):
     @api.model_create_multi
     def create(self, vals_list):
         listen = super().create(vals_list)
+        listen._filter_als_bearbeiter_pruefen()
         # Standards nur, wenn die Anlage keine eigenen mitbringt
         abschluesse, regeln = [], []
         for liste, vals in zip(listen, vals_list):
@@ -128,10 +129,46 @@ class WbVoipKampagneListe(models.Model):
             if not 0 <= liste.sperrfrist_h <= MAX_STUNDEN:
                 raise ValidationError(self.env._("The waiting time must be between 0 and 8760 hours."))
 
+    def write(self, vals):
+        # Einträge tragen die Firma der Liste; nach einem Wechsel stünden Vorgänge der alten Firma
+        # in der Liste der neuen
+        if 'company_id' in vals:
+            gewechselt = self.filtered(lambda l: l.company_id.id != vals['company_id'])
+            # sudo: reine Existenzprüfung, unabhängig von Leserechten auf Einträge
+            if gewechselt and self.env['wb.voip.kampagne.eintrag'].sudo().search_count(
+                    [('liste_id', 'in', gewechselt.ids)], limit=1):
+                raise UserError(self.env._("The company of a call list with entries cannot be changed."))
+        ergebnis = super().write(vals)
+        if 'filter_domain' in vals:
+            self._filter_als_bearbeiter_pruefen()
+        return ergebnis
+
     @api.constrains('filter_domain')
     def _check_filter_domain(self):
+        # Syntax und Feldnamen; Constraints laufen in Odoo 19 immer als sudo, die Rechte des
+        # Bearbeiters prüft _filter_als_bearbeiter_pruefen aus create/write
         for liste in self:
             liste._filter_domain()
+
+    def _filter_als_bearbeiter_pruefen(self):
+        """Run the filter once with the editor's rights; raise ``ValidationError`` on missing access.
+
+        Field groups and record rules of the editor apply (also along relations such as
+        ``partner_id.…`` into other models and companies) before the sync runs the filter as sudo.
+        Skipped for the server (``env.su``: cron, data files). Remaining gap: a condition that matched
+        only permitted records when saved may match more later in the sudo sync (e.g. contacts of
+        other companies); those leads then enter the list, the manager only learns that they match.
+        """
+        if self.env.su:
+            return
+        for liste in self:
+            domain = liste._filter_domain()
+            if domain is None:
+                continue
+            try:
+                self.env['crm.lead'].search_count(domain, limit=1)
+            except AccessError as fehler:
+                raise ValidationError(self.env._("Invalid filter: %s", fehler)) from fehler
 
     # ------------------------------------------------------------------ Filter
 

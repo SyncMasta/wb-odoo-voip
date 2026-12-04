@@ -3,6 +3,7 @@ from unittest.mock import patch
 from psycopg2 import IntegrityError
 
 from odoo.exceptions import AccessError, UserError, ValidationError
+from odoo.fields import Domain
 from odoo.tools import mute_logger
 
 from .common import KampagneCase
@@ -229,6 +230,43 @@ class TestListe(KampagneCase):
         self._liste(filter_domain="[('create_date', '>=', (context_today() - relativedelta(days=7))"
                                   ".strftime('%Y-%m-%d'))]")
         self._liste(filter_domain="['|', ('user_id', '=', False), ('team_id', '!=', False)]")
+
+    def test_filter_mit_rechten_des_bearbeiters(self):
+        Liste = self.env[LISTE].with_user(self.manager)
+        # Feld mit Feldgruppe, die der Manager nicht hat (base.group_system): abgelehnt
+        with self.assertRaises(ValidationError):
+            Liste.create({'name': 'Ertasten',
+                          'filter_domain': "[('user_id.wb_voip_sip_passwort_enc', '!=', False)]"})
+        liste = Liste.create({'name': 'Erlaubt', 'filter_domain': "[('name', 'like', 'Rechte')]"})
+        with self.assertRaises(ValidationError):
+            liste.filter_domain = "[('user_id.wb_voip_sip_passwort_enc', '=', 'x')]"
+        # Kontakte einer fremden Firma: die Prüfung als Manager findet sie nicht (Datensatzregel greift)
+        firma2 = self.env['res.company'].create({'name': 'Kampagne Firma Vier'})
+        geheim = self.env['res.partner'].create({'name': 'Geheim Kontakt xyz', 'company_id': firma2.id})
+        lead = self._lead('+49 170 2220081', name='Kontakt fremd')
+        lead.message_subscribe(partner_ids=geheim.ids)
+        liste.filter_domain = "[('message_partner_ids.name', '=', 'Geheim Kontakt xyz')]"
+        # Gegenprobe: als Server trifft derselbe Filter (Restlücke des sudo-Abgleichs, siehe Kommentar)
+        self.assertTrue(self.env['crm.lead'].search(liste._filter_domain() & Domain('id', '=', lead.id)))
+        self.assertFalse(self.env['crm.lead'].with_user(self.manager).search(
+            liste._filter_domain() & Domain('id', '=', lead.id)))
+        # Server (sudo) überspringt die Rechteprüfung, der Abgleich bleibt sudo
+        self.env[LISTE].create({'name': 'Server',
+                                'filter_domain': "[('user_id.wb_voip_sip_passwort_enc', '!=', False)]"})
+
+    def test_firma_nicht_aenderbar_mit_eintraegen(self):
+        firma2 = self.env['res.company'].create({'name': 'Kampagne Firma Fuenf'})
+        leer = self._liste()
+        leer.company_id = firma2
+        self.assertEqual(leer.company_id, firma2)
+        lead = self._lead('+49 170 2220091', name='FirmaWechsel eins')
+        liste = self._liste(filter_domain="[('name', 'like', 'FirmaWechsel')]")
+        liste._abgleich()
+        self.assertEqual(self._eintraege(liste).lead_id, lead)
+        with self.assertRaises(UserError):
+            liste.company_id = firma2
+        # dieselbe Firma erneut schreiben ist kein Wechsel
+        liste.write({'company_id': liste.company_id.id, 'name': 'Umbenannt'})
 
     def test_agenten_aus_team(self):
         team = self.env['crm.team'].create({'name': 'Kampagne Team', 'member_ids': [(6, 0, [self.agent2.id])]})
