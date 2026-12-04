@@ -169,7 +169,7 @@ class WbVoipKampagneEintragErgebnis(models.Model):
     def _wiedervorlagen_zurueck(self, jetzt, liste=None):
         """Put callbacks overdue by one working day (see ``_ueberfaellig_ab``) back to ``offen``.
 
-        Clears agent and date and posts a note on the lead. Limited to ``liste`` if given.
+        Clears agent, date and last note and posts a note on the lead. Limited to ``liste`` if given.
         """
         domain = [('zustand', '=', 'wiedervorlage'), ('wiedervorlage_am', '<', jetzt - UEBERFAELLIG_FRUEHESTENS)]
         if liste:
@@ -190,7 +190,8 @@ class WbVoipKampagneEintragErgebnis(models.Model):
                               agent=eintrag.zustaendig_id.name or '', liste=eintrag.liste_id.name)
             eintrag.lead_id.message_post(
                 body=Markup('<p>%s</p>') % text, message_type='comment', subtype_xmlid='mail.mt_note')
-        faellig.write({'zustand': 'offen', 'zustaendig_id': False, 'wiedervorlage_am': False})
+        # Notiz ging an den zuständigen Agenten; zurück im Topf wird sie nicht weitergegeben (K18)
+        faellig.write({'zustand': 'offen', 'zustaendig_id': False, 'wiedervorlage_am': False, 'letzte_notiz': False})
         if faellig:
             _logger.info("Wiedervorlagen überfällig: %s Einträge zurück in den Topf", len(faellig))
 
@@ -225,7 +226,7 @@ class WbVoipKampagneEintragErgebnis(models.Model):
         """
         if len(self) != 1:
             raise UserError(self.env._("Invalid request."))
-        # sudo: Agenten haben kein Leserecht auf Einträge; maßgeblich ist die eigene Sperre (unten)
+        # sudo: Agenten schreiben Einträge nie selbst; maßgeblich ist die eigene Sperre (unten)
         eintrag = self.sudo().exists()
         if eintrag:
             self.env.cr.execute(SQL(
@@ -310,7 +311,10 @@ class WbVoipKampagneEintragErgebnis(models.Model):
             'letzter_abschluss_id': abschluss.id, 'sperre_user_id': False, 'sperre_bis': False,
             'zustaendig_id': False, 'wiedervorlage_am': False,
         }
-        if notiz and not protokoll:
+        if protokoll:
+            # Die Notiz steht im Protokoll; eine ältere am Eintrag hat sich erledigt
+            werte['letzte_notiz'] = False
+        elif notiz:
             werte['letzte_notiz'] = notiz
         if folge == 'topf':
             regel = liste.sperrfrist_ergebnis_ids.filtered(lambda r: r.ergebnis == abschluss.ergebnis)[:1]
@@ -336,7 +340,8 @@ class WbVoipKampagneEintragErgebnis(models.Model):
         elif folge == 'sperren':
             self._nummer_sperrliste(abschluss)
         if folge in FOLGEN_ENTFERNT:
-            werte['zustand'] = 'entfernt'
+            # Aus der Liste: niemand bearbeitet den Eintrag mehr, die Notiz wird nicht mehr gebraucht
+            werte.update(zustand='entfernt', letzte_notiz=False)
 
         if folge == 'entfernen':
             self._vorgang_notiz(self.env._(

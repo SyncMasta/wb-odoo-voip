@@ -398,7 +398,9 @@ class TestHolen(HolenMixin, KampagneCase):
         self.assertEqual(anderer.versuche, 0)  # Überspringen zählt nicht als Versuch
         notiz = anderer.lead_id.message_ids[0]
         self.assertEqual(len(anderer.lead_id.message_ids), nachrichten + 1)
-        self.assertIn('Spricht kein &lt;b&gt;Deutsch&lt;/b&gt;', notiz.body)
+        # Fester Text, der Freitext des Agenten kommt nie in den Chatter (K18)
+        self.assertIn('Skipped in call list Holliste.', notiz.body)
+        self.assertNotIn('Deutsch', notiz.body)
         self.assertEqual(notiz.author_id, self.agent1.partner_id)
         # Übersprungen: erst nach der Rückstellung wieder dran, solange kommt der nächste
         self.assertEqual(self._holen(liste)['eintrag_id'], eintrag.id)

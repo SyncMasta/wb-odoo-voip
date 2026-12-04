@@ -22,6 +22,8 @@ MAX_TEXT = 2000
 MAX_NACHWEIS = 4000
 # Aufbewahrung des Nachweises nach dem Löschen des Vorgangs
 NACHWEIS_JAHRE = 5
+# Felder, mit denen ein Vorgang gewonnen oder verloren wird (won_status ist berechnet)
+_GEWONNEN_VERLOREN = frozenset({'active', 'stage_id', 'probability'})
 
 
 def nummer_hash(env, nummer_e164):
@@ -47,6 +49,11 @@ class CrmLead(models.Model):
         string='Phone number (E.164)', compute='_compute_wb_voip_nummer_e164', store=True, index=True)
     wb_voip_erstkontakt_id = fields.Many2one(
         'res.users', string='First contact by', readonly=True, copy=False, ondelete='set null')
+    # Grundlage der Datensatzregel für Agenten (Sperre oder Zuständigkeit am Eintrag) und der
+    # Art.-9-Leser; nur für Agenten, weil Einträge nur sie und Verwalter lesen
+    wb_voip_kampagne_eintrag_ids = fields.One2many(
+        'wb.voip.kampagne.eintrag', 'lead_id', string='Call list entries',
+        groups='wb_voip_kampagne.group_agent')
 
     @api.depends('phone', 'country_id', 'partner_id.country_id', 'company_id.country_id')
     def _compute_wb_voip_nummer_e164(self):
@@ -115,7 +122,20 @@ class CrmLead(models.Model):
         ergebnis = super().write(vals)
         if ohne_datum:
             super(CrmLead, ohne_datum).write({'wb_voip_einwilligung_datum': fields.Datetime.now()})
+        if _GEWONNEN_VERLOREN.intersection(vals):
+            self._wb_voip_kampagne_notizen_leeren()
         return ergebnis
+
+    def _wb_voip_kampagne_notizen_leeren(self):
+        """Clear the last note of the call list entries of won or lost leads (K18, data minimization)."""
+        erledigt = self.with_context(active_test=False).filtered(lambda l: l.won_status != 'pending')
+        if not erledigt:
+            return
+        # sudo: Aufräumen des Servers; wer den Vorgang gewinnt oder verliert, darf Einträge und ihre
+        # Notizen meist nicht lesen
+        eintraege = self.env['wb.voip.kampagne.eintrag'].sudo().search(
+            [('lead_id', 'in', erledigt.ids), ('letzte_notiz', '!=', False)])
+        eintraege.write({'letzte_notiz': False})
 
     def unlink(self):
         # Nachweis vor dem Löschen: Der Vorgang geht, der Beleg der Einwilligung bleibt (Art. 7 Abs. 1

@@ -297,9 +297,15 @@ class TestListe(KampagneCase):
             self.assertEqual(codes.liste_id, liste)
         with self.assertRaises(AccessError):
             liste.with_user(self.agent1).write({'name': 'Neu'})
-        # Agenten lesen keine Einträge (Leserecht kommt mit der Rechte-Aufgabe)
-        with self.assertRaises(AccessError):
-            self.env[EINTRAG].with_user(self.agent1).search([])
+        # Agenten lesen nur Einträge ihrer Listen (auch über das Team), schreiben keine
+        lead = self.env['crm.lead'].create({'name': 'Kampagne Team-Lead', 'phone': '+49 170 5550001'})
+        for eine in (liste, andere):
+            eine._eintraege_einfuegen(lead.ids, 'manuell')
+        for agent in (self.agent1, self.agent2):
+            sichtbar = self.env[EINTRAG].with_user(agent).search([('lead_id', '=', lead.id)])
+            self.assertEqual(sichtbar.liste_id, liste)
+            with self.assertRaises(AccessError):
+                sichtbar.with_user(agent).write({'zustand': 'entfernt'})
         # Manager sehen alle Listen
         self.assertEqual(self.env[LISTE].with_user(self.manager).search(
             [('id', 'in', (liste | andere).ids)]), liste | andere)

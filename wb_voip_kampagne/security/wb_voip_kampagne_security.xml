@@ -108,4 +108,33 @@
         <field name="domain_force">[(1, '=', 1)]</field>
         <field name="groups" eval="[(4, ref('group_manager'))]"/>
     </record>
+
+    <!-- Einträge: Agenten lesen die Einträge ihrer Listen (Schreiben nur über die RPC-Methoden, die
+         ACL gibt ihnen kein Schreibrecht); Manager alle der erlaubten Firmen (Firmenregel oben) -->
+    <record id="regel_eintrag_agent" model="ir.rule">
+        <field name="name">WB VoIP Campaigns: eintrag – eigene Listen (Agent)</field>
+        <field name="model_id" ref="model_wb_voip_kampagne_eintrag"/>
+        <field name="domain_force">['|', ('liste_id.agent_ids', 'in', user.id), ('liste_id.team_ids.member_ids', 'in', user.id)]</field>
+        <field name="groups" eval="[(4, ref('group_agent'))]"/>
+    </record>
+    <record id="regel_eintrag_manager" model="ir.rule">
+        <field name="name">WB VoIP Campaigns: eintrag – alle (Manager)</field>
+        <field name="model_id" ref="model_wb_voip_kampagne_eintrag"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('group_manager'))]"/>
+    </record>
+
+    <!-- Vorgänge (Spec 9a): Agenten lesen und schreiben zusätzlich Vorgänge, deren Eintrag sie gerade
+         bearbeiten (Sperre) oder als Wiedervorlage halten. Ergänzt die CRM-Regeln (Gruppenregeln werden
+         ODER-verknüpft), ändert sie nicht; Anlegen und Löschen regeln weiter nur die CRM-Regeln -->
+    <record id="regel_lead_agent" model="ir.rule">
+        <field name="name">WB VoIP Campaigns: crm.lead – gesperrte und eigene Wiedervorlagen (Agent)</field>
+        <field name="model_id" ref="crm.model_crm_lead"/>
+        <field name="domain_force">[('wb_voip_kampagne_eintrag_ids', 'any', ['|', ('sperre_user_id', '=', user.id), ('zustaendig_id', '=', user.id)])]</field>
+        <field name="groups" eval="[(4, ref('group_agent'))]"/>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="True"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
 </odoo>

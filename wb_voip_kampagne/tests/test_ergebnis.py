@@ -252,7 +252,8 @@ class TestErgebnis(ErgebnisCase):
         texte = ' '.join(str(m.body) for m in lead.message_ids)
         self.assertIn('Wrong number', texte)
         self.assertNotIn('Herrn X', texte)
-        self.assertEqual(eintrag.letzte_notiz, 'Anschluss gehört <i>Herrn X</i>')
+        # Entfernt: niemand bearbeitet den Eintrag mehr, die Notiz wird nicht aufbewahrt
+        self.assertFalse(eintrag.letzte_notiz)
 
     # ------------------------------------------------------------------ Weitere Regeln
 
@@ -350,7 +351,8 @@ class TestErgebnis(ErgebnisCase):
             protokoll = self._protokoll(eintrag)
             self._buchen(eintrag, 'nicht_erreicht', protokoll, notiz='Wieder Band')
         self.assertIn('Wieder Band', str(protokoll.beschreibung))
-        self.assertEqual(eintrag.letzte_notiz, 'Nur Bandansage')
+        # Spätere Buchung mit Protokoll: die alte Notiz hat sich erledigt
+        self.assertFalse(eintrag.letzte_notiz)
 
     def test_ergebnis_fremde_sperre_abgelehnt(self):
         liste = self._liste()

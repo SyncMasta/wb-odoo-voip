@@ -89,8 +89,8 @@ class WbVoipKampagneEintragHolen(models.Model):
         jetzt = _jetzt()
         if not _in_anrufzeit(liste, jetzt):
             return {'leer': True, 'grund': 'anrufzeit'}
-        # sudo: Agenten haben (bis Task 8) kein Leserecht auf Einträge und Vorgänge; die Liste ist
-        # oben als eigene Liste geprüft, gelesen und geschrieben wird nur in ihr
+        # sudo: Agenten schreiben Einträge nie selbst (nur lesen) und lesen Vorgänge erst mit der Sperre;
+        # die Liste ist oben als eigene Liste geprüft, gelesen und geschrieben wird nur in ihr
         Eintrag = self.sudo()
         # Überfällige Wiedervorlagen dieser Liste nicht erst mit dem täglichen Cron zurück in den Topf
         Eintrag._wiedervorlagen_zurueck(jetzt, liste)
@@ -103,7 +103,7 @@ class WbVoipKampagneEintragHolen(models.Model):
         if eigen:
             if erlaubte and eigen._noch_anrufbar(liste, jetzt, erlaubte):
                 return eigen.with_env(self.env)._karte()
-            eigen.write({'zustand': eigen._zustand_nach_sperre(), 'sperre_user_id': False, 'sperre_bis': False})
+            eigen.write(eigen._rueckgabe_werte())
         if not erlaubte:
             return {'leer': True, 'grund': 'keine'}
         eintrag = Eintrag._naechster(liste, jetzt, erlaubte)
@@ -123,8 +123,9 @@ class WbVoipKampagneEintragHolen(models.Model):
         """Give back the own edit lock (e.g. skip); no attempt is counted.
 
         The entry returns to the pool (callbacks to their agent) and is held back for everyone for
-        10 minutes, so that the next fetch brings another lead. ``grund`` (≤ 200 characters) is
-        posted as a note on the opportunity.
+        10 minutes, so that the next fetch brings another lead. With a ``grund`` (≤ 200 characters)
+        a fixed note "Skipped in call list …" is posted on the opportunity; the reason itself is
+        checked but never stored (free text may contain special categories of personal data).
         """
         if grund is None:
             grund = False
@@ -132,21 +133,17 @@ class WbVoipKampagneEintragHolen(models.Model):
             raise UserError(self.env._("Invalid request."))
         if len(self) != 1:
             raise UserError(self.env._("Invalid request."))
-        # sudo: Agenten haben kein Leserecht auf Einträge; geprüft wird die eigene Sperre
+        # sudo: Agenten schreiben Einträge nie selbst; geprüft wird die eigene Sperre
         eintrag = self.sudo().exists()
         if not eintrag or eintrag.zustand != 'in_arbeit' or eintrag.sperre_user_id != self.env.user:
             raise UserError(self.env._("This entry is not locked by you."))
         jetzt = _jetzt()
-        eintrag.write({
-            'zustand': eintrag._zustand_nach_sperre(),
-            'sperre_user_id': False,
-            'sperre_bis': jetzt + datetime.timedelta(minutes=RUECKSTELLUNG_MIN),
-        })
-        grund = grund.strip() if grund else ''
-        if grund:
-            # Markup %: der Grund wird escapet, nie als HTML übernommen
-            text = self.env._("Skipped in call list %(liste)s: %(grund)s",
-                              liste=eintrag.liste_id.name, grund=grund)
+        eintrag.write(dict(eintrag._rueckgabe_werte(),
+                           sperre_bis=jetzt + datetime.timedelta(minutes=RUECKSTELLUNG_MIN)))
+        if grund and grund.strip():
+            # Fester Text (K18): der Freitext des Agenten kann besondere Kategorien enthalten und kommt
+            # nie in den Chatter; Markup % escapet den Listennamen
+            text = self.env._("Skipped in call list %(liste)s.", liste=eintrag.liste_id.name)
             # sudo: Notiz am Vorgang ohne Schreibrecht des Agenten, als Autor bleibt der Agent sichtbar
             eintrag.lead_id.message_post(
                 body=Markup('<p>%s</p>') % text, author_id=self.env.user.partner_id.id,
@@ -166,7 +163,8 @@ class WbVoipKampagneEintragHolen(models.Model):
         wiedervorlage = abgelaufen.filtered(lambda e: e._zustand_nach_sperre() == 'wiedervorlage')
         werte = {'sperre_user_id': False, 'sperre_bis': False}
         wiedervorlage.write(dict(werte, zustand='wiedervorlage'))
-        (abgelaufen - wiedervorlage).write(dict(werte, zustand='offen'))
+        # Zurück im Topf ohne Buchung: Notiz geht (siehe _rueckgabe_werte)
+        (abgelaufen - wiedervorlage).write(dict(werte, zustand='offen', letzte_notiz=False))
         if abgelaufen:
             _logger.info("Bearbeitungssperre abgelaufen: %s Einträge zurück", len(abgelaufen))
 
@@ -176,6 +174,19 @@ class WbVoipKampagneEintragHolen(models.Model):
         """State after the edit lock ends: a callback stays with its agent, everything else is open."""
         self.ensure_one()
         return 'wiedervorlage' if self.zustaendig_id and self.wiedervorlage_am else 'offen'
+
+    def _rueckgabe_werte(self):
+        """Values that end the edit lock without a booking (state see ``_zustand_nach_sperre``).
+
+        Back in the pool, the last note goes (K18: free text may hold special categories and is kept
+        no longer than needed); only a booking passes a note on to the next attempt. A callback keeps
+        it for its agent.
+        """
+        zustand = self._zustand_nach_sperre()
+        werte = {'zustand': zustand, 'sperre_user_id': False, 'sperre_bis': False}
+        if zustand == 'offen':
+            werte['letzte_notiz'] = False
+        return werte
 
     @api.model
     def _liste_des_agenten(self, liste_id):
@@ -335,8 +346,9 @@ class WbVoipKampagneEintragHolen(models.Model):
         def darf(feld):
             return Lead._has_field_access(Lead._fields[feld], 'read')
 
-        # sudo: Agenten lesen den Vorgang erst über die Regel aus Task 8; hier nur der gesperrte Eintrag
-        # des Agenten, Feldgruppen sind oben mit den Rechten des Agenten geprüft
+        # sudo: Karte direkt nach dem Holen, im selben Aufruf, der die Sperre setzt; nur der gesperrte
+        # Eintrag des Agenten, Feldgruppen sind oben mit den Rechten des Agenten geprüft. letzte_notiz
+        # (Feldgruppe Verwalter) bekommt der Inhaber der Sperre nur hier
         eintrag = self.sudo()
         lead, liste = eintrag.lead_id, eintrag.liste_id
 
