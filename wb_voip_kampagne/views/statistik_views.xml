@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Spalte und Gruppierung „Agent“ nur mit Kontext aus action_oeffnen (Firmenschalter); maßgeblich ist
+         die Ansicht selbst: ohne Schalter liefert sie keinen Agenten (K47) -->
+    <record id="statistik_view_pivot" model="ir.ui.view">
+        <field name="name">wb.voip.kampagne.statistik.pivot</field>
+        <field name="model">wb.voip.kampagne.statistik</field>
+        <field name="arch" type="xml">
+            <pivot string="Call list statistics" disable_linking="1" sample="1">
+                <field name="liste_id" type="row"/>
+                <field name="offen" type="measure"/>
+                <field name="versuche" type="measure"/>
+                <field name="erreicht" type="measure"/>
+                <field name="abschluesse" type="measure"/>
+                <field name="dauer_erreicht_s" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="statistik_view_graph" model="ir.ui.view">
+        <field name="name">wb.voip.kampagne.statistik.graph</field>
+        <field name="model">wb.voip.kampagne.statistik</field>
+        <field name="arch" type="xml">
+            <graph string="Call list statistics" type="bar" disable_linking="1" sample="1">
+                <field name="datum" interval="week"/>
+                <field name="versuche" type="measure"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="statistik_view_list" model="ir.ui.view">
+        <field name="name">wb.voip.kampagne.statistik.list</field>
+        <field name="model">wb.voip.kampagne.statistik</field>
+        <field name="arch" type="xml">
+            <list string="Call list statistics" create="0" edit="0" delete="0">
+                <field name="liste_id"/>
+                <field name="datum"/>
+                <field name="agent_id" column_invisible="not context.get('wb_voip_kampagne_agent_auswertung')"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+                <field name="offen" sum="Open"/>
+                <field name="versuche" sum="Attempts"/>
+                <field name="erreicht" sum="Reached"/>
+                <field name="abschluesse" sum="Closings"/>
+                <field name="dauer_erreicht_s" avg="Avg. call duration (s)"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="statistik_view_search" model="ir.ui.view">
+        <field name="name">wb.voip.kampagne.statistik.search</field>
+        <field name="model">wb.voip.kampagne.statistik</field>
+        <field name="arch" type="xml">
+            <search string="Call list statistics">
+                <field name="liste_id"/>
+                <field name="agent_id" invisible="not context.get('wb_voip_kampagne_agent_auswertung')"/>
+                <filter name="datum" string="Date" date="datum"/>
+                <separator/>
+                <filter name="nur_buchungen" string="Attempts" domain="[('versuche', '>', 0)]"/>
+                <filter name="nur_offen" string="Open entries" domain="[('offen', '>', 0)]"/>
+                <group>
+                    <filter name="nach_liste" string="Call list" context="{'group_by': 'liste_id'}"/>
+                    <filter name="nach_tag" string="Day" context="{'group_by': 'datum:day'}"/>
+                    <filter name="nach_woche" string="Week" context="{'group_by': 'datum:week'}"/>
+                    <filter name="nach_agent" string="Agent" context="{'group_by': 'agent_id'}"
+                            invisible="not context.get('wb_voip_kampagne_agent_auswertung')"/>
+                    <filter name="nach_firma" string="Company" context="{'group_by': 'company_id'}"
+                            groups="base.group_multi_company"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="statistik_action" model="ir.actions.act_window">
+        <field name="name">Call list statistics</field>
+        <field name="res_model">wb.voip.kampagne.statistik</field>
+        <field name="view_mode">pivot,graph,list</field>
+        <field name="search_view_id" ref="statistik_view_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_empty_folder">No call list data yet</p>
+            <p>Open entries and every booked call result of the call lists are counted here.</p>
+        </field>
+    </record>
+
+    <!-- Menü über eine Serveraktion: sie setzt den Kontext für die Agent-Spalte je Firmenschalter -->
+    <record id="statistik_server_action" model="ir.actions.server">
+        <field name="name">Call list statistics</field>
+        <field name="model_id" ref="model_wb_voip_kampagne_statistik"/>
+        <field name="group_ids" eval="[(6, 0, [ref('wb_voip_kampagne.group_manager')])]"/>
+        <field name="state">code</field>
+        <field name="code">action = model.action_oeffnen()</field>
+    </record>
+
+    <menuitem id="menu_statistik" name="Statistics" parent="menu_konfiguration"
+              action="statistik_server_action" sequence="40" groups="wb_voip_kampagne.group_manager"/>
+
+    <!-- Am Listenformular: Auswertung der Liste und Einwände des Skripts -->
+    <record id="liste_view_form_statistik" model="ir.ui.view">
+        <field name="name">wb.voip.kampagne.liste.form.statistik</field>
+        <field name="model">wb.voip.kampagne.liste</field>
+        <field name="inherit_id" ref="liste_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet/div[hasclass('oe_title')]" position="before">
+                <div class="oe_button_box" name="button_box" invisible="not id">
+                    <button name="action_statistik" type="object" class="oe_stat_button" icon="fa-bar-chart"
+                            string="Statistics" groups="wb_voip_kampagne.group_manager"/>
+                    <button name="action_einwaende" type="object" class="oe_stat_button" icon="fa-comments-o"
+                            string="Objections" invisible="not skript_id"
+                            groups="wb_voip_kampagne.group_manager"/>
+                </div>
+            </xpath>
+        </field>
+    </record>
+</odoo>

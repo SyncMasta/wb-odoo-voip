@@ -149,4 +149,17 @@
         <field name="model_id" ref="model_wb_voip_kampagne_webhook_feld"/>
         <field name="domain_force">[('company_id', 'in', company_ids)]</field>
     </record>
+
+    <!-- Auswertung: nur Listen der erlaubten Firmen (lesen nur Manager, ACL); das Buchungsprotokoll mit
+         dem Agenten jeder Buchung liest nur der Administrator -->
+    <record id="regel_statistik_firma" model="ir.rule">
+        <field name="name">WB VoIP Campaigns: statistik – erlaubte Firmen</field>
+        <field name="model_id" ref="model_wb_voip_kampagne_statistik"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="regel_buchung_firma" model="ir.rule">
+        <field name="name">WB VoIP Campaigns: buchung – erlaubte Firmen</field>
+        <field name="model_id" ref="model_wb_voip_kampagne_buchung"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
 </odoo>

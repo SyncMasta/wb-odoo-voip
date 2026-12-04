@@ -378,6 +378,13 @@ class WbVoipKampagneEintragErgebnis(models.Model):
             # Standardfrist ab (die eigene Wiedervorlage holt der Agent trotzdem, siehe _anrufbar_sql)
             self._sperrfrist_listen(self.nummer_e164, liste.company_id, ende, ausser_liste=liste)
         self.write(werte)
+        # Quelle der Auswertung: jeder Versuch mit Tag, Code, Protokoll und Agent (self ist sudo, s. oben;
+        # das Buchungsprotokoll schreibt nur der Server)
+        self.env['wb.voip.kampagne.buchung'].create({
+            'eintrag_id': self.id, 'liste_id': liste.id, 'user_id': agent.id, 'datum': jetzt,
+            'tag': _lokal(jetzt, _zeitzone(liste.company_id)).date(), 'abschluss_id': abschluss.id,
+            'ergebnis': abschluss.ergebnis, 'protokoll_id': protokoll.id or False,
+        })
 
     def _weiter(self, abschluss, agent):
         """Move the lead on: stage of the closing code (if any), seller, first contact, hand-over.

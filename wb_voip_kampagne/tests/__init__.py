@@ -9,3 +9,4 @@ from . import test_webhook
 from . import test_arbeitsplatz
 from . import test_varianten
 from . import test_js
+from . import test_statistik

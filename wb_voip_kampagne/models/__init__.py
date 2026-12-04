@@ -8,6 +8,7 @@ from . import nummer_sperre  # noqa: E402
 from . import einwilligung_nachweis  # noqa: E402
 from . import einwilligungsart  # noqa: E402
 from . import abschluss  # noqa: E402
+from . import buchung  # noqa: E402
 from . import liste  # noqa: E402
 from . import listeneintrag  # noqa: E402
 from . import holen  # noqa: E402
