@@ -43,4 +43,15 @@
         <field name="interval_type">days</field>
         <field name="active" eval="True"/>
     </record>
+
+    <!-- Webhook-Eingangsprotokoll: Aufbewahrung 30 Tage -->
+    <record id="cron_eingang_aufraeumen" model="ir.cron">
+        <field name="name">WB VoIP Campaigns: delete old webhook intake log</field>
+        <field name="model_id" ref="model_wb_voip_kampagne_eingang"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_aufraeumen()</field>
+        <field name="interval_number">1</field>
+        <field name="interval_type">days</field>
+        <field name="active" eval="True"/>
+    </record>
 </odoo>

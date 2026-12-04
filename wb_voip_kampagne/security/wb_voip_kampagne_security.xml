@@ -137,4 +137,16 @@
         <field name="perm_create" eval="False"/>
         <field name="perm_unlink" eval="False"/>
     </record>
+
+    <!-- Webhook: Eingangsprotokoll und Feldzuordnung nur der erlaubten Firmen (lesen nur Manager, ACL) -->
+    <record id="regel_eingang_firma" model="ir.rule">
+        <field name="name">WB VoIP Campaigns: eingang – erlaubte Firmen</field>
+        <field name="model_id" ref="model_wb_voip_kampagne_eingang"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="regel_webhook_feld_firma" model="ir.rule">
+        <field name="name">WB VoIP Campaigns: webhook_feld – erlaubte Firmen</field>
+        <field name="model_id" ref="model_wb_voip_kampagne_webhook_feld"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
 </odoo>

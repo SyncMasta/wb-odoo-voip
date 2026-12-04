@@ -137,6 +137,35 @@
                                 </list>
                             </field>
                         </page>
+                        <page string="Webhook" name="webhook" invisible="not id"
+                              groups="wb_voip_kampagne.group_manager">
+                            <div class="text-muted mb-2">
+                                Leads can be sent by POST (JSON or form) to a secret URL. The URL is shown only once
+                                after generating it; only a hash is stored. Without a mapping, incoming fields with
+                                the target name are used (e.g. telefon, email, notiz).
+                            </div>
+                            <group>
+                                <group>
+                                    <field name="webhook_aktiv"/>
+                                    <field name="webhook_gesetzt"/>
+                                    <field name="webhook_einwilligung_standard"/>
+                                </group>
+                                <group>
+                                    <button name="action_webhook_neu" type="object" string="Generate webhook URL"
+                                            class="btn-secondary" invisible="webhook_gesetzt"/>
+                                    <button name="action_webhook_neu" type="object" string="Generate new webhook URL"
+                                            class="btn-secondary" invisible="not webhook_gesetzt"
+                                            confirm="The current URL stops working. Continue?"/>
+                                </group>
+                            </group>
+                            <field name="webhook_zuordnung_ids">
+                                <list editable="bottom">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="eingangsfeld"/>
+                                    <field name="ziel"/>
+                                </list>
+                            </field>
+                        </page>
                         <page string="Entries" name="eintraege" invisible="not id">
                             <field name="eintrag_ids" readonly="1">
                                 <list>
@@ -179,6 +208,59 @@
         </field>
     </record>
 
+    <record id="webhook_url_view_form" model="ir.ui.view">
+        <field name="name">wb.voip.kampagne.webhook_url.form</field>
+        <field name="model">wb.voip.kampagne.webhook_url</field>
+        <field name="arch" type="xml">
+            <form string="Webhook URL">
+                <p>Copy the URL now. It is shown only this once; Odoo stores only a hash of it.</p>
+                <field name="url" widget="CopyClipboardChar"/>
+                <footer>
+                    <button string="Close" special="cancel" class="btn-primary"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="eingang_view_list" model="ir.ui.view">
+        <field name="name">wb.voip.kampagne.eingang.list</field>
+        <field name="model">wb.voip.kampagne.eingang</field>
+        <field name="arch" type="xml">
+            <list string="Webhook intake" create="0" edit="0" delete="0">
+                <field name="zeit"/>
+                <field name="liste_id"/>
+                <field name="ergebnis"/>
+                <field name="lead_id"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="eingang_view_search" model="ir.ui.view">
+        <field name="name">wb.voip.kampagne.eingang.search</field>
+        <field name="model">wb.voip.kampagne.eingang</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="liste_id"/>
+                <filter name="abgelehnt" string="Rejected" domain="[('ergebnis', '=', 'abgelehnt')]"/>
+                <filter name="dublette" string="Duplicates" domain="[('ergebnis', '=', 'dublette')]"/>
+                <group>
+                    <filter name="nach_liste" string="Call list" context="{'group_by': 'liste_id'}"/>
+                    <filter name="nach_ergebnis" string="Result" context="{'group_by': 'ergebnis'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="eingang_action" model="ir.actions.act_window">
+        <field name="name">Webhook intake</field>
+        <field name="res_model">wb.voip.kampagne.eingang</field>
+        <field name="view_mode">list</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_empty_folder">No webhook requests in the last 30 days</p>
+        </field>
+    </record>
+
     <!-- Hauptmenü vorerst nur für Manager; der Einstieg für Agenten (Arbeitsplatz) kommt später -->
     <menuitem id="menu_root" name="Call lists" sequence="61" groups="wb_voip_kampagne.group_manager"/>
     <menuitem id="menu_konfiguration" name="Configuration" parent="menu_root" sequence="90"
@@ -187,4 +269,6 @@
               sequence="10" groups="wb_voip_kampagne.group_manager"/>
     <menuitem id="menu_sperrliste" name="Do-not-call list" parent="menu_konfiguration"
               action="sperrliste_action" sequence="20" groups="wb_voip_kampagne.group_manager"/>
+    <menuitem id="menu_eingang" name="Webhook intake" parent="menu_konfiguration"
+              action="eingang_action" sequence="30" groups="wb_voip_kampagne.group_manager"/>
 </odoo>

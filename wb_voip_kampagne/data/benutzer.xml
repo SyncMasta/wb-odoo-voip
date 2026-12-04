@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <!-- Technischer Benutzer des Webhook-Eingangs: legt Kontakte und Vorgänge an. Nur Verkäufer-Rechte
+         (eigene und freie Vorgänge), inaktiv und ohne Passwort: meldet sich nie an -->
+    <record id="benutzer_eingang" model="res.users" context="{'no_reset_password': True}">
+        <field name="name">WB VoIP Lead Intake</field>
+        <field name="login">wb_voip_kampagne_eingang</field>
+        <field name="active" eval="False"/>
+        <field name="group_ids" eval="[(6, 0, [ref('sales_team.group_sale_salesman')])]"/>
+    </record>
+</odoo>
