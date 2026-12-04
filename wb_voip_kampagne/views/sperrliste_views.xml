@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="sperrliste_view_list" model="ir.ui.view">
+        <field name="name">wb.voip.kampagne.sperrliste.list</field>
+        <field name="model">wb.voip.kampagne.sperrliste</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="nummer_e164"/>
+                <field name="grund"/>
+                <field name="datum"/>
+                <field name="user_id"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="sperrliste_view_form" model="ir.ui.view">
+        <field name="name">wb.voip.kampagne.sperrliste.form</field>
+        <field name="model">wb.voip.kampagne.sperrliste</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <group>
+                        <field name="nummer_e164"/>
+                        <field name="grund"/>
+                        <field name="datum"/>
+                        <field name="user_id"/>
+                        <field name="company_id" groups="base.group_multi_company"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!-- Das Menü kommt mit der Listen-Aufgabe -->
+    <record id="sperrliste_action" model="ir.actions.act_window">
+        <field name="name">Do-not-call list</field>
+        <field name="res_model">wb.voip.kampagne.sperrliste</field>
+        <field name="view_mode">list,form</field>
+    </record>
+</odoo>

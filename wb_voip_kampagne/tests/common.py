@@ -27,10 +27,8 @@ class KampagneCase(SkriptCase):
         cls.manager = benutzer('manager', [basis, cls.env.ref('wb_voip_kampagne.group_manager')])
 
     def _lead(self, nummer, einwilligung='ausdruecklich', **vals):
-        """Create an opportunity with the given phone number and (if the field exists) consent."""
-        werte = {'name': f'Kampagne Lead {nummer}', 'type': 'opportunity', 'phone': nummer}
-        # Das Einwilligungsfeld kommt mit einer späteren Aufgabe; bis dahin entfällt es
-        if 'wb_voip_einwilligung' in self.env['crm.lead']._fields:
-            werte['wb_voip_einwilligung'] = einwilligung
+        """Create an opportunity with the given phone number and consent."""
+        werte = {'name': f'Kampagne Lead {nummer}', 'type': 'opportunity', 'phone': nummer,
+                 'wb_voip_einwilligung': einwilligung}
         werte.update(vals)
         return self.env['crm.lead'].create(werte)

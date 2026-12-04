@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <!-- Aufbewahrung: Einwilligungs-Nachweise nach Ablauf von loeschen_ab löschen -->
+    <record id="cron_nachweis_loeschen" model="ir.cron">
+        <field name="name">WB VoIP Campaigns: delete expired consent evidence</field>
+        <field name="model_id" ref="model_wb_voip_kampagne_einwilligung_nachweis"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_loeschen()</field>
+        <field name="interval_number">1</field>
+        <field name="interval_type">days</field>
+        <field name="active" eval="True"/>
+    </record>
+</odoo>

@@ -2,3 +2,7 @@
 PRODUKT_CODE = 'VKMP'
 
 from . import res_company  # noqa: E402
+from . import crm_lead  # noqa: E402
+from . import sperrliste  # noqa: E402
+from . import nummer_sperre  # noqa: E402
+from . import einwilligung_nachweis  # noqa: E402

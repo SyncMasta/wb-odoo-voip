@@ -27,3 +27,4 @@ class TestGeruest(KampagneCase):
         lead = self._lead('+49 170 7654321')
         self.assertEqual(lead.type, 'opportunity')
         self.assertEqual(lead.phone, '+49 170 7654321')
+        self.assertEqual(lead.wb_voip_einwilligung, 'ausdruecklich')

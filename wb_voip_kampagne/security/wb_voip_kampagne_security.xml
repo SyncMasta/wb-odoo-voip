@@ -15,4 +15,23 @@
         <field name="implied_ids" eval="[(4, ref('group_agent')),
                                          (4, ref('wb_voip_skript.group_editor'))]"/>
     </record>
+
+    <!-- Mehrfirmen: nur Datensätze der erlaubten Firmen -->
+    <record id="regel_sperrliste_firma" model="ir.rule">
+        <field name="name">WB VoIP Campaigns: sperrliste – erlaubte Firmen</field>
+        <field name="model_id" ref="model_wb_voip_kampagne_sperrliste"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+
+    <record id="regel_nummer_firma" model="ir.rule">
+        <field name="name">WB VoIP Campaigns: nummer – erlaubte Firmen</field>
+        <field name="model_id" ref="model_wb_voip_kampagne_nummer"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+
+    <record id="regel_nachweis_firma" model="ir.rule">
+        <field name="name">WB VoIP Campaigns: nachweis – erlaubte Firmen</field>
+        <field name="model_id" ref="model_wb_voip_kampagne_einwilligung_nachweis"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
 </odoo>
