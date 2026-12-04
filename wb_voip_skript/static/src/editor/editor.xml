@@ -1,0 +1,363 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="wb_voip_skript.BedingungFeld">
+        <div class="o_wb_voip_skript_bedingung">
+            <t t-if="state.json">
+                <textarea class="o_wb_voip_skript_bedingung_json form-control form-control-sm font-monospace" rows="2"
+                          t-att-class="{ 'is-invalid': state.jsonFehler }" t-att-disabled="props.disabled"
+                          t-att-placeholder="jsonBeispiel"
+                          t-on-change="(ev) => this.jsonSetzen(ev.target.value)" t-att-value="jsonText"/>
+                <div t-if="state.jsonFehler" class="invalid-feedback">This is not valid JSON.</div>
+            </t>
+            <div t-else="" class="d-flex flex-wrap gap-1">
+                <select class="o_wb_voip_skript_bedingung_frage form-select form-select-sm w-auto"
+                        t-att-disabled="props.disabled" t-on-change="(ev) => this.frageSetzen(ev.target.value)">
+                    <option value="" t-att-selected="!props.wert">always</option>
+                    <option t-foreach="props.fragen" t-as="f" t-key="f.id" t-att-value="f.key"
+                            t-att-selected="props.wert and props.wert.frage === f.key" t-esc="f.key"/>
+                </select>
+                <t t-if="props.wert">
+                    <select class="o_wb_voip_skript_bedingung_op form-select form-select-sm w-auto"
+                            t-att-disabled="props.disabled" t-on-change="(ev) => this.opSetzen(ev.target.value)">
+                        <option t-foreach="ops" t-as="o" t-key="o.op" t-att-value="o.op"
+                                t-att-selected="props.wert.op === o.op" t-esc="o.text"/>
+                    </select>
+                    <t t-if="brauchtWert">
+                        <select t-if="frage and frage.typ === 'janein'"
+                                class="o_wb_voip_skript_bedingung_wert form-select form-select-sm w-auto"
+                                t-att-disabled="props.disabled" t-on-change="(ev) => this.wertSetzen(ev.target.value)">
+                            <option value="true" t-att-selected="props.wert.wert === true">yes</option>
+                            <option value="false" t-att-selected="props.wert.wert === false">no</option>
+                        </select>
+                        <select t-elif="frage and (frage.typ === 'auswahl' or frage.typ === 'mehrfach')"
+                                class="o_wb_voip_skript_bedingung_wert form-select form-select-sm w-auto"
+                                t-att-disabled="props.disabled" t-on-change="(ev) => this.wertSetzen(ev.target.value)">
+                            <option t-foreach="frage.optionen or []" t-as="option" t-key="option_index"
+                                    t-att-value="option" t-att-selected="props.wert.wert === option" t-esc="option"/>
+                        </select>
+                        <input t-else="" class="o_wb_voip_skript_bedingung_wert form-control form-control-sm w-auto"
+                               t-att-type="frage and frage.typ === 'zahl' ? 'number' : (frage and frage.typ === 'datum' ? 'date' : 'text')"
+                               t-att-value="props.wert.wert" t-att-disabled="props.disabled"
+                               t-on-change="(ev) => this.wertSetzen(ev.target.value)"/>
+                    </t>
+                </t>
+            </div>
+            <button type="button" class="o_wb_voip_skript_bedingung_umschalten btn btn-link btn-sm p-0"
+                    t-att-disabled="props.disabled" t-on-click="umschalten">
+                <t t-if="state.json">Simple</t>
+                <t t-else="">Advanced (JSON)</t>
+            </button>
+        </div>
+    </t>
+
+    <t t-name="wb_voip_skript.SkriptEditor">
+        <div class="o_wb_voip_skript_editor d-flex flex-column h-100">
+            <div t-if="!fassungId" class="o_wb_voip_skript_editor_ungueltig alert alert-warning m-3">
+                Open the editor from a call script ("Edit flow").
+            </div>
+            <t t-elif="state.daten">
+                <div class="o_wb_voip_skript_editor_leiste d-flex flex-wrap align-items-center gap-2 border-bottom px-3 py-2">
+                    <h5 class="mb-0 me-2" t-esc="state.daten.fassung.name"/>
+                    <t t-if="bearbeitbar">
+                        <button type="button" class="o_wb_voip_skript_editor_neu btn btn-sm btn-secondary"
+                                t-att-disabled="state.laedt" t-on-click="schrittNeu">
+                            <i class="fa fa-plus me-1" aria-hidden="true"/>New step
+                        </button>
+                        <button type="button" class="o_wb_voip_skript_editor_speichern btn btn-sm btn-primary"
+                                t-att-disabled="state.laedt or !state.geaendert" t-on-click="speichern">
+                            Save
+                        </button>
+                    </t>
+                    <button type="button" class="o_wb_voip_skript_editor_einwaende btn btn-sm btn-outline-secondary"
+                            t-on-click="() => this.waehlen(false)">
+                        Objections
+                    </button>
+                    <button type="button" class="o_wb_voip_skript_editor_testen btn btn-sm btn-outline-primary"
+                            t-att-disabled="state.laedt" t-on-click="testen">
+                        <i class="fa fa-play me-1" aria-hidden="true"/>Test
+                    </button>
+                    <button t-if="bearbeitbar" type="button"
+                            class="o_wb_voip_skript_editor_veroeffentlichen btn btn-sm btn-outline-success"
+                            t-att-disabled="state.laedt" t-on-click="veroeffentlichen">
+                        Publish
+                    </button>
+                    <span t-if="state.geaendert" class="text-warning small">Unsaved changes</span>
+                    <span t-elif="state.meldung" class="text-success small" t-esc="state.meldung"/>
+                    <span t-if="!bearbeitbar" class="badge text-bg-secondary">Read only</span>
+                </div>
+                <div t-if="state.fehler" class="o_wb_voip_skript_editor_fehler alert alert-danger rounded-0 mb-0 py-1 px-3"
+                     role="alert">
+                    <t t-esc="state.fehler"/>
+                    <button t-if="state.konflikt" type="button"
+                            class="o_wb_voip_skript_editor_neu_laden btn btn-sm btn-link p-0 ms-2 align-baseline"
+                            t-att-disabled="state.laedt" t-on-click="laden">
+                        Reload (discards unsaved changes)
+                    </button>
+                </div>
+                <div class="d-flex flex-grow-1 overflow-hidden">
+                    <div class="o_wb_voip_skript_editor_links d-flex flex-column flex-grow-1 overflow-hidden">
+                        <div class="o_wb_voip_skript_editor_flaeche flex-grow-1 overflow-auto">
+                            <svg class="o_wb_voip_skript_editor_fluss" t-att-width="flaeche.breite"
+                                 t-att-height="flaeche.hoehe" role="img" aria-label="Flow of the script">
+                                <defs>
+                                    <marker id="o_wb_voip_skript_spitze" viewBox="0 0 10 10" refX="9" refY="5"
+                                            markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+                                        <path d="M 0 0 L 10 5 L 0 10 z"/>
+                                    </marker>
+                                </defs>
+                                <g t-foreach="pfeile" t-as="kante" t-key="kante.nr"
+                                   class="o_wb_voip_skript_editor_pfeil" t-att-class="'o_' + kante.art"
+                                   t-att-data-von="kante.von.id" t-att-data-nach="kante.nach.id">
+                                    <path t-att-d="kante.pfad" marker-end="url(#o_wb_voip_skript_spitze)"/>
+                                    <text t-if="kante.text" t-att-x="kante.tx" t-att-y="kante.ty" text-anchor="middle">
+                                        <title t-esc="kante.text"/>
+                                        <t t-esc="pfeilText(kante)"/>
+                                    </text>
+                                </g>
+                                <g t-foreach="schritte" t-as="schritt" t-key="schritt.id"
+                                   class="o_wb_voip_skript_editor_kasten" t-att-class="kastenKlasse(schritt)"
+                                   t-att-data-id="schritt.id"
+                                   t-att-transform="'translate(' + schritt.pos_x + ',' + schritt.pos_y + ')'"
+                                   t-on-pointerdown="(ev) => this.ziehenStart(ev, schritt)">
+                                    <title t-esc="schritt.name"/>
+                                    <rect width="180" height="60" rx="6"/>
+                                    <text class="o_wb_voip_skript_editor_kasten_name" x="10" y="24"
+                                          t-esc="kastenName(schritt)"/>
+                                    <text class="o_wb_voip_skript_editor_kasten_info" x="10" y="44" t-esc="kastenInfo(schritt)"/>
+                                </g>
+                            </svg>
+                        </div>
+                        <div class="o_wb_voip_skript_editor_befunde border-top px-3 py-2">
+                            <t t-if="state.daten.befunde.length">
+                                <div class="small fw-bold mb-1">
+                                    Check before publishing
+                                    <span t-if="state.geaendert" class="fw-normal text-muted">(updated when saving)</span>
+                                </div>
+                                <ul class="list-unstyled mb-0">
+                                    <li t-foreach="state.daten.befunde" t-as="befund" t-key="befund_index">
+                                        <button type="button"
+                                                class="o_wb_voip_skript_editor_befund btn btn-link btn-sm p-0 text-start text-danger"
+                                                t-att-disabled="!befund.schritt_id"
+                                                t-on-click="() => this.befundWaehlen(befund)">
+                                            <i class="fa fa-exclamation-triangle me-1" aria-hidden="true"/>
+                                            <t t-esc="befund.text"/>
+                                        </button>
+                                    </li>
+                                </ul>
+                            </t>
+                            <div t-else="" class="small text-success">
+                                <i class="fa fa-check me-1" aria-hidden="true"/>No problems found.
+                            </div>
+                        </div>
+                    </div>
+                    <div class="o_wb_voip_skript_editor_seite border-start overflow-auto p-3">
+                        <t t-if="state.test">
+                            <div class="o_wb_voip_skript_editor_test mb-3">
+                                <div class="d-flex align-items-center mb-2">
+                                    <h6 class="mb-0 flex-grow-1">Test run (nothing is saved)</h6>
+                                    <button type="button" class="o_wb_voip_skript_editor_test_schliessen btn btn-sm btn-link"
+                                            t-on-click="testSchliessen">Close</button>
+                                </div>
+                                <SkriptLauf t-key="state.testNr" fassungId="fassungId" vorschau="true"/>
+                            </div>
+                        </t>
+                        <t t-if="ausgewaehlt" t-call="wb_voip_skript.SkriptEditorSchritt">
+                            <t t-set="schritt" t-value="ausgewaehlt"/>
+                        </t>
+                        <t t-elif="!state.test" t-call="wb_voip_skript.SkriptEditorEinwaende"/>
+                    </div>
+                </div>
+            </t>
+            <div t-elif="state.fehler" class="o_wb_voip_skript_editor_fehler alert alert-danger m-3" role="alert"
+                 t-esc="state.fehler"/>
+            <div t-else="" class="text-muted m-3">Loading…</div>
+        </div>
+    </t>
+
+    <t t-name="wb_voip_skript.SkriptEditorSchritt">
+        <div class="o_wb_voip_skript_editor_schritt" t-att-data-id="schritt.id">
+            <div class="mb-2">
+                <label class="form-label small mb-0" for="o_wb_voip_skript_editor_name">Step name</label>
+                <input id="o_wb_voip_skript_editor_name" class="o_wb_voip_skript_editor_name form-control form-control-sm"
+                       maxlength="200" t-att-value="schritt.name" t-att-disabled="!bearbeitbar"
+                       t-on-input="(ev) => this.setzen(schritt, 'name', ev.target.value)"/>
+            </div>
+            <div class="mb-2">
+                <label class="form-label small mb-0" for="o_wb_voip_skript_editor_text">Text to read out</label>
+                <textarea id="o_wb_voip_skript_editor_text" class="o_wb_voip_skript_editor_text form-control form-control-sm"
+                          rows="4" t-att-value="schritt.text" t-att-disabled="!bearbeitbar"
+                          t-on-input="(ev) => this.setzen(schritt, 'text', ev.target.value)"/>
+                <div class="form-text">HTML allowed; placeholders: {name}, {vorname}, {nachname}, {firma}, {vorgang}, {agent}.</div>
+            </div>
+            <div class="mb-2">
+                <div class="form-label small mb-0">Show the text if</div>
+                <BedingungFeld t-key="'text_' + schritt.id" wert="schritt.sichtbar_wenn" fragen="alleFragen"
+                               disabled="!bearbeitbar"
+                               onChange="(w) => this.setzen(schritt, 'sichtbar_wenn', w)"/>
+            </div>
+            <div class="d-flex flex-wrap gap-3 align-items-end mb-2">
+                <label class="form-check mb-0">
+                    <input type="checkbox" class="o_wb_voip_skript_editor_ende form-check-input"
+                           t-att-checked="schritt.ist_ende" t-att-disabled="!bearbeitbar"
+                           t-on-change="(ev) => this.setzen(schritt, 'ist_ende', ev.target.checked)"/>
+                    <span class="form-check-label">End step</span>
+                </label>
+                <div t-if="schritt.ist_ende">
+                    <label class="form-label small mb-0">Suggested outcome</label>
+                    <input class="form-control form-control-sm" maxlength="100"
+                           t-att-value="schritt.abschluss_vorschlag or ''" t-att-disabled="!bearbeitbar"
+                           t-on-input="(ev) => this.setzen(schritt, 'abschluss_vorschlag', ev.target.value)"/>
+                </div>
+                <span t-if="schritt.id === startId" class="badge text-bg-success">Start step</span>
+                <button t-elif="bearbeitbar" type="button" class="o_wb_voip_skript_editor_start btn btn-sm btn-outline-success"
+                        t-on-click="() => this.startSetzen(schritt)">Make start step</button>
+            </div>
+            <div class="mb-3">
+                <label class="form-label small mb-0">Default next step</label>
+                <select class="o_wb_voip_skript_editor_nachfolger form-select form-select-sm" t-att-disabled="!bearbeitbar"
+                        t-on-change="(ev) => this.setzen(schritt, 'standard_nachfolger_id', this.refAus(ev.target.value))">
+                    <option value="" t-att-selected="!schritt.standard_nachfolger_id">none</option>
+                    <t t-foreach="schritte" t-as="s" t-key="s.id">
+                        <option t-if="s.id !== schritt.id" t-att-value="s.id"
+                                t-att-selected="schritt.standard_nachfolger_id === s.id" t-esc="s.name"/>
+                    </t>
+                </select>
+            </div>
+
+            <h6 class="border-bottom pb-1">Questions</h6>
+            <div t-foreach="schritt.fragen" t-as="frage" t-key="frage.id"
+                 class="o_wb_voip_skript_editor_frage card card-body p-2 mb-2">
+                <div class="d-flex gap-1 mb-1">
+                    <input class="o_wb_voip_skript_editor_frage_text form-control form-control-sm" maxlength="500"
+                           placeholder="Question" t-att-value="frage.text" t-att-disabled="!bearbeitbar"
+                           t-on-input="(ev) => this.setzen(frage, 'text', ev.target.value)"/>
+                    <button t-if="bearbeitbar" type="button" class="btn btn-sm btn-link text-danger" title="Remove question"
+                            t-on-click="() => this.frageLoeschen(schritt, frage)">
+                        <i class="fa fa-trash" aria-hidden="true"/>
+                    </button>
+                </div>
+                <div class="d-flex flex-wrap gap-1 mb-1">
+                    <input class="o_wb_voip_skript_editor_frage_key form-control form-control-sm font-monospace w-auto"
+                           maxlength="40" title="Key (a-z, 0-9, _)" t-att-value="frage.key" t-att-disabled="!bearbeitbar"
+                           t-on-input="(ev) => this.setzen(frage, 'key', ev.target.value)"/>
+                    <select class="form-select form-select-sm w-auto" t-att-disabled="!bearbeitbar"
+                            t-on-change="(ev) => this.typSetzen(frage, ev.target.value)">
+                        <option t-foreach="typen" t-as="typ" t-key="typ[0]" t-att-value="typ[0]"
+                                t-att-selected="frage.typ === typ[0]" t-esc="typ[1]"/>
+                    </select>
+                    <label class="form-check mb-0 align-self-center">
+                        <input type="checkbox" class="form-check-input" t-att-checked="frage.pflicht"
+                               t-att-disabled="!bearbeitbar"
+                               t-on-change="(ev) => this.setzen(frage, 'pflicht', ev.target.checked)"/>
+                        <span class="form-check-label">Required</span>
+                    </label>
+                </div>
+                <textarea t-if="frage.typ === 'auswahl' or frage.typ === 'mehrfach'" rows="3"
+                          class="form-control form-control-sm mb-1" placeholder="One option per line"
+                          t-att-value="optionenText(frage)" t-att-disabled="!bearbeitbar"
+                          t-on-change="(ev) => this.optionenSetzen(frage, ev.target.value)"/>
+                <label class="form-check mb-1">
+                    <input type="checkbox" class="form-check-input" t-att-checked="frage.besondere_kategorie"
+                           t-att-disabled="!bearbeitbar"
+                           t-on-change="(ev) => this.besondereSetzen(frage, ev.target.checked)"/>
+                    <span class="form-check-label">Special category (Art. 9 GDPR)</span>
+                </label>
+                <div t-if="!frage.besondere_kategorie" class="d-flex flex-wrap gap-1 mb-1">
+                    <select class="form-select form-select-sm w-auto" t-att-disabled="!bearbeitbar"
+                            t-on-change="(ev) => this.zielModellSetzen(frage, ev.target.value)">
+                        <option value="" t-att-selected="!frage.ziel_modell">Do not write to a field</option>
+                        <option value="crm.lead" t-att-selected="frage.ziel_modell === 'crm.lead'">Opportunity</option>
+                        <option value="res.partner" t-att-selected="frage.ziel_modell === 'res.partner'">Contact</option>
+                    </select>
+                    <select t-if="frage.ziel_modell" class="form-select form-select-sm w-auto" t-att-disabled="!bearbeitbar"
+                            t-on-change="(ev) => this.setzen(frage, 'ziel_feld', ev.target.value or false)">
+                        <option value="" t-att-selected="!frage.ziel_feld">Choose a field</option>
+                        <option t-foreach="felderFuer(frage)" t-as="feld" t-key="feld.name" t-att-value="feld.name"
+                                t-att-selected="frage.ziel_feld === feld.name" t-esc="feld.string"/>
+                    </select>
+                </div>
+                <div class="small text-muted">Ask if</div>
+                <BedingungFeld wert="frage.sichtbar_wenn" fragen="fragenVor(frage)" disabled="!bearbeitbar"
+                               onChange="(w) => this.setzen(frage, 'sichtbar_wenn', w)"/>
+            </div>
+            <button t-if="bearbeitbar" type="button" class="o_wb_voip_skript_editor_frage_neu btn btn-sm btn-outline-secondary mb-3"
+                    t-on-click="() => this.frageNeu(schritt)">
+                <i class="fa fa-plus me-1" aria-hidden="true"/>Add question
+            </button>
+
+            <h6 class="border-bottom pb-1">Transitions</h6>
+            <div class="form-text mb-1">Without button text, a transition is taken automatically if its condition holds (in this order); otherwise the default next step follows.</div>
+            <div t-foreach="schritt.uebergaenge" t-as="uebergang" t-key="uebergang.id"
+                 class="o_wb_voip_skript_editor_uebergang card card-body p-2 mb-2">
+                <div class="d-flex gap-1 mb-1">
+                    <select class="o_wb_voip_skript_editor_ziel form-select form-select-sm" t-att-disabled="!bearbeitbar"
+                            t-on-change="(ev) => this.setzen(uebergang, 'ziel_id', this.refAus(ev.target.value))">
+                        <option value="" t-att-selected="!uebergang.ziel_id">Choose the next step</option>
+                        <option t-foreach="schritte" t-as="s" t-key="s.id" t-att-value="s.id"
+                                t-att-selected="uebergang.ziel_id === s.id" t-esc="s.name"/>
+                    </select>
+                    <button t-if="bearbeitbar" type="button" class="btn btn-sm btn-link text-danger" title="Remove transition"
+                            t-on-click="() => this.uebergangLoeschen(schritt, uebergang)">
+                        <i class="fa fa-trash" aria-hidden="true"/>
+                    </button>
+                </div>
+                <input class="o_wb_voip_skript_editor_knopf_text form-control form-control-sm mb-1" maxlength="100"
+                       placeholder="Button text (optional)" t-att-value="uebergang.knopf_text or ''"
+                       t-att-disabled="!bearbeitbar"
+                       t-on-input="(ev) => this.setzen(uebergang, 'knopf_text', ev.target.value)"/>
+                <label t-if="uebergang.knopf_text" class="form-check mb-1">
+                    <input type="checkbox" class="form-check-input" t-att-checked="uebergang.pflicht_ignorieren"
+                           t-att-disabled="!bearbeitbar"
+                           t-on-change="(ev) => this.setzen(uebergang, 'pflicht_ignorieren', ev.target.checked)"/>
+                    <span class="form-check-label">Usable without answering required questions</span>
+                </label>
+                <div class="small text-muted">Condition</div>
+                <BedingungFeld wert="uebergang.bedingung" fragen="alleFragen" disabled="!bearbeitbar"
+                               onChange="(w) => this.setzen(uebergang, 'bedingung', w)"/>
+            </div>
+            <button t-if="bearbeitbar" type="button" class="o_wb_voip_skript_editor_uebergang_neu btn btn-sm btn-outline-secondary mb-3"
+                    t-on-click="() => this.uebergangNeu(schritt)">
+                <i class="fa fa-plus me-1" aria-hidden="true"/>Add transition
+            </button>
+
+            <div t-if="bearbeitbar" class="border-top pt-2">
+                <button type="button" class="o_wb_voip_skript_editor_schritt_loeschen btn btn-sm btn-outline-danger"
+                        t-on-click="() => this.schrittLoeschen(schritt)">
+                    <i class="fa fa-trash me-1" aria-hidden="true"/>Delete step
+                </button>
+            </div>
+        </div>
+    </t>
+
+    <t t-name="wb_voip_skript.SkriptEditorEinwaende">
+        <div class="o_wb_voip_skript_editor_einwand_liste">
+            <p class="text-muted small">Select a step to edit it. Objections are available in every step.</p>
+            <h6 class="border-bottom pb-1">Objections</h6>
+            <div t-foreach="state.daten.einwaende" t-as="einwand" t-key="einwand.id"
+                 class="o_wb_voip_skript_editor_einwand card card-body p-2 mb-2">
+                <div class="d-flex gap-1 mb-1">
+                    <input class="form-control form-control-sm" maxlength="200" placeholder="Objection"
+                           t-att-value="einwand.name" t-att-disabled="!bearbeitbar"
+                           t-on-input="(ev) => this.setzen(einwand, 'name', ev.target.value)"/>
+                    <button t-if="bearbeitbar" type="button" class="btn btn-sm btn-link text-danger" title="Remove objection"
+                            t-on-click="() => this.einwandLoeschen(einwand)">
+                        <i class="fa fa-trash" aria-hidden="true"/>
+                    </button>
+                </div>
+                <textarea class="form-control form-control-sm mb-1" rows="3" placeholder="Answer (HTML allowed)"
+                          t-att-value="einwand.antwort" t-att-disabled="!bearbeitbar"
+                          t-on-input="(ev) => this.setzen(einwand, 'antwort', ev.target.value)"/>
+                <select class="form-select form-select-sm" t-att-disabled="!bearbeitbar"
+                        t-on-change="(ev) => this.setzen(einwand, 'sprung_id', this.refAus(ev.target.value))">
+                    <option value="" t-att-selected="!einwand.sprung_id">Stay in the step</option>
+                    <option t-foreach="schritte" t-as="s" t-key="s.id" t-att-value="s.id"
+                            t-att-selected="einwand.sprung_id === s.id" t-esc="s.name"/>
+                </select>
+            </div>
+            <button t-if="bearbeitbar" type="button" class="o_wb_voip_skript_editor_einwand_neu btn btn-sm btn-outline-secondary"
+                    t-on-click="einwandNeu">
+                <i class="fa fa-plus me-1" aria-hidden="true"/>Add objection
+            </button>
+        </div>
+    </t>
+</templates>

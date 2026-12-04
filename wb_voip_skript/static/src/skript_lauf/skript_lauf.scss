@@ -1,0 +1,15 @@
+.o_wb_voip_skript_lauf {
+    .o_wb_voip_skript_text {
+        font-size: 1.05rem;
+        // Vorlesetext: lange Absätze lesbar halten
+        max-width: 60rem;
+
+        p:last-child {
+            margin-bottom: 0;
+        }
+    }
+
+    &.o_wb_voip_skript_kompakt {
+        font-size: 0.9rem;
+    }
+}

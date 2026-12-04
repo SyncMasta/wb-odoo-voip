@@ -1,0 +1,132 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="wb_voip_skript.SkriptLauf">
+        <div class="o_wb_voip_skript_lauf" t-att-class="{ 'o_wb_voip_skript_kompakt': props.kompakt }">
+            <div t-if="state.fehler" class="o_wb_voip_skript_fehler alert alert-danger py-1 px-2 mb-2" role="alert">
+                <t t-esc="state.fehler"/>
+                <button t-if="state.zustand and props.anrufId" type="button"
+                        class="o_wb_voip_skript_neu_laden btn btn-sm btn-link p-0 ms-2 align-baseline"
+                        t-att-disabled="state.laedt" t-on-click="neuLaden">
+                    Reload
+                </button>
+            </div>
+            <t t-if="schritt">
+                <div class="d-flex align-items-center gap-2 mb-2">
+                    <h5 class="o_wb_voip_skript_schritt_name mb-0 flex-grow-1" t-esc="schritt.name"/>
+                    <button t-if="props.kompakt" type="button"
+                            class="o_wb_voip_skript_aufklappen btn btn-sm btn-link"
+                            t-att-aria-expanded="state.aufgeklappt ? 'true' : 'false'"
+                            t-on-click="aufklappen">
+                        <t t-if="eingeklappt">Show text and objections</t>
+                        <t t-else="">Hide text and objections</t>
+                    </button>
+                </div>
+                <div t-if="!eingeklappt and text" class="o_wb_voip_skript_text mb-2" t-out="text"/>
+
+                <div t-if="!eingeklappt and state.zustand.einwaende.length and !state.zustand.beendet"
+                     class="o_wb_voip_skript_einwaende mb-2">
+                    <div class="d-flex flex-wrap gap-1" role="group" aria-label="Objections">
+                        <button t-foreach="state.zustand.einwaende" t-as="einwand" t-key="einwand.id"
+                                type="button" class="o_wb_voip_skript_einwand btn btn-sm"
+                                t-att-class="einwand.id === state.einwandId ? 'btn-warning' : 'btn-outline-warning'"
+                                t-att-disabled="gesperrt"
+                                t-on-click="() => this.einwandWaehlen(einwand.id)">
+                            <t t-esc="einwand.name"/>
+                        </button>
+                    </div>
+                    <div t-if="gewaehlterEinwand" class="o_wb_voip_skript_einwand_antwort border-start border-warning border-3 ps-2 mt-2"
+                         t-out="einwandAntwort"/>
+                </div>
+
+                <div class="o_wb_voip_skript_fragen">
+                    <div t-foreach="fragen" t-as="frage" t-key="frage.key"
+                         class="o_wb_voip_skript_frage mb-2" t-att-data-key="frage.key">
+                        <t t-set="feldId" t-value="'o_wb_voip_skript_' + state.zustand.lauf_id + '_' + frage.key"/>
+                        <label class="form-label mb-1" t-att-for="feldId">
+                            <t t-esc="frage.text"/>
+                            <span t-if="frage.pflicht" class="text-danger ms-1" title="Required">*</span>
+                        </label>
+                        <t t-if="frage.typ === 'janein'">
+                            <div class="d-flex gap-3" role="radiogroup">
+                                <label class="form-check mb-0">
+                                    <input type="radio" class="form-check-input" value="ja" t-att-id="feldId"
+                                           t-att-name="feldId" t-att-checked="state.werte[frage.key] === true"
+                                           t-att-disabled="gesperrt"
+                                           t-on-change="() => this.setzen(frage.key, true)"/>
+                                    <span class="form-check-label">Yes</span>
+                                </label>
+                                <label class="form-check mb-0">
+                                    <input type="radio" class="form-check-input" value="nein"
+                                           t-att-name="feldId" t-att-checked="state.werte[frage.key] === false"
+                                           t-att-disabled="gesperrt"
+                                           t-on-change="() => this.setzen(frage.key, false)"/>
+                                    <span class="form-check-label">No</span>
+                                </label>
+                            </div>
+                        </t>
+                        <t t-elif="frage.typ === 'zahl'">
+                            <input type="number" step="any" class="form-control form-control-sm" t-att-id="feldId"
+                                   t-att-value="zahlText(frage.key)" t-att-disabled="gesperrt"
+                                   t-on-input="(ev) => this.zahlSetzen(frage.key, ev.target.value)"/>
+                        </t>
+                        <t t-elif="frage.typ === 'datum'">
+                            <input type="date" class="form-control form-control-sm" t-att-id="feldId"
+                                   t-att-value="state.werte[frage.key] or ''" t-att-disabled="gesperrt"
+                                   t-on-input="(ev) => this.setzen(frage.key, ev.target.value)"/>
+                        </t>
+                        <t t-elif="frage.typ === 'auswahl'">
+                            <select class="form-select form-select-sm" t-att-id="feldId" t-att-disabled="gesperrt"
+                                    t-on-change="(ev) => this.setzen(frage.key, ev.target.value)">
+                                <option value="" t-att-selected="!state.werte[frage.key]"/>
+                                <option t-foreach="frage.optionen" t-as="option" t-key="option_index"
+                                        t-att-value="option" t-att-selected="state.werte[frage.key] === option"
+                                        t-esc="option"/>
+                            </select>
+                        </t>
+                        <t t-elif="frage.typ === 'mehrfach'">
+                            <div t-att-id="feldId">
+                                <label t-foreach="frage.optionen" t-as="option" t-key="option_index"
+                                       class="form-check mb-0">
+                                    <input type="checkbox" class="form-check-input" t-att-value="option"
+                                           t-att-checked="istGewaehlt(frage.key, option)" t-att-disabled="gesperrt"
+                                           t-on-change="(ev) => this.mehrfachSetzen(frage.key, option, ev.target.checked)"/>
+                                    <span class="form-check-label" t-esc="option"/>
+                                </label>
+                            </div>
+                        </t>
+                        <t t-else="">
+                            <textarea class="form-control form-control-sm" rows="2" maxlength="2000"
+                                      t-att-id="feldId" t-att-value="state.werte[frage.key] or ''"
+                                      t-att-disabled="gesperrt"
+                                      t-on-input="(ev) => this.setzen(frage.key, ev.target.value)"/>
+                        </t>
+                    </div>
+                </div>
+
+                <div t-if="state.zustand.beendet" class="o_wb_voip_skript_beendet alert alert-success py-1 px-2 mb-0">
+                    The script has ended.
+                </div>
+                <div t-else="" class="o_wb_voip_skript_aktionen d-flex flex-wrap gap-1">
+                    <button t-if="state.zustand.kann_zurueck" type="button"
+                            class="o_wb_voip_skript_zurueck btn btn-sm btn-outline-secondary"
+                            t-att-disabled="gesperrt" t-on-click="zurueck">
+                        <i class="fa fa-arrow-left me-1" aria-hidden="true"/>Back
+                    </button>
+                    <button t-foreach="knoepfe" t-as="knopf" t-key="knopf.id" type="button"
+                            class="o_wb_voip_skript_knopf btn btn-sm btn-secondary"
+                            t-att-disabled="gesperrt or !knopf.aktiv"
+                            t-on-click="() => this.weiter(knopf.id)">
+                        <t t-esc="knopf.text"/>
+                    </button>
+                    <button type="button" class="o_wb_voip_skript_weiter btn btn-sm btn-primary ms-auto"
+                            t-att-disabled="gesperrt" t-on-click="() => this.weiter()">
+                        <t t-if="schritt.ist_ende">Finish</t>
+                        <t t-else="">Next</t>
+                        <i class="fa fa-arrow-right ms-1" aria-hidden="true"/>
+                    </button>
+                </div>
+            </t>
+            <div t-elif="state.laedt" class="o_wb_voip_skript_laedt text-muted">Loading the script…</div>
+        </div>
+    </t>
+</templates>

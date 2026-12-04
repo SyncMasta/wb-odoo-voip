@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="wb_voip_skript_view_list" model="ir.ui.view">
+        <field name="name">wb.voip.skript.list</field>
+        <field name="model">wb.voip.skript</field>
+        <field name="arch" type="xml">
+            <list string="Call scripts">
+                <field name="name"/>
+                <field name="aktuelle_id" string="Published"/>
+                <field name="entwurf_id" string="Draft"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="wb_voip_skript_view_form" model="ir.ui.view">
+        <field name="name">wb.voip.skript.form</field>
+        <field name="model">wb.voip.skript</field>
+        <field name="arch" type="xml">
+            <form string="Call script">
+                <header>
+                    <button name="action_ablauf_bearbeiten" type="object" string="Edit flow"
+                            class="btn-primary" invisible="not id"
+                            groups="wb_voip_skript.group_editor"/>
+                </header>
+                <sheet>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger"
+                            invisible="active"/>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="e.g. Appointment for health insurance"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="aktuelle_id" string="Published version"/>
+                            <field name="entwurf_id" string="Draft"/>
+                        </group>
+                        <group>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                            <field name="active" invisible="1"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Versions" name="fassungen">
+                            <field name="fassung_ids" readonly="1">
+                                <list>
+                                    <field name="nummer"/>
+                                    <field name="zustand"/>
+                                    <field name="veroeffentlicht_am"/>
+                                    <field name="veroeffentlicht_von"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="wb_voip_skript_view_search" model="ir.ui.view">
+        <field name="name">wb.voip.skript.search</field>
+        <field name="model">wb.voip.skript</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <filter name="archiviert" string="Archived" domain="[('active', '=', False)]"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="wb_voip_skript_action" model="ir.actions.act_window">
+        <field name="name">Call scripts</field>
+        <field name="res_model">wb.voip.skript</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Create a call script</p>
+            <p>Steps, questions and branches guide the conversation in the softphone.</p>
+        </field>
+    </record>
+
+    <!-- Eigenes Hauptmenü: der Kern hat für WB VoIP nur das Menü in den Einstellungen (Manager),
+         Editoren brauchen keinen Einstellungszugang; Manager sehen darin nur die Auswertung -->
+    <menuitem id="wb_voip_skript_menu_root" name="Call scripts" sequence="60"
+              web_icon="wb_voip_skript,static/description/icon.png"
+              groups="wb_voip_skript.group_editor,wb_voip.group_wb_voip_manager"/>
+    <menuitem id="wb_voip_skript_menu_skripte" name="Call scripts" parent="wb_voip_skript_menu_root"
+              action="wb_voip_skript_action" sequence="10"
+              groups="wb_voip_skript.group_editor"/>
+    <!-- Zusätzlich bei den übrigen WB-VoIP-Einstellungen (nur sichtbar, wer dort hinkommt) -->
+    <menuitem id="wb_voip_skript_menu" name="Call scripts" parent="wb_voip.wb_voip_menu_root"
+              action="wb_voip_skript_action" sequence="70"
+              groups="wb_voip_skript.group_editor"/>
+</odoo>

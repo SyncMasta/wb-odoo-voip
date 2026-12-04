@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Liste der Gesprächsdaten (Reiter an Vorgang und Kontakt) -->
+    <record id="wb_voip_skript_antwort_view_list" model="ir.ui.view">
+        <field name="name">wb.voip.skript.antwort.list</field>
+        <field name="model">wb.voip.skript.antwort</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0" delete="0">
+                <field name="datum"/>
+                <field name="frage_text"/>
+                <field name="wert_anzeige"/>
+                <field name="besondere_kategorie" optional="show"/>
+                <field name="user_id" optional="show" widget="many2one_avatar_user"/>
+                <field name="feld_geschrieben" optional="hide"/>
+                <field name="feld_hinweis" optional="hide"/>
+            </list>
+        </field>
+    </record>
+</odoo>
