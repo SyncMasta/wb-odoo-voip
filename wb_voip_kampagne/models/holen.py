@@ -1,0 +1,322 @@
+import datetime
+import logging
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+from markupsafe import Markup
+
+from odoo import api, fields, models
+from odoo.exceptions import AccessError, UserError
+from odoo.tools import SQL, html2plaintext, is_html_empty
+
+from odoo.addons.wb_license_client.models.wb_license_client import license_required
+from odoo.addons.wb_voip.models import PRODUKT_CODE as VOIP_CODE
+from odoo.addons.wb_voip.tools.rechte import nur_voip_benutzer
+
+from . import PRODUKT_CODE
+
+_logger = logging.getLogger(__name__)
+
+# Bearbeitungssperre nach dem Holen; danach gibt der Cron den Eintrag zurück in den Topf
+SPERRE_MIN = 10
+# Übersprungene Einträge sind so lange für alle zurückgestellt, sonst käme derselbe sofort wieder
+RUECKSTELLUNG_MIN = 10
+# Obergrenze für Kandidaten, die erst Python verwirft (Firmenregel, Nummer gerade anderswo in Arbeit)
+MAX_HOLVERSUCHE = 50
+MAX_GRUND = 200
+ZEITZONE_STANDARD = 'Europe/Berlin'
+WOCHENTAGE = ('mo', 'di', 'mi', 'do', 'fr', 'sa', 'so')
+# Ohne Einwilligung wird nie gewählt, auch wenn eine Liste die Art „keine“ zulässt
+NIE_ERLAUBT = {'keine'}
+
+
+def _jetzt():
+    """Return the current time (naive UTC); one clock for SQL and Python, patchable in tests."""
+    return fields.Datetime.now()
+
+
+def _id_pruefen(env, wert):
+    """Return ``wert`` as record id; raise ``UserError`` on anything else (``bool`` is no id)."""
+    if isinstance(wert, bool) or not isinstance(wert, int) or not 0 < wert < 2 ** 31:
+        raise UserError(env._("Invalid request."))
+    return wert
+
+
+def _in_anrufzeit(liste, jetzt):
+    """Return whether ``jetzt`` (naive UTC) lies in the call time of ``liste``, in the company's time zone."""
+    # sudo: Zeitzone des Firmenkontakts, unabhängig vom Leserecht des Agenten auf Kontakte
+    name = liste.company_id.sudo().partner_id.tz or ZEITZONE_STANDARD
+    try:
+        zone = ZoneInfo(name)
+    except (ZoneInfoNotFoundError, ValueError):
+        zone = ZoneInfo(ZEITZONE_STANDARD)
+    lokal = jetzt.replace(tzinfo=datetime.timezone.utc).astimezone(zone)
+    if not liste[f'anrufzeit_{WOCHENTAGE[lokal.weekday()]}']:
+        return False
+    stunde = lokal.hour + lokal.minute / 60 + lokal.second / 3600
+    return liste.anrufzeit_von <= stunde < liste.anrufzeit_bis
+
+
+class WbVoipKampagneEintragHolen(models.Model):
+    """Fetching from the pool: choice, edit lock and order (see ``wb_voip_kampagne_holen``)."""
+
+    _inherit = 'wb.voip.kampagne.eintrag'
+
+    # ------------------------------------------------------------------ Öffentlich
+
+    @api.model
+    @nur_voip_benutzer
+    @license_required(VOIP_CODE)
+    @license_required(PRODUKT_CODE)
+    def wb_voip_kampagne_holen(self, liste_id):
+        """Fetch the next entry of the list for the calling agent and lock it for 10 minutes.
+
+        Order: due callbacks of the agent, new entries (newest first), further attempts (oldest
+        attempt first). Never returns a number without matching consent, on the do-not-call list,
+        within its waiting time or currently in progress with another agent (in any list).
+
+        :return: card dict (see ``_karte``) or ``{"leer": True, "grund": "anrufzeit"|"keine"}``
+        """
+        liste = self._liste_des_agenten(_id_pruefen(self.env, liste_id))
+        jetzt = _jetzt()
+        if not _in_anrufzeit(liste, jetzt):
+            return {'leer': True, 'grund': 'anrufzeit'}
+        # sudo: Agenten haben (bis Task 8) kein Leserecht auf Einträge und Vorgänge; die Liste ist
+        # oben als eigene Liste geprüft, gelesen und geschrieben wird nur in ihr
+        Eintrag = self.sudo()
+        # Neuladen oder doppelter Klick: die eigene laufende Sperre zurückgeben statt eine zweite zu holen
+        eigen = Eintrag.search([
+            ('liste_id', '=', liste.id), ('zustand', '=', 'in_arbeit'),
+            ('sperre_user_id', '=', self.env.uid), ('sperre_bis', '>', jetzt)], limit=1)
+        if eigen:
+            return eigen.with_env(self.env)._karte()
+        erlaubte = liste._einwilligung_codes() - NIE_ERLAUBT
+        if not erlaubte:
+            return {'leer': True, 'grund': 'keine'}
+        eintrag = Eintrag._naechster(liste, jetzt, erlaubte)
+        if not eintrag:
+            return {'leer': True, 'grund': 'keine'}
+        eintrag.write({
+            'zustand': 'in_arbeit',
+            'sperre_user_id': self.env.uid,
+            'sperre_bis': jetzt + datetime.timedelta(minutes=SPERRE_MIN),
+        })
+        return eintrag.with_env(self.env)._karte()
+
+    @nur_voip_benutzer
+    @license_required(VOIP_CODE)
+    @license_required(PRODUKT_CODE)
+    def wb_voip_kampagne_freigeben(self, grund=False):
+        """Give back the own edit lock (e.g. skip); no attempt is counted.
+
+        The entry returns to the pool (callbacks to their agent) and is held back for everyone for
+        10 minutes, so that the next fetch brings another lead. ``grund`` (≤ 200 characters) is
+        posted as a note on the opportunity.
+        """
+        if grund is None:
+            grund = False
+        if grund is not False and (not isinstance(grund, str) or len(grund) > MAX_GRUND):
+            raise UserError(self.env._("Invalid request."))
+        if len(self) != 1:
+            raise UserError(self.env._("Invalid request."))
+        # sudo: Agenten haben kein Leserecht auf Einträge; geprüft wird die eigene Sperre
+        eintrag = self.sudo().exists()
+        if not eintrag or eintrag.zustand != 'in_arbeit' or eintrag.sperre_user_id != self.env.user:
+            raise UserError(self.env._("This entry is not locked by you."))
+        jetzt = _jetzt()
+        eintrag.write({
+            'zustand': eintrag._zustand_nach_sperre(),
+            'sperre_user_id': False,
+            'sperre_bis': jetzt + datetime.timedelta(minutes=RUECKSTELLUNG_MIN),
+        })
+        grund = grund.strip() if grund else ''
+        if grund:
+            # Markup %: der Grund wird escapet, nie als HTML übernommen
+            text = self.env._("Skipped in call list %(liste)s: %(grund)s",
+                              liste=eintrag.liste_id.name, grund=grund)
+            # sudo: Notiz am Vorgang ohne Schreibrecht des Agenten, als Autor bleibt der Agent sichtbar
+            eintrag.lead_id.message_post(
+                body=Markup('<p>%s</p>') % text, author_id=self.env.user.partner_id.id,
+                message_type='comment', subtype_xmlid='mail.mt_note')
+        return True
+
+    # ------------------------------------------------------------------ Cron
+
+    @api.model
+    def _cron_sperren_loesen(self):
+        """Return entries with an expired edit lock to the pool (callbacks to their agent).
+
+        Runs without a license check: a lead never stays locked because a license ended.
+        """
+        # sudo: Server-Cron über alle Listen und Firmen
+        abgelaufen = self.sudo().search([('zustand', '=', 'in_arbeit'), ('sperre_bis', '<', _jetzt())])
+        wiedervorlage = abgelaufen.filtered(lambda e: e._zustand_nach_sperre() == 'wiedervorlage')
+        werte = {'sperre_user_id': False, 'sperre_bis': False}
+        wiedervorlage.write(dict(werte, zustand='wiedervorlage'))
+        (abgelaufen - wiedervorlage).write(dict(werte, zustand='offen'))
+        if abgelaufen:
+            _logger.info("Bearbeitungssperre abgelaufen: %s Einträge zurück", len(abgelaufen))
+
+    # ------------------------------------------------------------------ Intern
+
+    def _zustand_nach_sperre(self):
+        """State after the edit lock ends: a callback stays with its agent, everything else is open."""
+        self.ensure_one()
+        return 'wiedervorlage' if self.zustaendig_id and self.wiedervorlage_am else 'offen'
+
+    @api.model
+    def _liste_des_agenten(self, liste_id):
+        """Return the list (sudo) if the caller is one of its agents; raise ``AccessError`` otherwise.
+
+        A missing list raises the same error, so that ids of other lists reveal nothing.
+        """
+        # sudo: Agenten lesen Listen nur über ihre Datensatzregel; die Prüfung hier ist strenger
+        # (Agent der Liste, Firma des Benutzers, Liste aktiv)
+        liste = self.env['wb.voip.kampagne.liste'].sudo().browse(liste_id).exists()
+        if (not liste or not liste.active or self.env.user not in liste._agenten()
+                or liste.company_id not in self.env.user.company_ids):
+            raise AccessError(self.env._("You are not an agent of this call list."))
+        return liste
+
+    def _naechster(self, liste, jetzt, erlaubte):
+        """Return the next entry of ``liste`` (row-locked) or an empty recordset.
+
+        One statement chooses and locks (``FOR UPDATE OF e SKIP LOCKED``): two agents fetching at the
+        same time never get the same entry. Python then checks what SQL cannot express (company rule
+        of the consent) and takes a lock on the number, so that one number is never in progress with
+        two agents, also across lists. Rejected candidates are skipped, at most ``MAX_HOLVERSUCHE``.
+        """
+        for modell in ('wb.voip.kampagne.eintrag', 'crm.lead', 'wb.voip.kampagne.nummer',
+                       'wb.voip.kampagne.sperrliste'):
+            self.env[modell].flush_model()
+        uebersprungen = []
+        for _versuch in range(MAX_HOLVERSUCHE):
+            self.env.cr.execute(self._auswahl_sql(liste, jetzt, erlaubte, uebersprungen))
+            zeile = self.env.cr.fetchone()
+            if not zeile:
+                return self.browse()
+            eintrag_id, nummer = zeile
+            eintrag = self.browse(eintrag_id)
+            if (not eintrag.lead_id._wb_voip_einwilligung_ok(erlaubte)
+                    or not self._nummer_sperren(eintrag_id, nummer)):
+                uebersprungen.append(eintrag_id)
+                continue
+            return eintrag
+        _logger.warning("Holen Liste %s: nach %s verworfenen Kandidaten abgebrochen", liste.id, MAX_HOLVERSUCHE)
+        return self.browse()
+
+    def _auswahl_sql(self, liste, jetzt, erlaubte, uebersprungen):
+        """Build the choice statement (see ``_naechster``).
+
+        Waiting time and do-not-call list of the list's company apply; for a lead without company
+        (it may stand in lists of several companies) those of every company apply.
+        """
+        return SQL(
+            """
+            SELECT e.id, e.nummer_e164
+              FROM %(eintrag)s e
+              JOIN crm_lead l ON l.id = e.lead_id
+             WHERE e.liste_id = %(liste)s
+               AND l.active
+               AND e.nummer_e164 IS NOT NULL
+               AND (e.zustand = 'offen'
+                    OR (e.zustand = 'wiedervorlage' AND e.zustaendig_id = %(agent)s
+                        AND e.wiedervorlage_am <= %(jetzt)s))
+               AND (e.sperre_bis IS NULL OR e.sperre_bis < %(jetzt)s)
+               AND l.wb_voip_einwilligung = ANY(%(erlaubte)s)
+               AND NOT (e.id = ANY(%(uebersprungen)s))
+               AND NOT EXISTS (
+                   SELECT 1 FROM %(nummer)s n
+                    WHERE n.nummer_e164 = e.nummer_e164 AND n.nicht_vor > %(jetzt)s
+                      AND (n.company_id = %(firma)s OR l.company_id IS NULL))
+               AND NOT EXISTS (
+                   SELECT 1 FROM %(sperrliste)s s
+                    WHERE s.nummer_e164 = e.nummer_e164
+                      AND (s.company_id = %(firma)s OR l.company_id IS NULL))
+               AND NOT EXISTS (
+                   SELECT 1 FROM %(eintrag)s o
+                    WHERE o.nummer_e164 = e.nummer_e164 AND o.id <> e.id
+                      AND o.zustand = 'in_arbeit' AND o.sperre_bis >= %(jetzt)s)
+             ORDER BY CASE WHEN e.zustand = 'wiedervorlage' THEN 0 WHEN e.versuche = 0 THEN 1 ELSE 2 END,
+                      CASE WHEN e.zustand = 'wiedervorlage' THEN e.wiedervorlage_am END ASC,
+                      CASE WHEN e.zustand <> 'wiedervorlage' AND e.versuche = 0 THEN e.erstellt_am END DESC,
+                      e.letzter_versuch ASC NULLS FIRST,
+                      e.id
+             LIMIT 1
+               FOR UPDATE OF e SKIP LOCKED
+            """,
+            eintrag=SQL.identifier(self._table),
+            nummer=SQL.identifier(self.env['wb.voip.kampagne.nummer']._table),
+            sperrliste=SQL.identifier(self.env['wb.voip.kampagne.sperrliste']._table),
+            liste=liste.id, agent=self.env.uid,  # sudo() behält die uid des Agenten
+            jetzt=jetzt, erlaubte=sorted(erlaubte), uebersprungen=uebersprungen, firma=liste.company_id.id,
+        )
+
+    def _nummer_sperren(self, eintrag_id, nummer):
+        """Lock ``nummer`` for this transaction; return False if another fetch holds it right now.
+
+        The row lock of the entry covers one list only. The advisory lock (held until commit) keeps a
+        second agent from taking the same number in another list before the first fetch is
+        committed. Afterwards the other entries of the number are row-locked: had one of them been
+        taken and committed since this transaction's snapshot, PostgreSQL raises a serialization
+        failure here, and Odoo retries the request with a fresh snapshot.
+        """
+        self.env.cr.execute(SQL(
+            "SELECT pg_try_advisory_xact_lock(hashtextextended(%s, 0))", f'wb_voip_kampagne_nummer:{nummer}'))
+        if not self.env.cr.fetchone()[0]:
+            return False
+        self.env.cr.execute(SQL(
+            "SELECT id FROM %s WHERE nummer_e164 = %s AND id <> %s FOR UPDATE",
+            SQL.identifier(self._table), nummer, eintrag_id))
+        return True
+
+    def _karte(self):
+        """Return what the workplace shows for this entry.
+
+        Only fields the calling agent may read (field groups), no script answers (special categories
+        of personal data stay with the script module and its access rules).
+        """
+        self.ensure_one()
+        Lead = self.env['crm.lead']
+
+        def darf(feld):
+            return Lead._has_field_access(Lead._fields[feld], 'read')
+
+        # sudo: Agenten lesen den Vorgang erst über die Regel aus Task 8; hier nur der gesperrte Eintrag
+        # des Agenten, Feldgruppen sind oben mit den Rechten des Agenten geprüft
+        eintrag = self.sudo()
+        lead, liste = eintrag.lead_id, eintrag.liste_id
+
+        def wert(feld, umwandeln=None):
+            if not darf(feld) or not lead[feld]:
+                return False
+            return umwandeln(lead[feld]) if umwandeln else lead[feld]
+
+        partner_name = False
+        if darf('partner_id') and lead.partner_id:
+            partner_name = lead.partner_id.display_name
+        partner_name = partner_name or wert('partner_name') or wert('contact_name')
+        beschreibung = False
+        if darf('description') and not is_html_empty(lead.description):
+            beschreibung = html2plaintext(lead.description)
+        return {
+            'eintrag_id': eintrag.id,
+            'lead_id': lead.id,
+            'name': wert('name'),
+            'partner_name': partner_name,
+            'nummer': wert('wb_voip_nummer_e164'),
+            'quelle': wert('source_id', lambda s: s.display_name),
+            'kampagne': liste.name,
+            'einwilligung': {
+                'art': wert('wb_voip_einwilligung'),
+                'datum': wert('wb_voip_einwilligung_datum', fields.Datetime.to_string),
+                'text': wert('wb_voip_einwilligung_text'),
+            },
+            'versuche': eintrag.versuche,
+            'versuche_max': liste.versuche_max,
+            'letztes_ergebnis': eintrag.letztes_ergebnis or False,
+            'letzter_versuch': fields.Datetime.to_string(eintrag.letzter_versuch) or False,
+            'formular_felder': beschreibung,
+            'skript_fassung_id': liste.skript_id.active and liste.skript_id.aktuelle_id.id or False,
+            'modus': liste.modus,
+            'nachbearbeitung_s': liste.nachbearbeitung_s,
+        }

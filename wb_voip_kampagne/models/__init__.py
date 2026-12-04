@@ -10,3 +10,4 @@ from . import einwilligungsart  # noqa: E402
 from . import abschluss  # noqa: E402
 from . import liste  # noqa: E402
 from . import listeneintrag  # noqa: E402
+from . import holen  # noqa: E402
