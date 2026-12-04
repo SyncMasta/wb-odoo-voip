@@ -12,6 +12,8 @@ WB VoIP softphone and write the result back to the opportunity.
     'author': 'WISSEN BERATUNG (Tobias Wissen)',
     'website': 'https://www.wissen-beratung.de',
     'license': 'OPL-1',
+    'images': ['static/description/banner.png', 'static/description/skript-gespraech.png',
+               'static/description/skript-editor.png'],
     'depends': ['wb_voip_crm'],
     'data': [
         'security/wb_voip_skript_security.xml',
