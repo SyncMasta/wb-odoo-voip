@@ -41,6 +41,23 @@ class TranskriptCase(WbVoipCase):
         patcher.start()
         self.addCleanup(patcher.stop)
 
+    def _bereit(self, firma=None):
+        """Make ``firma`` ready for recording; return its default provider (with API key)."""
+        firma = firma or self.env.company
+        firma.write({
+            'wb_voip_transkript_avv_bestaetigt': True,
+            'wb_voip_transkript_dsfa_bestaetigt': True,
+            'wb_voip_transkript_betriebsrat': 'keiner',
+            'wb_voip_transkript_datenschutz_url': 'https://firma.example/datenschutz',
+            'wb_voip_transkript_ansage_text': '<p>{company} möchte aufnehmen: {privacy_url}</p>',
+        })
+        anbieter = self.env['wb.voip.transkript.anbieter'].create({
+            'name': 'Test Anbieter', 'art': 'transkription', 'company_id': firma.id,
+            'standard': True})
+        anbieter.api_key = 'test-schluessel'
+        firma.wb_voip_transkript_anbieter_id = anbieter
+        return anbieter
+
     def _anruf(self, user, zustand='laeuft', partner=None):
         """Create a call of ``user`` in state ``zustand`` (server fields, hence sudo)."""
         return self.env['wb.voip.anruf'].sudo().create({

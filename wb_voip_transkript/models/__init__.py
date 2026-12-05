@@ -23,3 +23,4 @@ from . import res_partner  # noqa: E402
 from . import res_users  # noqa: E402
 from . import res_company  # noqa: E402
 from . import res_config_settings  # noqa: E402
+from . import aufnahme  # noqa: E402

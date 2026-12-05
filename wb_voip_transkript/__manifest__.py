@@ -24,6 +24,7 @@ summarised by a configurable provider and stores the result at the call log.
         'views/einstellungen_assistent_views.xml',
         'views/menu.xml',
         'data/ansage_data.xml',
+        'data/ir_cron.xml',
     ],
     'installable': True,
     'application': False,

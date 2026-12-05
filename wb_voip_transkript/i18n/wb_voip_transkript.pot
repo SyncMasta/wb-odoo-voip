@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 19.0-20261123\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-05 17:05+0000\n"
-"PO-Revision-Date: 2026-12-05 17:05+0000\n"
+"POT-Creation-Date: 2026-12-05 17:45+0000\n"
+"PO-Revision-Date: 2026-12-05 17:45+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "MIME-Version: 1.0\n"
@@ -25,14 +25,18 @@ msgstr ""
 #: model:ir.model.fields,help:wb_voip_transkript.field_res_company__wb_voip_transkript_avv_bestaetigt
 #: model:ir.model.fields,help:wb_voip_transkript.field_res_config_settings__wb_voip_transkript_avv_bestaetigt
 #: model_terms:ir.ui.view,arch_db:wb_voip_transkript.res_config_settings_view_form_transkript
-msgid "A data processing agreement (Art. 28 GDPR) with the transcription provider exists."
+msgid ""
+"A data processing agreement (Art. 28 GDPR) with the transcription provider "
+"exists."
 msgstr ""
 
 #. module: wb_voip_transkript
 #: model:ir.model.fields,help:wb_voip_transkript.field_res_company__wb_voip_transkript_dsfa_bestaetigt
 #: model:ir.model.fields,help:wb_voip_transkript.field_res_config_settings__wb_voip_transkript_dsfa_bestaetigt
 #: model_terms:ir.ui.view,arch_db:wb_voip_transkript.res_config_settings_view_form_transkript
-msgid "A data protection impact assessment (Art. 35 GDPR) for call recording has been carried out."
+msgid ""
+"A data protection impact assessment (Art. 35 GDPR) for call recording has "
+"been carried out."
 msgstr ""
 
 #. module: wb_voip_transkript
@@ -208,6 +212,12 @@ msgid "Call recording can only be allowed after a briefing (enter its date)."
 msgstr ""
 
 #. module: wb_voip_transkript
+#. odoo-python
+#: code:addons/wb_voip_transkript/models/aufnahme.py:0
+msgid "Call recording is not enabled for you."
+msgstr ""
+
+#. module: wb_voip_transkript
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_res_company__wb_voip_transkript_besondere_kategorien
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_res_config_settings__wb_voip_transkript_besondere_kategorien
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_einstellungen_assistent__wb_voip_transkript_besondere_kategorien
@@ -236,12 +246,21 @@ msgid "Chunks"
 msgstr ""
 
 #. module: wb_voip_transkript
+#: model:ir.model,name:wb_voip_transkript.model_res_company
+msgid "Companies"
+msgstr ""
+
+#. module: wb_voip_transkript
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_anbieter__company_id
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__company_id
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_einstellungen_assistent__company_id
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_einwilligung__company_id
-#: model_terms:ir.ui.view,arch_db:wb_voip_transkript.einstellungen_assistent_view_form
 msgid "Company"
+msgstr ""
+
+#. module: wb_voip_transkript
+#: model:ir.model,name:wb_voip_transkript.model_res_config_settings
+msgid "Config Settings"
 msgstr ""
 
 #. module: wb_voip_transkript
@@ -302,6 +321,7 @@ msgstr ""
 #. module: wb_voip_transkript
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_anbieter__create_uid
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__create_uid
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_einstellungen_assistent__create_uid
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_einwilligung__create_uid
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_freigabe_assistent__create_uid
 msgid "Created by"
@@ -310,6 +330,7 @@ msgstr ""
 #. module: wb_voip_transkript
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_anbieter__create_date
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__create_date
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_einstellungen_assistent__create_date
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_einwilligung__create_date
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_freigabe_assistent__create_date
 #: model_terms:ir.ui.view,arch_db:wb_voip_transkript.auftrag_view_list
@@ -402,10 +423,14 @@ msgid "Dictation"
 msgstr ""
 
 #. module: wb_voip_transkript
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_res_company__display_name
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_res_config_settings__display_name
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_res_partner__display_name
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_res_users__display_name
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_anruf__display_name
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_anbieter__display_name
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__display_name
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_einstellungen_assistent__display_name
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_einwilligung__display_name
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_freigabe_assistent__display_name
 msgid "Display Name"
@@ -420,7 +445,9 @@ msgstr ""
 #: model:ir.model.fields,help:wb_voip_transkript.field_res_company__wb_voip_transkript_besondere_kategorien
 #: model:ir.model.fields,help:wb_voip_transkript.field_res_config_settings__wb_voip_transkript_besondere_kategorien
 #: model_terms:ir.ui.view,arch_db:wb_voip_transkript.res_config_settings_view_form_transkript
-msgid "E.g. health data (Art. 9 GDPR): the announcement then asks for explicit consent."
+msgid ""
+"E.g. health data (Art. 9 GDPR): the announcement then asks for explicit "
+"consent."
 msgstr ""
 
 #. module: wb_voip_transkript
@@ -436,7 +463,9 @@ msgstr ""
 
 #. module: wb_voip_transkript
 #: model_terms:ir.ui.view,arch_db:wb_voip_transkript.res_config_settings_view_form_transkript
-msgid "Every change raises the version stored with each consent record. Placeholders: {company}, {privacy_url}."
+msgid ""
+"Every change raises the version stored with each consent record. "
+"Placeholders: {company}, {privacy_url}."
 msgstr ""
 
 #. module: wb_voip_transkript
@@ -457,7 +486,6 @@ msgstr ""
 #. module: wb_voip_transkript
 #. odoo-python
 #: code:addons/wb_voip_transkript/models/anbieter.py:0
-#: code:addons/wb_voip_transkript/models/res_company.py:0
 #: code:addons/wb_voip_transkript/models/res_users.py:0
 #: code:addons/wb_voip_transkript/wizards/einstellungen_assistent.py:0
 msgid "For transcript managers only."
@@ -469,10 +497,14 @@ msgid "Has Message"
 msgstr ""
 
 #. module: wb_voip_transkript
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_res_company__id
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_res_config_settings__id
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_res_partner__id
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_res_users__id
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_anruf__id
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_anbieter__id
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__id
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_einstellungen_assistent__id
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_einwilligung__id
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_freigabe_assistent__id
 msgid "ID"
@@ -505,6 +537,24 @@ msgstr ""
 
 #. module: wb_voip_transkript
 #. odoo-python
+#: code:addons/wb_voip_transkript/models/aufnahme.py:0
+msgid "Invalid answer of the consent dialog."
+msgstr ""
+
+#. module: wb_voip_transkript
+#. odoo-python
+#: code:addons/wb_voip_transkript/models/aufnahme.py:0
+msgid "Invalid reason for ending the recording."
+msgstr ""
+
+#. module: wb_voip_transkript
+#. odoo-python
+#: code:addons/wb_voip_transkript/models/auftrag.py:0
+msgid "Invalid recording."
+msgstr ""
+
+#. module: wb_voip_transkript
+#. odoo-python
 #: code:addons/wb_voip_transkript/models/res_users.py:0
 msgid "Invalid value for the release."
 msgstr ""
@@ -527,6 +577,7 @@ msgstr ""
 #. module: wb_voip_transkript
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_anbieter__write_uid
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__write_uid
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_einstellungen_assistent__write_uid
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_einwilligung__write_uid
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_freigabe_assistent__write_uid
 msgid "Last Updated by"
@@ -535,6 +586,7 @@ msgstr ""
 #. module: wb_voip_transkript
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_anbieter__write_date
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__write_date
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_einstellungen_assistent__write_date
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_einwilligung__write_date
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_freigabe_assistent__write_date
 msgid "Last Updated on"
@@ -571,7 +623,9 @@ msgstr ""
 
 #. module: wb_voip_transkript
 #: model_terms:ir.ui.view,arch_db:wb_voip_transkript.res_config_settings_view_form_transkript
-msgid "Maximum recording length (minutes), deletion of the audio (hours, at most 72) and retention of transcripts (months, 0 = never delete)."
+msgid ""
+"Maximum recording length (minutes), deletion of the audio (hours, at most "
+"72) and retention of transcripts (months, 0 = never delete)."
 msgstr ""
 
 #. module: wb_voip_transkript
@@ -627,9 +681,21 @@ msgid "No adapter installed for this provider."
 msgstr ""
 
 #. module: wb_voip_transkript
+#. odoo-python
+#: code:addons/wb_voip_transkript/models/aufnahme.py:0
+msgid "No transcription provider configured."
+msgstr ""
+
+#. module: wb_voip_transkript
 #: model:ir.model.fields.selection,name:wb_voip_transkript.selection__res_company__wb_voip_transkript_betriebsrat__keiner
 #: model:ir.model.fields.selection,name:wb_voip_transkript.selection__wb_voip_transkript_einstellungen_assistent__wb_voip_transkript_betriebsrat__keiner
 msgid "No works council"
+msgstr ""
+
+#. module: wb_voip_transkript
+#. odoo-python
+#: code:addons/wb_voip_transkript/models/aufnahme.py:0
+msgid "No written consent is stored at the contact."
 msgstr ""
 
 #. module: wb_voip_transkript
@@ -661,7 +727,8 @@ msgstr ""
 #: model:ir.model.fields,help:wb_voip_transkript.field_res_company__wb_voip_transkript_aufgaben_automatisch
 #: model:ir.model.fields,help:wb_voip_transkript.field_res_config_settings__wb_voip_transkript_aufgaben_automatisch
 #: model_terms:ir.ui.view,arch_db:wb_voip_transkript.res_config_settings_view_form_transkript
-msgid "Off: tasks found in the call are only suggested and the user picks them."
+msgid ""
+"Off: tasks found in the call are only suggested and the user picks them."
 msgstr ""
 
 #. module: wb_voip_transkript
@@ -698,7 +765,9 @@ msgstr ""
 #. module: wb_voip_transkript
 #: model:ir.model.fields,help:wb_voip_transkript.field_res_company__wb_voip_transkript_ansage_audio
 #: model:ir.model.fields,help:wb_voip_transkript.field_res_config_settings__wb_voip_transkript_ansage_audio
-msgid "Optional recording of the announcement, played into the call before recording."
+msgid ""
+"Optional recording of the announcement, played into the call before "
+"recording."
 msgstr ""
 
 #. module: wb_voip_transkript
@@ -727,7 +796,9 @@ msgstr ""
 #. module: wb_voip_transkript
 #: model:ir.model.fields,help:wb_voip_transkript.field_res_company__wb_voip_transkript_ansage_text
 #: model:ir.model.fields,help:wb_voip_transkript.field_res_config_settings__wb_voip_transkript_ansage_text
-msgid "Read out or played before recording. Placeholders: {company}, {privacy_url}. Every change raises the version stored with each consent record."
+msgid ""
+"Read out or played before recording. Placeholders: {company}, {privacy_url}."
+" Every change raises the version stored with each consent record."
 msgstr ""
 
 #. module: wb_voip_transkript
@@ -752,8 +823,20 @@ msgid "Recording consent"
 msgstr ""
 
 #. module: wb_voip_transkript
+#. odoo-python
+#: code:addons/wb_voip_transkript/models/auftrag.py:0
+msgid "Recording ended: %s"
+msgstr ""
+
+#. module: wb_voip_transkript
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__format
 msgid "Recording format"
+msgstr ""
+
+#. module: wb_voip_transkript
+#. odoo-python
+#: code:addons/wb_voip_transkript/models/aufnahme.py:0
+msgid "Recording is only possible during a connected call."
 msgstr ""
 
 #. module: wb_voip_transkript
@@ -831,7 +914,9 @@ msgstr ""
 
 #. module: wb_voip_transkript
 #: model:ir.model.fields,help:wb_voip_transkript.field_wb_voip_transkript_anbieter__api_key
-msgid "Stored encrypted. It is never shown again; enter a new one to replace it, empty to delete it."
+msgid ""
+"Stored encrypted. It is never shown again; enter a new one to replace it, "
+"empty to delete it."
 msgstr ""
 
 #. module: wb_voip_transkript
@@ -859,7 +944,9 @@ msgstr ""
 #. module: wb_voip_transkript
 #: model:ir.model.fields,help:wb_voip_transkript.field_res_company__wb_voip_transkript_woerterbuch
 #: model:ir.model.fields,help:wb_voip_transkript.field_res_config_settings__wb_voip_transkript_woerterbuch
-msgid "Technical terms and names, one per line, passed to providers that support it."
+msgid ""
+"Technical terms and names, one per line, passed to providers that support "
+"it."
 msgstr ""
 
 #. module: wb_voip_transkript
@@ -881,13 +968,14 @@ msgstr ""
 #. module: wb_voip_transkript
 #: model:ir.model.fields,help:wb_voip_transkript.field_res_company__wb_voip_transkript_ton_frist_h
 #: model:ir.model.fields,help:wb_voip_transkript.field_res_config_settings__wb_voip_transkript_ton_frist_h
-msgid "The audio is deleted after the result, at the latest after this time, also on errors. At most 72 hours."
+msgid ""
+"The audio is deleted after the result, at the latest after this time, also "
+"on errors. At most 72 hours."
 msgstr ""
 
 #. module: wb_voip_transkript
 #. odoo-python
 #: code:addons/wb_voip_transkript/models/res_company.py:0
-#, python-format
 msgid "The audio must be deleted after 1 to %s hours."
 msgstr ""
 
@@ -905,20 +993,31 @@ msgstr ""
 
 #. module: wb_voip_transkript
 #. odoo-python
-#: code:addons/wb_voip_transkript/models/res_company.py:0
-msgid "The data processing agreement with the provider is not confirmed in the transcript settings."
+#: code:addons/wb_voip_transkript/models/aufnahme.py:0
+msgid "The contact has refused call recording."
 msgstr ""
 
 #. module: wb_voip_transkript
 #. odoo-python
 #: code:addons/wb_voip_transkript/models/res_company.py:0
-msgid "The data protection impact assessment is not confirmed in the transcript settings."
+msgid ""
+"The data processing agreement with the provider is not confirmed in the "
+"transcript settings."
 msgstr ""
 
 #. module: wb_voip_transkript
 #. odoo-python
 #: code:addons/wb_voip_transkript/models/res_company.py:0
-msgid "The default provider must be of the matching type and belong to the company."
+msgid ""
+"The data protection impact assessment is not confirmed in the transcript "
+"settings."
+msgstr ""
+
+#. module: wb_voip_transkript
+#. odoo-python
+#: code:addons/wb_voip_transkript/models/res_company.py:0
+msgid ""
+"The default provider must be of the matching type and belong to the company."
 msgstr ""
 
 #. module: wb_voip_transkript
@@ -936,7 +1035,9 @@ msgstr ""
 #. module: wb_voip_transkript
 #. odoo-python
 #: code:addons/wb_voip_transkript/models/res_company.py:0
-msgid "The privacy notice URL must start with https:// and have a host, e.g. https://example.com/privacy."
+msgid ""
+"The privacy notice URL must start with https:// and have a host, e.g. "
+"https://example.com/privacy."
 msgstr ""
 
 #. module: wb_voip_transkript
@@ -944,6 +1045,14 @@ msgstr ""
 #: code:addons/wb_voip_transkript/models/res_users.py:0
 msgid ""
 "The release can only be set for active internal users of your companies."
+msgstr ""
+
+#. module: wb_voip_transkript
+#. odoo-python
+#: code:addons/wb_voip_transkript/models/auftrag.py:0
+msgid ""
+"The result has already been applied. Please ask a transcript manager to "
+"delete it."
 msgstr ""
 
 #. module: wb_voip_transkript
@@ -966,6 +1075,12 @@ msgstr ""
 
 #. module: wb_voip_transkript
 #. odoo-python
+#: code:addons/wb_voip_transkript/models/aufnahme.py:0
+msgid "There is no valid licence for call transcription."
+msgstr ""
+
+#. module: wb_voip_transkript
+#. odoo-python
 #: code:addons/wb_voip_transkript/models/res_company.py:0
 msgid "These proof fields are set automatically."
 msgstr ""
@@ -973,6 +1088,12 @@ msgstr ""
 #. module: wb_voip_transkript
 #: model:ir.model.constraint,message:wb_voip_transkript.constraint_wb_voip_transkript_auftrag_anbieter_extern_eindeutig
 msgid "This external ID already exists for the provider."
+msgstr ""
+
+#. module: wb_voip_transkript
+#. odoo-python
+#: code:addons/wb_voip_transkript/models/auftrag.py:0
+msgid "This is not your recording."
 msgstr ""
 
 #. module: wb_voip_transkript
@@ -1125,6 +1246,16 @@ msgid "WB VoIP Transcripts: User"
 msgstr ""
 
 #. module: wb_voip_transkript
+#: model:ir.actions.server,name:wb_voip_transkript.cron_senden_ir_actions_server
+msgid "WB VoIP Transcripts: send recordings"
+msgstr ""
+
+#. module: wb_voip_transkript
+#: model:ir.model,name:wb_voip_transkript.model_wb_voip_anruf
+msgid "WB VoIP: Call"
+msgstr ""
+
+#. module: wb_voip_transkript
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__webhook_token_hash
 msgid "Webhook token hash"
 msgstr ""
@@ -1153,7 +1284,9 @@ msgstr ""
 #. module: wb_voip_transkript
 #. odoo-python
 #: code:addons/wb_voip_transkript/models/res_company.py:0
-msgid "Works agreement or \"no works council\" is not set in the transcript settings."
+msgid ""
+"Works agreement or \"no works council\" is not set in the transcript "
+"settings."
 msgstr ""
 
 #. module: wb_voip_transkript
@@ -1190,8 +1323,33 @@ msgstr ""
 
 #. module: wb_voip_transkript
 #. odoo-python
+#: code:addons/wb_voip_transkript/models/aufnahme.py:0
+msgid ""
+"You are not cleared for call recording. Please ask a transcript manager."
+msgstr ""
+
+#. module: wb_voip_transkript
+#. odoo-python
 #: code:addons/wb_voip_transkript/wizards/einstellungen_assistent.py:0
 msgid "You can only change the settings of your own companies."
+msgstr ""
+
+#. module: wb_voip_transkript
+#. odoo-python
+#: code:addons/wb_voip_transkript/models/auftrag.py:0
+msgid "call ended"
+msgstr ""
+
+#. module: wb_voip_transkript
+#. odoo-python
+#: code:addons/wb_voip_transkript/models/auftrag.py:0
+msgid "call transferred"
+msgstr ""
+
+#. module: wb_voip_transkript
+#. odoo-python
+#: code:addons/wb_voip_transkript/models/auftrag.py:0
+msgid "conference started"
 msgstr ""
 
 #. module: wb_voip_transkript
@@ -1210,4 +1368,22 @@ msgstr ""
 #: model_terms:ir.ui.view,arch_db:wb_voip_transkript.einstellungen_assistent_view_form
 #: model_terms:ir.ui.view,arch_db:wb_voip_transkript.res_config_settings_view_form_transkript
 msgid "https://"
+msgstr ""
+
+#. module: wb_voip_transkript
+#. odoo-python
+#: code:addons/wb_voip_transkript/models/auftrag.py:0
+msgid "maximum length reached"
+msgstr ""
+
+#. module: wb_voip_transkript
+#. odoo-python
+#: code:addons/wb_voip_transkript/models/auftrag.py:0
+msgid "second line"
+msgstr ""
+
+#. module: wb_voip_transkript
+#. odoo-python
+#: code:addons/wb_voip_transkript/models/auftrag.py:0
+msgid "stopped by the user"
 msgstr ""

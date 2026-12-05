@@ -1,7 +1,43 @@
-from odoo import api, fields, models
-from odoo.exceptions import AccessError
+import hashlib
+import hmac
+import logging
+import math
+import secrets
+from datetime import timedelta
 
-from odoo.addons.wb_voip.tools import serverfelder
+from odoo import api, fields, models
+from odoo.exceptions import AccessError, UserError
+from odoo.tools import SQL
+
+from odoo.addons.wb_voip.tools import geheimnis, serverfelder
+
+from . import MAX_DAUER_MIN_STANDARD, STUECK_S, UPLOAD_TOKEN_MIN
+
+_logger = logging.getLogger(__name__)
+
+# res_field der Tonstücke: es gibt bewusst kein Feld dieses Namens. ir.attachment gibt Anhänge mit
+# res_field nur frei, wenn das Feld existiert und lesbar ist; so sieht nur der Systemadministrator
+# die Stücke, nie ein Benutzer (Spec 6.7). Beim Löschen des Auftrags löscht das ORM sie per SQL mit.
+STUECK_FELD = 'ton_stueck'
+# Spuren: '0' eigenes Mikrofon, '1' Gegenstelle (Format „kanaele“), 'm' Mischung (Format „mix“)
+SPUREN_JE_FORMAT = {'kanaele': frozenset({'0', '1'}), 'mix': frozenset({'m'})}
+# Stücke über der Höchstdauer hinaus, die der Browser noch nachreichen darf (Takt nicht exakt)
+FOLGE_PUFFER = 2
+# Begründungen fürs Ende (Browser), Text nur für den Chatter des Auftrags
+ENDE_GRUENDE = ('aufgelegt', 'stopp', 'konferenz', 'uebergabe', 'zweite_leitung', 'max_dauer')
+# Zustände, aus denen ein Widerruf alles löscht; nach „angewendet“ gilt die Löschung über den Kontakt
+WIDERRUF_ERLAUBT = ('einwilligung', 'aufnahme', 'hochgeladen', 'gesendet', 'transkribiert',
+                    'zusammengefasst', 'abgebrochen', 'fehler')
+
+
+def ist_ganzzahl(wert):
+    """Return True for an ``int`` that is not a ``bool``."""
+    return isinstance(wert, int) and not isinstance(wert, bool)
+
+
+def token_hash(token):
+    """Return the SHA-256 (hex) of an upload token; only the hash is stored."""
+    return hashlib.sha256(token.encode()).hexdigest()
 
 ZUSTAENDE = [
     ('einwilligung', 'Consent'),
@@ -140,3 +176,208 @@ class WbVoipTranskriptAuftrag(models.Model):
         if not self.env.su:
             self._wb_voip_pruefen(vals)
         return super().write(vals)
+
+    # --- Aufnahme: Einstellungen je Anbieter ---
+
+    @api.model
+    def _format_fuer(self, anbieter):
+        """Return the recording format for ``anbieter``: the adapter's ``_aufnahmeformat``, else
+        ``'kanaele'`` (two mono tracks, exact speaker separation)."""
+        adapter = anbieter._adapter()
+        if adapter is not None and hasattr(adapter, '_aufnahmeformat'):
+            return adapter._aufnahmeformat(anbieter)
+        return 'kanaele'
+
+    @api.model
+    def _max_dauer_min_fuer(self, anbieter):
+        """Return the longest recording in minutes for ``anbieter`` (company setting; adapters may
+        lower it to their limit)."""
+        # sudo: Einstellung der Firma (Feldgruppe Manager), nur eine Zahl
+        return anbieter.company_id.sudo().wb_voip_transkript_max_dauer_min or MAX_DAUER_MIN_STANDARD
+
+    def _hoechste_folge(self):
+        """Return the highest accepted chunk number of this job."""
+        self.ensure_one()
+        return math.ceil(self._max_dauer_min_fuer(self.anbieter_id) * 60 / STUECK_S) + FOLGE_PUFFER
+
+    def _neues_upload_token(self):
+        """Store the hash of a fresh upload token (old token invalid) and return the token."""
+        self.ensure_one()
+        token = secrets.token_urlsafe(32)
+        self.sudo().write({
+            'upload_token_hash': token_hash(token),
+            'upload_bis': fields.Datetime.now() + timedelta(minutes=UPLOAD_TOKEN_MIN),
+        })
+        return token
+
+    def _upload_token_gueltig(self, token):
+        """Return True if ``token`` is the current, unexpired upload token of this job."""
+        self.ensure_one()
+        # sudo: der Hash ist nur für Administratoren lesbar; verglichen wird nur auf dem Server
+        gespeichert = self.sudo().upload_token_hash
+        if not gespeichert or not self.upload_bis or self.upload_bis < fields.Datetime.now():
+            return False
+        return hmac.compare_digest(gespeichert, token_hash(token))
+
+    # --- Zugriff des Aufnehmenden ---
+
+    def _sperren(self):
+        """Lock the job row until the end of the transaction and reload it."""
+        self.ensure_one()
+        self.env.cr.execute(SQL("SELECT id FROM wb_voip_transkript_auftrag WHERE id = %s FOR UPDATE", self.id))
+        self.invalidate_recordset()
+
+    @api.model
+    def _eigener_auftrag(self, auftrag_id):
+        """Return the caller's own job ``auftrag_id`` locked and with sudo, else raise ``AccessError``.
+
+        Only the recording user may end or revoke; managers see other jobs through the rules but
+        neither end nor revoke them here.
+        """
+        if not ist_ganzzahl(auftrag_id):
+            raise UserError(self.env._("Invalid recording."))
+        # sudo: auch ohne Transkript-Rolle soll der Aufnehmende widerrufen können; Besitzer und Firma
+        # werden direkt danach geprüft
+        auftrag = self.sudo().browse(auftrag_id).exists()
+        if (not auftrag or auftrag.user_id != self.env.user
+                or auftrag.company_id not in self.env.user.company_ids):
+            raise AccessError(self.env._("This is not your recording."))
+        auftrag._sperren()
+        return auftrag
+
+    # --- Stücke ---
+
+    def _stueck_domain(self):
+        return [('res_model', '=', self._name), ('res_id', '=', self.id), ('res_field', '=', STUECK_FELD)]
+
+    @api.model
+    def _stueck_annehmen(self, auftrag_id, token, folge, spur, daten):
+        """Store one encrypted audio chunk of the caller's recording; return the HTTP status.
+
+        200 stored or already there (same number again), 400 invalid number or track, 403 not the
+        caller's job or wrong/expired token, 409 job not recording, 503 encryption key missing.
+        Never logs content or token.
+        """
+        if not (ist_ganzzahl(auftrag_id) and ist_ganzzahl(folge) and isinstance(token, str)
+                and isinstance(daten, bytes)):
+            return 400
+        # sudo: Auftrag zum Prüfen lesen; ohne Besitz gibt es nur 403, ohne zu verraten, ob er existiert
+        auftrag = self.sudo().browse(auftrag_id).exists()
+        if (not auftrag or auftrag.user_id != self.env.user
+                or auftrag.company_id not in self.env.user.company_ids):
+            return 403
+        # Stücke eines Auftrags nacheinander: Doppel und Lückenliste bleiben stimmig
+        auftrag._sperren()
+        if auftrag.zustand != 'aufnahme':
+            return 409
+        if not auftrag._upload_token_gueltig(token):
+            return 403
+        if (spur not in SPUREN_JE_FORMAT.get(auftrag.format or 'kanaele', ())
+                or not 0 <= folge <= auftrag._hoechste_folge()):
+            return 400
+        # sudo: Tonstücke sind für Benutzer unsichtbar (siehe STUECK_FELD); Aufrufer oben geprüft
+        Anhang = self.env['ir.attachment'].sudo()
+        name = '%s-%05d' % (spur, folge)
+        if Anhang.search_count(auftrag._stueck_domain() + [('name', '=', name)], limit=1):
+            return 200
+        try:
+            fernet = geheimnis.pruefen(self.env)
+        except UserError:
+            _logger.warning("[wb_voip_transkript] Auftrag %s: WB_VOIP_FERNET_KEY fehlt, Stück abgewiesen",
+                            auftrag.id)
+            return 503
+        Anhang.create({
+            'name': name, 'type': 'binary', 'mimetype': 'application/octet-stream',
+            'res_model': self._name, 'res_id': auftrag.id, 'res_field': STUECK_FELD,
+            'raw': fernet.encrypt(daten),
+        })
+        auftrag._stuecke_zaehlen()
+        return 200
+
+    def _stuecke_zaehlen(self):
+        """Update the chunk count, the gap list and the time of the last chunk."""
+        self.ensure_one()
+        folgen = {}
+        # sudo: siehe STUECK_FELD; gelesen werden nur die Namen
+        for zeile in self.env['ir.attachment'].sudo().search_read(self._stueck_domain(), ['name']):
+            spur, _strich, nummer = zeile['name'].partition('-')
+            folgen.setdefault(spur, set()).add(int(nummer))
+        fehlend = set()
+        for nummern in folgen.values():
+            fehlend |= set(range(max(nummern))) - nummern
+        self.sudo().write({
+            'stuecke': sum(len(nummern) for nummern in folgen.values()),
+            'luecken': ','.join(str(nummer) for nummer in sorted(fehlend)) or False,
+            'letztes_stueck_am': fields.Datetime.now(),
+        })
+
+    def _stuecke_loeschen(self):
+        """Delete all audio of this job: chunks and the assembled audio file."""
+        self.ensure_one()
+        # sudo: Ton ist für Benutzer unsichtbar; der Aufrufer wurde geprüft
+        anhaenge = self.env['ir.attachment'].sudo().search(self._stueck_domain())
+        anhaenge |= self.sudo().ton_attachment_id
+        anhaenge.unlink()
+
+    # --- Ende und Widerruf ---
+
+    def _aufnahme_beenden(self, grund):
+        """End the recording: ``hochgeladen`` and trigger sending, or ``abgebrochen`` without audio."""
+        self.ensure_one()
+        zustand = 'hochgeladen' if self.stuecke else 'abgebrochen'
+        # sudo: Serverfelder; der Aufrufer wurde geprüft (_eigener_auftrag)
+        auftrag = self.sudo()
+        auftrag.write({'zustand': zustand, 'upload_token_hash': False, 'upload_bis': False})
+        auftrag.message_post(body=self.env._(
+            "Recording ended: %s", self._ende_text(grund)), subtype_xmlid='mail.mt_note')
+        if zustand == 'hochgeladen':
+            # Nach dem Commit wacht der Cron auf (ir.cron.trigger, Benachrichtigung erst beim Commit)
+            self.env.ref('wb_voip_transkript.cron_senden').sudo()._trigger()
+
+    def _ende_text(self, grund):
+        """Return the translated text for the end reason ``grund`` (one of ``ENDE_GRUENDE``)."""
+        texte = {
+            'aufgelegt': self.env._("call ended"),
+            'stopp': self.env._("stopped by the user"),
+            'konferenz': self.env._("conference started"),
+            'uebergabe': self.env._("call transferred"),
+            'zweite_leitung': self.env._("second line"),
+            'max_dauer': self.env._("maximum length reached"),
+        }
+        return texte[grund]
+
+    def _widerrufen(self):
+        """Revoke the consent of this job: delete audio and results, mark the consent record.
+
+        The consent record itself stays (proof, Art. 17(3)(e) GDPR). Deleting data already sent to
+        the provider is added by the provider step.
+        """
+        self.ensure_one()
+        if self.zustand == 'widerrufen':
+            return
+        if self.zustand not in WIDERRUF_ERLAUBT:
+            raise UserError(self.env._(
+                "The result has already been applied. Please ask a transcript manager to delete it."))
+        jetzt = fields.Datetime.now()
+        # sudo: Ton und Ergebnis löschen, Serverfelder; der Aufrufer wurde geprüft
+        auftrag = self.sudo()
+        auftrag._stuecke_loeschen()
+        auftrag.transkript_attachment_id.unlink()
+        auftrag.write({
+            'zustand': 'widerrufen', 'upload_token_hash': False, 'upload_bis': False,
+            'ton_geloescht_am': jetzt, 'stuecke': 0, 'luecken': False,
+            'zusammenfassung': False, 'aufgaben_json': False,
+        })
+        if auftrag.einwilligung_id and not auftrag.einwilligung_id.widerrufen_am:
+            auftrag.einwilligung_id.write({'widerrufen_am': jetzt})
+
+    # --- Crons ---
+
+    @api.model
+    def _cron_senden(self):
+        """Send uploaded jobs to their provider (``hochgeladen`` → ``gesendet``).
+
+        The sending step comes with the provider adapters; without them nothing is sent and the
+        jobs wait in ``hochgeladen``.
+        """
+        return True

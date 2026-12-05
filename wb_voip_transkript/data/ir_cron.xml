@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Senden hochgeladener Aufnahmen; wird nach dem Ende einer Aufnahme per _trigger geweckt -->
+    <record id="cron_senden" model="ir.cron">
+        <field name="name">WB VoIP Transcripts: send recordings</field>
+        <field name="model_id" ref="model_wb_voip_transkript_auftrag"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_senden()</field>
+        <field name="interval_number">5</field>
+        <field name="interval_type">minutes</field>
+        <field name="active" eval="True"/>
+    </record>
+</odoo>

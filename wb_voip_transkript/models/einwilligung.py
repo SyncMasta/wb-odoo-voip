@@ -1,8 +1,25 @@
+import hashlib
+import hmac
+
 from odoo import fields, models
 from odoo.exceptions import AccessError
 
 # Einzige Felder, die sich nach der Anlage noch ändern dürfen (nur über Servermethoden)
 NACH_ANLAGE_AENDERBAR = frozenset({'widerrufen_am', 'loeschen_ab'})
+
+
+def nummer_hash(env, e164):
+    """Return the HMAC-SHA256 (hex) of an E.164 number keyed with ``database.secret``.
+
+    The consent record keeps only this hash. Keyed instead of salted: phone numbers are few enough
+    to be found from a plain hash by trying them all; without the secret of this database they
+    cannot. Returns ``False`` for an empty number.
+    """
+    if not e164:
+        return False
+    # sudo: Systemparameter liest nur der Server; der Schlüssel verlässt ihn nie
+    schluessel = env['ir.config_parameter'].sudo().get_param('database.secret') or ''
+    return hmac.new(schluessel.encode(), e164.encode(), hashlib.sha256).hexdigest()
 
 
 class WbVoipTranskriptEinwilligung(models.Model):
