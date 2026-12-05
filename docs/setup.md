@@ -194,7 +194,7 @@ page; the check takes about 15 seconds and shows four items:
   and "Reset position". It is stored per user and needs no setup. Below 576 px width the full-screen sheet stays.
 - **Own favourites:** Every user maintains them under My Preferences › Telephony › "My favourites" and "My favourite
   groups" (contact, colleague or phone number; at most 100 favourites and 20 groups). The "Transfer" setting (blind or
-  with consultation, default with consultation) that a click on a favourite triggers during a call is there as well.
+  with consultation, default with consultation; the update to 19.0.9.2.1 switches "direct" to "with consultation" for all users) that a click on a favourite triggers during a call is there as well.
 - **Global favourites and groups** (Settings › Technical › WB VoIP › Favourites or Favourite groups, VoIP administrators
   only): global favourites are visible to every VoIP user unless they sit in a global group; such a favourite follows the
   group. A global group is visible only to the user groups chosen under "Visible for" (empty: everyone), and a favourite

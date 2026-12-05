@@ -203,7 +203,7 @@ Auf der Seite „Prüfung starten“ drücken; die Prüfung dauert etwa 15 Sekun
   576 px Breite bleibt das Vollbild-Blatt.
 - **Eigene Favoriten:** Jeder Benutzer pflegt sie unter Meine Präferenzen › Telefonie › „Meine Favoriten“ und „Meine
   Favoriten-Gruppen“ (Kontakt, Kollege oder Rufnummer; höchstens 100 Favoriten und 20 Gruppen). Dort steht auch die
-  „Übergabe“ (blind oder mit Rückfrage, Standard mit Rückfrage), die ein Klick auf einen Favoriten im Gespräch auslöst.
+  „Übergabe“ (blind oder mit Rückfrage, Standard mit Rückfrage; das Update auf 19.0.9.2.1 stellt „direkt“ bei allen Benutzern auf „mit Rückfrage“ um), die ein Klick auf einen Favoriten im Gespräch auslöst.
 - **Globale Favoriten und Gruppen** (Einstellungen › Technisch › WB VoIP › Favoriten bzw. Favoriten-Gruppen, nur VoIP-
   Administratoren): Globale Favoriten sieht jeder VoIP-Benutzer, es sei denn, sie stehen in einer globalen Gruppe; dann gilt die
   Sichtbarkeit der Gruppe. Eine globale Gruppe sehen nur die unter „Sichtbar für“ gewählten Benutzergruppen (leer: alle);
