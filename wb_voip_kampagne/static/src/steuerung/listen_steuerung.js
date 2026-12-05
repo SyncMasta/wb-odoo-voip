@@ -331,28 +331,37 @@ export class ListenSteuerung extends Component {
         }
     }
 
+    /**
+     * Wählt die Nummer der Karte (Preview-Klick, Ende des Power-Countdowns, „Jetzt“). Unmittelbar davor
+     * prüft der Server Sperre und Anrufbarkeit (``halten``, K54): gewählt wird nur, wenn der Agent den
+     * Eintrag noch hält und der Lead noch angerufen werden darf, nie bei laufendem Anruf.
+     */
     async anrufen() {
         const karte = this.state.karte;
-        if (this.zerstoert || !karte || !["karte", "countdown"].includes(this.state.zustand)) {
+        if (this.zerstoert || !karte || !["karte", "countdown"].includes(this.state.zustand) || this.state.laedt) {
             return;
         }
         this.countdownAnhalten();
-        if (!this.state.anrufbar) {
-            this.state.zustand = "karte";
-            this.state.hinweis = _t("This lead may no longer be called.");
+        if (!this.waehlbar(karte)) {
             return;
         }
-        if (this.telefon.state.status === "anderer_tab") {
-            // Ereignisse des Anrufs kommen nur im Telefon-Tab an
-            this.state.zustand = "karte";
-            this.state.hinweis = _t(
-                "The phone runs in another Odoo tab. Please work on the call list in that tab."
-            );
+        this.state.laedt = true;
+        let frei = false;
+        try {
+            frei = await this.halten();
+        } finally {
+            this.state.laedt = false;
+        }
+        // Inzwischen pausiert, übersprungen oder ausgehängt: nichts mehr wählen
+        if (this.zerstoert || this.state.karte !== karte || !["karte", "countdown"].includes(this.state.zustand)) {
             return;
         }
-        if (!karte.nummer) {
+        if (!frei) {
             this.state.zustand = "karte";
-            this.state.hinweis = _t("This lead has no phone number.");
+            return;
+        }
+        // Während der Prüfung kann ein Anruf hereingekommen sein
+        if (!this.waehlbar(karte)) {
             return;
         }
         this.state.hinweis = "";
@@ -379,6 +388,27 @@ export class ListenSteuerung extends Component {
                 this.state.hinweis || this.telefon.state.fehler || _t("The call could not be started.");
         }
         this.melden();
+    }
+
+    /** Prüfungen im Browser vor dem Wählen; bei einem Hindernis Karte mit Hinweis, Rückgabe false. */
+    waehlbar(karte) {
+        let hinweis = "";
+        if (this.telefon.state.anruf) {
+            hinweis = _t("Another call is running. Please finish it first.");
+        } else if (!this.state.anrufbar) {
+            hinweis = _t("This lead may no longer be called.");
+        } else if (this.telefon.state.status === "anderer_tab") {
+            // Ereignisse des Anrufs kommen nur im Telefon-Tab an
+            hinweis = _t("The phone runs in another Odoo tab. Please work on the call list in that tab.");
+        } else if (!karte.nummer) {
+            hinweis = _t("This lead has no phone number.");
+        }
+        if (hinweis) {
+            this.state.zustand = "karte";
+            this.state.hinweis = hinweis;
+            return false;
+        }
+        return true;
     }
 
     /** Ohne Ende-Ereignis (Anruf kam nicht zustande): Ergebnis trotzdem erfassen, ohne Protokoll. */
@@ -622,20 +652,23 @@ export class ListenSteuerung extends Component {
         }
     }
 
+    /** Verlängert die Sperre; true nur, wenn der Agent sie noch hält und der Lead anrufbar ist. */
     async halten() {
         const karte = this.state.karte;
         if (!karte) {
-            return;
+            return false;
         }
         try {
             const antwort = await this.orm.call(MODELL, "wb_voip_kampagne_halten", [[karte.eintrag_id]]);
             if (this.state.karte !== karte) {
-                return;
+                return false;
             }
-            this.state.anrufbar = antwort?.anrufbar !== false;
+            // Nur ein ausdrückliches „anrufbar: true“ erlaubt das Wählen
+            this.state.anrufbar = antwort?.anrufbar === true;
             if (!this.state.anrufbar) {
                 this.nichtMehrWaehlen(_t("This lead may no longer be called."));
             }
+            return this.state.anrufbar;
         } catch (fehler) {
             // Nie auflegen und nie selbst buchen: der Agent entscheidet. Vor dem Wählen wird nicht mehr
             // gewählt (der Lead gehört nicht mehr dem Agenten)
@@ -643,6 +676,7 @@ export class ListenSteuerung extends Component {
                 this.state.anrufbar = false;
                 this.nichtMehrWaehlen(fehlertext(fehler));
             }
+            return false;
         }
     }
 

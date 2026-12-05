@@ -462,7 +462,12 @@ test("halten_fehler_zeigt_hinweis_ohne_auflegen", async () => {
     mockService("wb_voip_telefon", () => telefon);
     onRpc(MODELL, "wb_voip_kampagne_listen", () => [liste()]);
     onRpc(MODELL, "wb_voip_kampagne_holen", () => karte());
+    // Die Prüfung vor dem Wählen (K54) besteht, erst das Halten im Gespräch scheitert
+    let haltenAufrufe = 0;
     onRpc(MODELL, "wb_voip_kampagne_halten", () => {
+        if (haltenAufrufe++ === 0) {
+            return { anrufbar: true };
+        }
         throw makeServerError({ message: "Lead no longer available." });
     });
     const ergebnis = [];
@@ -618,6 +623,7 @@ test("aushaengen_im_countdown_gibt_frei", async () => {
     const freigeben = [];
     onRpc(MODELL, "wb_voip_kampagne_listen", () => [liste({ modus: "power" })]);
     onRpc(MODELL, "wb_voip_kampagne_holen", () => karte({ modus: "power", eintrag_id: 12, lead_id: 6 }));
+    onRpc(MODELL, "wb_voip_kampagne_halten", () => ({ anrufbar: true }));
     onRpc(MODELL, "wb_voip_kampagne_ergebnis", () => ({ ok: true, naechster_in_s: 15 }));
     onRpc(MODELL, "wb_voip_kampagne_freigeben", ({ args }) => {
         freigeben.push(args);
@@ -666,6 +672,7 @@ test("verlassen_im_gespraech_fragt_nach", async () => {
     onRpc(MODELL, "wb_voip_kampagne_vorschau", () => []);
     onRpc(MODELL, "wb_voip_kampagne_tag", () => ({ anrufe: 0, erreicht: 0, dauer_s: 0 }));
     onRpc(MODELL, "wb_voip_kampagne_holen", () => karte());
+    onRpc(MODELL, "wb_voip_kampagne_halten", () => ({ anrufbar: true }));
     const arbeitsplatz = await mountWithCleanup(Arbeitsplatz, { props: { action: {} } });
     await animationFrame();
     // Ohne Anruf: verlassen ohne Rückfrage
@@ -709,11 +716,16 @@ test("countdown_startet_nicht_bei_laufendem_anruf", async () => {
 });
 
 test("halten_fehler_im_countdown_stoppt", async () => {
+    let haltenAufrufe = 0;
     const { telefon } = await einhaengen({
         listeDaten: liste({ modus: "power" }),
         karten: [karte({ modus: "power" }), karte({ modus: "power", eintrag_id: 12, lead_id: 6 })],
         nachbearbeitung: 300,
+        // Die Prüfung vor dem ersten Wählen (K54) besteht, erst das Halten im Countdown scheitert
         halten: () => {
+            if (haltenAufrufe++ === 0) {
+                return { anrufbar: true };
+            }
             throw makeServerError({ message: "Lead no longer available." });
         },
     });
@@ -730,4 +742,94 @@ test("halten_fehler_im_countdown_stoppt", async () => {
     await advanceTime(120_000);
     await animationFrame();
     expect(telefon.gewaehlt.length).toBe(1);
+});
+
+// --- K54: Prüfung beim Server unmittelbar vor dem Wählen -----------------------------------------
+
+test("vor_waehlen_halten_nicht_anrufbar_waehlt_nicht", async () => {
+    const { telefon, aufrufe } = await einhaengen({ halten: () => ({ bis: false, anrufbar: false }) });
+    await naechster();
+    await click(".o_wb_voip_kampagne_anrufen");
+    await animationFrame();
+    expect(aufrufe.halten).toEqual([[[11]]]);
+    expect(telefon.gewaehlt).toEqual([]);
+    expect(zustand()).toBe("karte");
+    expect(".o_wb_voip_kampagne_hinweis").toHaveText("This lead may no longer be called.");
+    expect(".o_wb_voip_kampagne_anrufen").toHaveAttribute("disabled");
+});
+
+test("vor_waehlen_halten_fehler_waehlt_nicht", async () => {
+    const { telefon, aufrufe } = await einhaengen({
+        listeDaten: liste({ modus: "power" }),
+        karten: [karte({ modus: "power" })],
+        halten: () => {
+            throw makeServerError({ message: "Lead no longer available." });
+        },
+    });
+    // Power: „Next“ wählt sofort, aber erst nach der Prüfung
+    await naechster();
+    await animationFrame();
+    expect(aufrufe.halten.length).toBe(1);
+    expect(telefon.gewaehlt).toEqual([]);
+    expect(zustand()).toBe("karte");
+    expect(".o_wb_voip_kampagne_hinweis").toHaveText("Lead no longer available.");
+});
+
+test("vor_waehlen_laufender_anruf_waehlt_nicht", async () => {
+    const { telefon, aufrufe } = await einhaengen();
+    await naechster();
+    // Eingehender Anruf läuft schon
+    telefon.state.anruf = { id: 99, richtung: "eingehend", nummer: "+49 30 1111" };
+    await click(".o_wb_voip_kampagne_anrufen");
+    await animationFrame();
+    expect(telefon.gewaehlt).toEqual([]);
+    expect(aufrufe.halten).toEqual([]);
+    expect(zustand()).toBe("karte");
+    expect(".o_wb_voip_kampagne_hinweis").toHaveText("Another call is running. Please finish it first.");
+});
+
+test("countdown_jetzt_prueft_vor_waehlen", async () => {
+    let aufruf = 0;
+    const { telefon, aufrufe } = await einhaengen({
+        listeDaten: liste({ modus: "power" }),
+        karten: [karte({ modus: "power" }), karte({ modus: "power", eintrag_id: 12, lead_id: 6 })],
+        nachbearbeitung: 300,
+        // erste Wahl erlaubt, danach ist der Lead nicht mehr anrufbar (z. B. Sperrliste)
+        halten: () => ({ anrufbar: aufruf++ === 0 }),
+    });
+    await naechster();
+    expect(telefon.gewaehlt.length).toBe(1);
+    await gespraechFuehren(telefon);
+    await click(abschlussKnopf("nicht_erreicht"));
+    await animationFrame();
+    expect(zustand()).toBe("countdown");
+    await click(".o_wb_voip_kampagne_jetzt");
+    await animationFrame();
+    expect(aufrufe.halten.at(-1)).toEqual([[12]]);
+    expect(telefon.gewaehlt.length).toBe(1);
+    expect(zustand()).toBe("karte");
+});
+
+test("countdown_ablauf_prueft_vor_waehlen", async () => {
+    let aufruf = 0;
+    const { telefon } = await einhaengen({
+        listeDaten: liste({ modus: "power" }),
+        karten: [karte({ modus: "power" }), karte({ modus: "power", eintrag_id: 12, lead_id: 6 })],
+        halten: () => {
+            if (aufruf++ === 0) {
+                return { anrufbar: true };
+            }
+            throw makeServerError({ message: "Lead no longer available." });
+        },
+    });
+    await naechster();
+    await gespraechFuehren(telefon);
+    await click(abschlussKnopf("nicht_erreicht"));
+    await animationFrame();
+    expect(zustand()).toBe("countdown");
+    await advanceTime(15_000);
+    await animationFrame();
+    expect(telefon.gewaehlt.length).toBe(1);
+    expect(zustand()).toBe("karte");
+    expect(".o_wb_voip_kampagne_hinweis").toHaveText("Lead no longer available.");
 });
