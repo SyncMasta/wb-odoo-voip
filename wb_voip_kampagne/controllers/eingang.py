@@ -17,6 +17,7 @@ import psycopg2
 from werkzeug.exceptions import RequestEntityTooLarge
 
 from odoo import fields, http
+from odoo.exceptions import ConcurrencyError
 from odoo.http import request
 
 from odoo.addons.wb_voip_kampagne.models.eingang import (
@@ -33,7 +34,7 @@ GEHEIMNIS_MUSTER = re.compile(r'[A-Za-z0-9_-]{32,128}')
 MAX_SPEICHER = 10000
 # C0-Steuerzeichen außer Tab, Zeilenvorschub und Wagenrücklauf: PostgreSQL lehnt NUL in Texten ab (sonst
 # 500), die übrigen sind in Namen und Notizen nur Störung
-STEUERZEICHEN = re.compile(r'[\x00-\x08\x0b\x0c\x0e-\x1f]')
+STEUERZEICHEN = re.compile(r'[\x00-\x08\x0b\x0c\x0e-\x1f\ud800-\udfff]')
 # Pfad des Webhooks mit Geheimnis im Access-Log von werkzeug
 GEHEIMNIS_IM_PFAD = re.compile(re.escape(ROUTE) + r'[^\s?#"]+')
 MASKE = ROUTE + '***'
@@ -108,7 +109,9 @@ def _antwort(ok, status):
 
 
 def _ohne_steuerzeichen(text):
-    """Return ``text`` without C0 control characters other than tab and line breaks.
+    """Return ``text`` without C0 control characters other than tab and line breaks, and without lone
+    UTF-16 surrogates (``json.loads`` keeps them, PostgreSQL rejects them; valid pairs are already one
+    character after decoding).
 
     Stripped, not rejected: form tools pass such characters on from copy and paste, and a lead must
     not get lost over an invisible character.
@@ -138,7 +141,8 @@ def _koerper_lesen():
     httprequest = request.httprequest
     if httprequest.mimetype == 'application/json':
         try:
-            roh = httprequest.get_data(cache=False)
+            # cache: Odoo wiederholt die Anfrage bei Nebenläufigkeit (K56), der Körper muss dann noch da sein
+            roh = httprequest.get_data(cache=True)
         except RequestEntityTooLarge:
             return 'zu_gross'
         if len(roh) > MAX_KOERPER:
@@ -199,8 +203,9 @@ class KampagneEingang(http.Controller):
         try:
             with request.env.cr.savepoint():
                 ergebnis = liste._webhook_annehmen(daten, schluessel, ip, jetzt)
-        except (psycopg2.OperationalError, psycopg2.errors.ReadOnlySqlTransaction):
-            # Nebenläufigkeit (Serialisierung, Sperre) und Nur-Lese-Cursor: Odoo wiederholt die Anfrage
+        except (psycopg2.OperationalError, psycopg2.errors.ReadOnlySqlTransaction, ConcurrencyError):
+            # Nebenläufigkeit (Serialisierung, Sperre, belegter Eingang derselben Person, K56) und
+            # Nur-Lese-Cursor: weiterreichen, Odoo (service.model.retrying) wiederholt die ganze Anfrage
             raise
         except Exception as fehler:  # noqa: BLE001 - nie Details nach außen, nie Personendaten ins Log
             Eingang._protokollieren(liste, 'abgelehnt', ip, jetzt)

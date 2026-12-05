@@ -436,7 +436,7 @@ and tick "Webhook active". The URL looks like `https://<your-odoo>/wb_voip/kampa
 - Only `POST` with JSON (`application/json`) or a form (`application/x-www-form-urlencoded`) is accepted;
   `multipart/form-data` is refused with 400. The reply is always `{"ok": true}` or `{"ok": false}` with status 200, 400,
   404, 413, 429 or 500, never with details. Limits: 64 KiB per request, 200 fields, 60 requests per minute per list and 20
-  per minute per IP. Control characters (except tab and line breaks) are removed from field names and values.
+  per minute per IP. Control characters (except tab and line breaks) and lone UTF-16 surrogates are removed from field names and values.
 - A phone number or an email address is required, otherwise 400.
 
 Set up in Zapier ("Webhooks by Zapier › POST") or Make ("HTTP › Make a request"), trigger "New Lead" of Facebook Lead Ads,
@@ -478,8 +478,11 @@ information" applies (default "None", and the lead is then not called).
   entry is **exhausted** and the submission brings a valid consent other than "None", the entry is reopened (open,
   attempts reset, without the waiting time of the number). An opportunity whose entry was **removed** from the list is
   **not** reopened: only a note is added, and the manager decides.
-- Parallel submissions of the same person without an idempotency key wait for each other (per list and number or email)
-  and do not create two opportunities.
+- Parallel submissions of the same person without an idempotency key: while one is being processed (per list and number
+  or email), Odoo retries the other one automatically (whole request, up to five attempts with growing pauses); the retry
+  finds the first opportunity. A small gap remains: a submission that started just before the first one finished can
+  still create a second opportunity. Send an idempotency key (header `Idempotency-Key` or field `id`) where the tool
+  repeats submissions.
 
 ### Assignment groups (seller assignment)
 

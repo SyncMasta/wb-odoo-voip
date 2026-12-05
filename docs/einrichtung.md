@@ -457,7 +457,8 @@ speichert nur einen Hash) und „Webhook aktiv“ setzen. Die URL hat die Form `
 - Angenommen werden nur `POST` mit JSON (`application/json`) oder Formular (`application/x-www-form-urlencoded`);
   `multipart/form-data` wird mit 400 abgelehnt. Antwort immer nur `{"ok": true}` oder `{"ok": false}` mit Status 200, 400,
   404, 413, 429 oder 500, nie mit Details. Grenzen: 64 KiB je Anfrage, 200 Felder, 60 Anfragen je Minute und Liste, 20 je
-  Minute und IP. Steuerzeichen (außer Tabulator und Zeilenumbruch) werden aus Feldnamen und Werten entfernt.
+  Minute und IP. Steuerzeichen (außer Tabulator und Zeilenumbruch) und einzelne UTF-16-Surrogates werden aus Feldnamen
+  und Werten entfernt.
 - Es braucht mindestens Rufnummer oder E-Mail-Adresse, sonst 400.
 
 Einrichtung in Zapier („Webhooks by Zapier › POST“) oder Make („HTTP › Make a request“), Auslöser „Neuer Lead“ von
@@ -499,8 +500,11 @@ gilt „Einwilligung ohne Angabe“ der Liste (Standard „Keine“, dann wird d
   Einwilligung übernommen). Ist sein Eintrag **ausgeschöpft** und bringt die Einreichung eine gültige Einwilligung außer
   „Keine“, wird er wieder geöffnet (offen, Versuche auf null, ohne Sperrfrist der Nummer). Ein Vorgang, dessen Eintrag aus
   der Liste **entfernt** wurde, wird **nicht** wieder geöffnet: Es kommt nur eine Notiz hinzu, der Verwalter entscheidet.
-- Gleichzeitige Einreichungen derselben Person ohne Idempotenzschlüssel warten aufeinander (je Liste und Rufnummer oder
-  E-Mail) und legen keine zwei Vorgänge an.
+- Gleichzeitige Einreichungen derselben Person ohne Idempotenzschlüssel: Solange eine verarbeitet wird (je Liste und
+  Rufnummer oder E-Mail), wiederholt Odoo die andere automatisch (ganze Anfrage, bis zu fünf Versuche mit wachsenden
+  Pausen); der Wiederholungslauf findet den ersten Vorgang. Eine kleine Lücke bleibt: Eine Einreichung, die kurz vor dem
+  Ende der ersten begonnen hat, kann noch einen zweiten Vorgang anlegen. Wo das Werkzeug Einreichungen wiederholt, einen
+  Idempotenzschlüssel mitsenden (Kopfzeile `Idempotency-Key` oder Feld `id`).
 
 ### Zuordnungsgruppen (Verkäuferzuordnung)
 

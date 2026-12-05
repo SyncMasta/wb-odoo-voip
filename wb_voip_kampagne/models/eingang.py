@@ -10,7 +10,7 @@ from datetime import datetime, timedelta, timezone
 from markupsafe import Markup
 
 from odoo import api, fields, models
-from odoo.exceptions import ValidationError
+from odoo.exceptions import ConcurrencyError, ValidationError
 from odoo.fields import Domain
 from odoo.tools import SQL, email_normalize, plaintext2html
 
@@ -522,13 +522,17 @@ class WbVoipKampagneListe(models.Model):
         if eingang_id is None:
             Eingang._protokollieren(self, 'dublette', ip, jetzt)
             return 'dublette'
-        # Gleichzeitige Eingänge derselben Person ohne Idempotenzschlüssel: der zweite wartet bis zum
-        # Commit des ersten und findet dann dessen Vorgang (sonst zwei Vorgänge). Feste Reihenfolge
-        # Nummer vor E-Mail, damit sich zwei Eingänge nie gegenseitig blockieren
+        # Gleichzeitige Eingänge derselben Person ohne Idempotenzschlüssel (K56): Odoo läuft in REPEATABLE
+        # READ, der Snapshot steht schon (Liste, Rate-Limit, Protokoll). Wer auf die Sperre wartete, sähe den
+        # Vorgang des ersten Eingangs danach nicht und legte einen zweiten an. Deshalb nicht warten: ist die
+        # Sperre belegt, ConcurrencyError; Odoo (service.model.retrying) wiederholt die ganze Anfrage mit
+        # frischem Snapshot und findet dann den Vorgang. Sperre bis zum Ende der Transaktion
         for merkmal in filter(None, [nummer and f'nummer:{nummer}', email and f'email:{email}']):
             self.env.cr.execute(SQL(
-                "SELECT pg_advisory_xact_lock(hashtextextended(%s, 0))",
+                "SELECT pg_try_advisory_xact_lock(hashtextextended(%s, 0))",
                 f'wb_voip_kampagne_eingang:{self.id}:{merkmal}'))
+            if not self.env.cr.fetchone()[0]:
+                raise ConcurrencyError(f'Webhook Liste {self.id}: Eingang derselben Person läuft')
         technik = self._webhook_benutzer()
         kontakt, abweichend = self._webhook_kontakt_suchen(technik, nummer, email)
         if abweichend:

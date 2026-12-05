@@ -2,12 +2,13 @@ import hashlib
 import hmac
 import json
 from datetime import timedelta
+from unittest.mock import patch
 from urllib.parse import urlparse
 
 from psycopg2 import IntegrityError
 
-from odoo import fields
-from odoo.exceptions import AccessError
+from odoo import fields, sql_db
+from odoo.exceptions import AccessError, ConcurrencyError
 from odoo.tests import HttpCase, tagged
 from odoo.tools import mute_logger
 
@@ -505,6 +506,11 @@ class TestWebhook(KampagneCase, HttpCase):
         antwort = self._senden(roh=b'{"telefon": "+49 170 2250003", "na\\u0000me": "Roh\\u0000"}')
         self.assertEqual(antwort.status_code, 200)
         self.assertEqual(len(self._eintraege()), 3)
+        # Einzelne UTF-16-Surrogates übersteht json.loads; die Datenbank nähme sie nicht (K56)
+        antwort = self._senden(roh=b'{"telefon": "+49 170 2250004", "name": "Sur\\ud800rogat", "\\udfffx": "y"}')
+        self.assertEqual(antwort.status_code, 200)
+        self.assertEqual(len(self._eintraege()), 4)
+        self.assertIn('Surrogat', self._eintraege().lead_id.partner_id.mapped('name'))
 
     def test_webhook_geheimnis_nicht_im_access_log(self):
         geheimnis = self.pfad.rsplit('/', 1)[1]
@@ -524,13 +530,50 @@ class TestWebhook(KampagneCase, HttpCase):
         eingang_controller.GEHEIMNIS_FILTER.filter(anders)
         self.assertEqual(anders.getMessage(), '"GET /odoo/action-1 HTTP/1.1" 200')
 
-    def test_webhook_sperre_je_person_k55(self):
-        # Zwei gleichzeitige Eingänge ohne Schlüssel: die Verarbeitung nimmt je Liste eine Sperre auf
-        # Nummer und E-Mail, die bis zum Commit hält (der zweite wartet und findet den Vorgang)
+    def _sperre_halten(self, merkmal):
+        """Hold the intake lock of ``merkmal`` in a second connection, as a concurrent request would."""
+        cr2 = sql_db.db_connect(self.env.cr.dbname).cursor()
+        self.addCleanup(cr2.close)
+        self.addCleanup(cr2.rollback)
+        cr2.execute("SELECT pg_advisory_xact_lock(hashtextextended(%s, 0))",
+                    [f'wb_voip_kampagne_eingang:{self.liste.id}:{merkmal}'])
+        return cr2
+
+    def test_webhook_sperre_je_person_k56(self):
+        # K56: Odoo läuft in REPEATABLE READ; wer auf die Sperre wartet, sähe den Vorgang des ersten
+        # Eingangs nicht. Belegte Sperre → ConcurrencyError, Odoo wiederholt mit frischem Snapshot
         liste = self.liste.sudo()
-        ergebnis = liste._webhook_annehmen({'telefon': '+49 170 2260001', 'email': 'sperre@example.com'},
-                                           None, 'ip', fields.Datetime.now())
-        self.assertEqual(ergebnis, 'angenommen')
-        self.env.cr.execute("SELECT count(*) FROM pg_locks WHERE locktype = 'advisory' AND pid = pg_backend_pid()"
-                            " AND granted")
-        self.assertGreaterEqual(self.env.cr.fetchone()[0], 2)
+        daten = {'telefon': '+49 170 2260001', 'email': 'sperre@example.com'}
+        # Ein wartendes Sperren darf den Test nicht aufhängen (es stünde auf der zweiten Verbindung)
+        self.env.cr.execute("SET LOCAL lock_timeout = '2s'")
+        for merkmal in ('nummer:+491702260001', 'email:sperre@example.com'):
+            cr2 = self._sperre_halten(merkmal)
+            with self.assertRaises(ConcurrencyError), self.env.cr.savepoint():
+                liste._webhook_annehmen(daten, None, 'ip', fields.Datetime.now())
+            self.assertFalse(self._eintraege())
+            cr2.rollback()
+        # Nach der Freigabe läuft der Eingang durch; ein zweiter findet den Vorgang (keine Dublette)
+        self.assertEqual(liste._webhook_annehmen(daten, None, 'ip', fields.Datetime.now()), 'angenommen')
+        self.assertEqual(liste._webhook_annehmen(daten, None, 'ip', fields.Datetime.now()), 'dublette')
+        self.assertEqual(len(self._eintraege()), 1)
+
+    def test_webhook_wiederholung_nach_sperre_k56(self):
+        # Der Controller reicht ConcurrencyError an Odoo weiter (kein 500); Odoo wiederholt die ganze
+        # Anfrage, der Körper ist dabei noch lesbar
+        Liste = self.registry['wb.voip.kampagne.liste']
+        original = Liste._webhook_annehmen
+        aufrufe = []
+
+        def einmal_belegt(liste, *args, **kwargs):
+            aufrufe.append(1)
+            if len(aufrufe) == 1:
+                raise ConcurrencyError('Eingang derselben Person läuft')
+            return original(liste, *args, **kwargs)
+
+        with patch.object(Liste, '_webhook_annehmen', einmal_belegt), \
+                mute_logger('odoo.service.model', 'odoo.http'):
+            antwort = self._senden({'telefon': '+49 170 2260002', 'name': 'Wiederholt'})
+        self.assertEqual(antwort.status_code, 200)
+        self.assertEqual(len(aufrufe), 2)
+        self.assertEqual(len(self._eintraege()), 1)
+        self.assertEqual(self._eintraege().lead_id.partner_id.name, 'Wiederholt')

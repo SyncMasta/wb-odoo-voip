@@ -63,8 +63,8 @@ copy the URL; it is shown only once and only a hash is stored.
   leaks, press "Generate new webhook URL"; the old URL stops working.
 * The reply is always ``{"ok": true}`` or ``{"ok": false}`` with status 200, 400, 404, 413, 429 or 500, never
   details. Limits: 64 KiB per request, 200 fields, 60 requests per minute per list and 20 per IP.
-  ``multipart/form-data`` is not accepted (400). Control characters (except tab and line breaks) are removed
-  from field names and values.
+  ``multipart/form-data`` is not accepted (400). Control characters (except tab and line breaks) and lone UTF-16
+  surrogates are removed from field names and values.
 * Without a mapping an incoming field is used if it carries the name of the target: ``vorname``, ``nachname``,
   ``name``, ``telefon``, ``email``, ``firma``, ``einwilligung_art``, ``einwilligung_text``, ``einwilligung_zeit``,
   ``utm_source``, ``utm_campaign``, ``notiz``. The tab "Webhook" maps other names (e.g. ``full_name`` to
@@ -86,8 +86,11 @@ copy the URL; it is shown only once and only a hash is stored.
   consent, see above). If its entry is **exhausted** and the submission brings a valid consent other than "None",
   the entry is reopened: open, attempts reset, without the waiting time of the number. A lead whose entry was
   **removed** from the list is **not** reopened; only a note is added, and the manager decides.
-* Parallel submissions of the same person without an idempotency key are serialised per list and number/email,
-  so they do not create two opportunities.
+* Parallel submissions of the same person without an idempotency key: while one is being processed (per list and
+  number/email), the other does not wait but is answered by Odoo's automatic retry of the whole request (up to five
+  attempts with growing pauses) and then finds the first opportunity. A small gap remains: a submission that started
+  just before the first one finished can still create a second opportunity. Send an idempotency key (header
+  ``Idempotency-Key`` or field ``id``) where the tool repeats submissions.
 
 Example for Meta Lead Ads (Zapier or Make)
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
