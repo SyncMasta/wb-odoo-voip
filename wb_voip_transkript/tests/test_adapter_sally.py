@@ -500,6 +500,40 @@ class TestSallyWebhook(SallyBasis, HttpCase):
         self.adapter._senden(self.auftrag, SPUREN, 'audio/webm')
         self.assertEqual(len(self._aufrufe('POST', WEBHOOKS)), 1)
 
+    def test_sally_webhook_anmeldung_fehler_stoppt_senden_nicht(self):
+        # Anmeldung wirft (Datenbank, Schlüssel): Senden gelingt, extern_id bleibt, kein zweiter Upload
+        self._spuren()
+        Auftrag = self.env[AUFTRAG]
+        for fehler in (UserError('x'), RuntimeError('x')):
+            with self.subTest(fehler=type(fehler).__name__):
+                self.aufrufe.clear()
+                self.auftrag.write({'zustand': 'hochgeladen', 'extern_id': False, 'naechster_versuch': False})
+                with patch.object(type(self.adapter), '_webhook_einrichten', autospec=True, side_effect=fehler), \
+                        self.assertLogs('odoo.addons.wb_voip_transkript', level='WARNING') as logs:
+                    Auftrag._cron_senden()
+                self.assertEqual((self.auftrag.zustand, self.auftrag.extern_id), ('gesendet', REC))
+                self.assertIn(type(fehler).__name__, '\n'.join(logs.output))
+                Auftrag._cron_senden()
+                self.assertEqual(len(self._aufrufe('PUT')), 1)
+                self.assertEqual(self.auftrag.extern_id, REC)
+
+    def test_sally_webhook_anmeldung_liest_frisch(self):
+        # Der Parameter-Cache des Workers sagt „nicht angemeldet“, die Datenbank (anderer Worker) schon:
+        # unter der Sperre zählt die Datenbank, kein zweiter Webhook; danach ist der Cache geleert
+        self.assertFalse(self.anbieter._webhook_angemeldet())
+        self.assertIsNone(self.anbieter._webhook_token())
+        token = 'f' * 43
+        self.env.cr.execute(
+            "INSERT INTO ir_config_parameter (key, value) VALUES (%s, %s), (%s, %s)",
+            (self.anbieter._webhook_parameter(), geheimnis.verschluesseln(self.env, token),
+             'wb_voip_transkript.anbieter_%s.webhook_angemeldet' % self.anbieter.id, '1'))
+        # Cache noch veraltet
+        self.assertIsNone(self.anbieter._webhook_token())
+        self.adapter._senden(self.auftrag, SPUREN, 'audio/webm')
+        self.assertFalse(self._aufrufe('POST', WEBHOOKS))
+        self.assertEqual(self.anbieter._webhook_token(), token)
+        self.assertTrue(self.anbieter._webhook_angemeldet())
+
     def test_sally_webhook_pruefen(self):
         pfad = self._einrichten()
         self.aufrufe.clear()

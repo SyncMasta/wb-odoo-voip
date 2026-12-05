@@ -34,6 +34,7 @@ from odoo.tools import SQL, html_sanitize
 from odoo.addons.wb_voip.tools import geheimnis
 
 from .adapter import TranskriptFehler
+from .anbieter import WEBHOOK_ANGEMELDET_PARAMETER
 from .zusammenfasser import MAX_AUFGABEN, MAX_FAELLIG_TAGE, MAX_NOTIZ, MAX_TITEL
 
 _logger = logging.getLogger(__name__)
@@ -219,7 +220,11 @@ class WbVoipTranskriptAdapterSally(models.AbstractModel):
         if not recording_id:
             raise _ungueltig()
         if anbieter.nutzt_webhook:
-            self._webhook_einrichten(anbieter, kopf, verzeichnis)
+            try:
+                self._webhook_einrichten(anbieter, kopf, verzeichnis)
+            except Exception as fehler:  # noqa: BLE001 - die Aufnahme liegt schon bei Sally: nie erneut hochladen
+                _logger.warning("[wb_voip_transkript] Auftrag %s, Anbieter %s: Webhook-Anmeldung fehlgeschlagen (%s)",
+                                auftrag.id, anbieter.code, type(fehler).__name__)
         return recording_id
 
     def _ticket_pruefen(self, ticket, groesse):
@@ -399,34 +404,57 @@ class WbVoipTranskriptAdapterSally(models.AbstractModel):
         except UserError:
             _logger.warning("[wb_voip_transkript] Anbieter %s: Webhook nicht eingerichtet (UserError)", anbieter.code)
             return
-        with self.env.registry.cursor() as cr:
-            # eigene Transaktion: Token und Merker bleiben, auch wenn das Senden zurückgerollt wird
-            env = api.Environment(cr, SUPERUSER_ID, {})
-            cr.execute(SQL("SELECT pg_try_advisory_xact_lock(%s, %s)", WEBHOOK_SPERRE, anbieter.id))
-            if not cr.fetchone()[0]:
-                # ein anderer Worker meldet gerade an
-                return
-            eigener = env['wb.voip.transkript.anbieter'].browse(anbieter.id)
-            token = eigener._webhook_token()
-            if eigener._webhook_angemeldet() and token:
-                return
-            if not token:
-                token = secrets.token_urlsafe(32)
-                eigener._webhook_token_speichern(token)
-                eigener._webhook_angemeldet_setzen(False)
-            # Adresse aus dem Datensatz des Aufrufers: der eigene Cursor sieht dessen ungeschriebene Werte nicht
-            url = self.env['wb.voip.transkript.auftrag']._webhook_url_anbieter(anbieter, token)
+        registry = self.env.registry
+        try:
+            with registry.cursor() as cr:
+                # eigene Transaktion: Token und Merker bleiben, auch wenn das Senden zurückgerollt wird
+                self._webhook_anmelden(cr, anbieter, kopf, verzeichnis)
+        finally:
+            # get_param ist ein Cache je Worker (``stable``): leeren und den anderen Workern melden,
+            # gleich wie das Senden ausgeht (dessen Rollback meldet nichts)
+            registry.clear_cache('stable')
+            registry.signal_changes()
+
+    def _webhook_anmelden(self, cr, anbieter, kopf, verzeichnis):
+        """Register the webhook in the separate cursor ``cr`` under the provider's lock; token and
+        marker are read straight from the database (never from the worker's parameter cache)."""
+        env = api.Environment(cr, SUPERUSER_ID, {})
+        cr.execute(SQL("SELECT pg_try_advisory_xact_lock(%s, %s)", WEBHOOK_SPERRE, anbieter.id))
+        if not cr.fetchone()[0]:
+            # ein anderer Worker meldet gerade an
+            return
+        eigener = env['wb.voip.transkript.anbieter'].browse(anbieter.id)
+        token_schluessel = eigener._webhook_parameter()
+        merker_schluessel = WEBHOOK_ANGEMELDET_PARAMETER % anbieter.id
+        cr.execute(SQL("SELECT key, value FROM ir_config_parameter WHERE key IN %s",
+                       (token_schluessel, merker_schluessel)))
+        werte = dict(cr.fetchall())
+        token = None
+        if werte.get(token_schluessel):
             try:
-                # nur der Status zählt: Sally antwortet je nach Version mit oder ohne Körper
-                _status_pruefen(_anfrage('post', '%s/directories/%s/webhooks' % (BASIS_URL, verzeichnis),
-                                         headers=kopf, json={'url': url, 'event': WEBHOOK_EREIGNIS,
-                                                             'name': WEBHOOK_NAME, 'directoryWide': False}))
-            except TranskriptFehler as fehler:
-                # Token bleibt gespeichert (Commit beim Verlassen): der nächste Versuch nutzt dieselbe Adresse
-                _logger.warning("[wb_voip_transkript] Anbieter %s: Webhook nicht eingerichtet (%s)",
-                                anbieter.code, fehler.text)
-                return
-            eigener._webhook_angemeldet_setzen(True)
+                token = geheimnis.entschluesseln(env, werte[token_schluessel])
+            except UserError:
+                # unlesbar (Fernet-Schlüssel gewechselt): neues Token, neue Adresse
+                token = None
+        if werte.get(merker_schluessel) == '1' and token:
+            return
+        if not token:
+            token = secrets.token_urlsafe(32)
+            eigener._webhook_token_speichern(token)
+            eigener._webhook_angemeldet_setzen(False)
+        # Adresse aus dem Datensatz des Aufrufers: der eigene Cursor sieht dessen ungeschriebene Werte nicht
+        url = self.env['wb.voip.transkript.auftrag']._webhook_url_anbieter(anbieter, token)
+        try:
+            # nur der Status zählt: Sally antwortet je nach Version mit oder ohne Körper
+            _status_pruefen(_anfrage('post', '%s/directories/%s/webhooks' % (BASIS_URL, verzeichnis),
+                                     headers=kopf, json={'url': url, 'event': WEBHOOK_EREIGNIS,
+                                                         'name': WEBHOOK_NAME, 'directoryWide': False}))
+        except TranskriptFehler as fehler:
+            # Token bleibt gespeichert (Commit beim Verlassen): der nächste Versuch nutzt dieselbe Adresse
+            _logger.warning("[wb_voip_transkript] Anbieter %s: Webhook nicht eingerichtet (%s)",
+                            anbieter.code, fehler.text)
+            return
+        eigener._webhook_angemeldet_setzen(True)
 
     def _webhook_pruefen(self, anbieter, anfrage):
         """Return the recording ID named by a genuine Sally webhook, else ``None``.
