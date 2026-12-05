@@ -870,6 +870,7 @@ msgstr "Für diesen Anbieter ist kein Adapter installiert."
 #. module: wb_voip_transkript
 #. odoo-python
 #: code:addons/wb_voip_transkript/models/aufnahme.py:0
+#: code:addons/wb_voip_transkript/models/diktat.py:0
 msgid "No transcription provider configured."
 msgstr "Kein Transkriptionsanbieter eingerichtet."
 
@@ -1596,6 +1597,7 @@ msgstr "Typ der Ausnahmeaktivität am Datensatz."
 #. module: wb_voip_transkript
 #. odoo-javascript
 #: code:addons/wb_voip_transkript/static/src/aufnahme_dienst.js:0
+#: code:addons/wb_voip_transkript/static/src/diktat/diktat.js:0
 #: code:addons/wb_voip_transkript/static/src/ergebnis/ergebnis.js:0
 msgid "Unknown error"
 msgstr "Unbekannter Fehler"
@@ -2069,14 +2071,17 @@ msgid "Summary shortened: it exceeded 50,000 characters."
 msgstr "Zusammenfassung gekürzt: sie war länger als 50.000 Zeichen."
 
 #. module: wb_voip_transkript
+#. odoo-javascript
 #. odoo-python
 #: code:addons/wb_voip_transkript/models/auftrag_anwenden.py:0
+#: code:addons/wb_voip_transkript/static/src/ergebnis/ergebnis.xml:0
 msgid "AI summary (generated automatically, please review)"
 msgstr "KI-Zusammenfassung (automatisch erstellt, bitte prüfen)"
 
 #. module: wb_voip_transkript
 #. odoo-python
 #: code:addons/wb_voip_transkript/models/auftrag_anwenden.py:0
+#: code:addons/wb_voip_transkript/models/diktat.py:0
 msgid "No speech detected."
 msgstr "Keine Sprache erkannt."
 
@@ -2087,8 +2092,10 @@ msgid "Summary not available."
 msgstr "Zusammenfassung nicht verfügbar."
 
 #. module: wb_voip_transkript
+#. odoo-javascript
 #. odoo-python
 #: code:addons/wb_voip_transkript/models/auftrag_anwenden.py:0
+#: code:addons/wb_voip_transkript/static/src/ergebnis/ergebnis.xml:0
 msgid "Start of transcript:"
 msgstr "Anfang des Transkripts:"
 
@@ -2175,3 +2182,115 @@ msgstr "Angelegt"
 #: code:addons/wb_voip_transkript/static/src/ergebnis/ergebnis.xml:0
 msgid "Create selected tasks"
 msgstr "Ausgewählte Aufgaben anlegen"
+
+#. module: wb_voip_transkript
+#: model:ir.model.constraint,message:wb_voip_transkript.constraint_wb_voip_transkript_auftrag_offenes_diktat_eindeutig
+msgid "There is already a running dictation for this call log."
+msgstr "Zu diesem Protokoll läuft bereits ein Diktat."
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__bestaetigt_am
+msgid "Confirmed on"
+msgstr "Bestätigt am"
+
+#. module: wb_voip_transkript
+#. odoo-python
+#: code:addons/wb_voip_transkript/models/diktat.py:0
+msgid "This is not your dictation."
+msgstr "Das ist nicht Ihr Diktat."
+
+#. module: wb_voip_transkript
+#. odoo-python
+#: code:addons/wb_voip_transkript/models/diktat.py:0
+msgid "Only a dictation is applied by confirming it."
+msgstr "Nur ein Diktat wird per Bestätigung übernommen."
+
+#. module: wb_voip_transkript
+#. odoo-python
+#: code:addons/wb_voip_transkript/models/diktat.py:0
+msgid "The call log of this dictation no longer exists."
+msgstr "Das Protokoll zu diesem Diktat gibt es nicht mehr."
+
+#. module: wb_voip_transkript
+#. odoo-python
+#: code:addons/wb_voip_transkript/models/diktat.py:0
+msgid "The dictation is not ready to be applied yet."
+msgstr "Das Diktat ist noch nicht bereit zur Übernahme."
+
+#. module: wb_voip_transkript
+#. odoo-python
+#: code:addons/wb_voip_transkript/models/diktat.py:0
+msgid "You are not cleared for transcription. Please ask a transcript manager."
+msgstr "Sie sind nicht für die Transkription freigegeben. Bitte wenden Sie sich an einen Transkript-Manager."
+
+#. module: wb_voip_transkript
+#. odoo-python
+#: code:addons/wb_voip_transkript/models/diktat.py:0
+msgid "Transcription is not enabled for you."
+msgstr "Die Transkription ist für Sie nicht freigeschaltet."
+
+#. module: wb_voip_transkript
+#. odoo-javascript
+#: code:addons/wb_voip_transkript/static/src/diktat/diktat.js:0
+msgid "This browser cannot access a microphone."
+msgstr "Dieser Browser kann nicht auf ein Mikrofon zugreifen."
+
+#. module: wb_voip_transkript
+#. odoo-javascript
+#: code:addons/wb_voip_transkript/static/src/diktat/diktat.js:0
+msgid "This browser cannot record audio."
+msgstr "Dieser Browser kann keinen Ton aufnehmen."
+
+#. module: wb_voip_transkript
+#. odoo-javascript
+#: code:addons/wb_voip_transkript/static/src/diktat/diktat.js:0
+msgid "A dictation is already running."
+msgstr "Es läuft bereits ein Diktat."
+
+#. module: wb_voip_transkript
+#. odoo-javascript
+#: code:addons/wb_voip_transkript/static/src/diktat/diktat.js:0
+msgid "Upload failed – the dictation was stopped."
+msgstr "Hochladen fehlgeschlagen – das Diktat wurde beendet."
+
+#. module: wb_voip_transkript
+#. odoo-javascript
+#: code:addons/wb_voip_transkript/static/src/diktat/diktat.js:0
+msgid "Dictation saved. The result appears here for review when it is ready."
+msgstr "Diktat gespeichert. Das Ergebnis erscheint hier zur Prüfung, sobald es fertig ist."
+
+#. module: wb_voip_transkript
+#. odoo-javascript
+#: code:addons/wb_voip_transkript/static/src/diktat/diktat.xml:0
+msgid "Dictate"
+msgstr "Diktieren"
+
+#. module: wb_voip_transkript
+#. odoo-javascript
+#: code:addons/wb_voip_transkript/static/src/diktat/diktat.xml:0
+msgid "Dictation running"
+msgstr "Diktat läuft"
+
+#. module: wb_voip_transkript
+#. odoo-javascript
+#: code:addons/wb_voip_transkript/static/src/diktat/diktat.xml:0
+msgid "Stop dictation"
+msgstr "Diktat beenden"
+
+#. module: wb_voip_transkript
+#. odoo-javascript
+#: code:addons/wb_voip_transkript/static/src/diktat/diktat.xml:0
+msgid "Do not play back third-party conversations."
+msgstr "Keine Gesprächsinhalte Dritter abspielen."
+
+#. module: wb_voip_transkript
+#. odoo-javascript
+#: code:addons/wb_voip_transkript/static/src/ergebnis/ergebnis.xml:0
+msgid "AI dictation"
+msgstr "KI-Diktat"
+
+#. module: wb_voip_transkript
+#. odoo-javascript
+#: code:addons/wb_voip_transkript/static/src/ergebnis/ergebnis.xml:0
+msgid "Apply dictation to call log"
+msgstr "Diktat ins Protokoll übernehmen"

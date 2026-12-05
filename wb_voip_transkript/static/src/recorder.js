@@ -4,6 +4,7 @@
 //
 //   Format „kanaele“: Spur 0 = Mikrofon, Spur 1 = Gegenstelle (zwei Mono-Recorder)
 //   Format „mix“:     Spur m = Mikrofon + Gegenstelle (ein Recorder)
+//   Diktat:           Format „mix“ mit ``nurMikrofon``, Spur m = nur das Mikrofon
 //
 // Stumm regelt nur die Verstärkung des Mikrofons, die Gegenstelle bleibt hörbar. Nichts wird an
 // ``ctx.destination`` ausgegeben: den Ton spielt weiterhin das Audio-Element der Leitung ab.
@@ -72,7 +73,8 @@ function recorderStoppen(rec) {
  * @param {object} p
  * @param {AudioContext} p.ctx  running audio context (created in the click)
  * @param {MediaStream} p.mikrofon  own microphone
- * @param {MediaStream} p.empfang  audio of the other party
+ * @param {MediaStream|null} p.empfang  audio of the other party (``null`` only with ``nurMikrofon``)
+ * @param {boolean} [p.nurMikrofon]  dictation: only the own microphone, format ``mix`` (track ``m``)
  * @param {"kanaele"|"mix"} p.format
  * @param {number} p.stueckMs  length of one chunk in ms
  * @param {(stueck: {spur: string, folge: number, blob: Blob}) => void} p.onStueck
@@ -83,15 +85,17 @@ export function aufnahmeAufbauen({
     ctx,
     mikrofon,
     empfang,
+    nurMikrofon = false,
     format,
     stueckMs,
     onStueck,
     Recorder = globalThis.MediaRecorder,
 }) {
-    if (!ctx || !mikrofon || !empfang || typeof onStueck !== "function" || !Recorder) {
+    // Gesprächsaufnahme braucht beide Seiten; nur das Diktat (nurMikrofon) kommt ohne Gegenstelle aus
+    if (!ctx || !mikrofon || (!empfang && !nurMikrofon) || typeof onStueck !== "function" || !Recorder) {
         throw new Error(_t("Recording: the audio of the call is missing."));
     }
-    if (!["kanaele", "mix"].includes(format)) {
+    if (!["kanaele", "mix"].includes(format) || (nurMikrofon && (format !== "mix" || empfang))) {
         throw new Error(_t("Recording: unknown format."));
     }
     const knoten = [];
@@ -99,10 +103,15 @@ export function aufnahmeAufbauen({
     const mikQuelle = ctx.createMediaStreamSource(mikrofon);
     const mikVerstaerkung = ctx.createGain();
     mikQuelle.connect(mikVerstaerkung);
-    const empfQuelle = ctx.createMediaStreamSource(empfang);
-    const empfVerstaerkung = ctx.createGain();
-    empfQuelle.connect(empfVerstaerkung);
-    knoten.push(mikQuelle, mikVerstaerkung, empfQuelle, empfVerstaerkung);
+    knoten.push(mikQuelle, mikVerstaerkung);
+    let empfQuelle = null;
+    let empfVerstaerkung = null;
+    if (!nurMikrofon) {
+        empfQuelle = ctx.createMediaStreamSource(empfang);
+        empfVerstaerkung = ctx.createGain();
+        empfQuelle.connect(empfVerstaerkung);
+        knoten.push(empfQuelle, empfVerstaerkung);
+    }
 
     const spuren = [];
     if (format === "kanaele") {
@@ -114,7 +123,7 @@ export function aufnahmeAufbauen({
     } else {
         const zuMix = ctx.createMediaStreamDestination();
         mikVerstaerkung.connect(zuMix);
-        empfVerstaerkung.connect(zuMix);
+        empfVerstaerkung?.connect(zuMix);
         spuren.push(["m", zuMix]);
     }
     const recorder = [];
@@ -166,8 +175,10 @@ export function aufnahmeAufbauen({
                 return gestoppt;
             }
             mikVerstaerkung.gain.value = 0;
-            empfVerstaerkung.gain.value = 0;
-            trennen([mikQuelle, empfQuelle]);
+            if (empfVerstaerkung) {
+                empfVerstaerkung.gain.value = 0;
+            }
+            trennen([mikQuelle, empfQuelle].filter(Boolean));
             gestoppt = (async () => {
                 await Promise.all(recorder.map(recorderStoppen));
                 trennen(knoten);

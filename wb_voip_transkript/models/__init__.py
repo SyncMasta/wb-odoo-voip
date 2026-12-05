@@ -34,3 +34,4 @@ from . import res_company  # noqa: E402
 from . import res_config_settings  # noqa: E402
 from . import aufnahme  # noqa: E402
 from . import ir_http  # noqa: E402
+from . import diktat  # noqa: E402

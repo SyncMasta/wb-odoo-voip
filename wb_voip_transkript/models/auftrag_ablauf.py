@@ -352,7 +352,13 @@ class WbVoipTranskriptAuftragAblauf(models.Model):
     @api.model
     def _cron_anwenden(self):
         """Apply summarised jobs (``zusammengefasst`` → ``angewendet``)."""
-        self._verarbeiten(self._faellig(('zusammengefasst',)), ('zusammengefasst',), '_schritt_anwenden')
+        self._verarbeiten(self._anwenden_faellig(), ('zusammengefasst',), '_schritt_anwenden')
+
+    @api.model
+    def _anwenden_faellig(self):
+        """Return the domain of the jobs the cron applies; extensions narrow it (e.g. dictations
+        only after confirmation, ``diktat.py``)."""
+        return self._faellig(('zusammengefasst',))
 
     @api.model
     def _cron_abbruch(self):

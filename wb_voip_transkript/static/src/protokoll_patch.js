@@ -8,11 +8,17 @@ import { _t } from "@web/core/l10n/translation";
 import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
 
+import { DiktatKnopf } from "./diktat/diktat";
 import { ErgebnisVorschlaege } from "./ergebnis/ergebnis";
 
 export class ProtokollErgebnis extends Component {
-    static template = xml`<ErgebnisVorschlaege t-if="protokollId" protokollId="protokollId" onFertig.bind="neuLaden"/>`;
-    static components = { ErgebnisVorschlaege };
+    // Knopf „Diktieren“ über der Ergebnisansicht (Popup und Formular, Spec 9 „Diktat“)
+    static template = xml`
+        <div t-if="protokollId" class="o_wb_voip_transkript_protokoll">
+            <DiktatKnopf protokollId="protokollId"/>
+            <ErgebnisVorschlaege protokollId="protokollId" onFertig.bind="neuLaden"/>
+        </div>`;
+    static components = { DiktatKnopf, ErgebnisVorschlaege };
     static props = ["*"];
 
     setup() {

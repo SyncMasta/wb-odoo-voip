@@ -1,8 +1,10 @@
 // Ergebnisansicht am Protokoll: Zustand der Transkript-Aufträge und Aufgabenvorschläge mit Häkchen.
 // Zusammenfassung und Transkript stehen in der Beschreibung bzw. im Anhang, nicht hier; der Server
 // liefert nur Zustand und Vorschläge. Angelegt wird erst nach Auswahl („Übernehmen“).
+// Ausnahme Diktat: bis zur Bestätigung liefert der Server dem Diktierenden eine Vorschau (bereinigte
+// Zusammenfassung, Anfang des Transkripts als Text); erst „Diktat übernehmen“ schreibt ins Protokoll.
 
-import { Component, onWillStart, onWillUnmount, useState } from "@odoo/owl";
+import { Component, markup, onWillStart, onWillUnmount, useState } from "@odoo/owl";
 import { _t } from "@web/core/l10n/translation";
 import { useService } from "@web/core/utils/hooks";
 
@@ -74,6 +76,30 @@ export class ErgebnisVorschlaege extends Component {
             return _t("due on the day of the call");
         }
         return tage === 1 ? _t("due 1 day after the call") : _t("due %s days after the call", tage);
+    }
+
+    /** Zusammenfassung der Diktat-Vorschau: der Server hat sie mit html_sanitize bereinigt. */
+    vorschauHtml(ergebnis) {
+        return markup(ergebnis.vorschau?.zusammenfassung || "");
+    }
+
+    async diktatUebernehmen(ergebnis) {
+        if (!ergebnis.darf_uebernehmen || this.state.laeuft) {
+            return;
+        }
+        this.state.laeuft = true;
+        this.state.fehler = false;
+        try {
+            await this.orm.call("wb.voip.transkript.auftrag", "wb_voip_transkript_diktat_uebernehmen", [
+                [ergebnis.id],
+            ]);
+            await this.laden();
+            this.props.onFertig?.();
+        } catch (fehler) {
+            this.state.fehler = fehlertext(fehler);
+        } finally {
+            this.state.laeuft = false;
+        }
     }
 
     async uebernehmen(ergebnis) {
