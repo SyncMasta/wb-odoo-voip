@@ -36,8 +36,9 @@
                             <field name="standard"/>
                         </group>
                         <group>
-                            <field name="region"/>
-                            <field name="modell"/>
+                            <field name="region" invisible="code == 'claude'"/>
+                            <field name="claude_region" invisible="code != 'claude'"/>
+                            <field name="modell" required="code in ('claude', 'mistral_chat')"/>
                             <field name="sprache"/>
                             <field name="basis_url" placeholder="https://"/>
                             <field name="nutzt_webhook"/>
@@ -45,6 +46,10 @@
                             <field name="company_id" groups="base.group_multi_company"/>
                         </group>
                     </group>
+                    <div class="alert alert-warning" role="alert"
+                         invisible="code != 'claude' or claude_region != 'vertex_eu'">
+                        Google Vertex is not available in this version. Please choose the Anthropic API or AWS Bedrock Frankfurt (EU).
+                    </div>
                     <!-- Schlüssel nur schreiben (Systemadministratoren), angezeigt wird nur, ob einer da ist -->
                     <group string="Access">
                         <field name="api_key_gesetzt"/>

@@ -974,12 +974,6 @@ msgid ""
 msgstr "Optionale Aufnahme der Ansage, wird vor der Aufnahme ins Gespräch eingespielt."
 
 #. module: wb_voip_transkript
-#. odoo-python
-#: code:addons/wb_voip_transkript/models/auftrag_ablauf.py:0
-msgid "Other party"
-msgstr "Gesprächspartner"
-
-#. module: wb_voip_transkript
 #. odoo-javascript
 #: code:addons/wb_voip_transkript/static/src/einwilligung_dialog.xml:0
 msgid "Other party agrees"
@@ -1969,3 +1963,67 @@ msgstr "Die Verbindung zu Sally ist fehlgeschlagen: %s"
 #: code:addons/wb_voip_transkript/models/adapter_sally.py:0
 msgid "The connection to Sally works."
 msgstr "Die Verbindung zu Sally funktioniert."
+
+#. module: wb_voip_transkript
+#. odoo-python
+#: code:addons/wb_voip_transkript/models/zusammenfasser.py:0
+msgid "Please enter the model ID of the provider."
+msgstr "Bitte die Modell-ID des Anbieters eintragen."
+
+#. module: wb_voip_transkript
+#. odoo-python
+#: code:addons/wb_voip_transkript/models/zusammenfasser_claude.py:0
+#: model_terms:ir.ui.view,arch_db:wb_voip_transkript.anbieter_view_form
+msgid "Google Vertex is not available in this version. Please choose the Anthropic API or AWS Bedrock Frankfurt (EU)."
+msgstr "Google Vertex ist in dieser Version nicht verfügbar. Bitte die Anthropic-API oder AWS Bedrock Frankfurt (EU) wählen."
+
+#. module: wb_voip_transkript
+#. odoo-python
+#: code:addons/wb_voip_transkript/models/zusammenfasser_claude.py:0
+msgid "The connection to Claude works."
+msgstr "Die Verbindung zu Claude funktioniert."
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_anbieter__claude_region
+msgid "Claude route"
+msgstr "Claude-Weg"
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields,help:wb_voip_transkript.field_wb_voip_transkript_anbieter__claude_region
+msgid "Where Claude runs. AWS Bedrock needs a long-term Bedrock API key and a model ID with the prefix \"anthropic.\". Google Vertex needs OAuth and is not available yet."
+msgstr "Wo Claude läuft. AWS Bedrock braucht einen langfristigen Bedrock-API-Schlüssel und eine Modell-ID mit dem Präfix „anthropic.“. Google Vertex braucht OAuth und ist noch nicht verfügbar."
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields.selection,name:wb_voip_transkript.selection__wb_voip_transkript_anbieter__code__claude
+msgid "Claude (Anthropic)"
+msgstr "Claude (Anthropic)"
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields.selection,name:wb_voip_transkript.selection__wb_voip_transkript_anbieter__code__mistral_chat
+msgid "Mistral (chat)"
+msgstr "Mistral (Chat)"
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields.selection,name:wb_voip_transkript.selection__wb_voip_transkript_anbieter__claude_region__anthropic
+msgid "Anthropic API (global/US)"
+msgstr "Anthropic-API (global/USA)"
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields.selection,name:wb_voip_transkript.selection__wb_voip_transkript_anbieter__claude_region__bedrock_eu
+msgid "AWS Bedrock Frankfurt (EU)"
+msgstr "AWS Bedrock Frankfurt (EU)"
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields.selection,name:wb_voip_transkript.selection__wb_voip_transkript_anbieter__claude_region__vertex_eu
+msgid "Google Vertex EU (not available in this version)"
+msgstr "Google Vertex EU (in dieser Version nicht verfügbar)"
+
+#. module: wb_voip_transkript
+#: model:ir.model,name:wb_voip_transkript.model_wb_voip_zusammenfassung_adapter_claude
+msgid "WB VoIP Transcripts: Claude summary adapter"
+msgstr "WB VoIP Transkripte: Claude-Zusammenfassungs-Adapter"
+
+#. module: wb_voip_transkript
+#: model:ir.model,name:wb_voip_transkript.model_wb_voip_zusammenfassung_adapter_mistral
+msgid "WB VoIP Transcripts: Mistral summary adapter"
+msgstr "WB VoIP Transkripte: Mistral-Zusammenfassungs-Adapter"

@@ -973,12 +973,6 @@ msgid ""
 msgstr ""
 
 #. module: wb_voip_transkript
-#. odoo-python
-#: code:addons/wb_voip_transkript/models/auftrag_ablauf.py:0
-msgid "Other party"
-msgstr ""
-
-#. module: wb_voip_transkript
 #. odoo-javascript
 #: code:addons/wb_voip_transkript/static/src/einwilligung_dialog.xml:0
 msgid "Other party agrees"
@@ -1967,4 +1961,68 @@ msgstr ""
 #. odoo-python
 #: code:addons/wb_voip_transkript/models/adapter_sally.py:0
 msgid "The connection to Sally works."
+msgstr ""
+
+#. module: wb_voip_transkript
+#. odoo-python
+#: code:addons/wb_voip_transkript/models/zusammenfasser.py:0
+msgid "Please enter the model ID of the provider."
+msgstr ""
+
+#. module: wb_voip_transkript
+#. odoo-python
+#: code:addons/wb_voip_transkript/models/zusammenfasser_claude.py:0
+#: model_terms:ir.ui.view,arch_db:wb_voip_transkript.anbieter_view_form
+msgid "Google Vertex is not available in this version. Please choose the Anthropic API or AWS Bedrock Frankfurt (EU)."
+msgstr ""
+
+#. module: wb_voip_transkript
+#. odoo-python
+#: code:addons/wb_voip_transkript/models/zusammenfasser_claude.py:0
+msgid "The connection to Claude works."
+msgstr ""
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_anbieter__claude_region
+msgid "Claude route"
+msgstr ""
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields,help:wb_voip_transkript.field_wb_voip_transkript_anbieter__claude_region
+msgid "Where Claude runs. AWS Bedrock needs a long-term Bedrock API key and a model ID with the prefix \"anthropic.\". Google Vertex needs OAuth and is not available yet."
+msgstr ""
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields.selection,name:wb_voip_transkript.selection__wb_voip_transkript_anbieter__code__claude
+msgid "Claude (Anthropic)"
+msgstr ""
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields.selection,name:wb_voip_transkript.selection__wb_voip_transkript_anbieter__code__mistral_chat
+msgid "Mistral (chat)"
+msgstr ""
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields.selection,name:wb_voip_transkript.selection__wb_voip_transkript_anbieter__claude_region__anthropic
+msgid "Anthropic API (global/US)"
+msgstr ""
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields.selection,name:wb_voip_transkript.selection__wb_voip_transkript_anbieter__claude_region__bedrock_eu
+msgid "AWS Bedrock Frankfurt (EU)"
+msgstr ""
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields.selection,name:wb_voip_transkript.selection__wb_voip_transkript_anbieter__claude_region__vertex_eu
+msgid "Google Vertex EU (not available in this version)"
+msgstr ""
+
+#. module: wb_voip_transkript
+#: model:ir.model,name:wb_voip_transkript.model_wb_voip_zusammenfassung_adapter_claude
+msgid "WB VoIP Transcripts: Claude summary adapter"
+msgstr ""
+
+#. module: wb_voip_transkript
+#: model:ir.model,name:wb_voip_transkript.model_wb_voip_zusammenfassung_adapter_mistral
+msgid "WB VoIP Transcripts: Mistral summary adapter"
 msgstr ""

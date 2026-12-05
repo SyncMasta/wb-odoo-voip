@@ -441,11 +441,12 @@ class WbVoipTranskriptAuftragAblauf(models.Model):
 
     def _sprecher(self, spur):
         """Return the speaker label of track ``spur``: a neutral label for the employee (data
-        minimisation, spec 8.3 lists only the contact's name), the contact, else a neutral label."""
+        minimisation, spec 8.3 lists only the contact's name), the contact's name, else the neutral
+        "Speaker" (no contact, or the provider separated the speakers itself)."""
         if spur == '0':
             return self.env._("Employee")
-        if spur == '1':
-            return self.partner_id.name or self.env._("Other party")
+        if spur == '1' and self.partner_id.name:
+            return self.partner_id.name
         return self.env._("Speaker")
 
     def _text_mit_sprechern(self, ergebnis):

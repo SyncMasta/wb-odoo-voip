@@ -17,11 +17,13 @@ WEBHOOK_GRENZE_IP = 20  # Webhook-Aufrufe je IP …
 FENSTER_S = 60  # … in diesem Zeitfenster (Sekunden)
 
 from . import adapter  # noqa: E402
-from . import zusammenfasser  # noqa: E402
 from . import anbieter  # noqa: E402
+from . import zusammenfasser  # noqa: E402
 from . import adapter_voxtral  # noqa: E402
 from . import adapter_whisper  # noqa: E402
 from . import adapter_sally  # noqa: E402
+from . import zusammenfasser_claude  # noqa: E402
+from . import zusammenfasser_mistral  # noqa: E402
 from . import einwilligung  # noqa: E402
 from . import auftrag  # noqa: E402
 from . import auftrag_ablauf  # noqa: E402
