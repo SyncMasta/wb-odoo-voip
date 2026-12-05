@@ -61,11 +61,18 @@ gesperrt; Listen, Formulare und bereits erfasste Protokolle bleiben les- und bea
 
 **Benutzergrenze.** Lizenziert werden alle aktiven internen Odoo-Benutzer, auch solche ohne Telefon. Nicht mit zählen
 Portal- und öffentliche Benutzer, archivierte Benutzer und der Systembenutzer (`__system__`/OdooBot). Hat die Datenbank
-mehr aktive interne Benutzer, als das Paket erlaubt, ist WB VoIP gesperrt wie ohne Lizenz; das Softphone zeigt
-„Lizenzpaket zu klein“ und „Ihr Paket „WB VoIP“ erlaubt 5 Benutzer, diese Datenbank hat 6 aktive Benutzer. Bitte Lizenz
-erweitern.“ Dasselbe gilt für die Zusatzlizenzen `VSKR` (Gesprächsskripte) und `VKMP` (Anruflisten). Das Anlegen von
-Benutzern bleibt immer möglich. Den Stand zeigt Einstellungen › WB VoIP › **Lizenzierte Benutzer**. Abhilfe: Lizenz
-erweitern oder nicht mehr benötigte Benutzer archivieren.
+mehr aktive interne Benutzer, als das Paket erlaubt, ist alles Neue gesperrt wie ohne Lizenz: Anrufe beginnen oder
+annehmen, Schnelltasten schalten, Skripte starten, Leads holen. Begonnenes lässt sich beenden: laufende Gespräche
+weiterführen und auflegen, Protokoll und Notiz speichern, Anrufer zuordnen, Vorgang setzen, im laufenden Skript weiter-
+und zurückblättern, ein Kampagnen-Ergebnis buchen oder einen gehaltenen Lead freigeben. Nach dem letzten Gespräch meldet
+sich das Softphone ab und zeigt „Lizenzpaket zu klein“. Administratoren (Gruppe Einstellungen) sehen die Zahlen („Ihr
+Paket „WB VoIP“ erlaubt 5 Benutzer, diese Datenbank hat 6 aktive Benutzer. Bitte Lizenz erweitern.“), alle anderen
+„Ihr WB-VoIP-Lizenzpaket ist zu klein. Bitte informieren Sie Ihren Administrator.“ Fehlt die Lizenz oder ist sie
+abgelaufen, gilt diese Ausnahme nicht. Dasselbe gilt für die Zusatzlizenzen `VSKR` (Gesprächsskripte) und `VKMP`
+(Anruflisten). Das Anlegen von Benutzern bleibt immer möglich; überschreitet ein neuer, reaktivierter oder vom Portal-
+zum internen Benutzer gewechselter Benutzer eine installierte WB-VoIP-Lizenz, erscheint ein Hinweis. Den Stand zeigt
+Einstellungen › WB VoIP › **Lizenzierte Benutzer**. Abhilfe: Lizenz erweitern oder nicht mehr benötigte Benutzer
+archivieren.
 
 ## 4. Server-Schlüssel `WB_VOIP_FERNET_KEY`
 

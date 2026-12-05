@@ -32,9 +32,12 @@ am richtigen Datensatz.
 > **Update 19.0.10.1.0 (`wb_voip`; `wb_voip_skript` und `wb_voip_kampagne` 19.0.1.1.0, `wb_voip_crm` 19.0.2.2.0,
 > `wb_voip_anlagen` 19.0.1.1.0): neue Lizenzregel.** Lizenziert werden alle aktiven internen Odoo-Benutzer, nicht mehr nur
 > die VoIP-Benutzer mit SIP-Benutzer. Hat die Datenbank mehr aktive interne Benutzer, als das Paket (`VOIP`, `VSKR`,
-> `VKMP`) erlaubt, ist das Modul gesperrt wie ohne gültige Lizenz, mit der Meldung „Ihr Paket „WB VoIP“ erlaubt 5
-> Benutzer, diese Datenbank hat 6 aktive Benutzer. Bitte Lizenz erweitern.“ Das Anlegen und Ändern von Benutzern wird
-> nicht mehr gesperrt. **Vor dem Update prüfen**, ob das Paket zur Zahl der aktiven internen Benutzer passt (Einstellungen ›
+> `VKMP`) erlaubt, ist alles Neue gesperrt wie ohne gültige Lizenz (Anruf beginnen oder annehmen, Taste schalten, Skript
+> starten, Lead holen); Begonnenes lässt sich beenden (laufendes Gespräch, Protokoll, Skript-Lauf, Kampagnen-Ergebnis,
+> Lead freigeben). Administratoren sehen „Ihr Paket „WB VoIP“ erlaubt 5 Benutzer, diese Datenbank hat 6 aktive Benutzer.
+> Bitte Lizenz erweitern.“, alle anderen „Ihr WB-VoIP-Lizenzpaket ist zu klein. Bitte informieren Sie Ihren
+> Administrator.“ Das Anlegen und Ändern von Benutzern wird nicht mehr gesperrt; überschreitet es eine Lizenz, erscheint
+> ein Hinweis. **Vor dem Update prüfen**, ob das Paket zur Zahl der aktiven internen Benutzer passt (Einstellungen ›
 > WB VoIP › Lizenzierte Benutzer); sonst ist WB VoIP nach dem Update gesperrt, bis die Lizenz erweitert oder Benutzer
 > archiviert sind.
 
