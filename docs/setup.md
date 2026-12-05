@@ -61,14 +61,15 @@ blocked; lists, forms and existing call logs stay readable and editable.
 archived users and the system user (`__system__`/OdooBot) do not count. With more active internal users than the package
 allows, everything new is blocked as without a licence: starting or answering calls, switching quick keys, starting
 scripts, fetching leads. Work already begun can be finished: continue and end running calls, save the log and note,
-assign the caller, set the opportunity, go forward and back in a running script, book a campaign result or release a
-held lead. After the last call the softphone logs out and shows "License package too small". Administrators (group
-Settings) see the figures ("Your package “WB VoIP” allows 5 users, this database has 6 active users. Please upgrade your
-licence."), all other users "Your WB VoIP licence package is too small. Please inform your administrator." This
-exception does not apply to a missing or expired licence. The same applies to the add-on licences `VSKR` (call scripts)
-and `VKMP` (call lists). Creating users is never blocked; if a new, reactivated or portal-to-internal user exceeds an
-installed WB VoIP licence, a notification appears. Settings › WB VoIP › **Licensed users** shows the figures. Remedy:
-upgrade the licence or archive users that are no longer needed.
+assign the caller and set the opportunity (up to 24 hours after the call ended), go forward and back in a running
+script, book a campaign result or release a held lead. After the last call the softphone logs out and shows "License
+package too small". Administrators (group Settings) see the figures ("Your package “WB VoIP” allows 5 users, this
+database has 6 active users. Please upgrade your licence."), all other users "Your WB VoIP licence package is too small.
+Please inform your administrator." This exception does not apply to a missing or expired licence. The same applies to
+the add-on licences `VSKR` (call scripts) and `VKMP` (call lists). Creating users is never blocked; if a new,
+reactivated or portal-to-internal user (also through the group form) exceeds an installed WB VoIP licence, a
+notification appears. It uses the last stored licence status and does not contact the licence server. Settings › WB VoIP
+› **Licensed users** shows the figures. Remedy: upgrade the licence or archive users that are no longer needed.
 
 ## 4. Server key `WB_VOIP_FERNET_KEY`
 

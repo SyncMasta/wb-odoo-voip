@@ -30,8 +30,8 @@ Einrichtung
    Anmelden sind gesperrt, Protokolle bleiben les- und bearbeitbar. Lizenziert werden alle aktiven internen
    Odoo-Benutzer (ohne Portal-, öffentliche und archivierte Benutzer und ohne ``__system__``). Hat die Datenbank
    mehr, als das Paket erlaubt, ist alles Neue ebenso gesperrt („Lizenzpaket zu klein“, Benutzerzahl und Grenze nur
-   für Administratoren); Begonnenes (laufendes Gespräch, Protokoll, Zuordnung) lässt sich beenden
-   (``lizenz_erforderlich(code, begonnenes=True)``). Benutzer anlegen bleibt möglich, mit Hinweis bei Überschreitung. Die Regel steht zentral in ``tools/lizenz.py`` (``lizenz_erforderlich``,
+   für Administratoren); Begonnenes (laufendes Gespräch, Protokoll, Zuordnung bis 24 h nach dem Ende) lässt sich
+   beenden (``lizenz_erforderlich(code, begonnenes=True)`` oder eine Prüffunktion). Benutzer anlegen bleibt möglich, mit Hinweis bei Überschreitung. Die Regel steht zentral in ``tools/lizenz.py`` (``lizenz_erforderlich``,
    ``lizenz_meldung``) und gilt auch für ``VSKR`` und ``VKMP``. Stand: Einstellungen › WB VoIP › Lizenzierte Benutzer.
 6. **Löschfrist**: Einstellungen › „WB VoIP“ › Löschfrist für Anrufdaten (Administrator), Systemparameter
    ``wb_voip.aufbewahrung_monate``, Standard 12, ``0`` = nie löschen. Ein täglicher Lauf entfernt beendete
