@@ -6,7 +6,7 @@ This guide describes how to create, edit, test and publish call scripts and obje
 It is written for the people who maintain scripts. The labels are those of the English interface. Setup and licensing
 of the base module are covered in the [setup guide](setup.md).
 
-The **?** button on the script form and in the toolbar of the flow editor opens this guide in a new browser tab.
+The **?** button on the script form and in the toolbar of the flow editor opens this guide in a new browser tab. The online version is at <https://docs.wissen-beratung.de/en/wb-voip/19/scripts/>.
 
 ## 1. Terms
 

@@ -7,7 +7,7 @@ testen und veröffentlichen. Sie richtet sich an Personen, die Skripte pflegen. 
 Oberfläche. Einrichtung und Lizenz des Grundmoduls stehen in der [Einrichtungsanleitung](einrichtung.md).
 
 Der Knopf **?** im Skript-Formular und in der Leiste des Ablauf-Editors öffnet diese Anleitung in einem neuen
-Browser-Tab.
+Browser-Tab. Die Online-Fassung steht unter <https://docs.wissen-beratung.de/wb-voip/19/skripte/>.
 
 ## 1. Begriffe
 
