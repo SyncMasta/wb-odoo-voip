@@ -16,7 +16,7 @@ def ist_voip_benutzer(env):
 def nur_voip_benutzer(methode):
     """Decorator: raise ``AccessError`` unless the caller is a WB VoIP user.
 
-    Put it outside ``license_required`` so that the group is checked first.
+    Put it outside ``lizenz_erforderlich`` so that the group is checked first.
     """
     @functools.wraps(methode)
     def huelle(self, *args, **kwargs):

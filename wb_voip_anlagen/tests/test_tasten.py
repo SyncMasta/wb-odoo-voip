@@ -447,6 +447,15 @@ class TestTastenZustand(TastenCase):
         self.assertEqual(zustand['fehler'], 'Lizenz fehlt oder abgelaufen')
         self.assertFalse(self.fake.aufrufe)
 
+    def test_paket_zu_klein_grau(self):
+        self._pakete({'VOIP': 5}, anzahl=6)
+        zustand = self.zustand()
+        self.assertEqual(set(self.aktiv(zustand).values()), {None})
+        self.assertEqual(
+            zustand['fehler'],
+            'Your WB VoIP licence package is too small. Please inform your administrator.')
+        self.assertFalse(self.fake.aufrufe)
+
     def test_ohne_nebenstelle_keine_tasten(self):
         self.user_a.write({'wb_voip_nebenstelle': False})
         zustand = self.zustand()
@@ -553,6 +562,14 @@ class TestTastenSchalten(TastenCase):
         with self.assertRaises(UserError):
             self.schalten(self.taste_dnd)
         with self.assertRaises(UserError):
+            self.als(self.user_a).wb_voip_weiterleitung_aus()
+        self.assertFalse(self.fake.aufrufe)
+
+    def test_paket_zu_klein_kein_schalten(self):
+        self._pakete({'VOIP': 5}, anzahl=6)
+        with self.assertRaisesRegex(UserError, 'too small'):
+            self.schalten(self.taste_dnd)
+        with self.assertRaisesRegex(UserError, 'too small'):
             self.als(self.user_a).wb_voip_weiterleitung_aus()
         self.assertFalse(self.fake.aufrufe)
 

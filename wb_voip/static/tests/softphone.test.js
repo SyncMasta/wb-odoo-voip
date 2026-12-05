@@ -45,10 +45,13 @@ async function kontaktAnlegen() {
 }
 
 /** Dienst-Attrappe nur mit Zustand und protokollierten Aufrufen. */
-function attrappe(status = "verbunden", { fehler = null, waehlenErgebnis = true } = {}) {
+function attrappe(
+    status = "verbunden",
+    { fehler = null, waehlenErgebnis = true, paketZuKlein = false } = {}
+) {
     const aufrufe = [];
     const dienst = {
-        state: reactive({ status, anruf: null, fehler }),
+        state: reactive({ status, anruf: null, fehler, paketZuKlein }),
         bus: new EventBus(),
         uhr: { jetzt: () => 0 },
         aufrufe,
@@ -136,6 +139,23 @@ test("Statuspunkt: ohne Lizenz rot mit Hinweis und Aktivierung", async () => {
     expect(".o_wb_voip_neu_verbinden").toHaveCount(0);
     await click(".o_wb_voip_lizenz");
     expect(aktionen).toEqual(["wb_license_client.wb_license_activate_wizard_action"]);
+});
+
+test("Paket zu klein: eigene Überschrift, Meldung und Aktivierung", async () => {
+    patchWithCleanup(user, { isSystem: true });
+    mockService("wb_voip_telefon", () =>
+        attrappe("ohne_lizenz", {
+            fehler: "Your package “WB VoIP” allows 5 users, this database has 6 active users.",
+            paketZuKlein: true,
+        })
+    );
+    await mountWithCleanup(WbVoipSystray);
+    expect(".o_wb_voip_punkt").toHaveClass("text-danger");
+    await mountWithCleanup(Softphone);
+    expect(".o_wb_voip_status").toHaveText(/License package too small/);
+    expect(".o_wb_voip_status").not.toHaveText(/License missing or expired/);
+    expect(".o_wb_voip_status").toHaveText(/allows 5 users, this database has 6 active users/);
+    expect(".o_wb_voip_lizenz").toHaveCount(1);
 });
 
 test("ohne Lizenz: kein Aktivierungslink für Nicht-Administratoren", async () => {

@@ -1,7 +1,7 @@
 from odoo import api, fields, models
 from odoo.exceptions import UserError
 
-from odoo.addons.wb_license_client.models.wb_license_client import license_required
+from odoo.addons.wb_voip.tools.lizenz import lizenz_erforderlich
 from odoo.addons.wb_voip.models import PRODUKT_CODE as VOIP_CODE
 from odoo.addons.wb_voip.tools.rechte import nur_voip_benutzer
 
@@ -44,8 +44,8 @@ class ResUsers(models.Model):
 
     @api.model
     @nur_voip_benutzer
-    @license_required(VOIP_CODE)
-    @license_required(PRODUKT_CODE)
+    @lizenz_erforderlich(VOIP_CODE)
+    @lizenz_erforderlich(PRODUKT_CODE)
     def wb_voip_kampagne_einstieg(self):
         """Return where the menu "Call lists" leads the caller.
 

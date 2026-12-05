@@ -18,7 +18,7 @@ class TestTourSoftphone(HttpCase):
         self.addCleanup(schluessel.stop)
         lizenz = patch.object(
             type(self.env['wb.license.client']), 'check_license',
-            return_value=SimpleNamespace(is_valid=True, user_message=''))
+            return_value=SimpleNamespace(is_valid=True, max_users=0, user_message=''))
         lizenz.start()
         self.addCleanup(lizenz.stop)
 

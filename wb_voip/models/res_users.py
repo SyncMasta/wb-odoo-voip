@@ -6,9 +6,8 @@ from odoo import api, fields, models
 from odoo.exceptions import AccessError, UserError, ValidationError
 from odoo.tools import SQL
 
-from odoo.addons.wb_license_client.models.wb_license_client import license_required
-
-from ..tools import geheimnis, tasten
+from ..tools import geheimnis, lizenz, tasten
+from ..tools.lizenz import lizenz_erforderlich
 from ..tools.rechte import GRUPPE_MANAGER, ist_voip_benutzer, nur_voip_benutzer
 from . import PRODUKT_CODE
 from .wb_voip_favorit import _sichtbar_fuer
@@ -22,10 +21,6 @@ TEAM_HOECHSTENS = 200
 
 # Nebenstelle und Anlage setzen nur VoIP-Administratoren
 _NUR_MANAGER = ('wb_voip_sip_benutzer', 'wb_voip_anlage_id')
-
-# Felder, die die Zahl der VoIP-Benutzer erhöhen können: Gruppen, Nebenstelle, Reaktivieren,
-# intern/Portal
-_GRENZE_FELDER = ('group_ids', 'wb_voip_sip_benutzer', 'active', 'share')
 
 # Einstellungen des Softphone-Fensters: nur der Benutzer selbst, nie fremde
 _FENSTER_FELDER = (
@@ -280,71 +275,33 @@ class ResUsers(models.Model):
             wert = wert.id
         return wert or False
 
-    @api.model
-    def _wb_voip_benutzer_zaehlen(self):
-        """Count the active VoIP users: internal, in the VoIP group (also implied) and with an SIP user.
-
-        Only these can phone; users without an SIP user do not use up a seat.
-        """
-        gruppe = self.env.ref('wb_voip.group_wb_voip_user')
-        return self.sudo().with_context(active_test=True).search_count([
-            ('active', '=', True), ('share', '=', False),
-            ('all_group_ids', 'in', gruppe.ids), ('wb_voip_sip_benutzer', '!=', False)])
-
-    @api.model
-    def _wb_voip_benutzer_grenze(self):
-        """Return the user limit of the licence: ``None`` = no licence, ``0`` = unlimited."""
-        try:
-            return self.env['wb.license.client']._wb_license_max_users(PRODUKT_CODE)
-        except Exception:  # noqa: BLE001 - ohne erreichbare Lizenzprüfung nie Benutzerpflege sperren
-            _logger.warning("WB VoIP: user limit could not be determined", exc_info=True)
-            return None
-
-    @api.model
-    def _wb_voip_grenze_betroffen(self, vals_list):
-        """Return True if one of ``vals_list`` can raise the number of VoIP users."""
-        if self.env.su and self.env.context.get('install_mode'):
-            return False  # Moduldaten laden (läuft als su); der Kontext allein genügt nie (RPC)
-        return any(
-            feld in _GRENZE_FELDER
-            for vals in vals_list for feld in vals)
-
-    @api.model
-    def _wb_voip_grenze_pruefen(self, vorher, grenze):
-        """Raise if the count grew beyond the limit; existing users above it stay usable."""
-        nachher = self._wb_voip_benutzer_zaehlen()
-        if nachher > vorher and nachher > grenze:
-            raise UserError(self.env._(
-                "Your WB VoIP package allows %s users. Please upgrade your licence.") % grenze)
-
     @api.model_create_multi
     def create(self, vals_list):
-        grenze = self._wb_voip_benutzer_grenze() if self._wb_voip_grenze_betroffen(vals_list) else None
-        if grenze:
-            vorher = self._wb_voip_benutzer_zaehlen()
-            benutzer = self._wb_voip_create(vals_list)
-            self._wb_voip_grenze_pruefen(vorher, grenze)
-            return benutzer
-        return self._wb_voip_create(vals_list)
-
-    def write(self, vals):
-        grenze = self._wb_voip_benutzer_grenze() if self._wb_voip_grenze_betroffen([vals]) else None
-        if grenze:
-            vorher = self._wb_voip_benutzer_zaehlen()
-            ergebnis = self._wb_voip_write(vals)
-            self._wb_voip_grenze_pruefen(vorher, grenze)
-            return ergebnis
-        return self._wb_voip_write(vals)
-
-    @api.model
-    def _wb_voip_create(self, vals_list):
         # Leere Werte (z. B. aus copy_data oder dem Formular) sind erlaubt
         if not self._wb_voip_ist_manager() and any(
                 self._wb_voip_wert(vals.get(feld)) for vals in vals_list for feld in _NUR_MANAGER):
             raise self._wb_voip_manager_fehler()
-        return super().create(vals_list)
+        benutzer = super().create(vals_list)
+        if benutzer.filtered(lambda neu: neu.active and not neu.share):
+            self._wb_voip_grenze_hinweis()
+        return benutzer
 
-    def _wb_voip_write(self, vals):
+    def _wb_voip_grenze_hinweis(self):
+        """Tell the acting user (not blocking) if a WB VoIP package is now too small."""
+        if self.env.context.get('install_mode'):
+            return  # Moduldaten laden: niemand sieht den Hinweis
+        try:
+            meldungen = lizenz.grenze_ueberschritten(self.env)
+            if meldungen:
+                self.env.user._bus_send('simple_notification', {
+                    'type': 'warning', 'sticky': True,
+                    'title': self.env._("WB VoIP licence"),
+                    'message': '\n'.join(meldungen),
+                })
+        except Exception:  # noqa: BLE001 - ein Hinweis darf das Speichern von Benutzern nie stören
+            _logger.warning("[wb_voip] Hinweis zur Benutzergrenze nicht gesendet", exc_info=True)
+
+    def write(self, vals):
         # Nur echte Änderungen zählen: das Formular schickt unveränderte Werte nicht,
         # andere Aufrufer evtl. schon
         if not self._wb_voip_ist_manager() and set(vals) & set(_NUR_MANAGER):
@@ -361,7 +318,17 @@ class ResUsers(models.Model):
                 and not self.env.user.has_group(GRUPPE_MANAGER):
             raise AccessError(self.env._(
                 "Only VoIP administrators may set the SIP password of other users."))
-        return super().write(vals)
+        # Hinweis nur, wenn ein Benutzer neu zählt (reaktiviert oder Portal → intern)
+        # sudo: nur active/share der eben bearbeiteten Benutzer lesen, auch wenn der Bearbeiter sie nicht lesen darf
+        zaehlt_vorher = None
+        if {'active', 'group_ids', 'share'} & set(vals):
+            zaehlt_vorher = set(self.sudo().filtered(lambda alt: alt.active and not alt.share).ids)
+        ergebnis = super().write(vals)
+        if zaehlt_vorher is not None:
+            if self.sudo().filtered(
+                    lambda neu: neu.active and not neu.share and neu.id not in zaehlt_vorher):
+                self._wb_voip_grenze_hinweis()
+        return ergebnis
 
     @api.constrains('wb_voip_anlage_id', 'wb_voip_sip_benutzer')
     def _check_wb_voip_nebenstelle(self):
@@ -432,14 +399,14 @@ class ResUsers(models.Model):
 
     @api.model
     @nur_voip_benutzer
-    @license_required(PRODUKT_CODE)
+    @lizenz_erforderlich(PRODUKT_CODE)
     def wb_voip_zugang_lesen(self):
         """Return SIP access data of the current user (license gated)."""
         return self.env.user._wb_voip_zugang()
 
     @api.model
     @nur_voip_benutzer
-    @license_required(PRODUKT_CODE)
+    @lizenz_erforderlich(PRODUKT_CODE)
     def wb_voip_ice_servers_lesen(self):
         """Return only fresh ICE servers of the current user: ``{'ice_servers', 'gueltig_s'}``.
 
@@ -469,10 +436,11 @@ class ResUsers(models.Model):
     def wb_voip_status(self):
         """Return the softphone state of the current user without raising.
 
-        ``{'aktiv': True, 'lizenz_gueltig': bool, 'meldung': str,
+        ``{'aktiv': True, 'lizenz_gueltig': bool, 'paket_zu_klein': bool, 'meldung': str,
         'eingerichtet': bool, 'konfiguriert': bool, 'team_aktiv': bool}`` for WB VoIP users and
-        ``{'aktiv': False}`` for everybody else; no credentials. ``konfiguriert`` is False if the
-        server lacks the encryption key. ``team_aktiv``: the team overview is switched on for the
+        ``{'aktiv': False}`` for everybody else; no credentials. ``lizenz_gueltig`` is also False
+        if the database has more active internal users than the package allows
+        (``paket_zu_klein``). ``konfiguriert`` is False if the server lacks the encryption key. ``team_aktiv``: the team overview is switched on for the
         caller's active company (only then the phone tab sends signs of life). The browser asks
         this before reading the SIP access, so a missing license shows as such instead of as a
         connection error.
@@ -480,11 +448,17 @@ class ResUsers(models.Model):
         benutzer = self.env.user
         if not ist_voip_benutzer(self.env):
             return {'aktiv': False}
+        paket_zu_klein = False
         try:
             info = self.env['wb.license.client'].check_license(PRODUKT_CODE)
             gueltig = bool(info.is_valid)
             meldung = '' if gueltig else (
                 info.user_message or self.env._("License missing or expired"))
+            if gueltig:
+                # Mehr aktive interne Benutzer als im Paket: wie ohne gültige Lizenz
+                meldung = lizenz.paket_meldung(self.env, PRODUKT_CODE, info) or ''
+                paket_zu_klein = bool(meldung)
+                gueltig = not paket_zu_klein
         except Exception:  # noqa: BLE001 - Status darf nie werfen
             _logger.exception("[wb_voip] Lizenzprüfung für den Softphone-Status fehlgeschlagen")
             gueltig = False
@@ -496,6 +470,7 @@ class ResUsers(models.Model):
         return {
             'aktiv': True,
             'lizenz_gueltig': gueltig,
+            'paket_zu_klein': paket_zu_klein,
             'meldung': meldung,
             'eingerichtet': benutzer._wb_voip_eingerichtet(),
             'konfiguriert': konfiguriert,

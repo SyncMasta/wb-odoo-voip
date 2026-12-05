@@ -8,7 +8,7 @@ from odoo import api, fields, models
 from odoo.exceptions import UserError
 from odoo.tools import SQL, plaintext2html
 
-from odoo.addons.wb_license_client.models.wb_license_client import license_required
+from odoo.addons.wb_voip.tools.lizenz import lizenz_erforderlich
 from odoo.addons.wb_voip.models import PRODUKT_CODE as VOIP_CODE
 from odoo.addons.wb_voip.tools.rechte import nur_voip_benutzer
 
@@ -86,8 +86,8 @@ class WbVoipKampagneEintragErgebnis(models.Model):
     # ------------------------------------------------------------------ Öffentlich
 
     @nur_voip_benutzer
-    @license_required(VOIP_CODE)
-    @license_required(PRODUKT_CODE)
+    @lizenz_erforderlich(VOIP_CODE, begonnenes=True)
+    @lizenz_erforderlich(PRODUKT_CODE, begonnenes=True)
     def wb_voip_kampagne_ergebnis(self, abschluss_id, protokoll_id=False, notiz='', wiedervorlage_am=False,
                                   lauf_id=False):
         """Book the closing code of the call on the entry locked by the caller; release the lock.
@@ -136,8 +136,8 @@ class WbVoipKampagneEintragErgebnis(models.Model):
         return {'ok': True, 'naechster_in_s': liste.nachbearbeitung_s if liste.modus == 'power' else None}
 
     @nur_voip_benutzer
-    @license_required(VOIP_CODE)
-    @license_required(PRODUKT_CODE)
+    @lizenz_erforderlich(VOIP_CODE, begonnenes=True)
+    @lizenz_erforderlich(PRODUKT_CODE, begonnenes=True)
     def wb_voip_kampagne_halten(self):
         """Extend the caller's edit lock to now + 10 minutes (card open, call running).
 

@@ -1,5 +1,7 @@
+from datetime import timedelta
 from unittest.mock import patch
 
+from odoo import fields
 from odoo.exceptions import AccessError, UserError
 from odoo.tests import tagged
 
@@ -96,6 +98,24 @@ class TestVorgang(WbVoipCrmCase):
         self.assertEqual(anruf.lead_id, self.lead)
         self.assertEqual((protokoll.res_model, protokoll.res_id), ('crm.lead', self.lead.id))
         self.assertEqual([m['payload'] for m in meldungen], [{'anruf_id': anruf.id}])
+
+    def test_setzen_paket_zu_klein_erlaubt(self):
+        # Vorgang am laufenden Anruf setzen ist Begonnenes: bei zu kleinem Paket erlaubt
+        anruf = self._anruf()
+        self._pakete({'VOIP': 5}, anzahl=6)
+        anruf.with_user(self.vertrieb_eigene).wb_voip_vorgang_setzen(self.lead.id)
+        self.assertEqual(anruf.lead_id, self.lead)
+        # Nachbearbeitung bis 24 h nach dem Ende, ältere Anrufe gesperrt
+        jetzt = fields.Datetime.now()
+        anruf.sudo().write({'beginn': jetzt - timedelta(hours=30), 'ende': jetzt - timedelta(hours=23)})
+        anruf.with_user(self.vertrieb_eigene).wb_voip_vorgang_setzen(False)
+        anruf.sudo().write({'ende': jetzt - timedelta(hours=25)})
+        with self.assertRaisesRegex(UserError, 'too small'):
+            anruf.with_user(self.vertrieb_eigene).wb_voip_vorgang_setzen(self.lead.id)
+        # ohne gültige Lizenz bleibt es gesperrt
+        self._lizenz_fehlt()
+        with self.assertRaises(UserError):
+            anruf.with_user(self.vertrieb_eigene).wb_voip_vorgang_setzen(False)
 
     def test_setzen_ohne_protokoll(self):
         anruf = self._anruf()

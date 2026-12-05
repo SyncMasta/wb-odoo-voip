@@ -20,7 +20,7 @@ export class WbVoipSystray extends Component {
     }
 
     get info() {
-        return statusInfo(this.state.status);
+        return statusInfo(this.state.status, this.state.paketZuKlein);
     }
 
     get titel() {

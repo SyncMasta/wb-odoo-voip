@@ -1,6 +1,6 @@
 {
     'name': 'WB VoIP Campaigns',
-    'version': '19.0.1.0.0',
+    'version': '19.0.1.1.0',
     'category': 'Productivity/VoIP',
     'summary': 'Call lists with power and preview dialer for the WB VoIP softphone',
     'description': """

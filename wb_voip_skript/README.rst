@@ -54,8 +54,8 @@ Script during a call
 
 The call button type "Call script" (WB VoIP › Call buttons) opens the published version of the chosen
 script in a window for the caller's own call. The module adds an inactive button "Script": choose a
-script, then activate it. The button is only offered if the licence ``VSKR`` is valid, the user may read
-the script and it has a published version. The window starts (or resumes) the run of the call; questions are shown or hidden as
+script, then activate it. The button is only offered if the licence ``VSKR`` is valid (and the package large
+enough), the user may read the script and it has a published version. The window starts (or resumes) the run of the call; questions are shown or hidden as
 they are answered, "Next" sends only the visible answers, going back asks before discarding answers,
 and objections are buttons above the questions.
 
@@ -140,5 +140,9 @@ Licence
 
 OPL-1. Every public method of the script run, the flow editor and the preview (start, next, back,
 objection, load, save, test, publish, edit flow) requires a WB VoIP user and valid licences for the products
-``VOIP`` and ``VSKR`` (``wb_license_client``). Reading the objection report is not bound to a licence:
-it only shows data recorded while the licence was valid.
+``VOIP`` and ``VSKR`` (``wb_license_client``). Every active internal Odoo user needs a licence: with more
+active internal users than the ``VSKR`` (or ``VOIP``) package allows, starting a script, the flow editor and the
+preview are blocked as without a licence (administrators see "Your package “WB VoIP Call Scripts” allows 5 users, …",
+other users "Your WB VoIP licence package is too small. Please inform your administrator."). A run already started
+can be finished: next, back and objections stay possible. Reading the objection report is not bound to a
+licence: it only shows data recorded while the licence was valid.

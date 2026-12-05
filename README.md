@@ -29,6 +29,18 @@ am richtigen Datensatz.
 > Team-Übersicht ist standardmäßig an (seit 19.0.4.5.0 auch für vorhandene Firmen; vor dem Produktiveinsatz prüfen,
 > siehe Team).
 
+> **Update 19.0.10.1.0 (`wb_voip`; `wb_voip_skript` und `wb_voip_kampagne` 19.0.1.1.0, `wb_voip_crm` 19.0.2.2.0,
+> `wb_voip_anlagen` 19.0.1.1.0): neue Lizenzregel.** Lizenziert werden alle aktiven internen Odoo-Benutzer, nicht mehr nur
+> die VoIP-Benutzer mit SIP-Benutzer. Hat die Datenbank mehr aktive interne Benutzer, als das Paket (`VOIP`, `VSKR`,
+> `VKMP`) erlaubt, ist alles Neue gesperrt wie ohne gültige Lizenz (Anruf beginnen oder annehmen, Taste schalten, Skript
+> starten, Lead holen); Begonnenes lässt sich beenden (laufendes Gespräch, Protokoll, Skript-Lauf, Kampagnen-Ergebnis,
+> Lead freigeben). Administratoren sehen „Ihr Paket „WB VoIP“ erlaubt 5 Benutzer, diese Datenbank hat 6 aktive Benutzer.
+> Bitte Lizenz erweitern.“, alle anderen „Ihr WB-VoIP-Lizenzpaket ist zu klein. Bitte informieren Sie Ihren
+> Administrator.“ Das Anlegen und Ändern von Benutzern wird nicht mehr gesperrt; überschreitet es eine Lizenz, erscheint
+> ein Hinweis. **Vor dem Update prüfen**, ob das Paket zur Zahl der aktiven internen Benutzer passt (Einstellungen ›
+> WB VoIP › Lizenzierte Benutzer); sonst ist WB VoIP nach dem Update gesperrt, bis die Lizenz erweitert oder Benutzer
+> archiviert sind.
+
 > **Update 19.0.3.0.0 (`wb_voip_ansitel`, neu `wb_voip_anlagen`):** Der neutrale Teil (Schnelltasten, Geräte, Nebenstellen,
 > Abgleich mit der Anrufliste) wohnt jetzt in `wb_voip_anlagen`; `wb_voip_ansitel` ist nur noch der Adapter für Ansitel und
 > hängt daran. Beim Aktualisieren wird `wb_voip_anlagen` als neue Abhängigkeit installiert und übernimmt den Bestand
@@ -305,7 +317,7 @@ Server kann sie nicht gegen die Telefonanlage prüfen, solange kein Abgleich mit
 | Telefonanlage | SIP über WebSocket mit TLS (`wss://`, RFC 7118), eine Nebenstelle je Benutzer |
 | Browser | aktueller Chrome, Edge oder Firefox; Odoo über HTTPS (Headset-Tasten nur Chrome und Edge) |
 | Oberfläche | Englisch und Deutsch (Quellsprache Englisch, Deutsch über `i18n/de.po`) |
-| Lizenz | gültiger Lizenzschlüssel für den Produktcode `VOIP`; das Paket begrenzt die Zahl der VoIP-Benutzer (aktive interne Benutzer mit Gruppe und SIP-Benutzer), nur neue Benutzer werden blockiert. Braucht `wb_license_client` ab 19.0.2.7.0 (`_wb_license_max_users`) |
+| Lizenz | gültiger Lizenzschlüssel für den Produktcode `VOIP`; lizenziert werden alle aktiven internen Odoo-Benutzer (ohne Portal-, öffentliche und archivierte Benutzer). Mehr Benutzer als im Paket: WB VoIP gesperrt wie ohne Lizenz. Braucht `wb_license_client` ab 19.0.2.7.0 (`_wb_license_max_users`) |
 
 ## Installation
 
@@ -376,7 +388,9 @@ Details stehen in [`wb_voip/README.rst`](wb_voip/README.rst) und [`wb_voip_crm/R
 ## Lizenz
 
 Odoo Proprietary License v1.0 (OPL-1), siehe [LICENSE](LICENSE). Der Quelltext ist zur Einsicht veröffentlicht; die
-Nutzung setzt eine Lizenz von WISSEN BERATUNG voraus. Enthalten ist [SIP.js](https://sipjs.com) 0.21.2 unter der
+Nutzung setzt eine Lizenz von WISSEN BERATUNG voraus. Jede Lizenz (`VOIP`, `VSKR`, `VKMP`) gilt für die ganze Datenbank:
+lizenziert werden alle aktiven internen Odoo-Benutzer; bei mehr Benutzern als im Paket ist das jeweilige Modul gesperrt.
+Enthalten ist [SIP.js](https://sipjs.com) 0.21.2 unter der
 MIT-Lizenz (`wb_voip/static/lib/SIP.js-LICENSE`).
 
 ## Kontakt

@@ -137,6 +137,13 @@ class TestListe(KampagneCase):
         ohne = self._liste(filter_domain=False)
         self.assertEqual(ohne._abgleich(), 0)
 
+    def test_abgleich_paket_zu_klein_laeuft(self):
+        self._pakete({'VOIP': 5, 'VKMP': 5}, anzahl=6)
+        lead = self._lead('+49 170 2220021', name='ZuKlein eins')
+        liste = self._liste(filter_domain="[('name', 'like', 'ZuKlein')]")
+        self.env[LISTE]._cron_abgleich()
+        self.assertEqual(self._eintraege(liste).lead_id, lead)
+
     def test_abgleich_ohne_lizenz_laeuft(self):
         self._lizenz_fehlt()
         lead = self._lead('+49 170 2220011', name='OhneLizenz eins')

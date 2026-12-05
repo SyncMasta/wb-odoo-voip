@@ -324,6 +324,129 @@ test("Ohne Lizenz keine Registrierung", async () => {
     welt.aufraeumen();
 });
 
+test("Paket zu klein: wie ohne Lizenz, mit Kennzeichen und Meldung", async () => {
+    const welt = umgebung();
+    const meldung =
+        "Your package “WB VoIP” allows 5 users, this database has 6 active users. Please upgrade your licence.";
+    welt.orm.antworten["res.users.wb_voip_status"] = () => ({
+        aktiv: true,
+        lizenz_gueltig: false,
+        paket_zu_klein: true,
+        meldung,
+        eingerichtet: true,
+        konfiguriert: true,
+    });
+    const dienst = welt.dienst("tab-1");
+    dienst.start();
+    await welt.uhr.vorspulen(0);
+    expect(dienst.state.status).toBe("ohne_lizenz");
+    expect(dienst.state.paketZuKlein).toBe(true);
+    expect(dienst.state.fehler).toBe(meldung);
+    expect(welt.orm.zaehle("wb_voip_zugang_lesen")).toBe(0);
+    expect(welt.fabrik.anzahlRegister).toBe(0);
+    welt.aufraeumen();
+});
+
+test("Paket wird während der Registrierung zu klein: abmelden mit Kennzeichen", async () => {
+    const welt = umgebung();
+    const dienst = await verbundenerDienst(welt);
+    expect(dienst.state.paketZuKlein).toBe(false);
+    welt.orm.antworten["wb.voip.anruf.wb_voip_beginnen"] = () => {
+        throw lizenzFehler();
+    };
+    welt.orm.antworten["res.users.wb_voip_status"] = () => ({
+        aktiv: true,
+        lizenz_gueltig: false,
+        paket_zu_klein: true,
+        meldung: "Paket zu klein",
+        eingerichtet: true,
+        konfiguriert: true,
+    });
+    const agent = welt.fabrik.agenten[0];
+    agent.eingehend("0170 1234567");
+    await welt.uhr.vorspulen(0);
+    expect(dienst.state.status).toBe("ohne_lizenz");
+    expect(dienst.state.paketZuKlein).toBe(true);
+    expect(dienst.state.fehler).toBe("Paket zu klein");
+    expect(agent.abmeldungen).toBe(1);
+    welt.aufraeumen();
+});
+
+test("Paket zu klein im Gespräch: Begonnenes läuft weiter, Neues gesperrt, danach abmelden", async () => {
+    const welt = umgebung();
+    const dienst = await verbundenerDienst(welt);
+    const agent = welt.fabrik.agenten[0];
+    await dienst.waehlen("0170 1234567");
+    const laufend = agent.invites[0];
+    laufend.gegenstelleNimmtAn();
+    await welt.uhr.vorspulen(0);
+    welt.orm.antworten["wb.voip.anruf.wb_voip_beginnen"] = () => {
+        throw lizenzFehler();
+    };
+    welt.orm.antworten["res.users.wb_voip_status"] = () => ({
+        aktiv: true,
+        lizenz_gueltig: false,
+        paket_zu_klein: true,
+        meldung: "Paket zu klein",
+        eingerichtet: true,
+        konfiguriert: true,
+    });
+    // ein neuer Anruf klopft an: der Server lehnt ihn ab, er endet; das Gespräch bleibt
+    const neu = agent.eingehend("0170 7654321");
+    await welt.uhr.vorspulen(0);
+    expect(neu.hat("reject").length).toBe(1);
+    expect(laufend.hat("bye").length).toBe(0);
+    expect(dienst.state.anruf.zustand).toBe("laeuft");
+    expect(dienst.state.paketZuKlein).toBe(true);
+    expect(dienst.state.fehler).toBe("Paket zu klein");
+    expect(agent.abmeldungen).toBe(0);
+    // der abgelehnte Anrufer gilt als verpasst
+    expect(welt.orm.letzter("wb_voip_abgewiesen_melden").args).toEqual(["0170 7654321", neu.callId]);
+    // Neu verbinden würde das Gespräch beenden: gesperrt
+    await dienst.neuVerbinden();
+    await welt.uhr.vorspulen(0);
+    expect(laufend.hat("bye").length).toBe(0);
+    expect(dienst.state.anruf.zustand).toBe("laeuft");
+    expect(dienst.state.paketZuKlein).toBe(true);
+    // Neues bleibt gesperrt: kein Wählen, weitere Anrufe gleich abgewiesen
+    const zweiter = agent.eingehend("0170 1112223");
+    await welt.uhr.vorspulen(0);
+    expect(zweiter.hat("reject")).toEqual([["reject", { statusCode: 480 }]]);
+    expect(welt.orm.letzter("wb_voip_abgewiesen_melden").args).toEqual(["0170 1112223", zweiter.callId]);
+    // Ende des Gesprächs: jetzt abmelden
+    laufend.gegenstelleLegtAuf("bye");
+    await welt.uhr.vorspulen(0);
+    expect(agent.abmeldungen).toBe(1);
+    expect(dienst.state.status).toBe("ohne_lizenz");
+    expect(dienst.state.paketZuKlein).toBe(true);
+    expect(await dienst.waehlen("0170 5555555")).toBe(false);
+    welt.aufraeumen();
+});
+
+test("Neu verbinden setzt „Paket zu klein“ zurück", async () => {
+    const welt = umgebung();
+    const zuKlein = () => ({
+        aktiv: true,
+        lizenz_gueltig: false,
+        paket_zu_klein: true,
+        meldung: "Paket zu klein",
+        eingerichtet: true,
+        konfiguriert: true,
+    });
+    const standardStatus = welt.orm.antworten["res.users.wb_voip_status"];
+    welt.orm.antworten["res.users.wb_voip_status"] = zuKlein;
+    const dienst = welt.dienst("tab-1");
+    dienst.start();
+    await welt.uhr.vorspulen(0);
+    expect(dienst.state.paketZuKlein).toBe(true);
+    welt.orm.antworten["res.users.wb_voip_status"] = standardStatus;
+    await dienst.neuVerbinden();
+    await welt.uhr.vorspulen(0);
+    expect(dienst.state.status).toBe("verbunden");
+    expect(dienst.state.paketZuKlein).toBe(false);
+    welt.aufraeumen();
+});
+
 test("UserError beim Zugang lesen: getrennt mit Meldung und Wiederholung", async () => {
     const welt = umgebung();
     welt.orm.antworten["res.users.wb_voip_zugang_lesen"] = () => {

@@ -364,6 +364,51 @@ class TestLauf(LaufCase):
                 lauf.wb_voip_skript_weiter({'raucher': False}, False)
         self.assertEqual(lauf.aktueller_schritt_id, self.start)
 
+    def test_skript_paket_zu_klein(self):
+        lauf, _zustand = self._starten(self._anruf())
+        # VoIP-Paket reicht, das Skript-Paket nicht: neuer Lauf gesperrt, ohne Zahlen für Benutzer
+        self._pakete({'VOIP': 10, 'VSKR': 5}, anzahl=6)
+        with self.assertRaises(UserError) as fehler:
+            self._starten(self._anruf())
+        self.assertEqual(
+            str(fehler.exception),
+            'Your WB VoIP licence package is too small. Please inform your administrator.')
+        # Administratoren sehen Paket und Zahlen
+        self.user_a.group_ids = [(4, self.env.ref('base.group_system').id)]
+        with self.assertRaises(UserError) as fehler:
+            self._starten(self._anruf())
+        self.assertEqual(
+            str(fehler.exception),
+            'Your package “WB VoIP Call Scripts” allows 5 users, this database has 6 active users. '
+            'Please upgrade your licence.')
+        # Begonnenes beenden: der laufende Lauf geht weiter, auch Einwand und Zurück
+        lauf.wb_voip_skript_weiter({'raucher': False}, False)
+        self.assertEqual(lauf.aktueller_schritt_id, self.s5a)
+        lauf.wb_voip_skript_zurueck(True)
+        self.assertEqual(lauf.aktueller_schritt_id, self.start)
+        self.assertTrue(lauf.wb_voip_skript_einwand(self.einwand_teuer.id))
+
+    def test_skript_paket_zu_klein_nur_eigener_offener_lauf(self):
+        # Begonnenes beenden gilt nur für den eigenen, offenen Lauf
+        lauf, _zustand = self._starten(self._anruf())
+        self._pakete({'VOIP': 10, 'VSKR': 5}, anzahl=6)
+        with self.assertRaises(AccessError):
+            lauf.with_user(self.user_b).wb_voip_skript_weiter({'raucher': False}, False)
+        lauf.sudo().write({'beendet': True})
+        with self.assertRaisesRegex(UserError, 'has ended'):
+            lauf.wb_voip_skript_weiter({'raucher': False}, False)
+
+    def test_skript_paket_passt(self):
+        self._pakete({'VOIP': 5, 'VSKR': 5}, anzahl=5)
+        lauf, _zustand = self._starten(self._anruf())
+        self.assertTrue(lauf)
+
+    def test_voip_paket_zu_klein_sperrt_skript(self):
+        self.user_a.group_ids = [(4, self.env.ref('base.group_system').id)]
+        self._pakete({'VOIP': 5, 'VSKR': 0}, anzahl=6)
+        with self.assertRaisesRegex(UserError, '“WB VoIP” allows 5 users'):
+            self._starten(self._anruf())
+
     def test_knopf_mit_falscher_bedingung_abgelehnt(self):
         bedingt = self._knopf_fassung({'frage': 'raucher', 'op': 'gleich', 'wert': True})
         lauf, _zustand = self._starten(self._anruf(), fassung=bedingt)

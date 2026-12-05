@@ -26,7 +26,7 @@ class TestFeldrechte(WbVoipCase):
 
     def test_systemadmin_ohne_voip_liest_nebenstelle_fremder(self):
         # R4: Einstellungen-Administrator ohne VoIP-Gruppe sieht Nebenstelle/PBX (Feldgruppe system).
-        # Schreiben bleibt wie bisher dem VoIP-Administrator vorbehalten (_wb_voip_write, nicht die Feldgruppe).
+        # Schreiben bleibt wie bisher dem VoIP-Administrator vorbehalten (write, nicht die Feldgruppe).
         admin = self.env['res.users'].with_context(no_reset_password=True).create({
             'name': 'Settings admin', 'login': 'wb_voip_sysadmin', 'email': 'wb_voip_sysadmin@example.com',
             'group_ids': [(6, 0, [self.env.ref('base.group_user').id, self.env.ref('base.group_system').id])]})
