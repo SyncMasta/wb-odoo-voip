@@ -104,12 +104,14 @@ class ResUsers(models.Model):
     wb_voip_favoriten_breite = fields.Integer(string='Favourites window: width', default=0, copy=False, groups='base.group_system')
     wb_voip_favoriten_hoehe = fields.Integer(string='Favourites window: height', default=0, copy=False, groups='base.group_system')
 
-    # Favoriten: Übergabe direkt oder mit Rückfrage, eigene Einstellung jedes Benutzers
+    # Favoriten: Übergabe direkt oder mit Rückfrage, eigene Einstellung jedes Benutzers. Standard Rückfrage, damit
+    # kein Anrufer ungefragt bei einem Kollegen landet, der nicht abnimmt; ohne REFER mit Replaces an der Anlage
+    # übergibt das Softphone direkt (favoriten_dienst.js).
     wb_voip_favorit_uebergabe = fields.Selection([
         ('blind', 'Direct'),
         ('rueckfrage', 'With consultation'),
         ('bei_annahme', 'Transfer on answer'),
-    ], string='Favourites: transfer', default='blind', required=True, copy=False,
+    ], string='Favourites: transfer', default='rueckfrage', required=True, copy=False,
         groups='base.group_system')
     # Übergabe bei Annahme: so lange wartet das Telefon auf die zweite Person
     wb_voip_uebergabe_wartezeit = fields.Integer(

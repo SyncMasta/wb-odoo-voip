@@ -81,7 +81,7 @@ am richtigen Datensatz.
   offenem Anrufer-Fenster rückt das Softphone zur Seite, das Fenster folgt und liegt über dem Anrufer-Fenster, und im
   Gespräch bietet der Stern in der Anrufansicht die Favoriten bei jeder Breite an. Unter 576 px ist es ein Reiter im Softphone
 - Klick auf einen Favoriten: ohne Gespräch wählen (klingelt ein Kollege: heranholen, wenn die Anlage es erlaubt), im
-  Gespräch übergeben, blind oder mit Rückfrage (je Benutzer einstellbar, Standard blind)
+  Gespräch übergeben, blind oder mit Rückfrage (je Benutzer einstellbar, Standard mit Rückfrage)
 - Statuspunkt bei Kollegen nur bei eingeschalteter Team-Übersicht der Firma (siehe Team und Datenschutz); von Kollegen
   erscheinen nur Name und Nebenstelle
 
