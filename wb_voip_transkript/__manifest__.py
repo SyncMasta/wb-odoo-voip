@@ -18,6 +18,7 @@ summarised by a configurable provider and stores the result at the call log.
         'security/ir.model.access.csv',
         'views/anbieter_views.xml',
         'views/auftrag_views.xml',
+        'views/wb_voip_protokoll_views.xml',
         'views/res_partner_views.xml',
         'views/res_users_views.xml',
         'views/res_config_settings_views.xml',

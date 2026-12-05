@@ -10,3 +10,4 @@ from . import test_adapter_voxtral
 from . import test_adapter_whisper
 from . import test_adapter_sally
 from . import test_zusammenfasser
+from . import test_anwenden

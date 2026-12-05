@@ -522,14 +522,16 @@ class WbVoipTranskriptAuftragAblauf(models.Model):
         self._ausloesen('cron_anwenden')
 
     def _anwenden(self):
-        """Put the result where the user sees it (call log, record); extensions implement it."""
+        """Put the result where the user sees it (call log, record); see ``auftrag_anwenden.py``."""
         return None
 
     def _schritt_anwenden(self):
         def anwenden():
             self._anwenden()
-            self.write({'zustand': 'angewendet', 'angewendet_am': fields.Datetime.now(), 'versuche': 0,
-                        'naechster_versuch': False, 'fehler_text': False})
+            # Rohergebnis nach dem Anwenden löschen: das Transkript steht im Anhang (Datensparsamkeit)
+            self.write({'zustand': 'angewendet', 'angewendet_am': self.angewendet_am or fields.Datetime.now(),
+                        'versuche': 0, 'naechster_versuch': False, 'fehler_text': False,
+                        'ergebnis_roh': False})
 
         _ergebnis, fehler = self._sicher(anwenden)
         if fehler:

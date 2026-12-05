@@ -1,0 +1,99 @@
+// Ergebnisansicht am Protokoll: Zustand der Transkript-Aufträge und Aufgabenvorschläge mit Häkchen.
+// Zusammenfassung und Transkript stehen in der Beschreibung bzw. im Anhang, nicht hier; der Server
+// liefert nur Zustand und Vorschläge. Angelegt wird erst nach Auswahl („Übernehmen“).
+
+import { Component, onWillStart, onWillUnmount, useState } from "@odoo/owl";
+import { _t } from "@web/core/l10n/translation";
+import { useService } from "@web/core/utils/hooks";
+
+export const BUS_FERTIG = "wb_voip_transkript/fertig";
+
+/** Fehlertext eines RPC oder einer Ausnahme. */
+function fehlertext(fehler) {
+    return fehler?.data?.message || fehler?.message || _t("Unknown error");
+}
+
+export class ErgebnisVorschlaege extends Component {
+    static template = "wb_voip_transkript.ErgebnisVorschlaege";
+    static props = {
+        protokollId: Number,
+        // nach dem Bus-Signal „fertig“ für dieses Protokoll (z. B. Formular neu laden)
+        onFertig: { type: Function, optional: true },
+    };
+
+    setup() {
+        this.orm = useService("orm");
+        this.bus = useService("bus_service");
+        // auswahl: "<auftrag>:<index>" → true
+        this.state = useState({ ergebnisse: [], auswahl: {}, laeuft: false, fehler: false });
+        this._beiFertig = (nutzlast) => {
+            if (nutzlast?.protokoll_id === this.props.protokollId) {
+                this.laden();
+                this.props.onFertig?.();
+            }
+        };
+        this.bus.subscribe(BUS_FERTIG, this._beiFertig);
+        onWillUnmount(() => this.bus.unsubscribe(BUS_FERTIG, this._beiFertig));
+        onWillStart(() => this.laden());
+    }
+
+    async laden() {
+        try {
+            const ergebnisse = await this.orm.call("wb.voip.protokoll", "wb_voip_transkript_ergebnisse", [
+                [this.props.protokollId],
+            ]);
+            this.state.ergebnisse = Array.isArray(ergebnisse) ? ergebnisse : [];
+        } catch {
+            // ohne Lizenz oder Rolle bleibt die Ansicht leer; das Protokoll ist trotzdem benutzbar
+            this.state.ergebnisse = [];
+        }
+    }
+
+    _schluessel(ergebnis, aufgabe) {
+        return `${ergebnis.id}:${aufgabe.index}`;
+    }
+
+    istGewaehlt(ergebnis, aufgabe) {
+        return Boolean(this.state.auswahl[this._schluessel(ergebnis, aufgabe)]);
+    }
+
+    gewaehlt(ergebnis) {
+        return ergebnis.aufgaben
+            .filter((aufgabe) => !aufgabe.angelegt && this.istGewaehlt(ergebnis, aufgabe))
+            .map((aufgabe) => aufgabe.index);
+    }
+
+    umschalten(ergebnis, aufgabe) {
+        const schluessel = this._schluessel(ergebnis, aufgabe);
+        this.state.auswahl[schluessel] = !this.state.auswahl[schluessel];
+    }
+
+    faellig(aufgabe) {
+        const tage = aufgabe.faellig_in_tagen;
+        if (!tage) {
+            return _t("due on the day of the call");
+        }
+        return tage === 1 ? _t("due 1 day after the call") : _t("due %s days after the call", tage);
+    }
+
+    async uebernehmen(ergebnis) {
+        const indizes = this.gewaehlt(ergebnis);
+        if (!indizes.length || this.state.laeuft) {
+            return;
+        }
+        this.state.laeuft = true;
+        this.state.fehler = false;
+        try {
+            await this.orm.call("wb.voip.transkript.auftrag", "wb_voip_transkript_aufgaben_anlegen", [
+                [ergebnis.id],
+                indizes,
+            ]);
+            this.state.auswahl = {};
+            await this.laden();
+        } catch (fehler) {
+            this.state.fehler = fehlertext(fehler);
+        } finally {
+            this.state.laeuft = false;
+        }
+    }
+}

@@ -27,6 +27,7 @@ from . import zusammenfasser_mistral  # noqa: E402
 from . import einwilligung  # noqa: E402
 from . import auftrag  # noqa: E402
 from . import auftrag_ablauf  # noqa: E402
+from . import auftrag_anwenden  # noqa: E402
 from . import res_partner  # noqa: E402
 from . import res_users  # noqa: E402
 from . import res_company  # noqa: E402

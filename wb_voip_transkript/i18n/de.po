@@ -265,7 +265,9 @@ msgid "Call is being recorded, %s"
 msgstr "Gespräch wird aufgenommen, %s"
 
 #. module: wb_voip_transkript
+#. odoo-python
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__protokoll_id
+#: code:addons/wb_voip_transkript/models/auftrag_anwenden.py:0
 msgid "Call log"
 msgstr "Protokoll"
 
@@ -1513,6 +1515,7 @@ msgstr "Diese externe Kennung gibt es für den Anbieter schon."
 #. odoo-python
 #: code:addons/wb_voip_transkript/models/aufnahme.py:0
 #: code:addons/wb_voip_transkript/models/auftrag.py:0
+#: code:addons/wb_voip_transkript/models/auftrag_anwenden.py:0
 msgid "This is not your recording."
 msgstr "Das ist nicht Ihre Aufnahme."
 
@@ -1593,6 +1596,7 @@ msgstr "Typ der Ausnahmeaktivität am Datensatz."
 #. module: wb_voip_transkript
 #. odoo-javascript
 #: code:addons/wb_voip_transkript/static/src/aufnahme_dienst.js:0
+#: code:addons/wb_voip_transkript/static/src/ergebnis/ergebnis.js:0
 msgid "Unknown error"
 msgstr "Unbekannter Fehler"
 
@@ -2015,3 +2019,165 @@ msgstr "WB VoIP Transkripte: Claude-Zusammenfassungs-Adapter"
 #: model:ir.model,name:wb_voip_transkript.model_wb_voip_zusammenfassung_adapter_mistral
 msgid "WB VoIP Transcripts: Mistral summary adapter"
 msgstr "WB VoIP Transkripte: Mistral-Zusammenfassungs-Adapter"
+
+#. module: wb_voip_transkript
+#. odoo-python
+#: code:addons/wb_voip_transkript/models/auftrag_anwenden.py:0
+msgid "Speaker"
+msgstr "Sprecher"
+
+#. module: wb_voip_transkript
+#. odoo-python
+#: code:addons/wb_voip_transkript/models/auftrag_anwenden.py:0
+msgid "Transcript: %(art)s on %(zeit)s"
+msgstr "Transkript: %(art)s am %(zeit)s"
+
+#. module: wb_voip_transkript
+#. odoo-python
+#: code:addons/wb_voip_transkript/models/auftrag_anwenden.py:0
+msgid "Employee: %s"
+msgstr "Mitarbeiter: %s"
+
+#. module: wb_voip_transkript
+#. odoo-python
+#: code:addons/wb_voip_transkript/models/auftrag_anwenden.py:0
+msgid "Contact: %s"
+msgstr "Kontakt: %s"
+
+#. module: wb_voip_transkript
+#. odoo-python
+#: code:addons/wb_voip_transkript/models/auftrag_anwenden.py:0
+msgid "Generated automatically by speech recognition, please review."
+msgstr "Automatisch per Spracherkennung erstellt, bitte prüfen."
+
+#. module: wb_voip_transkript
+#. odoo-python
+#: code:addons/wb_voip_transkript/models/auftrag_anwenden.py:0
+msgid "Parts of the recording are missing."
+msgstr "Teile der Aufnahme fehlen."
+
+#. module: wb_voip_transkript
+#. odoo-python
+#: code:addons/wb_voip_transkript/models/auftrag_anwenden.py:0
+msgid "[Transcript shortened: the full text exceeded 2 MB.]"
+msgstr "[Transkript gekürzt: der vollständige Text war größer als 2 MB.]"
+
+#. module: wb_voip_transkript
+#. odoo-python
+#: code:addons/wb_voip_transkript/models/auftrag_anwenden.py:0
+msgid "Summary shortened: it exceeded 50,000 characters."
+msgstr "Zusammenfassung gekürzt: sie war länger als 50.000 Zeichen."
+
+#. module: wb_voip_transkript
+#. odoo-python
+#: code:addons/wb_voip_transkript/models/auftrag_anwenden.py:0
+msgid "AI summary (generated automatically, please review)"
+msgstr "KI-Zusammenfassung (automatisch erstellt, bitte prüfen)"
+
+#. module: wb_voip_transkript
+#. odoo-python
+#: code:addons/wb_voip_transkript/models/auftrag_anwenden.py:0
+msgid "No speech detected."
+msgstr "Keine Sprache erkannt."
+
+#. module: wb_voip_transkript
+#. odoo-python
+#: code:addons/wb_voip_transkript/models/auftrag_anwenden.py:0
+msgid "Summary not available."
+msgstr "Zusammenfassung nicht verfügbar."
+
+#. module: wb_voip_transkript
+#. odoo-python
+#: code:addons/wb_voip_transkript/models/auftrag_anwenden.py:0
+msgid "Start of transcript:"
+msgstr "Anfang des Transkripts:"
+
+#. module: wb_voip_transkript
+#. odoo-python
+#: code:addons/wb_voip_transkript/models/auftrag_anwenden.py:0
+msgid "Full transcript:"
+msgstr "Vollständiges Transkript:"
+
+#. module: wb_voip_transkript
+#. odoo-python
+#: code:addons/wb_voip_transkript/models/auftrag_anwenden.py:0
+msgid "AI summary of the call (generated automatically, please review)"
+msgstr "KI-Zusammenfassung des Gesprächs (automatisch erstellt, bitte prüfen)"
+
+#. module: wb_voip_transkript
+#. odoo-python
+#: code:addons/wb_voip_transkript/models/auftrag_anwenden.py:0
+msgid "A transcript of a call is available:"
+msgstr "Ein Gesprächstranskript liegt vor:"
+
+#. module: wb_voip_transkript
+#. odoo-python
+#: code:addons/wb_voip_transkript/models/auftrag_anwenden.py:0
+msgid "Suggested for a colleague."
+msgstr "Vorgeschlagen für einen Kollegen."
+
+#. module: wb_voip_transkript
+#. odoo-python
+#: code:addons/wb_voip_transkript/models/auftrag_anwenden.py:0
+msgid "Invalid task selection."
+msgstr "Ungültige Auswahl der Aufgaben."
+
+#. module: wb_voip_transkript
+#. odoo-python
+#: code:addons/wb_voip_transkript/models/auftrag_anwenden.py:0
+msgid "The result has not been applied yet."
+msgstr "Das Ergebnis wurde noch nicht übernommen."
+
+#. module: wb_voip_transkript
+#. odoo-javascript
+#: code:addons/wb_voip_transkript/static/src/ergebnis/ergebnis.js:0
+msgid "due on the day of the call"
+msgstr "fällig am Tag des Anrufs"
+
+#. module: wb_voip_transkript
+#. odoo-javascript
+#: code:addons/wb_voip_transkript/static/src/ergebnis/ergebnis.js:0
+msgid "due 1 day after the call"
+msgstr "fällig 1 Tag nach dem Anruf"
+
+#. module: wb_voip_transkript
+#. odoo-javascript
+#: code:addons/wb_voip_transkript/static/src/ergebnis/ergebnis.js:0
+msgid "due %s days after the call"
+msgstr "fällig %s Tage nach dem Anruf"
+
+#. module: wb_voip_transkript
+#. odoo-javascript
+#: code:addons/wb_voip_transkript/static/src/protokoll_patch.js:0
+msgid "The AI summary was added to this call log. Save and reload to see it."
+msgstr "Die KI-Zusammenfassung wurde diesem Protokoll hinzugefügt. Speichern und neu laden, um sie zu sehen."
+
+#. module: wb_voip_transkript
+#. odoo-javascript
+#: code:addons/wb_voip_transkript/static/src/ergebnis/ergebnis.xml:0
+msgid "AI transcript"
+msgstr "KI-Transkript"
+
+#. module: wb_voip_transkript
+#. odoo-javascript
+#: code:addons/wb_voip_transkript/static/src/ergebnis/ergebnis.xml:0
+msgid "Suggested tasks (generated automatically, please review)"
+msgstr "Vorgeschlagene Aufgaben (automatisch erstellt, bitte prüfen)"
+
+#. module: wb_voip_transkript
+#. odoo-javascript
+#: code:addons/wb_voip_transkript/static/src/ergebnis/ergebnis.xml:0
+msgid "for a colleague"
+msgstr "für einen Kollegen"
+
+#. module: wb_voip_transkript
+#. odoo-javascript
+#: code:addons/wb_voip_transkript/static/src/ergebnis/ergebnis.xml:0
+msgid "Created"
+msgstr "Angelegt"
+
+#. module: wb_voip_transkript
+#. odoo-javascript
+#: code:addons/wb_voip_transkript/static/src/ergebnis/ergebnis.xml:0
+msgid "Create selected tasks"
+msgstr "Ausgewählte Aufgaben anlegen"

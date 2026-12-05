@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Ergebnisansicht (Zustand, Aufgabenvorschläge) unter der Beschreibung des Protokolls -->
+    <record id="wb_voip_protokoll_view_form_transkript" model="ir.ui.view">
+        <field name="name">wb.voip.protokoll.form.transkript</field>
+        <field name="model">wb.voip.protokoll</field>
+        <field name="inherit_id" ref="wb_voip.wb_voip_protokoll_view_form"/>
+        <field name="arch" type="xml">
+            <field name="beschreibung" position="after">
+                <widget name="wb_voip_transkript_ergebnis"
+                        groups="wb_voip_transkript.group_wb_voip_transkript_user,wb_voip_transkript.group_wb_voip_transkript_manager"/>
+            </field>
+        </field>
+    </record>
+
+    <record id="wb_voip_protokoll_view_form_popup_transkript" model="ir.ui.view">
+        <field name="name">wb.voip.protokoll.form.popup.transkript</field>
+        <field name="model">wb.voip.protokoll</field>
+        <field name="inherit_id" ref="wb_voip.wb_voip_protokoll_view_form_popup"/>
+        <field name="arch" type="xml">
+            <field name="beschreibung" position="after">
+                <widget name="wb_voip_transkript_ergebnis"
+                        groups="wb_voip_transkript.group_wb_voip_transkript_user,wb_voip_transkript.group_wb_voip_transkript_manager"/>
+            </field>
+        </field>
+    </record>
+</odoo>
