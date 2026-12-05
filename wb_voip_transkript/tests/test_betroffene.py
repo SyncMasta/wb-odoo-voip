@@ -176,6 +176,12 @@ class TestBetroffene(AblaufBasis):
     # --- Ablehnung am Kontakt ---
 
     def test_ablehnen_stoppt_laufende(self):
+        # laufende Aufnahme eines anderen Kontakts (zweiter Anruf): bleibt unberührt
+        anruf_andere = self._anruf(self.user_t, partner=self.andere)
+        start_andere = anruf_andere.with_user(self.user_t).wb_voip_transkript_starten('zugestimmt')
+        andere = self.Auftrag.browse(start_andere['auftrag_id'])
+        self.assertEqual(self.Auftrag.with_user(self.user_t)._stueck_annehmen(
+            andere.id, start_andere['token'], 0, '0', b'ton'), 200)
         start = self.anruf.with_user(self.user_t).wb_voip_transkript_starten('zugestimmt')
         auftrag = self.Auftrag.browse(start['auftrag_id'])
         self.assertEqual(self.Auftrag.with_user(self.user_t)._stueck_annehmen(
@@ -192,8 +198,16 @@ class TestBetroffene(AblaufBasis):
         self.assertEqual(self.Auftrag.with_user(self.user_t)._stueck_annehmen(
             auftrag.id, start['token'], 1, '0', b'ton'), 409)
         self.assertFalse(self._stuecke(auftrag))
-        # fertige Aufnahmen bleiben (Löschen nur über den Knopf), andere Kontakte unberührt
+        # die Aufnahme des anderen Kontakts läuft weiter und nimmt Stücke an
+        self.assertEqual(andere.zustand, 'aufnahme')
+        self.assertFalse(andere.einwilligung_id.widerrufen_am)
+        self.assertEqual(self.Auftrag.with_user(self.user_t)._stueck_annehmen(
+            andere.id, start_andere['token'], 1, '0', b'ton'), 200)
+        self.assertEqual(len(self._stuecke(andere)), 2)
+        # lehnt auch er ab, stoppt seine
         self.andere.with_user(self.user_tm).write({'wb_voip_aufnahme_einwilligung': 'abgelehnt'})
+        self.assertEqual(andere.zustand, 'widerrufen')
+        self.assertFalse(self._stuecke(andere))
 
     def test_ablehnen_laesst_fertige(self):
         auftrag = self._angewendet()
@@ -268,3 +282,65 @@ class TestBetroffene(AblaufBasis):
         self.assertGreater(nachweise[frisch].loeschen_ab, fields.Date.today())
         self.assertEqual(Einwilligung.search_count([('id', '=', nachweise[abgelaufen].id)]), 0)
         self.assertTrue(self.env[AUFTRAG].search_count([('id', '=', mit_inhalt.id)]))
+
+    # --- Aktivitäten aus Aufgabenvorschlägen ---
+
+    def _mit_aktivitaeten(self):
+        """Apply a job with two task activities created automatically, plus one unrelated activity
+        at the contact; return ``(auftrag, erste, zweite, fremd)`` (activities as sudo)."""
+        self.firma.wb_voip_transkript_aufgaben_automatisch = True
+        self.fake.zusammenfassung = dict(self.fake.zusammenfassung, aufgaben=[
+            {'titel': 'Angebot senden', 'notiz': '', 'faellig_in_tagen': 3, 'fuer': 'ich'},
+            {'titel': 'Rückruf Montag', 'notiz': '', 'faellig_in_tagen': 5, 'fuer': 'ich'}])
+        fremd = self.kunde.sudo().activity_schedule(
+            'mail.mail_activity_data_todo', summary='Eigene Aufgabe', user_id=self.user_t.id)
+        auftrag = self._angewendet()
+        Aktivitaet = self.env['mail.activity'].sudo().with_context(active_test=False)
+        erste = Aktivitaet.search([('summary', '=', 'Angebot senden')])
+        zweite = Aktivitaet.search([('summary', '=', 'Rückruf Montag')])
+        self.assertEqual(len(erste), 1)
+        self.assertEqual(len(zweite), 1)
+        self.assertEqual(auftrag.sudo().with_context(active_test=False).aufgaben_activity_ids, erste | zweite)
+        # erste erledigt: Odoo 19 archiviert sie nur, der Text bleibt
+        erste._action_done()
+        self.assertTrue(erste.exists())
+        self.assertFalse(erste.active)
+        return auftrag, erste, zweite, fremd
+
+    def test_loeschen_entfernt_aktivitaeten(self):
+        auftrag, erste, zweite, fremd = self._mit_aktivitaeten()
+        self.kunde.with_user(self.user_tm).action_wb_voip_transkript_loeschen()
+        # offene und erledigte (archivierte) Aktivitäten aus dem Auftrag weg, fremde bleibt
+        self.assertFalse(erste.exists())
+        self.assertFalse(zweite.exists())
+        self.assertTrue(fremd.exists())
+        self.assertTrue(fremd.active)
+        self.assertTrue(auftrag.inhalt_geloescht_am)
+
+    def test_aufbewahrung_aktivitaeten(self):
+        auftrag, erste, zweite, fremd = self._mit_aktivitaeten()
+        self.firma.wb_voip_transkript_aufbewahrung_monate = 6
+        self._zurueck(auftrag, months=7)
+        self.Auftrag._cron_aufbewahrung()
+        self.assertTrue(auftrag.inhalt_geloescht_am)
+        # erledigte weg, offene bleibt (noch in Arbeit) und am Auftrag vermerkt
+        self.assertFalse(erste.exists())
+        self.assertTrue(zweite.exists())
+        self.assertEqual(auftrag.sudo().with_context(active_test=False).aufgaben_activity_ids, zweite)
+        self.assertTrue(fremd.exists())
+        # Nachweis abgelaufen: Auftrag bleibt, solange die offene Aktivität besteht
+        auftrag.einwilligung_id.sudo().write({'loeschen_ab': fields.Date.today() - timedelta(days=1)})
+        self.Auftrag._cron_aufbewahrung()
+        self.assertTrue(auftrag.exists())
+        # später erledigt: der nächste Lauf löscht sie, danach auch Auftrag und Nachweis
+        zweite._action_done()
+        nachweis = auftrag.einwilligung_id
+        self.Auftrag._cron_aufbewahrung()
+        self.assertFalse(zweite.exists())
+        self.Auftrag._cron_aufbewahrung()
+        self.assertFalse(auftrag.exists())
+        self.assertFalse(nachweis.exists())
+        # erledigte fremde Aktivität rührt der Cron nie an
+        fremd._action_done()
+        self.Auftrag._cron_aufbewahrung()
+        self.assertTrue(fremd.exists())

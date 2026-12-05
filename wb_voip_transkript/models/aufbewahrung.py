@@ -11,6 +11,7 @@ import logging
 from dateutil.relativedelta import relativedelta
 
 from odoo import api, fields, models
+from odoo.tools import SQL
 
 from . import NACHWEIS_JAHRE
 from .auftrag import WIDERRUF_ERLAUBT
@@ -53,10 +54,22 @@ class WbVoipTranskriptAuftragAufbewahrung(models.Model):
                     or (auftrag.stuecke and not auftrag.ton_geloescht_am)
                     or auftrag.zustand in LAUFEND)
 
-    def _inhalt_loeschen(self):
+    def _aufgaben_aktivitaeten(self, nur_erledigte=False):
+        """Return the activities created from this job's task suggestions (sudo, archived ones
+        included), only the done (archived) ones if ``nur_erledigte``."""
+        # sudo: Serverfeld und Aktivitäten an fremden Datensätzen; Aufrufer (Löschung, Cron) geprüft.
+        # active_test=False: Odoo 19 archiviert erledigte Aktivitäten nur, ihr Text bleibt.
+        aktivitaeten = self.sudo().with_context(active_test=False).aufgaben_activity_ids
+        return aktivitaeten.filtered(lambda aktivitaet: not aktivitaet.active) if nur_erledigte else aktivitaeten
+
+    def _inhalt_loeschen(self, alle_aktivitaeten=False):
         """Delete the content of this job wherever it was put: section in the call log, transcript
         attachment (call log, call or job), result notes, summary, tasks, raw result and audio, and
         the data at the provider (cron, or a to-do for the managers if the provider cannot delete).
+
+        Activities created from task suggestions: with ``alle_aktivitaeten`` (erasure at the
+        contact) all of them, open and done; otherwise (retention) they stay linked and the cron
+        deletes them once done (``_erledigte_aktivitaeten_loeschen``).
 
         A job still recording or being processed is revoked first (stops the recording in the
         phone tab, no further processing). The consent record stays; its deletion date is moved to
@@ -69,6 +82,9 @@ class WbVoipTranskriptAuftragAufbewahrung(models.Model):
         # (Manager-Knopf am Kontakt, Ablehnung, Cron) wurde geprüft
         auftrag = self.sudo()
         auftrag._sperren()
+        if alle_aktivitaeten:
+            # auch nach einer früheren Löschung durch die Frist (offene Aktivitäten blieben dort)
+            auftrag._aufgaben_aktivitaeten().unlink()
         if auftrag.inhalt_geloescht_am and not auftrag._hat_reste():
             return False
         if auftrag.zustand in WIDERRUF_ERLAUBT:
@@ -128,7 +144,23 @@ class WbVoipTranskriptAuftragAufbewahrung(models.Model):
             self._verarbeiten([('company_id', '=', firma.id), ('create_date', '<', grenze),
                                ('inhalt_geloescht_am', '=', False), ('zustand', 'not in', LAUFEND)],
                               ALLE_ZUSTAENDE, '_schritt_aufbewahrung')
+        self._erledigte_aktivitaeten_loeschen()
         self._nachweise_loeschen()
+
+    @api.model
+    def _erledigte_aktivitaeten_loeschen(self):
+        """Delete the done (archived) activities created from suggestions of jobs whose content is
+        deleted; open ones are still in use and stay (their ids stay at the job for a later run)."""
+        self.env.cr.execute(SQL(
+            "SELECT DISTINCT rel.activity_id FROM wb_voip_transkript_auftrag_aktivitaet_rel rel "
+            "JOIN wb_voip_transkript_auftrag auftrag ON auftrag.id = rel.auftrag_id "
+            "WHERE auftrag.inhalt_geloescht_am IS NOT NULL"))
+        ids = [zeile[0] for zeile in self.env.cr.fetchall()]
+        if ids:
+            # sudo: Aktivitäten an fremden Datensätzen löscht nur dieser Cron; nur die aus Vorschlägen
+            # gelöschter Aufträge, und nur erledigte
+            self.env['mail.activity'].sudo().with_context(active_test=False).search(
+                [('id', 'in', ids), ('active', '=', False)]).unlink()
 
     def _schritt_aufbewahrung(self):
         if self.inhalt_geloescht_am:
@@ -148,8 +180,9 @@ class WbVoipTranskriptAuftragAufbewahrung(models.Model):
         for nummer, nachweis_id in enumerate(ids, start=1):
             nachweis = Einwilligung.browse(nachweis_id).exists()
             auftraege = self.sudo().search([('einwilligung_id', '=', nachweis_id)])
+            # offene Aktivitäten aus Vorschlägen: Auftrag (mit ihren Kennungen) bleibt bis zur Erledigung
             if nachweis and not any(auftrag._hat_inhalt() or auftrag.anbieter_loeschen_ab
-                                    for auftrag in auftraege):
+                                    or auftrag._aufgaben_aktivitaeten() for auftrag in auftraege):
                 try:
                     with self.env.cr.savepoint():
                         # Aufträge zuerst: einwilligung_id ist ondelete='restrict'

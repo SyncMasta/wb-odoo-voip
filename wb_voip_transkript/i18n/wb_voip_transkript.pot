@@ -2398,3 +2398,8 @@ msgstr ""
 #: code:addons/wb_voip_transkript/static/src/aufnahme_dienst.js:0
 msgid "The recording was stopped and discarded."
 msgstr ""
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__aufgaben_activity_ids
+msgid "Created activities"
+msgstr ""

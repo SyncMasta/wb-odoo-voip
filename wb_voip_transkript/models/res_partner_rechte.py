@@ -55,18 +55,19 @@ class ResPartnerTranskriptRechte(models.Model):
             raise AccessError(self.env._("For transcript managers only."))
         self.check_access('read')
 
-    def _wb_voip_transkript_auftraege(self):
-        """Return the transcription jobs of these contacts the caller may see.
+    def _wb_voip_transkript_domain(self):
+        """Return the domain of the jobs of these contacts: the job's contact or the contact of its
+        call log or call (the user may have changed it there). Search it with sudo only."""
+        return ['|', '|', ('partner_id', 'in', self.ids), ('protokoll_id.partner_id', 'in', self.ids),
+                ('anruf_id.partner_id', 'in', self.ids)]
 
-        A job belongs to a contact if it is the job's contact or the contact of its call log or
-        call (the user may have changed it there). Found with sudo, then filtered by the record
-        rules of the caller (managers: all jobs of their companies).
-        """
+    def _wb_voip_transkript_auftraege(self):
+        """Return the transcription jobs of these contacts (``_wb_voip_transkript_domain``) the
+        caller may see: found with sudo, then filtered by the record rules of the caller
+        (managers: all jobs of their companies)."""
         # sudo: nur die Kennungen; Protokolle und Anrufe sind für Manager nicht alle lesbar. Was der
         # Aufrufer sehen darf, entscheiden direkt danach seine Datensatzregeln am Auftrag.
-        kandidaten = self.env['wb.voip.transkript.auftrag'].sudo().search([
-            '|', '|', ('partner_id', 'in', self.ids), ('protokoll_id.partner_id', 'in', self.ids),
-            ('anruf_id.partner_id', 'in', self.ids)])
+        kandidaten = self.env['wb.voip.transkript.auftrag'].sudo().search(self._wb_voip_transkript_domain())
         return self.env['wb.voip.transkript.auftrag'].search([('id', 'in', kandidaten.ids)], order='id')
 
     # --- Einwilligung „abgelehnt“ stoppt laufende Aufnahmen ---
@@ -82,9 +83,8 @@ class ResPartnerTranskriptRechte(models.Model):
         """Revoke every running call recording of these contacts: the server deletes the audio and
         refuses further chunks, the owner's phone tab gets the new state on the bus (ids only)."""
         # sudo: Aufnahmen anderer Benutzer; nur nach einer geprüften Ablehnung am Kontakt (write)
-        laufend = self.env['wb.voip.transkript.auftrag'].sudo().search([
-            ('art', '=', 'gespraech'), ('zustand', 'in', LAUFEND),
-            '|', ('partner_id', 'in', self.ids), ('anruf_id.partner_id', 'in', self.ids)])
+        laufend = self.env['wb.voip.transkript.auftrag'].sudo().search(
+            [('art', '=', 'gespraech'), ('zustand', 'in', LAUFEND)] + self._wb_voip_transkript_domain())
         for auftrag in laufend:
             auftrag._widerrufen()
             auftrag.message_post(body=self.env._(
@@ -179,7 +179,7 @@ class ResPartnerTranskriptRechte(models.Model):
         self._wb_voip_transkript_manager_pruefen()
         anzahl = 0
         for auftrag in self._wb_voip_transkript_auftraege():
-            if auftrag._inhalt_loeschen():
+            if auftrag._inhalt_loeschen(alle_aktivitaeten=True):
                 anzahl += 1
                 # sudo: Systemnotiz am geprüften Auftrag
                 auftrag.sudo().message_post(body=self.env._(

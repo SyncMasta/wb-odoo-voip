@@ -132,10 +132,15 @@ class WbVoipTranskriptAuftragAnwenden(models.Model):
     notiz_message_ids = fields.Many2many(
         'mail.message', 'wb_voip_transkript_auftrag_notiz_rel', 'auftrag_id', 'message_id',
         string='Result notes', groups='base.group_system', copy=False)
+    # Aus Vorschlägen angelegte Aktivitäten (nur Kennungen, bleibt beim Leeren von aufgaben_json):
+    # Löschung am Kontakt entfernt sie alle, die Frist nur erledigte (archivierte)
+    aufgaben_activity_ids = fields.Many2many(
+        'mail.activity', 'wb_voip_transkript_auftrag_aktivitaet_rel', 'auftrag_id', 'activity_id',
+        string='Created activities', groups='base.group_system', copy=False)
 
     @api.model
     def _wb_voip_nur_server(self):
-        return super()._wb_voip_nur_server() + ('notiz_message_ids',)
+        return super()._wb_voip_nur_server() + ('notiz_message_ids', 'aufgaben_activity_ids')
 
     # --- Orte ---
 
@@ -440,6 +445,8 @@ class WbVoipTranskriptAuftragAnwenden(models.Model):
                 AKTIVITAET_TYP, date_deadline=basis + timedelta(days=tage if ist_ganzzahl(tage) else 0),
                 summary=str(aufgabe['titel']), note=notiz, user_id=self.user_id.id)
             aufgabe.update({'kennung': '%d:%d' % (self.id, index), 'activity_id': aktivitaet.id})
+            # sudo: Serverfeld nur für Administratoren; Aufrufer (Cron, geprüfte Methode) wie oben
+            self.sudo().write({'aufgaben_activity_ids': [(4, aktivitaet.id)]})
             neu += 1
         if neu:
             self.write({'aufgaben_json': json.dumps(aufgaben, ensure_ascii=False)})
