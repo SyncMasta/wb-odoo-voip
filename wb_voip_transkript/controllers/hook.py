@@ -4,9 +4,10 @@ The token is either the job's own token (``auftrag._webhook_url()``) or, for pro
 webhook for the whole account, the provider's token (``anbieter._webhook_token()``); then the
 adapter names the job by its ID at the provider.
 
-Answers only ``{}``: 200 for a valid job token (whether or not the call is genuine) and for a
-provider token that names a job of this provider, 404 for anything else, 413 if the body is too
-large, 429 above the rate limit. The webhook only wakes the cron that fetches results; nothing
+Answers only ``{}``: 200 for a valid job token (whether or not the call is genuine; 413 if the
+body is too large) and always 200 for a valid provider token (a call that names no known job of
+this provider only wakes the fetching of its open jobs), 404 for an unknown token, 429 above the
+rate limit. The webhook only wakes the cron that fetches results; nothing
 from the body is stored. The log never contains the token, the IP or any
 content; werkzeug's access log shows the path masked (``_GeheimnisFilter``).
 """
@@ -109,10 +110,27 @@ def _antwort(status):
     return request.make_json_response({}, status=status)
 
 
+def _koerper():
+    """Return the body (cached for the adapter), or ``None`` if it is larger than
+    ``WEBHOOK_MAX_BYTES`` or of unknown length; then nothing of it is read.
+
+    The limit is checked here and not by the route (``max_content_length``): there Odoo would
+    answer 413 before the controller, but a provider token must always get 200."""
+    laenge = request.httprequest.content_length
+    if laenge is None or laenge > WEBHOOK_MAX_BYTES:
+        return None
+    try:
+        # werkzeug liest höchstens Content-Length Bytes; cache: der Adapter liest danach selbst
+        koerper = request.httprequest.get_data(cache=True)
+    except RequestEntityTooLarge:
+        return None
+    return koerper if len(koerper) <= WEBHOOK_MAX_BYTES else None
+
+
 class TranskriptHook(http.Controller):
 
     @http.route(WEBHOOK_ROUTE + '<string:code>/<string:token>', type='http', auth='none', methods=['POST'],
-                csrf=False, save_session=False, readonly=False, max_content_length=WEBHOOK_MAX_BYTES)
+                csrf=False, save_session=False, readonly=False)
     def hook(self, code, token, **_formular):
         # Begrenzung vor jeder Datenbanksuche: auch Raten von Tokens kostet
         if not _BEGRENZER.erlaubt(_ip_hash(request.httprequest.remote_addr), WEBHOOK_GRENZE_IP):
@@ -122,31 +140,54 @@ class TranskriptHook(http.Controller):
         Auftrag = request.env['wb.voip.transkript.auftrag']
         # Token je Auftrag; sonst Token des Anbieters (ein Webhook für das ganze Konto)
         auftrag = Auftrag._webhook_auftrag(code, token)
-        anbieter = auftrag.anbieter_id if auftrag else Auftrag._webhook_anbieter(code, token)
+        if auftrag:
+            return self._auftrag_hook(auftrag)
+        anbieter = Auftrag._webhook_anbieter(code, token)
         if not anbieter:
             return _antwort(404)
-        # Anbieter-Token ohne passenden Auftrag: wie ein unbekanntes Token, nichts wird verraten
-        unbekannt = 200 if auftrag else 404
-        try:
-            # cache: der Adapter liest den Körper danach selbst
-            koerper = request.httprequest.get_data(cache=True)
-        except RequestEntityTooLarge:
+        return self._anbieter_hook(Auftrag, anbieter)
+
+    def _auftrag_hook(self, auftrag):
+        """Webhook with the job's own token: 200, or 413 for a too large body."""
+        if _koerper() is None:
             return _antwort(413)
-        if len(koerper) > WEBHOOK_MAX_BYTES:
-            return _antwort(413)
+        anbieter = auftrag.anbieter_id
         adapter = anbieter._adapter()
         if adapter is None:
-            return _antwort(unbekannt)
+            return _antwort(200)
         try:
             extern_id = adapter._webhook_pruefen(anbieter, request)
         except Exception as fehler:  # noqa: BLE001 - nie Details nach außen; der Cron fragt ohnehin nach
-            _logger.warning("[wb_voip_transkript] Webhook Auftrag %s, Anbieter %s: Prüfung fehlgeschlagen (%s)",
-                            auftrag.id or '-', code, type(fehler).__name__)
-            return _antwort(unbekannt)
-        if not auftrag:
-            auftrag = Auftrag._webhook_auftrag_extern(anbieter, extern_id)
-            if not auftrag:
-                return _antwort(404)
+            _logger.warning("[wb_voip_transkript] Webhook Auftrag %s: Prüfung fehlgeschlagen (%s)",
+                            auftrag.id, type(fehler).__name__)
+            return _antwort(200)
         if auftrag._webhook_eingang(extern_id):
             _logger.info("[wb_voip_transkript] Webhook Auftrag %s: Abholen angestoßen", auftrag.id)
+        return _antwort(200)
+
+    def _anbieter_hook(self, Auftrag, anbieter):
+        """Webhook with the provider's token: always 200. The webhook of such a provider fires
+        for the whole account (also meetings outside Odoo), and error answers could make the
+        provider switch it off. Whatever cannot be matched to a job only wakes the normal
+        fetching of this provider's open jobs; nothing is taken from the body."""
+        if _koerper() is None:
+            return self._anbieter_abholen(Auftrag, anbieter)
+        adapter = anbieter._adapter()
+        if adapter is None:
+            return _antwort(200)
+        try:
+            extern_id = adapter._webhook_pruefen(anbieter, request)
+        except Exception as fehler:  # noqa: BLE001 - nie Details nach außen; der Cron fragt ohnehin nach
+            _logger.warning("[wb_voip_transkript] Webhook Anbieter %s: Prüfung fehlgeschlagen (%s)",
+                            anbieter.code, type(fehler).__name__)
+            return self._anbieter_abholen(Auftrag, anbieter)
+        auftrag = Auftrag._webhook_auftrag_extern(anbieter, extern_id)
+        if not auftrag:
+            return self._anbieter_abholen(Auftrag, anbieter)
+        if auftrag._webhook_eingang(extern_id):
+            _logger.info("[wb_voip_transkript] Webhook Auftrag %s: Abholen angestoßen", auftrag.id)
+        return _antwort(200)
+
+    def _anbieter_abholen(self, Auftrag, anbieter):
+        Auftrag._webhook_anbieter_abholen(anbieter)
         return _antwort(200)

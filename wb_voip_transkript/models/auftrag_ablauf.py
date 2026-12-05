@@ -642,6 +642,16 @@ class WbVoipTranskriptAuftragAblauf(models.Model):
         return self.with_user(api.SUPERUSER_ID).search(
             [('anbieter_id', '=', anbieter.id), ('extern_id', '=', extern_id)], limit=1)
 
+    @api.model
+    def _webhook_anbieter_abholen(self, anbieter):
+        """Wake the fetch cron if ``anbieter`` has sent jobs (webhook without a known job).
+
+        Only the cron is woken; the times of the next attempts stay as they are (backoff)."""
+        # sudo: wie _webhook_auftrag_extern; nur ob offene Aufträge des geprüften Anbieters bestehen
+        if self.with_user(api.SUPERUSER_ID).search_count(
+                [('anbieter_id', '=', anbieter.id), ('zustand', '=', 'gesendet')], limit=1):
+            self._ausloesen('cron_abholen')
+
     def _webhook_eingang(self, extern_id):
         """Wake fetching if the provider reported this job's ``extern_id``; return True if so.
 

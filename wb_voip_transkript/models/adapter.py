@@ -121,7 +121,7 @@ class WbVoipTranskriptAdapter(models.AbstractModel):
         Providers with one webhook for the whole account register
         ``auftrag._webhook_url_anbieter(anbieter, token)`` and keep the token with
         ``anbieter._webhook_token_speichern``; the controller then finds the job by the returned
-        ``extern_id`` within this provider (unknown → 404)."""
+        ``extern_id`` within this provider (unknown → 200, only the fetch cron is woken)."""
         return None
 
     # --- Hilfen für die Adapter ---

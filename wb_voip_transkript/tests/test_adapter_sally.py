@@ -519,7 +519,8 @@ class TestSallyWebhook(SallyBasis, HttpCase):
         abholen = self.env.ref('wb_voip_transkript.cron_abholen')
 
         def senden(url, daten):
-            antwort = self.url_open(url, data=json.dumps(daten), headers={'Content-Type': 'application/json'})
+            koerper = daten if isinstance(daten, str) else json.dumps(daten)
+            antwort = self.url_open(url, data=koerper, headers={'Content-Type': 'application/json'})
             self.env.invalidate_all()
             return antwort
 
@@ -535,18 +536,46 @@ class TestSallyWebhook(SallyBasis, HttpCase):
             'user_id': self.user_t.id, 'company_id': self.firma.id, 'art': 'gespraech',
             'anbieter_id': self._bereit(self.env['res.company'].create({'name': 'Andere Firma'})).id,
             'zustand': 'gesendet', 'extern_id': 'a1000000-0000-4000-8000-000000000099', 'format': 'mix'})
-        nicht_gefunden = [
-            ('falscher_token', pfad.replace(token, 'x' * 43), {'recordingId': REC}),
-            ('unbekannte_aufnahme', pfad, {'recordingId': 'a1000000-0000-4000-8000-000000000077'}),
-            ('anderer_anbieter', pfad, {'recordingId': fremd.extern_id}),
-            ('ohne_kennung', pfad, {'summary': 'x'}),
-        ]
+        # falsches oder fehlendes Token: 404 ohne Hinweis, nichts angestoßen
         with self._ausloeser() as ausloeser:
-            for name, url, daten in nicht_gefunden:
-                with self.subTest(name):
-                    antwort = senden(url, daten)
+            for url in (pfad.replace(token, 'x' * 43), pfad.rsplit('/', 1)[0] + '/kurz'):
+                with self.subTest(url=url):
+                    antwort = senden(url, {'recordingId': REC})
                     self.assertEqual((antwort.status_code, antwort.json()), (404, {}))
         ausloeser.assert_not_called()
+        # gültiges Anbieter-Token ohne bekannten Auftrag: immer 200, nur Abholen für offene Aufträge
+        # (Sallys Webhook feuert auch für Meetings außerhalb von Odoo; Fehlerantworten könnten ihn abschalten)
+        self.antworten[('GET', ZUSAMMENFASSUNG)] = FakeAntwort(404, {})
+        ohne_auftrag = [
+            ('unbekannte_aufnahme', {'recordingId': 'a1000000-0000-4000-8000-000000000077'}),
+            ('anderer_anbieter', {'recordingId': fremd.extern_id}),
+            ('ohne_kennung', {'summary': 'x'}),
+            ('nicht_aufloesbar', {'recordingSummaryId': ZUS_ID}),
+            ('kein_json', '<html>'),
+            ('zu_gross', {'recordingId': REC, 'x': 'y' * (70 * 1024)}),
+        ]
+        stand = (self.auftrag.zustand, self.auftrag.naechster_versuch, self.auftrag.zusammenfassung)
+        for name, daten in ohne_auftrag:
+            with self.subTest(name), self._ausloeser() as ausloeser:
+                antwort = senden(pfad, daten)
+                self.assertEqual((antwort.status_code, antwort.json()), (200, {}))
+                self.assertEqual([aufruf.args[0].id for aufruf in ausloeser.call_args_list], [abholen.id])
+                self.assertEqual((self.auftrag.zustand, self.auftrag.naechster_versuch,
+                                  self.auftrag.zusammenfassung), stand)
+                self.assertEqual(fremd.zustand, 'gesendet')
+        # zu groß: Körper nicht gelesen, also auch keine Anfrage an Sally
+        self.aufrufe.clear()
+        with self._ausloeser():
+            antwort = senden(pfad, {'recordingSummaryId': ZUS_ID, 'x': 'y' * (70 * 1024)})
+        self.assertEqual(antwort.status_code, 200)
+        self.assertEqual(self.aufrufe, [])
+        # ohne offene Aufträge des Anbieters: 200, kein Auslöser
+        self.auftrag.write({'zustand': 'transkribiert'})
+        with self._ausloeser() as ausloeser:
+            antwort = senden(pfad, {'recordingId': 'a1000000-0000-4000-8000-000000000077'})
+        self.assertEqual(antwort.status_code, 200)
+        ausloeser.assert_not_called()
+        self.auftrag.write({'zustand': 'gesendet'})
         # schon abgeholt: harmlos, kein Auslöser
         self.auftrag.write({'zustand': 'transkribiert'})
         with self._ausloeser() as ausloeser:
