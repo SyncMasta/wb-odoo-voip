@@ -23,7 +23,7 @@ class IrHttp(models.AbstractModel):
         # Lage, Größe und Zustand des Favoriten-Fensters (nur eigene Werte)
         info['wb_voip_favoriten'] = self.env.user._wb_voip_favoriten_info()
         # Übergabe beim Klick auf einen Favoriten (nur eigene Einstellung)
-        info['wb_voip_favorit_uebergabe'] = self.env.user.sudo().wb_voip_favorit_uebergabe or 'blind'
+        info['wb_voip_favorit_uebergabe'] = self.env.user.sudo().wb_voip_favorit_uebergabe or 'rueckfrage'
         # Wartezeit der Übergabe bei Annahme (nur eigene Einstellung)
         info['wb_voip_uebergabe_wartezeit'] = (
             self.env.user.sudo().wb_voip_uebergabe_wartezeit or UEBERGABE_WARTEZEIT_STANDARD)
