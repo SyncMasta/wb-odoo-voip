@@ -6,6 +6,8 @@ This guide describes how to create, edit, test and publish call scripts and obje
 It is written for the people who maintain scripts. The labels are those of the English interface. Setup and licensing
 of the base module are covered in the [setup guide](setup.md).
 
+The **?** button on the script form and in the toolbar of the flow editor opens this guide in a new browser tab.
+
 ## 1. Terms
 
 - **Call script:** guides agents through a conversation. Its content lives in versions.
@@ -57,7 +59,7 @@ of the base module are covered in the [setup guide](setup.md).
 5. Save. The script gets an empty draft (version 1).
 6. Click **Edit flow**. The flow editor opens.
 
-The form shows **Published version**, **Draft** and, in the **Versions** tab, all versions with number, state,
+The form shows **Published version**, **Draft** and, in the **Versions** tab, all versions with version number, state,
 **Published on** and **Published by**.
 
 ## 5. The flow editor
@@ -65,7 +67,8 @@ The form shows **Published version**, **Draft** and, in the **Versions** tab, al
 The editor has four areas:
 
 - **Toolbar at the top:** name of the version, buttons **New step**, **Save**, **Objections**, **Test** and
-  **Publish**. Next to them appear "Unsaved changes", "Saved." or "Read only".
+  **Publish**. Next to them appear "Unsaved changes", "Saved." or "Read only". On the far right, **?** (Help)
+  opens this guide.
 - **Canvas:** each step is a box showing its name and hints such as "Start", "2 question(s)" or "End". Dashed arrows
   show the default next step, solid arrows the transitions with button text and condition.
 - **Check before publishing** below the canvas: lists everything that prevents publishing. A click on an entry selects

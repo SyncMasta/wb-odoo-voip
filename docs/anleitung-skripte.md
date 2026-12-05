@@ -6,6 +6,9 @@ Diese Anleitung beschreibt, wie Sie im Modul `wb_voip_skript` Gesprächsskripte 
 testen und veröffentlichen. Sie richtet sich an Personen, die Skripte pflegen. Die Bezeichnungen sind die der deutschen
 Oberfläche. Einrichtung und Lizenz des Grundmoduls stehen in der [Einrichtungsanleitung](einrichtung.md).
 
+Der Knopf **?** im Skript-Formular und in der Leiste des Ablauf-Editors öffnet diese Anleitung in einem neuen
+Browser-Tab.
+
 ## 1. Begriffe
 
 - **Gesprächsskript:** führt Agenten durch ein Gespräch. Der Inhalt liegt in Fassungen.
@@ -67,7 +70,8 @@ Zustand, **Veröffentlicht am** und **Veröffentlicht von**.
 Der Editor hat vier Bereiche:
 
 - **Leiste oben:** Name der Fassung, Knöpfe **Neuer Schritt**, **Speichern**, **Einwände**, **Testen** und
-  **Veröffentlichen**. Daneben erscheinen „Ungespeicherte Änderungen“, „Gespeichert.“ oder „Nur lesen“.
+  **Veröffentlichen**. Daneben erscheinen „Ungespeicherte Änderungen“, „Gespeichert.“ oder „Nur lesen“. Ganz rechts
+  öffnet **?** (Hilfe) diese Anleitung.
 - **Fläche:** jeder Schritt ist ein Kasten. Darin stehen der Name und Hinweise wie „Start“, „2 Frage(n)“ oder „Ende“.
   Gestrichelte Pfeile zeigen den Standard-Nachfolger, durchgezogene Pfeile die Übergänge mit Knopftext und Bedingung.
 - **Prüfung vor dem Veröffentlichen** unter der Fläche: listet alles, was das Veröffentlichen verhindert. Ein Klick auf
@@ -103,7 +107,7 @@ Nur Entwürfe lassen sich bearbeiten. Eine veröffentlichte oder alte Fassung ze
 3. Prüfen Sie den Schlüssel im Feld daneben (Tooltip „Schlüssel (a-z, 0-9, _)“). Der Editor schlägt `frage_1`,
    `frage_2` usw. vor. Erlaubt sind 1 bis 40 Zeichen aus a-z, 0-9 und _, beginnend mit einem Buchstaben. Jeder
    Schlüssel darf je Fassung nur einmal vorkommen. Bedingungen verweisen auf diesen Schlüssel.
-4. Wählen Sie den Typ: **Text**, **Nummer** (Zahl), **Datum**, **Ja/Nein**, **Auswahl** oder **Mehrfachauswahl**.
+4. Wählen Sie den Typ: **Text**, **Zahl**, **Datum**, **Ja/Nein**, **Auswahl** oder **Mehrfachauswahl**.
 5. Bei **Auswahl** und **Mehrfachauswahl** tragen Sie die Antwortmöglichkeiten ein, **eine Option je Zeile**: 1 bis 50
    verschiedene Optionen mit je höchstens 200 Zeichen.
 6. Setzen Sie **Pflicht**, wenn der Agent die Frage beantworten muss, bevor es weitergeht.

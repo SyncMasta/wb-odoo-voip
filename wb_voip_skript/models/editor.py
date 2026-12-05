@@ -12,7 +12,7 @@ from odoo.addons.wb_voip.tools.rechte import nur_voip_benutzer
 from . import PRODUKT_CODE
 from .frage import MAX_OPTIONEN, TYPEN_MIT_OPTIONEN
 from .lauf import _antwort_normalisieren, _id_pruefen
-from ..tools import bedingung, zeichen, zuordnung
+from ..tools import bedingung, hilfe, zeichen, zuordnung
 
 GRUPPE_EDITOR = 'wb_voip_skript.group_editor'
 # Vorläufige Ids neuer Datensätze aus dem Editor (z. B. „neu_3“)
@@ -195,6 +195,7 @@ class WbVoipSkriptFassungEditor(models.Model):
             'einwaende': einwaende,
             'befunde': self._befunde(),
             'felder': self._editor_felder(),
+            'hilfe_url': hilfe.anleitung_url(self.env.lang),
         }
 
     def _editor_stand(self):
@@ -592,4 +593,14 @@ class WbVoipSkriptEditor(models.Model):
             'tag': 'wb_voip_skript.editor',
             'name': self.name,
             'params': {'fassung_id': entwurf.id},
+        }
+
+    @nur_voip_benutzer
+    def action_hilfe_oeffnen(self):
+        """Open the online user guide in a new browser tab (language of the user)."""
+        # Ohne Lizenzprüfung und ohne sudo: die Adresse ist fest und öffentlich
+        return {
+            'type': 'ir.actions.act_url',
+            'url': hilfe.anleitung_url(self.env.lang),
+            'target': 'new',
         }

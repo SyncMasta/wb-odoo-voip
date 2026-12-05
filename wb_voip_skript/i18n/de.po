@@ -559,6 +559,13 @@ msgstr ""
 
 #. module: wb_voip_skript
 #. odoo-javascript
+#: code:addons/wb_voip_skript/static/src/editor/editor.xml:0
+#: model_terms:ir.ui.view,arch_db:wb_voip_skript.wb_voip_skript_view_form
+msgid "Help"
+msgstr "Hilfe"
+
+#. module: wb_voip_skript
+#. odoo-javascript
 #: code:addons/wb_voip_skript/static/src/skript_lauf/skript_lauf.xml:0
 msgid "Hide text and objections"
 msgstr "Text und Einwände ausblenden"
@@ -798,10 +805,9 @@ msgstr "Es ist kein Startschritt gesetzt."
 #. module: wb_voip_skript
 #. odoo-javascript
 #: code:addons/wb_voip_skript/static/src/editor/editor.js:0
-#: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_fassung__nummer
 #: model:ir.model.fields.selection,name:wb_voip_skript.selection__wb_voip_skript_frage__typ__zahl
 msgid "Number"
-msgstr "Nummer"
+msgstr "Zahl"
 
 #. module: wb_voip_skript
 #: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_antwort__wert_zahl
@@ -1628,6 +1634,11 @@ msgstr "Wert"
 #: model_terms:ir.ui.view,arch_db:wb_voip_skript.wb_voip_skript_einwand_statistik_view_search
 msgid "Version"
 msgstr "Fassung"
+
+#. module: wb_voip_skript
+#: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_fassung__nummer
+msgid "Version number"
+msgstr "Nummer"
 
 #. module: wb_voip_skript
 #: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript__fassung_ids

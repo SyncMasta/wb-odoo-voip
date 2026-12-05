@@ -22,6 +22,9 @@
                     <button name="action_ablauf_bearbeiten" type="object" string="Edit flow"
                             class="btn-primary" invisible="not id"
                             groups="wb_voip_skript.group_editor"/>
+                    <!-- Öffnet die Online-Anleitung in einem neuen Tab (act_url, target new) -->
+                    <button name="action_hilfe_oeffnen" type="object" string="?" title="Help"
+                            aria-label="Help" class="btn-secondary o_wb_voip_skript_hilfe"/>
                 </header>
                 <sheet>
                     <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger"
