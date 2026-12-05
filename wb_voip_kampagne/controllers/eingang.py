@@ -2,7 +2,8 @@
 
 Answers only ``{"ok": true}`` / ``{"ok": false}`` with 200, 400, 404, 413, 429 or 500, never details.
 Before the secret is verified nothing happens except the lookup of the list by hash. The log never
-contains personal data or the IP: only list id, result and counts.
+contains personal data or the IP: only list id, result and counts; the access log of werkzeug shows
+the path with the secret masked (``_GeheimnisFilter``).
 """
 import hmac
 import json
@@ -30,6 +31,42 @@ MAX_FELDER = 200
 GEHEIMNIS_MUSTER = re.compile(r'[A-Za-z0-9_-]{32,128}')
 # Obergrenze gemerkter Schlüssel je Worker; darüber wird der Speicher geleert (die DB-Zählung bleibt)
 MAX_SPEICHER = 10000
+# C0-Steuerzeichen außer Tab, Zeilenvorschub und Wagenrücklauf: PostgreSQL lehnt NUL in Texten ab (sonst
+# 500), die übrigen sind in Namen und Notizen nur Störung
+STEUERZEICHEN = re.compile(r'[\x00-\x08\x0b\x0c\x0e-\x1f]')
+# Pfad des Webhooks mit Geheimnis im Access-Log von werkzeug
+GEHEIMNIS_IM_PFAD = re.compile(re.escape(ROUTE) + r'[^\s?#"]+')
+MASKE = ROUTE + '***'
+
+
+class _GeheimnisFilter(logging.Filter):
+    """Mask the secret of the webhook URL in werkzeug's access log (``"POST /…/eingang/<secret> …"``).
+
+    The secret is the only authentication of the webhook; a log line would hand it to anyone who
+    reads the server logs. werkzeug logs the request line as an argument of the record, so message
+    and string arguments are masked.
+    """
+
+    def filter(self, record):
+        if isinstance(record.msg, str):
+            record.msg = GEHEIMNIS_IM_PFAD.sub(MASKE, record.msg)
+        if isinstance(record.args, tuple):
+            record.args = tuple(GEHEIMNIS_IM_PFAD.sub(MASKE, arg) if isinstance(arg, str) else arg
+                                for arg in record.args)
+        return True
+
+
+GEHEIMNIS_FILTER = _GeheimnisFilter()
+
+
+def _filter_anmelden():
+    """Add the mask to the ``werkzeug`` logger once per process (also on a module reload)."""
+    logger = logging.getLogger('werkzeug')
+    if not any(isinstance(f, _GeheimnisFilter) for f in logger.filters):
+        logger.addFilter(GEHEIMNIS_FILTER)
+
+
+_filter_anmelden()
 
 
 class _Ratenbegrenzer:
@@ -70,17 +107,29 @@ def _antwort(ok, status):
     return request.make_json_response({'ok': ok}, status=status)
 
 
+def _ohne_steuerzeichen(text):
+    """Return ``text`` without C0 control characters other than tab and line breaks.
+
+    Stripped, not rejected: form tools pass such characters on from copy and paste, and a lead must
+    not get lost over an invisible character.
+    """
+    return STEUERZEICHEN.sub('', text)
+
+
 def _felder(roh):
     """Return the scalar request fields as ``{name: text}`` (at most ``MAX_FELDER``)."""
     felder = {}
     for name, wert in roh.items():
         if len(felder) >= MAX_FELDER:
             break
-        if not isinstance(name, str) or not name or len(name) > MAX_FELDNAME:
+        if not isinstance(name, str):
+            continue
+        name = _ohne_steuerzeichen(name)
+        if not name or len(name) > MAX_FELDNAME:
             continue
         if isinstance(wert, bool) or not isinstance(wert, (str, int, float)):
             continue
-        felder[name] = str(wert)
+        felder[name] = _ohne_steuerzeichen(str(wert))
     return felder
 
 
@@ -133,7 +182,7 @@ class KampagneEingang(http.Controller):
         daten = _koerper_lesen()
         schluessel = request.httprequest.headers.get('Idempotency-Key') or (
             daten.get('id') if isinstance(daten, dict) else None)
-        schluessel = (schluessel or '').strip() or None
+        schluessel = _ohne_steuerzeichen(schluessel or '').strip() or None
         if not isinstance(daten, dict) or (schluessel and len(schluessel) > MAX_SCHLUESSEL):
             Eingang._protokollieren(liste, 'abgelehnt', ip, jetzt)
             _logger.info("Webhook Liste %s: abgelehnt (ungültiger Körper)", liste.id)

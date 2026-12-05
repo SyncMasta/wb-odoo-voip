@@ -8,13 +8,15 @@ _logger = logging.getLogger(__name__)
 
 
 class WbVoipProtokoll(models.Model):
-    """Reached calls outside list work set the waiting time of the number in the call lists."""
+    """Reached calls outside list work set the waiting time of the number in the call lists; every
+    call extends the retention of the number's consent evidence."""
 
     _inherit = 'wb.voip.protokoll'
 
     @api.model_create_multi
     def create(self, vals_list):
         protokolle = super().create(vals_list)
+        protokolle._wb_voip_kampagne_verwendet()
         protokolle.filtered(lambda p: p.ergebnis == 'erreicht')._wb_voip_kampagne_erreicht()
         return protokolle
 
@@ -47,6 +49,21 @@ class WbVoipProtokoll(models.Model):
                                                protokoll.datum or fields.Datetime.now())
             except Exception as fehler:  # noqa: BLE001 - das Protokoll des Anrufs geht vor
                 _logger.warning("Sperrfrist nach Protokoll %s nicht gesetzt (%s)", protokoll.id,
+                                type(fehler).__name__)
+
+    def _wb_voip_kampagne_verwendet(self):
+        """Each call uses the consent of its number again: keep its evidence 5 years from the call
+        (§ 7a UWG, K52). Like the waiting time, a failure is logged and never stops the call log."""
+        Nachweis = self.env['wb.voip.kampagne.einwilligung_nachweis']
+        # sudo: Anruf und Firmen liest der Server; geändert wird nur die Aufbewahrung der Nachweise
+        for protokoll in self.sudo():
+            try:
+                with self.env.cr.savepoint():
+                    firmen = protokoll.anruf_id.company_id or protokoll.user_id.company_ids
+                    Nachweis._verwendung(protokoll._wb_voip_kampagne_nummer(), firmen,
+                                         protokoll.datum or fields.Datetime.now())
+            except Exception as fehler:  # noqa: BLE001 - das Protokoll des Anrufs geht vor
+                _logger.warning("Nachweis-Aufbewahrung nach Protokoll %s nicht verlängert (%s)", protokoll.id,
                                 type(fehler).__name__)
 
     def _wb_voip_kampagne_nummer(self):

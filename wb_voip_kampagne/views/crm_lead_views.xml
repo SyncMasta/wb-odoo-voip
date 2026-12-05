@@ -26,6 +26,9 @@
                     <field name="wb_voip_einwilligung_text" placeholder="Wording of the consent"/>
                     <field name="wb_voip_einwilligung_nachweis" groups="wb_voip_kampagne.group_manager"
                            placeholder="Raw data of the source"/>
+                    <!-- K53: Angaben eines Webhook-Eingangs bis zur Übergabe an den Verkäufer, nur Verwalter -->
+                    <field name="wb_voip_kampagne_eingang_text" groups="wb_voip_kampagne.group_manager"
+                           invisible="not wb_voip_kampagne_eingang_text"/>
                 </page>
             </xpath>
         </field>

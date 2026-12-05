@@ -366,6 +366,10 @@ class WbVoipKampagneEintragHolen(models.Model):
         beschreibung = False
         if not is_html_empty(lead.description):
             beschreibung = html2plaintext(lead.description)
+        # sudo: Angaben des Webhook-Eingangs (K53) sind nur für Verwalter lesbar; der Aufrufer ist Inhaber
+        # der Sperre (holen setzt oder prüft sie, die Regel für Agenten hat den Vorgang oben freigegeben)
+        eingang = eintrag.lead_id.wb_voip_kampagne_eingang_text
+        formular = '\n\n'.join(filter(None, [eingang, beschreibung])) or False
         return {
             'eintrag_id': eintrag.id,
             'lead_id': lead.id,
@@ -383,7 +387,7 @@ class WbVoipKampagneEintragHolen(models.Model):
             'versuche_max': liste.versuche_max,
             'letztes_ergebnis': eintrag.letztes_ergebnis or False,
             'letzter_versuch': fields.Datetime.to_string(eintrag.letzter_versuch) or False,
-            'formular_felder': beschreibung,
+            'formular_felder': formular,
             'skript_fassung_id': liste.skript_id.active and liste.skript_id.aktuelle_id.id or False,
             # Notiz der letzten Buchung ohne Protokoll; nur für den Inhaber der Sperre (diese Karte)
             'letzte_notiz': eintrag.letzte_notiz or False,

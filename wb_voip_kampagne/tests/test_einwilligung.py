@@ -1,4 +1,6 @@
 import datetime
+import hashlib
+import hmac
 
 from dateutil.relativedelta import relativedelta
 from psycopg2 import IntegrityError
@@ -74,8 +76,10 @@ class TestEinwilligung(KampagneCase):
         spaeter = spaet + datetime.timedelta(days=1)
         Sperre._sperre_setzen('+491701110013', spaeter)
         self.assertEqual(Sperre.search([('nummer_e164', '=', '+491701110013')]).nicht_vor, spaeter)
-        # Agenten dürfen lesen, nicht schreiben
-        self.assertTrue(Sperre.with_user(self.agent1).search_count([('nummer_e164', '=', '+491701110013')]))
+        # Agenten dürfen weder lesen noch schreiben (K55: Holen und Buchen prüfen per SQL/sudo)
+        with self.assertRaises(AccessError):
+            Sperre.with_user(self.agent1).search_count([('nummer_e164', '=', '+491701110013')])
+        self.assertTrue(Sperre.with_user(self.manager).search_count([('nummer_e164', '=', '+491701110013')]))
         with self.assertRaises(AccessError):
             Sperre.with_user(self.agent1).create({
                 'nummer_e164': '+491701110014', 'nicht_vor': spaet})
@@ -91,9 +95,11 @@ class TestEinwilligung(KampagneCase):
         self.assertTrue(Liste._ist_gesperrt('+491701110015'))
         self.assertFalse(Liste._ist_gesperrt('+491701110016'))
         self.assertFalse(Liste._ist_gesperrt(False))
-        # Agent: nur lesen
+        # Agent: kein Zugriff (K55)
         with self.assertRaises(AccessError):
             Liste.with_user(self.agent1).create({'nummer_e164': '+491701110017'})
+        with self.assertRaises(AccessError):
+            Liste.with_user(self.agent1).search([])
         self.assertTrue(Liste.with_user(self.manager).create({'nummer_e164': '+491701110017'}))
 
     def test_nachweis_bleibt_nach_loeschen(self):
@@ -110,10 +116,12 @@ class TestEinwilligung(KampagneCase):
         self.assertEqual(neu.text, 'Ja, anrufen')
         self.assertEqual(neu.quelle, 'Formular')
         self.assertEqual(neu.loeschen_ab, datum + relativedelta(years=5))
+        self.assertEqual(neu.anlass, 'geloescht')
         self.assertEqual(len(neu.nummer_hash), 64)
-        salz = self.env['ir.config_parameter'].sudo().get_param('database.uuid')
-        import hashlib
-        self.assertEqual(neu.nummer_hash, hashlib.sha256(f'{salz}{nummer}'.encode()).hexdigest())
+        # HMAC mit dem Geheimnis der Datenbank (K55), kein ungeschützter Hash
+        geheim = self.env['ir.config_parameter'].sudo().get_param('database.secret')
+        self.assertEqual(neu.nummer_hash, hmac.new(geheim.encode(), nummer.encode(), hashlib.sha256).hexdigest())
+        self.assertNotEqual(neu.nummer_hash, hashlib.sha256(nummer.encode()).hexdigest())
         # Kein Klartext der Nummer in irgendeinem Feld
         for feld in ('nummer_hash', 'text', 'quelle'):
             self.assertNotIn('1701110018', neu[feld] or '')
@@ -197,3 +205,78 @@ class TestEinwilligung(KampagneCase):
         # Server (sudo) darf
         lead.sudo().write({'wb_voip_erstkontakt_id': self.agent1.id})
         self.assertEqual(lead.wb_voip_erstkontakt_id, self.agent1)
+
+    # ------------------------------------------------------------------ Nachweis beim Überschreiben (K52)
+
+    def _nachweise(self, nummer):
+        from ..models.crm_lead import nummer_hash
+        return self.env[NACHWEIS].search([('nummer_hash', '=', nummer_hash(self.env, nummer))], order='id')
+
+    def test_einwilligung_felder_mit_verlauf(self):
+        Lead = self.env['crm.lead']
+        for feld in ('wb_voip_einwilligung', 'wb_voip_einwilligung_datum', 'wb_voip_einwilligung_text',
+                     'wb_voip_einwilligung_quelle'):
+            self.assertTrue(Lead._fields[feld].tracking, feld)
+        lead = self._lead('+49 170 1110040', 'ausdruecklich', wb_voip_einwilligung_text='Alt')
+        lead.write({'wb_voip_einwilligung_text': 'Neu', 'wb_voip_einwilligung_quelle': 'Telefon'})
+        # Verlaufswerte entstehen erst im Precommit
+        self.env.flush_all()
+        self.env.cr.precommit.run()
+        geaendert = lead.message_ids.tracking_value_ids.field_id.mapped('name')
+        self.assertIn('wb_voip_einwilligung_text', geaendert)
+        self.assertIn('wb_voip_einwilligung_quelle', geaendert)
+
+    def test_ueberschreiben_sichert_nachweis(self):
+        Nachweis = self.env[NACHWEIS]
+        jetzt = fields.Datetime.now()
+        vor_einem_jahr = jetzt - relativedelta(years=1)
+        lead = self._lead('+49 170 1110041', 'ausdruecklich', wb_voip_einwilligung_text='Formular A',
+                          wb_voip_einwilligung_quelle='Website', wb_voip_einwilligung_datum=vor_einem_jahr,
+                          partner_name='Beispiel AG')
+        nummer = lead.wb_voip_nummer_e164
+        # Gleiche Werte: nichts zu sichern
+        lead.write({'wb_voip_einwilligung_text': 'Formular A'})
+        self.assertFalse(self._nachweise(nummer))
+        # Wortlaut von Hand überschrieben: der alte Stand bleibt als Nachweis
+        lead.write({'wb_voip_einwilligung_text': 'Formular B'})
+        alt = self._nachweise(nummer)
+        self.assertEqual(len(alt), 1)
+        self.assertEqual((alt.art, alt.text, alt.quelle, alt.anlass, alt.datum),
+                         ('ausdruecklich', 'Formular A', 'Website', 'ersetzt', vor_einem_jahr))
+        self.assertEqual(alt.loeschen_ab, vor_einem_jahr + relativedelta(years=5))
+        # Neue Art ohne Datum: das alte Datum gilt nicht weiter
+        lead.write({'wb_voip_einwilligung': 'b2b_mutmasslich'})
+        self.assertGreaterEqual(lead.wb_voip_einwilligung_datum, jetzt)
+        self.assertEqual(len(self._nachweise(nummer)), 2)
+        self.assertEqual(self._nachweise(nummer)[-1].text, 'Formular B')
+        # Zurück auf „keine“: gesichert, ohne Datum
+        lead.write({'wb_voip_einwilligung': 'keine'})
+        self.assertFalse(lead.wb_voip_einwilligung_datum)
+        self.assertEqual(self._nachweise(nummer)[-1].art, 'b2b_mutmasslich')
+        # „keine“ selbst ist kein Nachweis
+        vorher = Nachweis.search_count([])
+        lead.write({'wb_voip_einwilligung_text': 'egal'})
+        self.assertEqual(Nachweis.search_count([]), vorher)
+
+    def test_loeschen_ab_ab_letzter_verwendung(self):
+        jetzt = fields.Datetime.now()
+        alt = jetzt - relativedelta(years=4)
+        lead = self._lead('+49 170 1110042', 'ausdruecklich', wb_voip_einwilligung_datum=alt,
+                          wb_voip_einwilligung_text='Alt')
+        nummer = lead.wb_voip_nummer_e164
+        lead.write({'wb_voip_einwilligung_text': 'Neu'})
+        nachweis = self._nachweise(nummer)
+        self.assertEqual(nachweis.loeschen_ab, alt + relativedelta(years=5))
+        # Ein Anruf verwendet die Einwilligung der Nummer: Aufbewahrung 5 Jahre ab dem Anruf
+        self.env['wb.voip.protokoll'].sudo().create({
+            'user_id': self.env.user.id, 'res_model': 'crm.lead', 'res_id': lead.id, 'richtung': 'ausgehend',
+            'ergebnis': 'nicht_erreicht', 'datum': jetzt})
+        self.assertGreaterEqual(nachweis.loeschen_ab, jetzt + relativedelta(years=5) - datetime.timedelta(seconds=1))
+        # Beim Löschen zählt der letzte Versuch in einer Anrufliste, wenn er nach der Einwilligung liegt
+        liste = self.env['wb.voip.kampagne.liste'].create({'name': 'Nachweis Liste', 'filter_domain': False})
+        liste._eintraege_einfuegen(lead.ids, 'manuell')
+        versuch = jetzt - relativedelta(months=6)
+        self.env['wb.voip.kampagne.eintrag'].search([('lead_id', '=', lead.id)]).letzter_versuch = versuch
+        lead.unlink()
+        geloescht = self._nachweise(nummer).filtered(lambda n: n.anlass == 'geloescht')
+        self.assertEqual(geloescht.loeschen_ab, versuch + relativedelta(years=5))

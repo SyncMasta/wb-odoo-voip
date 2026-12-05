@@ -87,8 +87,9 @@ class TestWebhook(KampagneCase, HttpCase):
         self.assertIn('Webhook Liste', lead.wb_voip_einwilligung_quelle)
         self.assertEqual(lead.source_id.name, 'Meta')
         self.assertEqual(lead.campaign_id.name, 'Herbst')
-        # Freitext nur in der Beschreibung, nie im Chatter (Art. 9 DSGVO)
-        self.assertIn('Diagnose vertraulich', lead.description)
+        # Freitext nur im Feld der Verwalter (K53), nie in Beschreibung oder Chatter (Art. 9 DSGVO)
+        self.assertIn('Diagnose vertraulich', lead.sudo().wb_voip_kampagne_eingang_text)
+        self.assertFalse(lead.description)
         for nachricht in lead.message_ids:
             self.assertNotIn('Diagnose', nachricht.body or '')
             self.assertNotIn('willige', nachricht.body or '')
@@ -192,8 +193,10 @@ class TestWebhook(KampagneCase, HttpCase):
         self.assertEqual(antwort.status_code, 200)
         self.assertEqual(antwort.json(), {'ok': True})
         self.assertEqual(len(self._eintraege()), 1)
-        self.assertIn('Erster Hinweis', lead.description)
-        self.assertIn('Zweiter Hinweis', lead.description)
+        angaben = lead.sudo().wb_voip_kampagne_eingang_text
+        self.assertIn('Erster Hinweis', angaben)
+        self.assertIn('Zweiter Hinweis', angaben)
+        self.assertFalse(lead.description)
         self.assertFalse(any('Hinweis' in (m.body or '') for m in lead.message_ids))
         self.assertTrue(any('Webhook Liste' in (m.body or '') for m in lead.message_ids))
         self.assertEqual(kontakt.read(['name', 'phone', 'email', 'write_date'])[0], vorher)
@@ -368,27 +371,64 @@ class TestWebhook(KampagneCase, HttpCase):
         self.assertEqual(lead.wb_voip_einwilligung, 'ausdruecklich')
         self.assertEqual(lead.wb_voip_einwilligung_text, 'Neue Zustimmung')
 
-    def test_webhook_freie_felder_in_beschreibung_k36(self):
+    def test_webhook_freie_felder_bei_angaben_k53(self):
         self._senden({'telefon': '+49 170 3330001', 'name': 'Frei', 'id': 'schluessel-1',
                       'budget': '<b>50k</b>', 'lang': 'x' * 2000, 'notiz': 'Hallo'})
         lead = self._eintraege().lead_id
-        self.assertIn('budget: &lt;b&gt;50k&lt;/b&gt;', lead.description)
-        self.assertNotIn('<b>50k', lead.description)
-        self.assertIn('lang: ' + 'x' * 500, lead.description)
-        self.assertNotIn('x' * 501, lead.description)
-        self.assertNotIn('schluessel-1', lead.description)
-        self.assertNotIn('telefon', lead.description)
-        self.assertIn('Hallo', lead.description)
+        angaben = lead.sudo().wb_voip_kampagne_eingang_text
+        # Klartext (die Karte zeigt ihn escapet), nie in der Beschreibung
+        self.assertIn('budget: <b>50k</b>', angaben)
+        self.assertIn('lang: ' + 'x' * 500, angaben)
+        self.assertNotIn('x' * 501, angaben)
+        self.assertNotIn('schluessel-1', angaben)
+        self.assertNotIn('telefon', angaben)
+        self.assertIn('Hallo', angaben)
+        self.assertFalse(lead.description)
         # Gesamtgrenze
         viele = {f'f{n}': 'y' * 400 for n in range(30)}
         self._senden(dict(viele, telefon='+49 170 3330002'))
         lead2 = self._eintraege().filtered(lambda e: e.nummer_e164 == '+491703330002').lead_id
-        self.assertGreater(lead2.description.count(': y'), 0)
-        self.assertLess(lead2.description.count(': y'), 30)
+        angaben2 = lead2.sudo().wb_voip_kampagne_eingang_text
+        self.assertGreater(angaben2.count(': y'), 0)
+        self.assertLess(angaben2.count(': y'), 30)
         # Dublette hängt freie Felder an, nie in den Chatter
         self._senden({'telefon': '+49 170 3330001', 'rueckruf': 'abends'})
-        self.assertIn('rueckruf: abends', lead.description)
+        self.assertIn('rueckruf: abends', lead.sudo().wb_voip_kampagne_eingang_text)
+        self.assertIn('Hallo', lead.sudo().wb_voip_kampagne_eingang_text)
         self.assertFalse(any('abends' in (m.body or '') for m in lead.message_ids))
+        # Hat der Vorgang schon einen Verkäufer, gehen neue Angaben escapet in die Beschreibung
+        lead.user_id = self.vk1
+        self._senden({'telefon': '+49 170 3330001', 'wunsch': '<i>Angebot</i>'})
+        self.assertIn('wunsch: &lt;i&gt;Angebot&lt;/i&gt;', lead.description)
+        self.assertNotIn('<i>Angebot', lead.description)
+
+    def test_webhook_angaben_nur_sperrinhaber_und_verkaeufer_k53(self):
+        self.liste.write({'anrufzeit_von': 0.0, 'anrufzeit_bis': 24.0, 'anrufzeit_sa': True,
+                          'anrufzeit_so': True, 'agent_ids': [(6, 0, (self.agent1 | self.agent2).ids)]})
+        self._senden({'telefon': '+49 170 3340001', 'name': 'Art Neun', 'einwilligung_art': 'ausdruecklich',
+                      'notiz': 'Diagnose geheim', 'kasse': 'privat'})
+        eintrag = self._eintraege()
+        lead = eintrag.lead_id
+        self.assertFalse(lead.user_id)
+        # Ohne Sperre: Agenten sehen den Vorgang (K3), aber nicht die Angaben; die Beschreibung ist leer
+        for agent in (self.agent1, self.agent2):
+            self.assertFalse(lead.with_user(agent).description)
+            with self.assertRaises(AccessError):
+                lead.with_user(agent).read(['wb_voip_kampagne_eingang_text'])
+        # Inhaber der Sperre: Angaben auf der Karte
+        karte = self.env['wb.voip.kampagne.eintrag'].with_user(self.agent1).wb_voip_kampagne_holen(self.liste.id)
+        self.assertEqual(karte['eintrag_id'], eintrag.id)
+        self.assertIn('Diagnose geheim', karte['formular_felder'])
+        self.assertIn('kasse: privat', karte['formular_felder'])
+        with self.assertRaises(AccessError):
+            lead.with_user(self.agent2).read(['wb_voip_kampagne_eingang_text'])
+        # Übergabe an den Verkäufer (weiter): Angaben in die Beschreibung, Feld leer
+        abschluss = self.liste.abschluss_ids.filtered(lambda a: a.code == 'termin')
+        eintrag.with_user(self.agent1).wb_voip_kampagne_ergebnis(abschluss.id)
+        self.assertTrue(lead.user_id)
+        self.assertIn('Diagnose geheim', lead.description)
+        self.assertIn('kasse: privat', lead.description)
+        self.assertFalse(lead.sudo().wb_voip_kampagne_eingang_text)
 
     def test_webhook_firma_wiederverwenden_k37(self):
         firma = self.env['res.partner'].create({'name': 'Muster & Co_KG', 'is_company': True})
@@ -408,3 +448,89 @@ class TestWebhook(KampagneCase, HttpCase):
         self.assertNotIn(andere, eltern)
         self.assertNotIn(fremd, eltern)
         self.assertEqual(len(eltern), 3)
+
+    # ------------------------------------------------------------------ Fix-Welle (K52, K55)
+
+    def test_webhook_ersetzte_einwilligung_bleibt_nachweis_k52(self):
+        from ..models.crm_lead import nummer_hash
+        self._senden({'telefon': '+49 170 2230001', 'name': 'Nachweis', 'einwilligung_art': 'ausdruecklich',
+                      'einwilligung_text': 'Erste Zustimmung'})
+        lead = self._eintraege().lead_id
+        Nachweis = self.env['wb.voip.kampagne.einwilligung_nachweis']
+        domain = [('nummer_hash', '=', nummer_hash(self.env, '+491702230001'))]
+        self.assertFalse(Nachweis.search(domain))
+        self._senden({'telefon': '+49 170 2230001', 'einwilligung_art': 'ausdruecklich',
+                      'einwilligung_text': 'Zweite Zustimmung'})
+        self.assertEqual(lead.wb_voip_einwilligung_text, 'Zweite Zustimmung')
+        alt = Nachweis.search(domain)
+        self.assertEqual(len(alt), 1)
+        self.assertEqual((alt.text, alt.anlass), ('Erste Zustimmung', 'ersetzt'))
+
+    def test_webhook_oeffnet_erschoepften_eintrag_k55(self):
+        self._senden({'telefon': '+49 170 2240001', 'name': 'Erschoepft', 'einwilligung_art': 'ausdruecklich'})
+        self._senden({'telefon': '+49 170 2240002', 'name': 'Entfernt', 'einwilligung_art': 'ausdruecklich'})
+        erschoepft = self._eintraege().filtered(lambda e: e.nummer_e164 == '+491702240001')
+        entfernt = self._eintraege().filtered(lambda e: e.nummer_e164 == '+491702240002')
+        erschoepft.write({'zustand': 'erschoepft', 'versuche': 5})
+        entfernt.write({'zustand': 'entfernt', 'versuche': 2})
+        Nummer = self.env['wb.voip.kampagne.nummer']
+        bis = fields.Datetime.now() + timedelta(days=3)
+        for nummer in ('+491702240001', '+491702240002'):
+            Nummer._sperre_setzen(nummer, bis, company=self.liste.company_id)
+        # Ohne neue Einwilligung: bleibt erschöpft
+        self._senden({'telefon': '+49 170 2240001', 'notiz': 'Nur Notiz'})
+        self.assertEqual(erschoepft.zustand, 'erschoepft')
+        # Neue gültige Einwilligung: wieder offen, Versuche und Wartezeit zurückgesetzt
+        self._senden({'telefon': '+49 170 2240001', 'einwilligung_art': 'ausdruecklich'})
+        self.assertEqual((erschoepft.zustand, erschoepft.versuche), ('offen', 0))
+        self.assertFalse(Nummer.search([('nummer_e164', '=', '+491702240001')]))
+        # Entfernt bleibt entfernt (Entscheidung des Verwalters)
+        self._senden({'telefon': '+49 170 2240002', 'einwilligung_art': 'ausdruecklich'})
+        self.assertEqual((entfernt.zustand, entfernt.versuche), ('entfernt', 2))
+        self.assertTrue(Nummer.search([('nummer_e164', '=', '+491702240002')]))
+
+    def test_webhook_steuerzeichen_nie_500(self):
+        antwort = self._senden({'telefon': '+49 170 2250001', 'name': 'Nul\x00l\x07', 'fr\x00ei': 'a\x00b',
+                                'notiz': 'Zeile 1\nZeile\t2\x1f'})
+        self.assertEqual(antwort.status_code, 200)
+        lead = self._eintraege().lead_id
+        self.assertEqual(lead.partner_id.name, 'Null')
+        angaben = lead.sudo().wb_voip_kampagne_eingang_text
+        self.assertIn('Zeile 1\nZeile\t2', angaben)
+        self.assertIn('frei: ab', angaben)
+        self.assertNotIn('\x00', angaben)
+        # Formular und rohes JSON mit NUL
+        antwort = self._senden({'telefon': '+49 170 2250002', 'name': 'Form\x00ular'}, form=True)
+        self.assertEqual(antwort.status_code, 200)
+        antwort = self._senden(roh=b'{"telefon": "+49 170 2250003", "na\\u0000me": "Roh\\u0000"}')
+        self.assertEqual(antwort.status_code, 200)
+        self.assertEqual(len(self._eintraege()), 3)
+
+    def test_webhook_geheimnis_nicht_im_access_log(self):
+        geheimnis = self.pfad.rsplit('/', 1)[1]
+        logger = __import__('logging').getLogger('werkzeug')
+        self.assertTrue(any(isinstance(f, eingang_controller._GeheimnisFilter) for f in logger.filters))
+        # Wie werkzeug/Odoo: Adresse, Datum, dann die Anfragezeile als Argument
+        satz = __import__('logging').LogRecord(
+            'werkzeug', 20, __file__, 1, '%s - - [%s] "%s" %s %s',
+            ('127.0.0.1', '05/Dec/2026 10:00:00', f'POST {self.pfad} HTTP/1.1', '200', '-'), None)
+        self.assertTrue(eingang_controller.GEHEIMNIS_FILTER.filter(satz))
+        text = satz.getMessage()
+        self.assertNotIn(geheimnis, text)
+        self.assertIn('POST /wb_voip/kampagne/eingang/*** HTTP/1.1', text)
+        # Andere Pfade bleiben unverändert
+        anders = __import__('logging').LogRecord(
+            'werkzeug', 20, __file__, 1, '"%s" %s', ('GET /odoo/action-1 HTTP/1.1', '200'), None)
+        eingang_controller.GEHEIMNIS_FILTER.filter(anders)
+        self.assertEqual(anders.getMessage(), '"GET /odoo/action-1 HTTP/1.1" 200')
+
+    def test_webhook_sperre_je_person_k55(self):
+        # Zwei gleichzeitige Eingänge ohne Schlüssel: die Verarbeitung nimmt je Liste eine Sperre auf
+        # Nummer und E-Mail, die bis zum Commit hält (der zweite wartet und findet den Vorgang)
+        liste = self.liste.sudo()
+        ergebnis = liste._webhook_annehmen({'telefon': '+49 170 2260001', 'email': 'sperre@example.com'},
+                                           None, 'ip', fields.Datetime.now())
+        self.assertEqual(ergebnis, 'angenommen')
+        self.env.cr.execute("SELECT count(*) FROM pg_locks WHERE locktype = 'advisory' AND pid = pg_backend_pid()"
+                            " AND granted")
+        self.assertGreaterEqual(self.env.cr.fetchone()[0], 2)

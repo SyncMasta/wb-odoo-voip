@@ -1,4 +1,5 @@
 import hashlib
+import hmac
 
 from dateutil.relativedelta import relativedelta
 
@@ -26,11 +27,21 @@ NACHWEIS_JAHRE = 5
 _GEWONNEN_VERLOREN = frozenset({'active', 'stage_id', 'probability'})
 
 
+# Einwilligungsfelder, deren Überschreiben vorher einen Nachweis sichert (K52)
+EINWILLIGUNG_FELDER = frozenset({
+    'wb_voip_einwilligung', 'wb_voip_einwilligung_datum', 'wb_voip_einwilligung_text',
+    'wb_voip_einwilligung_quelle'})
+
+
 def nummer_hash(env, nummer_e164):
-    """Return the SHA-256 of database UUID and number; the number itself is never stored."""
-    # sudo: Systemparameter liest nur der Server; der Salz verlässt ihn nicht
-    salz = env['ir.config_parameter'].sudo().get_param('database.uuid') or ''
-    return hashlib.sha256(f'{salz}{nummer_e164}'.encode()).hexdigest()
+    """Return HMAC-SHA256 of the number keyed with ``database.secret``; the number itself is never stored.
+
+    A keyed hash instead of a salted one: phone numbers are few enough to be guessed from a plain
+    hash by trying them all; without the secret of this database that is not possible.
+    """
+    # sudo: Systemparameter liest nur der Server; der Schlüssel verlässt ihn nie
+    schluessel = env['ir.config_parameter'].sudo().get_param('database.secret') or ''
+    return hmac.new(schluessel.encode(), (nummer_e164 or '').encode(), hashlib.sha256).hexdigest()
 
 
 class CrmLead(models.Model):
@@ -39,12 +50,18 @@ class CrmLead(models.Model):
     wb_voip_einwilligung = fields.Selection(
         EINWILLIGUNG_ARTEN, string='Consent to call', default='keine', required=True,
         tracking=True, copy=False, index=True)
-    wb_voip_einwilligung_datum = fields.Datetime(string='Consent date', copy=False)
-    wb_voip_einwilligung_text = fields.Text(string='Consent wording', copy=False)
-    wb_voip_einwilligung_quelle = fields.Char(string='Consent source', copy=False)
+    # Verlauf im Chatter (K52): wer Art, Datum, Wortlaut oder Quelle wann geändert hat
+    wb_voip_einwilligung_datum = fields.Datetime(string='Consent date', copy=False, tracking=True)
+    wb_voip_einwilligung_text = fields.Text(string='Consent wording', copy=False, tracking=True)
+    wb_voip_einwilligung_quelle = fields.Char(string='Consent source', copy=False, tracking=True)
     # Rohdaten der Quelle (z. B. Formularfelder); nur Manager, weil sie Personendaten enthalten können
     wb_voip_einwilligung_nachweis = fields.Text(
         string='Consent evidence', copy=False, groups='wb_voip_kampagne.group_manager')
+    # Notiz und nicht zugeordnete Felder eines Webhook-Eingangs (K53): können besondere Kategorien
+    # enthalten und Vorgänge ohne Verkäufer sehen alle Agenten (K3); deshalb nur Verwalter, der
+    # Inhaber der Sperre über die Karte. Bei der Übergabe an den Verkäufer in die Beschreibung
+    wb_voip_kampagne_eingang_text = fields.Text(
+        string='Webhook details', copy=False, groups='wb_voip_kampagne.group_manager')
     wb_voip_nummer_e164 = fields.Char(
         string='Phone number (E.164)', compute='_compute_wb_voip_nummer_e164', store=True, index=True)
     wb_voip_erstkontakt_id = fields.Many2one(
@@ -113,15 +130,21 @@ class CrmLead(models.Model):
     def write(self, vals):
         if not self.env.su:
             serverfelder.pruefen(self.env, vals, _NUR_SERVER)
+        if EINWILLIGUNG_FELDER.intersection(vals):
+            # Vor dem Überschreiben einer Einwilligung ihren Stand sichern (K52, § 7a UWG): auch eine
+            # ersetzte Einwilligung bleibt belegbar, von Hand wie per Webhook (K35)
+            self.filtered(lambda l: l._wb_voip_einwilligung_ersetzt(vals))._wb_voip_einwilligung_sichern('ersetzt')
         neu = vals.get('wb_voip_einwilligung')
-        ohne_datum = self.browse()
-        if neu and neu != 'keine' and 'wb_voip_einwilligung_datum' not in vals:
-            # Beginnt die Einwilligung erst jetzt (vorher keine oder ohne Datum), gilt der Zeitpunkt der Änderung
-            ohne_datum = self.filtered(
-                lambda l: l.wb_voip_einwilligung == 'keine' or not l.wb_voip_einwilligung_datum)
+        neues_datum = self.browse()
+        if neu and 'wb_voip_einwilligung_datum' not in vals:
+            # Neue Art ohne Datum: das Datum der alten Art gilt nicht weiter. Eine Einwilligung gilt ab
+            # jetzt (auch wenn sie bisher ohne Datum war), „keine“ hat kein Datum
+            neues_datum = self.filtered(
+                lambda l: l.wb_voip_einwilligung != neu or (neu != 'keine' and not l.wb_voip_einwilligung_datum))
         ergebnis = super().write(vals)
-        if ohne_datum:
-            super(CrmLead, ohne_datum).write({'wb_voip_einwilligung_datum': fields.Datetime.now()})
+        if neues_datum:
+            super(CrmLead, neues_datum).write(
+                {'wb_voip_einwilligung_datum': fields.Datetime.now() if neu != 'keine' else False})
         if _GEWONNEN_VERLOREN.intersection(vals):
             self._wb_voip_kampagne_notizen_leeren()
         return ergebnis
@@ -137,12 +160,40 @@ class CrmLead(models.Model):
             [('lead_id', 'in', erledigt.ids), ('letzte_notiz', '!=', False)])
         eintraege.write({'letzte_notiz': False})
 
-    def unlink(self):
-        # Nachweis vor dem Löschen: Der Vorgang geht, der Beleg der Einwilligung bleibt (Art. 7 Abs. 1
-        # DSGVO, § 7 UWG) und enthält die Nummer nur als Hash
+    def _wb_voip_einwilligung_ersetzt(self, vals):
+        """Return whether ``vals`` change type, date, wording or source of an existing consent."""
+        self.ensure_one()
+        if self.wb_voip_einwilligung == 'keine':
+            return False
+        for name in EINWILLIGUNG_FELDER.intersection(vals):
+            feld = self._fields[name]
+            neu = feld.convert_to_record(feld.convert_to_cache(vals[name], self), self)
+            if (neu or False) != (self[name] or False):
+                return True
+        return False
+
+    def _wb_voip_letzte_verwendung(self):
+        """Return the last use of the consent: the latest attempt in a call list, or ``False``.
+
+        The attempt of the entry (``letzter_versuch``) and not the call log: every booking sets it,
+        also without a call log, and it is one stored field per entry instead of a search over logs.
+        """
+        self.ensure_one()
+        # sudo: Einträge liest der Server; Ergebnis ist nur ein Zeitpunkt
+        versuche = self.env['wb.voip.kampagne.eintrag'].sudo().search(
+            [('lead_id', '=', self.id), ('letzter_versuch', '!=', False)], order='letzter_versuch desc', limit=1)
+        return versuche.letzter_versuch
+
+    def _wb_voip_einwilligung_sichern(self, anlass):
+        """Store the current consent of each lead (other than ``keine``) as evidence record.
+
+        Number only as keyed hash; kept 5 years after the consent or its last use, whichever is
+        later (§ 7a UWG). ``anlass``: ``geloescht`` (lead deleted) or ``ersetzt`` (consent overwritten).
+        """
         nachweise = []
         for lead in self.filtered(lambda l: l.wb_voip_einwilligung != 'keine'):
             datum = lead.wb_voip_einwilligung_datum or fields.Datetime.now()
+            verwendet = lead._wb_voip_letzte_verwendung()
             nachweise.append({
                 'company_id': (lead.company_id or self.env.company).id,
                 'nummer_hash': nummer_hash(self.env, lead.wb_voip_nummer_e164) if lead.wb_voip_nummer_e164 else False,
@@ -150,9 +201,15 @@ class CrmLead(models.Model):
                 'datum': datum,
                 'text': lead.wb_voip_einwilligung_text,
                 'quelle': lead.wb_voip_einwilligung_quelle,
-                'loeschen_ab': datum + relativedelta(years=NACHWEIS_JAHRE),
+                'anlass': anlass,
+                'loeschen_ab': max(datum, verwendet or datum) + relativedelta(years=NACHWEIS_JAHRE),
             })
         if nachweise:
-            # sudo: Beleg entsteht beim Löschen auch für Benutzer, die den Nachweis nie lesen dürfen
+            # sudo: Beleg entsteht auch für Benutzer, die den Nachweis nie lesen dürfen (Agent, Webhook)
             self.env['wb.voip.kampagne.einwilligung_nachweis'].sudo().create(nachweise)
+
+    def unlink(self):
+        # Nachweis vor dem Löschen: Der Vorgang geht, der Beleg der Einwilligung bleibt (Art. 7 Abs. 1
+        # DSGVO, § 7a UWG) und enthält die Nummer nur als Hash
+        self._wb_voip_einwilligung_sichern('geloescht')
         return super().unlink()

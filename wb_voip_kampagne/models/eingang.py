@@ -46,10 +46,10 @@ MAX_WERT = 200
 MAX_EMAIL = 254
 MAX_NOTIZ = 10000
 MAX_LAENGE = {'notiz': MAX_NOTIZ, 'einwilligung_text': MAX_TEXT, 'email': MAX_EMAIL}
-# Nicht zugeordnete Felder in der Beschreibung (K36): je Wert und insgesamt begrenzt
+# Nicht zugeordnete Felder bei den Angaben des Eingangs (K53): je Wert und insgesamt begrenzt
 MAX_ZUSATZ_WERT = 500
 MAX_ZUSATZ = 4000
-# Nie in die Beschreibung: Idempotenzschlüssel des Absenders
+# Nie zu den Angaben des Eingangs: Idempotenzschlüssel des Absenders
 NIE_ZUSATZ = frozenset({"id"})
 # Rate-Limit je Minute (Spec 7.8); zählt auch abgelehnte Anfragen
 FENSTER_S = 60
@@ -284,7 +284,7 @@ class WbVoipKampagneListe(models.Model):
         return werte
 
     def _webhook_zusatz(self, daten):
-        """Return the unmapped request fields as ``Feld: Wert`` lines (K36), cut per value and in total."""
+        """Return the unmapped request fields as ``Feld: Wert`` lines (K53), cut per value and in total."""
         self.ensure_one()
         genutzt = set(NIE_ZUSATZ)
         for namen in self._webhook_quellen().values():
@@ -301,10 +301,9 @@ class WbVoipKampagneListe(models.Model):
             laenge += len(zeile) + 1
         return '\n'.join(zeilen)
 
-    def _webhook_beschreibung(self, werte, daten):
-        """Return note and unmapped fields as escaped HTML (plain text, never interpreted), or ``None``."""
-        text = '\n\n'.join(filter(None, [werte.get('notiz'), self._webhook_zusatz(daten)]))
-        return plaintext2html(text) if text else None
+    def _webhook_angaben(self, werte, daten):
+        """Return note and unmapped fields as plain text (K53), or ``''``."""
+        return '\n\n'.join(filter(None, [werte.get('notiz'), self._webhook_zusatz(daten)]))
 
     def _webhook_nachweis(self, daten):
         """Return the request fields as evidence text without the note (may hold Art. 9 data)."""
@@ -412,25 +411,53 @@ class WbVoipKampagneListe(models.Model):
         return eintrag.lead_id
 
     def _webhook_nachtragen(self, lead, technik, werte, daten, jetzt):
-        """Add a new submission to an open lead: note and unmapped fields to the description, a fixed
-        chatter text (Art. 9), and a valid submitted consent other than ``keine`` (K35)."""
+        """Add a new submission to an open lead: note and unmapped fields (K53), a fixed chatter text
+        (Art. 9), and a valid submitted consent other than ``keine`` (K35), which also reopens an
+        exhausted entry of this list."""
         self.ensure_one()
         # sudo: Der Vorgang gehört oft schon einem Verkäufer, die Regel „eigene Vorgänge“ sperrt den
-        # technischen Benutzer aus; geschrieben werden nur Beschreibung, Einwilligung und eine feste Notiz
+        # technischen Benutzer aus; geschrieben werden nur Angaben/Beschreibung, Einwilligung, die
+        # Einträge dieser Liste und eine feste Notiz
         lead = lead.with_user(technik).sudo()
-        beschreibung = self._webhook_beschreibung(werte, daten)
-        if beschreibung:
-            stempel = Markup('<p><strong>%s</strong></p>') % self.env._(
-                "Webhook %s (UTC)", fields.Datetime.to_string(jetzt))
-            lead.description = Markup(lead.description or '') + stempel + beschreibung
+        angaben = self._webhook_angaben(werte, daten)
+        if angaben:
+            stempel = self.env._("Webhook %s (UTC)", fields.Datetime.to_string(jetzt))
+            if lead.user_id:
+                # Schon beim Verkäufer (K53): in die Beschreibung, die nur er und Berechtigte lesen
+                lead.description = (Markup(lead.description or '') + Markup('<p><strong>%s</strong></p>') % stempel
+                                    + plaintext2html(angaben))
+            else:
+                # Ohne Verkäufer sehen alle Agenten den Vorgang (K3): nur ins Feld der Verwalter
+                bisher = lead.wb_voip_kampagne_eingang_text
+                lead.wb_voip_kampagne_eingang_text = '\n\n'.join(filter(None, [bisher, f'{stempel}\n{angaben}']))
         art = werte.get('einwilligung_art')
         # Nur eine ausdrücklich übermittelte, gültige Einwilligung ersetzt die bisherige; ohne oder
         # ungültig (auch „keine“) bleibt sie unberührt
         if _art_gueltig(art, lead._wb_voip_firmenregel()) and art.strip().lower() != 'keine':
             lead.write(self._webhook_einwilligung_werte(art.strip().lower(), werte, daten, jetzt))
+            self._webhook_wieder_oeffnen(lead)
         lead.message_post(
             body=self.env._("New submission via call list webhook %s.", self.name),
             message_type='comment', subtype_xmlid='mail.mt_note')
+
+    def _webhook_wieder_oeffnen(self, lead):
+        """Reopen the exhausted entry of ``lead`` in this list after a new consent (K55).
+
+        Back to ``offen`` with no attempts and without the waiting time of the number in the list's
+        company: the person just asked to be called. Removed entries stay removed (a manager took
+        them off the list on purpose).
+        """
+        self.ensure_one()
+        # sudo: Einträge und Nummernsperren pflegt der Server; der technische Benutzer liest sie nicht
+        eintraege = self.env['wb.voip.kampagne.eintrag'].sudo().search(
+            [('liste_id', '=', self.id), ('lead_id', '=', lead.id), ('zustand', '=', 'erschoepft')])
+        if not eintraege:
+            return
+        eintraege.write({'zustand': 'offen', 'versuche': 0})
+        if lead.wb_voip_nummer_e164:
+            self.env['wb.voip.kampagne.nummer'].sudo().search([
+                ('nummer_e164', '=', lead.wb_voip_nummer_e164), ('company_id', '=', self.company_id.id)]).unlink()
+        _logger.info("Webhook Liste %s: Eintrag %s nach neuer Einwilligung wieder offen", self.id, eintraege.ids)
 
     def _webhook_vorgang_anlegen(self, technik, kontakt, werte, daten, jetzt, nummer, email):
         """Create the lead (no salesperson, no team) and its webhook entry in this list.
@@ -455,16 +482,15 @@ class WbVoipKampagneListe(models.Model):
         einwilligung = self._webhook_einwilligung_werte(art, werte, daten, jetzt)
         nachweis = einwilligung.pop('wb_voip_einwilligung_nachweis')
         vals.update(einwilligung, type='opportunity', user_id=False, team_id=False, company_id=self.company_id.id)
-        beschreibung = self._webhook_beschreibung(werte, daten)
-        if beschreibung:
-            vals['description'] = beschreibung
         if werte.get('utm_source'):
             vals['source_id'] = Lead._find_or_create_record('utm.source', werte['utm_source']).id
         if werte.get('utm_campaign'):
             vals['campaign_id'] = Lead._find_or_create_record('utm.campaign', werte['utm_campaign']).id
         lead = Lead.create(vals)
-        # sudo: Der Nachweis ist nur für Manager les- und schreibbar; Inhalt aus der geprüften Anfrage
-        lead.sudo().wb_voip_einwilligung_nachweis = nachweis
+        # sudo: Nachweis und Angaben des Eingangs (K53: nie in die Beschreibung, die ohne Verkäufer alle
+        # Agenten lesen) sind nur für Manager les- und schreibbar; Inhalt aus der geprüften Anfrage
+        lead.sudo().write({'wb_voip_einwilligung_nachweis': nachweis,
+                           'wb_voip_kampagne_eingang_text': self._webhook_angaben(werte, daten) or False})
         if not kontakt:
             # Fester Text ohne Daten: ein Kontakt mit dieser E-Mail existiert, aber mit anderer Nummer
             lead.message_post(body=self.env._("Possible duplicate contact."),
@@ -496,6 +522,13 @@ class WbVoipKampagneListe(models.Model):
         if eingang_id is None:
             Eingang._protokollieren(self, 'dublette', ip, jetzt)
             return 'dublette'
+        # Gleichzeitige Eingänge derselben Person ohne Idempotenzschlüssel: der zweite wartet bis zum
+        # Commit des ersten und findet dann dessen Vorgang (sonst zwei Vorgänge). Feste Reihenfolge
+        # Nummer vor E-Mail, damit sich zwei Eingänge nie gegenseitig blockieren
+        for merkmal in filter(None, [nummer and f'nummer:{nummer}', email and f'email:{email}']):
+            self.env.cr.execute(SQL(
+                "SELECT pg_advisory_xact_lock(hashtextextended(%s, 0))",
+                f'wb_voip_kampagne_eingang:{self.id}:{merkmal}'))
         technik = self._webhook_benutzer()
         kontakt, abweichend = self._webhook_kontakt_suchen(technik, nummer, email)
         if abweichend:

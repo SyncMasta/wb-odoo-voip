@@ -382,6 +382,8 @@ class WbVoipKampagneEintragErgebnis(models.Model):
             # Standardfrist ab (die eigene Wiedervorlage holt der Agent trotzdem, siehe _anrufbar_sql)
             self._sperrfrist_listen(self.nummer_e164, liste.company_id, ende, ausser_liste=liste)
         self.write(werte)
+        # Buchung verwendet die Einwilligung: Nachweise der Nummer bleiben 5 Jahre ab jetzt (§ 7a UWG, K52)
+        self.env['wb.voip.kampagne.einwilligung_nachweis']._verwendung(self.nummer_e164, liste.company_id, jetzt)
         # Quelle der Auswertung: jeder Versuch mit Tag, Code, Protokoll und Agent (self ist sudo, s. oben;
         # das Buchungsprotokoll schreibt nur der Server)
         self.env['wb.voip.kampagne.buchung'].create({
@@ -407,10 +409,16 @@ class WbVoipKampagneEintragErgebnis(models.Model):
             lead_werte['user_id'] = verkaeufer.id
         if not lead.wb_voip_erstkontakt_id:
             lead_werte['wb_voip_erstkontakt_id'] = agent.id
+        eingang = lead.wb_voip_kampagne_eingang_text
+        if eingang:
+            # Übergabe an den Verkäufer (K53): die Angaben des Webhook-Eingangs gehören jetzt in die
+            # Beschreibung, die nur er (und wer den Vorgang sonst lesen darf) sieht; escapet, nie interpretiert
+            lead_werte.update(description=Markup(lead.description or '') + plaintext2html(eingang),
+                              wb_voip_kampagne_eingang_text=False)
         if lead_werte:
             # sudo, K30-Ausnahme (self ist der Eintrag mit sudo, Sperre in _eigene_sperre geprüft): Phase,
-            # Verkäufer und das Server-Feld Erstkontakt schreibt die Buchung, auch wenn der Agent den
-            # Vorgang nach dem Verkäuferwechsel nicht mehr schreiben dürfte
+            # Verkäufer, Beschreibung und das Server-Feld Erstkontakt schreibt die Buchung, auch wenn der
+            # Agent den Vorgang nach dem Verkäuferwechsel nicht mehr schreiben dürfte
             lead.write(lead_werte)
         empfaenger = verkaeufer
         if verkaeufer != agent and not self._kann_uebernehmen(verkaeufer):
