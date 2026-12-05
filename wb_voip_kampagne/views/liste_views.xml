@@ -1,0 +1,273 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="liste_view_list" model="ir.ui.view">
+        <field name="name">wb.voip.kampagne.liste.list</field>
+        <field name="model">wb.voip.kampagne.liste</field>
+        <field name="arch" type="xml">
+            <list string="Call lists">
+                <field name="name"/>
+                <field name="modus"/>
+                <field name="skript_id"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="liste_view_form" model="ir.ui.view">
+        <field name="name">wb.voip.kampagne.liste.form</field>
+        <field name="model">wb.voip.kampagne.liste</field>
+        <field name="arch" type="xml">
+            <form string="Call list">
+                <header>
+                    <button name="action_abgleich_starten" type="object" string="Sync filter now"
+                            invisible="not id or not filter_domain" groups="wb_voip_kampagne.group_manager"/>
+                </header>
+                <sheet>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="e.g. New leads from the website"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="modus"/>
+                            <field name="nachbearbeitung_s" invisible="modus != 'power'"/>
+                            <field name="skript_id"/>
+                        </group>
+                        <group>
+                            <field name="verwalter_ids" widget="many2many_tags"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                            <field name="active" invisible="1"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Source" name="quelle">
+                            <group>
+                                <field name="filter_domain" widget="domain"
+                                       options="{'model': 'crm.lead', 'in_dialog': True}"/>
+                            </group>
+                        </page>
+                        <page string="Agents" name="agenten">
+                            <group>
+                                <field name="agent_ids" widget="many2many_tags"/>
+                                <field name="team_ids" widget="many2many_tags"/>
+                            </group>
+                        </page>
+                        <page string="Assignment" name="zuordnung" groups="wb_voip_kampagne.group_manager">
+                            <group>
+                                <field name="zuordnung_art" widget="radio"/>
+                            </group>
+                            <div class="text-muted mb-2" invisible="zuordnung_art == 'agent'">
+                                Agents without a group use the standard group (group without agents). Without a
+                                group or an available seller the agent becomes the seller and the managers get a hint.
+                            </div>
+                            <field name="gruppe_ids" invisible="zuordnung_art == 'agent'">
+                                <list>
+                                    <field name="name"/>
+                                    <field name="agent_ids" widget="many2many_tags"
+                                           column_invisible="parent.zuordnung_art == 'dynamisch'"/>
+                                    <field name="verteilung"
+                                           column_invisible="parent.zuordnung_art == 'eins_zu_eins'"/>
+                                    <field name="ist_standard"/>
+                                </list>
+                                <form string="Assignment group">
+                                    <group>
+                                        <group>
+                                            <field name="name"/>
+                                            <field name="agent_ids" widget="many2many_tags"/>
+                                        </group>
+                                        <group>
+                                            <field name="verteilung"/>
+                                            <field name="ist_standard"/>
+                                        </group>
+                                    </group>
+                                    <field name="mitglied_ids">
+                                        <list editable="bottom">
+                                            <field name="user_id"/>
+                                            <field name="nimmt_leads"/>
+                                            <field name="gewicht" column_invisible="parent.verteilung != 'last'"/>
+                                            <field name="letzte_zuteilung"/>
+                                        </list>
+                                    </field>
+                                </form>
+                            </field>
+                        </page>
+                        <page string="Calling rules" name="regeln">
+                            <group>
+                                <group string="Call days">
+                                    <field name="anrufzeit_mo"/>
+                                    <field name="anrufzeit_di"/>
+                                    <field name="anrufzeit_mi"/>
+                                    <field name="anrufzeit_do"/>
+                                    <field name="anrufzeit_fr"/>
+                                    <field name="anrufzeit_sa"/>
+                                    <field name="anrufzeit_so"/>
+                                </group>
+                                <group string="Limits">
+                                    <field name="anrufzeit_von" widget="float_time"/>
+                                    <field name="anrufzeit_bis" widget="float_time"/>
+                                    <field name="versuche_max"/>
+                                    <field name="sperrfrist_h"/>
+                                    <field name="einwilligung_arten" widget="many2many_checkboxes"/>
+                                </group>
+                                <group string="When exhausted">
+                                    <field name="erschoepft_stage_id"/>
+                                    <field name="erschoepft_tag_ids" widget="many2many_tags"/>
+                                </group>
+                            </group>
+                            <field name="sperrfrist_ergebnis_ids">
+                                <list editable="bottom">
+                                    <field name="ergebnis"/>
+                                    <field name="stunden"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Closing codes" name="abschluesse">
+                            <field name="abschluss_ids">
+                                <list editable="bottom">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="name"/>
+                                    <field name="code"/>
+                                    <field name="ergebnis"/>
+                                    <field name="folge"/>
+                                    <field name="stage_id" invisible="folge != 'weiter'"/>
+                                    <field name="lost_reason_id" invisible="folge != 'verloren'"/>
+                                    <field name="ist_abschluss"/>
+                                    <field name="braucht_pflichtfragen"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Webhook" name="webhook" invisible="not id"
+                              groups="wb_voip_kampagne.group_manager">
+                            <div class="text-muted mb-2">
+                                Leads can be sent by POST (JSON or form) to a secret URL. The URL is shown only once
+                                after generating it; only a hash is stored. Without a mapping, incoming fields with
+                                the target name are used (e.g. telefon, email, notiz).
+                            </div>
+                            <group>
+                                <group>
+                                    <field name="webhook_aktiv"/>
+                                    <field name="webhook_gesetzt"/>
+                                    <field name="webhook_einwilligung_standard"/>
+                                </group>
+                                <group>
+                                    <button name="action_webhook_neu" type="object" string="Generate webhook URL"
+                                            class="btn-secondary" invisible="webhook_gesetzt"/>
+                                    <button name="action_webhook_neu" type="object" string="Generate new webhook URL"
+                                            class="btn-secondary" invisible="not webhook_gesetzt"
+                                            confirm="The current URL stops working. Continue?"/>
+                                </group>
+                            </group>
+                            <field name="webhook_zuordnung_ids">
+                                <list editable="bottom">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="eingangsfeld"/>
+                                    <field name="ziel"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Entries" name="eintraege" invisible="not id">
+                            <field name="eintrag_ids" readonly="1">
+                                <list>
+                                    <field name="lead_id"/>
+                                    <field name="zustand"/>
+                                    <field name="versuche"/>
+                                    <field name="letzter_versuch"/>
+                                    <field name="letztes_ergebnis"/>
+                                    <field name="herkunft"/>
+                                    <field name="erstellt_am"/>
+                                    <button name="action_entfernen" type="object" string="Remove" icon="fa-times"
+                                            invisible="zustand == 'entfernt'"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="liste_view_search" model="ir.ui.view">
+        <field name="name">wb.voip.kampagne.liste.search</field>
+        <field name="model">wb.voip.kampagne.liste</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <filter name="archiviert" string="Archived" domain="[('active', '=', False)]"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="liste_action" model="ir.actions.act_window">
+        <field name="name">Call lists</field>
+        <field name="res_model">wb.voip.kampagne.liste</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Create a call list</p>
+            <p>A filter on opportunities decides who is called; agents fetch one lead after the other.</p>
+        </field>
+    </record>
+
+    <record id="webhook_url_view_form" model="ir.ui.view">
+        <field name="name">wb.voip.kampagne.webhook_url.form</field>
+        <field name="model">wb.voip.kampagne.webhook_url</field>
+        <field name="arch" type="xml">
+            <form string="Webhook URL">
+                <p>Copy the URL now. It is shown only this once; Odoo stores only a hash of it.</p>
+                <field name="url" widget="CopyClipboardChar"/>
+                <footer>
+                    <button string="Close" special="cancel" class="btn-primary"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="eingang_view_list" model="ir.ui.view">
+        <field name="name">wb.voip.kampagne.eingang.list</field>
+        <field name="model">wb.voip.kampagne.eingang</field>
+        <field name="arch" type="xml">
+            <list string="Webhook intake" create="0" edit="0" delete="0">
+                <field name="zeit"/>
+                <field name="liste_id"/>
+                <field name="ergebnis"/>
+                <field name="lead_id"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="eingang_view_search" model="ir.ui.view">
+        <field name="name">wb.voip.kampagne.eingang.search</field>
+        <field name="model">wb.voip.kampagne.eingang</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="liste_id"/>
+                <filter name="abgelehnt" string="Rejected" domain="[('ergebnis', '=', 'abgelehnt')]"/>
+                <filter name="dublette" string="Duplicates" domain="[('ergebnis', '=', 'dublette')]"/>
+                <group>
+                    <filter name="nach_liste" string="Call list" context="{'group_by': 'liste_id'}"/>
+                    <filter name="nach_ergebnis" string="Result" context="{'group_by': 'ergebnis'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="eingang_action" model="ir.actions.act_window">
+        <field name="name">Webhook intake</field>
+        <field name="res_model">wb.voip.kampagne.eingang</field>
+        <field name="view_mode">list</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_empty_folder">No webhook requests in the last 30 days</p>
+        </field>
+    </record>
+
+    <!-- Hauptmenü und Arbeitsplatz: views/menu.xml -->
+    <menuitem id="menu_konfiguration" name="Configuration" parent="menu_root" sequence="90"
+              groups="wb_voip_kampagne.group_manager"/>
+    <menuitem id="menu_listen" name="Call lists" parent="menu_konfiguration" action="liste_action"
+              sequence="10" groups="wb_voip_kampagne.group_manager"/>
+    <menuitem id="menu_sperrliste" name="Do-not-call list" parent="menu_konfiguration"
+              action="sperrliste_action" sequence="20" groups="wb_voip_kampagne.group_manager"/>
+    <menuitem id="menu_eingang" name="Webhook intake" parent="menu_konfiguration"
+              action="eingang_action" sequence="30" groups="wb_voip_kampagne.group_manager"/>
+</odoo>

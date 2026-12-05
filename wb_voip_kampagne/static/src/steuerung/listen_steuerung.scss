@@ -1,0 +1,92 @@
+// Listen-Steuerung: im Vollbild (Variante A) Karte und Skript links, Gespräch und Ergebnis rechts;
+// in den kompakten Varianten (Reiter, Leiste) untereinander
+.o_wb_voip_kampagne_steuerung {
+    min-width: 0;
+
+    &.o_wb_voip_kampagne_voll {
+        display: grid;
+        grid-template-columns: minmax(0, 3fr) minmax(16rem, 2fr);
+        grid-template-areas:
+            "hinweis hinweis"
+            "mitte rechts";
+        gap: 0 1rem;
+        align-items: start;
+
+        > .o_wb_voip_kampagne_hinweis {
+            grid-area: hinweis;
+        }
+
+        > .o_wb_voip_kampagne_mitte {
+            grid-area: mitte;
+        }
+
+        > .o_wb_voip_kampagne_rechts {
+            grid-area: rechts;
+            position: sticky;
+            top: 0;
+        }
+
+        @media (max-width: 767.98px) {
+            grid-template-columns: minmax(0, 1fr);
+            grid-template-areas:
+                "hinweis"
+                "mitte"
+                "rechts";
+        }
+    }
+
+    // Leiste am Vorgang (Variante C): Karte, Skript als Seitenleiste daneben, Gespräch und Ergebnis rechts
+    &.o_wb_voip_kampagne_leiste {
+        display: grid;
+        grid-template-columns: minmax(0, 3fr) minmax(14rem, 1fr);
+        grid-template-areas:
+            "hinweis hinweis"
+            "mitte rechts";
+        gap: 0 1rem;
+        align-items: start;
+
+        > .o_wb_voip_kampagne_hinweis {
+            grid-area: hinweis;
+        }
+
+        > .o_wb_voip_kampagne_mitte {
+            grid-area: mitte;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0 1rem;
+
+            > .o_wb_voip_kampagne_karte,
+            > .o_wb_voip_kampagne_frei {
+                flex: 1 1 18rem;
+                min-width: 0;
+            }
+
+            > .o_wb_voip_kampagne_skript {
+                flex: 0 1 24rem;
+                min-width: 0;
+                max-height: 60vh;
+                overflow: auto;
+            }
+        }
+
+        > .o_wb_voip_kampagne_rechts {
+            grid-area: rechts;
+        }
+
+        @media (max-width: 767.98px) {
+            grid-template-columns: minmax(0, 1fr);
+            grid-template-areas:
+                "hinweis"
+                "mitte"
+                "rechts";
+        }
+    }
+
+    .o_wb_voip_kampagne_vorformatiert {
+        white-space: pre-wrap;
+    }
+
+    .o_wb_voip_kampagne_rest {
+        font-variant-numeric: tabular-nums;
+    }
+}

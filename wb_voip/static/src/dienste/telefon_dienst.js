@@ -884,7 +884,9 @@ export class TelefonDienst {
         }
         const resModel = typeof nachricht.resModel === "string" ? nachricht.resModel : false;
         const resId = Number.isInteger(nachricht.resId) ? nachricht.resId : false;
-        this.waehlen(nachricht.nummer, { resModel, resId });
+        // nur ein echter Boolean schaltet das Popup ab; alles andere behält das Standardverhalten
+        const popup = typeof nachricht.popup === "boolean" ? nachricht.popup : true;
+        this.waehlen(nachricht.nummer, { resModel, resId, popup });
     }
 
     _halterErfragen() {
@@ -905,7 +907,7 @@ export class TelefonDienst {
         });
     }
 
-    async _weiterreichen(nummer, resModel, resId) {
+    async _weiterreichen(nummer, resModel, resId, popup = true) {
         if (this._gestoppt) {
             return false;
         }
@@ -920,6 +922,7 @@ export class TelefonDienst {
             nummer: String(nummer),
             resModel: resModel || false,
             resId: resId || false,
+            popup: popup !== false,
             zeit: this.uhr.jetzt(),
         });
         return true;
@@ -930,10 +933,12 @@ export class TelefonDienst {
     /**
      * Wählt ``nummer``; in einem Neben-Tab wird der Auftrag an den Telefon-Tab gereicht.
      * Gespeichert wird die Nummer wie eingegeben, gewählt die wählbare Form.
+     * Mit ``popup: false`` öffnet das Ende des Anrufs kein Protokoll-Popup (für Zusatzmodule
+     * wie Anruflisten, die das Ergebnis selbst erfassen); ``anruf-beendet`` kommt trotzdem.
      */
-    async waehlen(nummer, { resModel = false, resId = false } = {}) {
+    async waehlen(nummer, { resModel = false, resId = false, popup = true } = {}) {
         if (!this._istHalter) {
-            return this._weiterreichen(nummer, resModel, resId);
+            return this._weiterreichen(nummer, resModel, resId, popup);
         }
         const ziel = waehlbar(nummer, this._waehlOptionen);
         if (!ziel) {
@@ -961,7 +966,9 @@ export class TelefonDienst {
             "ausgehend",
             nummerFuerProtokoll(nummer, ziel),
             resModel,
-            resId
+            resId,
+            "aktiv",
+            popup !== false
         );
         return true;
     }
@@ -1102,7 +1109,7 @@ export class TelefonDienst {
         verbinden?.beideBeendet?.(); // wartendes verbinden() gibt auf
     }
 
-    _anrufBeginnen(sitzung, richtung, nummer, resModel, resId, platz = "aktiv") {
+    _anrufBeginnen(sitzung, richtung, nummer, resModel, resId, platz = "aktiv", popup = true) {
         const anruf = {
             id: false,
             richtung,
@@ -1116,7 +1123,7 @@ export class TelefonDienst {
             annahme: false,
             rueckfrage: false, // true: per Rückfrage gewählt (kein Kundengespräch, kein Popup)
         };
-        const kontext = { sitzung, anruf: null, beendet: false, angenommen: false, lebenTimer: null };
+        const kontext = { sitzung, anruf: null, beendet: false, angenommen: false, lebenTimer: null, popup };
         if (platz === "klopfend") {
             this.state.klopfend = anruf;
             kontext.anruf = this.state.klopfend;
@@ -1324,7 +1331,8 @@ export class TelefonDienst {
         }
         this._popupsFreigeben();
         // Protokoll-Popup für jedes Kundengespräch, nie für eine Rückfrage
-        const kunde = !kontext.anruf.rueckfrage;
+        // und nicht, wenn der Aufrufer mit ``popup: false`` gewählt hat
+        const kunde = !kontext.anruf.rueckfrage && kontext.popup !== false;
         const id = await kontext.idVersprechen;
         if (!id) {
             return;

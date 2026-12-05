@@ -1,0 +1,165 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Agent: ruft Leads einer Anrufliste an; braucht Vorgänge (Verkäufer-Gruppe) und das Softphone -->
+    <record id="group_agent" model="res.groups">
+        <field name="name">WB VoIP Campaigns: Agent</field>
+        <field name="comment">May fetch and call leads from call lists.</field>
+        <field name="implied_ids" eval="[(4, ref('wb_voip.group_wb_voip_user')),
+                                         (4, ref('sales_team.group_sale_salesman'))]"/>
+    </record>
+
+    <!-- Manager: pflegt Listen und Skripte; sieht alle Vorgänge, um Listenfilter über alle Vorgänge
+         einzurichten und Einträge zu prüfen (Ruling K7) -->
+    <record id="group_manager" model="res.groups">
+        <field name="name">WB VoIP Campaigns: Manager</field>
+        <field name="comment">May create and edit call lists. Sees all opportunities.</field>
+        <field name="implied_ids" eval="[(4, ref('group_agent')),
+                                         (4, ref('wb_voip_skript.group_editor')),
+                                         (4, ref('sales_team.group_sale_salesman_all_leads'))]"/>
+    </record>
+
+    <!-- Mehrfirmen: nur Datensätze der erlaubten Firmen -->
+    <record id="regel_sperrliste_firma" model="ir.rule">
+        <field name="name">WB VoIP Campaigns: sperrliste – erlaubte Firmen</field>
+        <field name="model_id" ref="model_wb_voip_kampagne_sperrliste"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+
+    <record id="regel_nummer_firma" model="ir.rule">
+        <field name="name">WB VoIP Campaigns: nummer – erlaubte Firmen</field>
+        <field name="model_id" ref="model_wb_voip_kampagne_nummer"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+
+    <record id="regel_nachweis_firma" model="ir.rule">
+        <field name="name">WB VoIP Campaigns: nachweis – erlaubte Firmen</field>
+        <field name="model_id" ref="model_wb_voip_kampagne_einwilligung_nachweis"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+
+    <!-- Listen und ihre Regeln: erlaubte Firmen (für alle); Einwilligungsarten sind firmenlose Stammdaten -->
+    <record id="regel_liste_firma" model="ir.rule">
+        <field name="name">WB VoIP Campaigns: liste – erlaubte Firmen</field>
+        <field name="model_id" ref="model_wb_voip_kampagne_liste"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="regel_abschluss_firma" model="ir.rule">
+        <field name="name">WB VoIP Campaigns: abschluss – erlaubte Firmen</field>
+        <field name="model_id" ref="model_wb_voip_kampagne_abschluss"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="regel_sperrfrist_ergebnis_firma" model="ir.rule">
+        <field name="name">WB VoIP Campaigns: sperrfrist_ergebnis – erlaubte Firmen</field>
+        <field name="model_id" ref="model_wb_voip_kampagne_sperrfrist_ergebnis"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="regel_eintrag_firma" model="ir.rule">
+        <field name="name">WB VoIP Campaigns: eintrag – erlaubte Firmen</field>
+        <field name="model_id" ref="model_wb_voip_kampagne_eintrag"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+
+    <record id="regel_gruppe_firma" model="ir.rule">
+        <field name="name">WB VoIP Campaigns: gruppe – erlaubte Firmen</field>
+        <field name="model_id" ref="model_wb_voip_kampagne_gruppe"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="regel_gruppe_vk_firma" model="ir.rule">
+        <field name="name">WB VoIP Campaigns: gruppe_vk – erlaubte Firmen</field>
+        <field name="model_id" ref="model_wb_voip_kampagne_gruppe_vk"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+
+    <!-- Agenten lesen nur Listen, in denen sie Agent sind (direkt oder über ein Team), samt deren
+         Abschlusscodes und Ergebnisregeln; Manager alle (Gruppenregeln werden ODER-verknüpft) -->
+    <record id="regel_liste_agent" model="ir.rule">
+        <field name="name">WB VoIP Campaigns: liste – eigene Listen (Agent)</field>
+        <field name="model_id" ref="model_wb_voip_kampagne_liste"/>
+        <field name="domain_force">['|', ('agent_ids', 'in', user.id), ('team_ids.member_ids', 'in', user.id)]</field>
+        <field name="groups" eval="[(4, ref('group_agent'))]"/>
+    </record>
+    <record id="regel_liste_manager" model="ir.rule">
+        <field name="name">WB VoIP Campaigns: liste – alle (Manager)</field>
+        <field name="model_id" ref="model_wb_voip_kampagne_liste"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('group_manager'))]"/>
+    </record>
+    <record id="regel_abschluss_agent" model="ir.rule">
+        <field name="name">WB VoIP Campaigns: abschluss – eigene Listen (Agent)</field>
+        <field name="model_id" ref="model_wb_voip_kampagne_abschluss"/>
+        <field name="domain_force">['|', ('liste_id.agent_ids', 'in', user.id), ('liste_id.team_ids.member_ids', 'in', user.id)]</field>
+        <field name="groups" eval="[(4, ref('group_agent'))]"/>
+    </record>
+    <record id="regel_abschluss_manager" model="ir.rule">
+        <field name="name">WB VoIP Campaigns: abschluss – alle (Manager)</field>
+        <field name="model_id" ref="model_wb_voip_kampagne_abschluss"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('group_manager'))]"/>
+    </record>
+    <record id="regel_sperrfrist_ergebnis_agent" model="ir.rule">
+        <field name="name">WB VoIP Campaigns: sperrfrist_ergebnis – eigene Listen (Agent)</field>
+        <field name="model_id" ref="model_wb_voip_kampagne_sperrfrist_ergebnis"/>
+        <field name="domain_force">['|', ('liste_id.agent_ids', 'in', user.id), ('liste_id.team_ids.member_ids', 'in', user.id)]</field>
+        <field name="groups" eval="[(4, ref('group_agent'))]"/>
+    </record>
+    <record id="regel_sperrfrist_ergebnis_manager" model="ir.rule">
+        <field name="name">WB VoIP Campaigns: sperrfrist_ergebnis – alle (Manager)</field>
+        <field name="model_id" ref="model_wb_voip_kampagne_sperrfrist_ergebnis"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('group_manager'))]"/>
+    </record>
+
+    <!-- Einträge: Agenten lesen die Einträge ihrer Listen (Schreiben nur über die RPC-Methoden, die
+         ACL gibt ihnen kein Schreibrecht); Manager alle der erlaubten Firmen (Firmenregel oben) -->
+    <record id="regel_eintrag_agent" model="ir.rule">
+        <field name="name">WB VoIP Campaigns: eintrag – eigene Listen (Agent)</field>
+        <field name="model_id" ref="model_wb_voip_kampagne_eintrag"/>
+        <field name="domain_force">['|', ('liste_id.agent_ids', 'in', user.id), ('liste_id.team_ids.member_ids', 'in', user.id)]</field>
+        <field name="groups" eval="[(4, ref('group_agent'))]"/>
+    </record>
+    <record id="regel_eintrag_manager" model="ir.rule">
+        <field name="name">WB VoIP Campaigns: eintrag – alle (Manager)</field>
+        <field name="model_id" ref="model_wb_voip_kampagne_eintrag"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('group_manager'))]"/>
+    </record>
+
+    <!-- Vorgänge (Spec 9a): Agenten lesen und schreiben zusätzlich Vorgänge, deren Eintrag sie gerade
+         bearbeiten (Sperre) oder als Wiedervorlage halten, nur in aktiven Listen (K32). Ergänzt die CRM-Regeln (Gruppenregeln werden
+         ODER-verknüpft), ändert sie nicht; Anlegen und Löschen regeln weiter nur die CRM-Regeln -->
+    <record id="regel_lead_agent" model="ir.rule">
+        <field name="name">WB VoIP Campaigns: crm.lead – gesperrte und eigene Wiedervorlagen (Agent)</field>
+        <field name="model_id" ref="crm.model_crm_lead"/>
+        <field name="domain_force">[('wb_voip_kampagne_eintrag_ids', 'any', [('liste_id.active', '=', True), '|', ('sperre_user_id', '=', user.id), ('zustaendig_id', '=', user.id)])]</field>
+        <field name="groups" eval="[(4, ref('group_agent'))]"/>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="True"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+
+    <!-- Webhook: Eingangsprotokoll und Feldzuordnung nur der erlaubten Firmen (lesen nur Manager, ACL) -->
+    <record id="regel_eingang_firma" model="ir.rule">
+        <field name="name">WB VoIP Campaigns: eingang – erlaubte Firmen</field>
+        <field name="model_id" ref="model_wb_voip_kampagne_eingang"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="regel_webhook_feld_firma" model="ir.rule">
+        <field name="name">WB VoIP Campaigns: webhook_feld – erlaubte Firmen</field>
+        <field name="model_id" ref="model_wb_voip_kampagne_webhook_feld"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+
+    <!-- Auswertung: nur Listen der erlaubten Firmen (lesen nur Manager, ACL); das Buchungsprotokoll mit
+         dem Agenten jeder Buchung liest nur der Administrator -->
+    <record id="regel_statistik_firma" model="ir.rule">
+        <field name="name">WB VoIP Campaigns: statistik – erlaubte Firmen</field>
+        <field name="model_id" ref="model_wb_voip_kampagne_statistik"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="regel_buchung_firma" model="ir.rule">
+        <field name="name">WB VoIP Campaigns: buchung – erlaubte Firmen</field>
+        <field name="model_id" ref="model_wb_voip_kampagne_buchung"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+</odoo>

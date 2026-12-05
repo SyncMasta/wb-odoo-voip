@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <!-- Alle Serverwerte nur als Text (t-esc), nie als Markup oder Klasse -->
+    <t t-name="wb_voip_kampagne.LayoutBlockListeneintrag">
+        <section t-if="eintraege.length" class="o_wb_voip_lb_block o_wb_voip_kampagne_lb_listeneintrag mb-3"
+                 t-att-aria-labelledby="titelId">
+            <h3 t-att-id="titelId" class="o_wb_voip_lb_titel h6 text-muted"><t t-if="titel" t-esc="titel"/><t t-else="">Call lists</t></h3>
+            <ul class="list-unstyled mb-0">
+                <li t-foreach="eintraege" t-as="eintrag" t-key="eintrag.index"
+                    class="o_wb_voip_kampagne_lb_eintrag border-top py-2">
+                    <span class="o_wb_voip_kampagne_lb_liste fw-bold" t-esc="eintrag.liste"/>
+                    <span t-if="eintrag.zustand" class="o_wb_voip_kampagne_lb_zustand badge text-bg-light ms-2"
+                          t-esc="eintrag.zustand"/>
+                    <div t-if="eintrag.ansprechpartner" class="o_wb_voip_kampagne_lb_ansprechpartner small text-muted"
+                         t-esc="ansprechpartnerText(eintrag)"/>
+                </li>
+            </ul>
+        </section>
+    </t>
+</templates>

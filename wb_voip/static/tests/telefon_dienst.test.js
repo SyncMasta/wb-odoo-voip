@@ -421,6 +421,99 @@ test("Beenden meldet Server", async () => {
     welt.aufraeumen();
 });
 
+test("waehlen_ohne_popup_meldet_beendet_ohne_popup", async () => {
+    const welt = umgebung();
+    const dienst = await verbundenerDienst(welt);
+    const ereignisse = [];
+    const popups = [];
+    dienst.bus.addEventListener("anruf-beendet", (ev) => ereignisse.push(ev.detail));
+    dienst.bus.addEventListener("protokoll-oeffnen", (ev) => popups.push(ev.detail));
+    await dienst.waehlen("0170 1234567", { popup: false });
+    await welt.uhr.vorspulen(0);
+    const sitzung = welt.fabrik.agenten[0].invites[0];
+    sitzung.gegenstelleNimmtAn();
+    await welt.uhr.vorspulen(0);
+    await dienst.auflegen();
+    await welt.uhr.vorspulen(0);
+    expect(welt.orm.zaehle("wb_voip_beendet")).toBe(1);
+    expect(ereignisse).toEqual([{ anrufId: 10, protokollId: 77, eigenerTab: true, popup: false }]);
+    expect(popups).toEqual([]);
+    expect(dienst._popupWarten).toEqual([]);
+    welt.aufraeumen();
+});
+
+test("waehlen_ohne_popup: kein Popup, auch wenn beim Ende noch eine andere Leitung läuft", async () => {
+    const welt = umgebung();
+    const dienst = await verbundenerDienst(welt);
+    await dienst.waehlen("0170 1234567", { popup: false });
+    await welt.uhr.vorspulen(0);
+    welt.fabrik.agenten[0].invites[0].gegenstelleNimmtAn();
+    await welt.uhr.vorspulen(0);
+    await dienst.auflegen();
+    await welt.uhr.vorspulen(0);
+    expect(dienst._popupWarten).toEqual([]);
+    welt.aufraeumen();
+});
+
+test("waehlen_ohne_popup_ueber_anderen_tab", async () => {
+    const welt = umgebung();
+    const eins = welt.dienst("tab-1");
+    eins.start();
+    await welt.uhr.vorspulen(0);
+    const zwei = welt.dienst("tab-2");
+    zwei.start();
+    await welt.uhr.vorspulen(0);
+    const ereignisse = [];
+    eins.bus.addEventListener("anruf-beendet", (ev) => ereignisse.push(ev.detail));
+    await zwei.waehlen("0170 1234567", { popup: false });
+    await welt.uhr.vorspulen(0);
+    const sitzung = welt.fabrik.agenten[0].invites[0];
+    sitzung.gegenstelleNimmtAn();
+    await welt.uhr.vorspulen(0);
+    await eins.auflegen();
+    await welt.uhr.vorspulen(0);
+    expect(ereignisse).toEqual([{ anrufId: 10, protokollId: 77, eigenerTab: true, popup: false }]);
+    welt.aufraeumen();
+});
+
+test("weitergereichtes popup nur als Boolean angenommen, sonst Popup", async () => {
+    const welt = umgebung();
+    const eins = welt.dienst("tab-1");
+    eins.start();
+    await welt.uhr.vorspulen(0);
+    const ereignisse = [];
+    eins.bus.addEventListener("anruf-beendet", (ev) => ereignisse.push(ev.detail));
+    eins._weitergereichtWaehlen({
+        art: "waehlen",
+        ziel: "tab-1",
+        nummer: "0170 1234567",
+        popup: "false",
+        zeit: welt.uhr.jetzt(),
+    });
+    await welt.uhr.vorspulen(0);
+    welt.fabrik.agenten[0].invites[0].gegenstelleNimmtAn();
+    await welt.uhr.vorspulen(0);
+    await eins.auflegen();
+    await welt.uhr.vorspulen(0);
+    expect(ereignisse).toEqual([{ anrufId: 10, protokollId: 77, eigenerTab: true, popup: true }]);
+    welt.aufraeumen();
+});
+
+test("standard_bleibt_mit_popup", async () => {
+    const welt = umgebung();
+    const dienst = await verbundenerDienst(welt);
+    const ereignisse = [];
+    dienst.bus.addEventListener("anruf-beendet", (ev) => ereignisse.push(ev.detail));
+    await dienst.waehlen("0170 1234567", { resModel: "res.partner", resId: 5 });
+    await welt.uhr.vorspulen(0);
+    welt.fabrik.agenten[0].invites[0].gegenstelleNimmtAn();
+    await welt.uhr.vorspulen(0);
+    await dienst.auflegen();
+    await welt.uhr.vorspulen(0);
+    expect(ereignisse).toEqual([{ anrufId: 10, protokollId: 77, eigenerTab: true, popup: true }]);
+    welt.aufraeumen();
+});
+
 test("Gegenstelle legt auf: genau einmal beendet", async () => {
     const welt = umgebung();
     const dienst = await verbundenerDienst(welt);

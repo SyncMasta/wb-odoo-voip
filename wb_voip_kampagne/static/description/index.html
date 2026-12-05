@@ -1,0 +1,62 @@
+
+<style>
+.wbv{font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:#1f2937;line-height:1.6;font-size:16px}
+.wbv h1{font-size:2.1rem;margin:0 0 .3em;color:#1c3a6b}
+.wbv h2{font-size:1.5rem;margin:1.6em 0 .5em;color:#1c3a6b;border-bottom:2px solid #e5e7eb;padding-bottom:.25em}
+.wbv h3{font-size:1.15rem;margin:1.2em 0 .3em}
+.wbv .lead{font-size:1.15rem;color:#374151}
+.wbv ul{padding-left:1.3em}
+.wbv li{margin:.25em 0}
+.wbv figure{margin:1.2em 0}
+.wbv figure img{max-width:100%;height:auto;border:1px solid #d1d5db;border-radius:6px;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+.wbv figcaption{font-size:.9rem;color:#6b7280;margin-top:.4em}
+.wbv .hinweis{background:#fff7ed;border-left:4px solid #f59e0b;padding:.7em 1em;margin:1em 0}
+.wbv .en{background:#f3f4f6;padding:1em 1.3em;border-radius:6px;margin-top:2em}
+.wbv table{border-collapse:collapse;margin:.8em 0}
+.wbv td,.wbv th{border:1px solid #d1d5db;padding:.35em .7em;text-align:left}
+.wbv a{color:#1c3a6b}
+</style>
+
+<section class="wbv"><div class="oe_container"><div class="oe_row">
+<h1>WB VoIP Anruflisten</h1>
+<p class="lead">Anruflisten mit Power- und Preview-Dialer im Softphone von WB VoIP: Leads aus Odoo-Filtern oder Webhooks, Agent für Agent abtelefoniert, mit Einwilligungsprüfung, Gesprächsskript und Verkäuferzuordnung</p>
+<h2>Ihr Nutzen</h2>
+<ul><li>Leads aus Werbeanzeigen werden schnell und geordnet angerufen: ein Lead nach dem anderen, nie zwei Agenten gleichzeitig am selben Lead.</li><li>Ohne passende Einwilligung wird kein Lead gewählt, und Sperrfristen verhindern zu frühe Wiederanrufe, auch über mehrere Listen hinweg.</li><li>Jedes Gespräch endet mit Ergebnis und Abschlusscode in einem Schritt; Rückrufe, weitere Versuche und die Übergabe an den Verkäufer laufen von selbst.</li><li>Kein Predictive Dialer: Ein Agent hat immer nur einen Anruf, es gibt keine stummen Anrufe.</li></ul>
+<h2>Funktionen</h2>
+<ul>
+<li><strong>Mehrere Listen</strong> mit eigenen Regeln: Anrufzeiten (Standard Mo bis Fr 9 bis 20 Uhr in der Zeitzone der Firma), Höchstzahl Versuche (Standard 5), Sperrfrist je Liste und je Ergebnis, Abschlusscodes mit Folge (zurück in den Topf, Rückruf, nächste Phase, verloren, nicht mehr anrufen, aus der Liste nehmen).</li>
+<li><strong>Quellen</strong>: gespeicherter Filter auf Vorgänge (regelmäßig abgeglichen), Webhook je Liste und manuelles Hinzufügen.</li>
+<li><strong>Power und Preview</strong>: Preview zeigt den Lead und wartet auf „Anrufen“; Power wählt nach der Nachbearbeitungszeit (Standard 15 s) selbst, mit „Pause“, „Überspringen“ und „Jetzt“. Ein eingehender Anruf hält den Countdown an.</li>
+<li><strong>Arbeitsplatz in drei Varianten</strong>: Vollbild, Reiter „Listen“ im Softphone oder Leiste am Vorgang; die Wahl trifft jeder Benutzer selbst, der Firmenstandard ist Vollbild.</li>
+<li><strong>Einwilligung</strong> als harte Prüfung: ausdrücklich, Bestandskunde oder B2B mutmaßlich (die beiden letzten nur bei Firmen); Wortlaut, Quelle und Zeitpunkt am Vorgang mit Änderungsverlauf; vor dem Überschreiben und nach dem Löschen bleibt ein Nachweis (Rufnummer nur als Hash mit Schlüssel) fünf Jahre ab Einwilligung oder letzter Verwendung.</li>
+<li><strong>Sperrliste</strong> je Firma; „Nicht mehr anrufen“ trägt Nummern ein, gesperrte Nummern werden nie geholt.</li>
+<li><strong>Verkäuferzuordnung</strong> in beliebig vielen Zuordnungsgruppen (Agenten zu Verkäufern), Verteilung zufällig, reihum oder nach Auslastung; Aktivität „Neuer Lead von …“ für den Verkäufer.</li>
+<li><strong>Gesprächsskript</strong> der Liste (WB VoIP Gesprächsskripte) mit Pflichtfragen vor positiven Abschlüssen.</li>
+<li><strong>Webhook-Eingang</strong> mit geheimer URL, Feldzuordnung, Idempotenzschlüssel, Ratenbegrenzung und Eingangsprotokoll; Beispiel für Meta Lead Ads über Zapier oder Make in der Anleitung.</li>
+<li><strong>Auswertung</strong> je Liste: offene Einträge, erreichte, Abschlüsse, Versuche, durchschnittliche Gesprächsdauer und Einwand-Häufigkeit (Pivot und Grafik). Auswertung je Agent nur mit Firmenschalter.</li>
+</ul>
+<h2>Voraussetzungen</h2>
+<ul><li>Odoo 19, Community oder Enterprise, mit der App <strong>CRM</strong>.</li><li>Die Module <strong>WB VoIP</strong>, <strong>WB VoIP CRM</strong> und <strong>WB VoIP Gesprächsskripte</strong> (und damit eine WebRTC-fähige SIP-Anlage mit WSS).</li><li>Lizenzschlüssel für WB VoIP (<code>VOIP</code>), die Gesprächsskripte (<code>VSKR</code>) und die Anruflisten (<code>VKMP</code>).</li><li>Listen pflegen Benutzer der Gruppe „WB VoIP Campaigns: Manager“, telefonieren Benutzer der Gruppe „WB VoIP Campaigns: Agent“.</li><li>Die Rufnummer darf in der Anlage nie unterdrückt werden.</li></ul>
+<h2>Datenschutz- und Rechtshinweise</h2>
+<div class="hinweis"><p><strong>Vor dem Produktiveinsatz bitte lesen.</strong> Dieser Abschnitt ersetzt keine Rechtsberatung; der Betreiber ist für rechtmäßige Anrufe und die datenschutzgerechte Nutzung verantwortlich.</p></div>
+<ul>
+<li>Werbeanrufe bei Verbrauchern setzen die vorherige ausdrückliche Einwilligung voraus (§ 7 Abs. 2 Nr. 1 UWG), der Nachweis ist aufzubewahren (§ 7a UWG). Bestandskunde und mutmaßliche Einwilligung gelten nur im B2B-Bereich. Schicken Sie den Wortlaut der Einwilligung mit jedem Lead mit.</li>
+<li>Die Rufnummer nie unterdrücken; Werbeanrufe mit unterdrückter Nummer sind verboten.</li>
+<li>Agenten lesen alle Einträge ihrer Listen samt Rufnummern. Die Verwalter sehen mit installiertem Modul „Verkauf“ alle Angebote und Aufträge.</li>
+<li>Der Webhook speichert Namen, Rufnummer, E-Mail-Adresse und den Wortlaut der Einwilligung. Das Eingangsprotokoll enthält weder Namen noch Rufnummern noch IP-Adressen im Klartext (nur einen Hash der IP) und wird nach 30 Tagen gelöscht; Idempotenzschlüssel gelten ebenso 30 Tage. Die geheime URL ist wie ein Passwort zu behandeln.</li>
+<li>Buchungszeilen der Auswertung werden nach 365 Tagen gelöscht (Systemparameter <code>wb_voip_kampagne.buchung_tage</code>).</li>
+<li>Die Auswertung je Agent ist eine technische Leistungskontrolle und deshalb standardmäßig aus (Firmenschalter). Bei Listen mit nur einem Agenten sind die Zahlen auch ohne Schalter einer Person zuzuordnen. Bei vorhandenem Betriebsrat ist dessen Mitbestimmung zu prüfen (§ 87 Abs. 1 Nr. 6 BetrVG).</li>
+<li>Das Modul überträgt keine Daten an Dritte.</li>
+</ul>
+<h2>Lizenz und Kontakt</h2>
+<p>Lizenz: OPL-1 (Odoo Proprietary License v1.0). Die Nutzung setzt Lizenzschlüssel von WISSEN BERATUNG für WB VoIP (<code>VOIP</code>), die Gesprächsskripte (<code>VSKR</code>) und die Anruflisten (<code>VKMP</code>) voraus; die Schlüssel werden über das Modul wb_license_client hinterlegt. Ohne gültige Lizenz geht kein Lead verloren: Webhook und Filterabgleich laufen weiter; gesperrt sind nur Holen, Wählen, Buchen und der Arbeitsplatz.</p>
+<p>Anfragen, Lizenzen und Support: <a href="https://www.wissen-beratung.de">https://www.wissen-beratung.de</a> (WISSEN BERATUNG, Tobias Wissen).</p>
+<div class="en">
+<h2>In English</h2>
+<p>Call lists with a power and a preview dialer in the WB VoIP softphone: leads from Odoo filters or a webhook are called one by one, with consent checks, call script and seller assignment.</p>
+<p>Several lists with their own rules (call hours, attempts, waiting times, closing codes); sources: saved filter, webhook per list, manual; workplace as full screen, softphone tab or bar on the opportunity; hard consent check and do-not-call list; seller assignment groups; reporting per list (per agent only with a company switch). No predictive dialer.</p>
+<p>Requirements: Odoo 19 Community or Enterprise with CRM, WB VoIP, WB VoIP CRM and WB VoIP Call Scripts. Licence keys for <code>VOIP</code>, <code>VSKR</code> and <code>VKMP</code>. User interface: English and German.</p>
+<p>Data protection and law: calls to consumers need prior express consent (§ 7 (2) no. 1 UWG); never suppress the caller number. Agents read all entries of their lists, managers see all quotations and orders when <code>sale</code> is installed. The webhook URL is a secret. Per-agent statistics are off by default and need the works council's consent where one exists (§ 87 (1) no. 6 BetrVG).</p>
+<p>Licence: OPL-1 (Odoo Proprietary License v1.0). Licence keys from WISSEN BERATUNG for <code>VOIP</code>, <code>VSKR</code> and <code>VKMP</code> are required (entered through the wb_license_client module). Without a valid licence no lead is lost. Contact: <a href="https://www.wissen-beratung.de">https://www.wissen-beratung.de</a>.</p>
+</div>
+</div></div></section>

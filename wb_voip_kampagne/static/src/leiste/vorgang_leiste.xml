@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="wb_voip_kampagne.VorgangLeiste">
+        <section t-if="state.info" class="o_wb_voip_kampagne_leiste_rahmen border-bottom bg-view px-3 pt-2 pb-1 mb-2"
+                 aria-label="Call list">
+            <ListenSteuerung t-key="steuerungKey" listeId="state.info.liste_id" variante="'leiste'"
+                             leadId="state.leadId" startHolen="state.info.gesperrt"
+                             startCountdown="startCountdown"
+                             onAenderung.bind="aenderung" onVorgang.bind="vorgangOeffnen"/>
+        </section>
+    </t>
+</templates>

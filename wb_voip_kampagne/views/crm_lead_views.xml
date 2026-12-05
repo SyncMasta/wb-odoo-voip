@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="crm_lead_view_form_wb_voip_kampagne" model="ir.ui.view">
+        <field name="name">crm.lead.form.wb_voip_kampagne</field>
+        <field name="model">crm.lead</field>
+        <field name="inherit_id" ref="crm.crm_lead_view_form"/>
+        <field name="arch" type="xml">
+            <!-- Variante C: Leiste der Anrufliste oben im Formular; sie zeigt sich nur bei eigener Sperre
+                 oder fälliger eigener Wiedervorlage (Server-Prüfung wb_voip_kampagne_leiste) -->
+            <xpath expr="//sheet" position="before">
+                <widget name="wb_voip_kampagne_leiste" groups="wb_voip_kampagne.group_agent" invisible="not id"/>
+            </xpath>
+            <xpath expr="//notebook" position="inside">
+                <page name="wb_voip_kampagne_einwilligung" string="Consent" groups="wb_voip_kampagne.group_agent">
+                    <group>
+                        <group>
+                            <field name="wb_voip_einwilligung"/>
+                            <field name="wb_voip_einwilligung_datum"/>
+                            <field name="wb_voip_einwilligung_quelle"/>
+                        </group>
+                        <group>
+                            <field name="wb_voip_nummer_e164"/>
+                            <field name="wb_voip_erstkontakt_id"/>
+                        </group>
+                    </group>
+                    <field name="wb_voip_einwilligung_text" placeholder="Wording of the consent"/>
+                    <field name="wb_voip_einwilligung_nachweis" groups="wb_voip_kampagne.group_manager"
+                           placeholder="Raw data of the source"/>
+                    <!-- K53: Angaben eines Webhook-Eingangs bis zur Übergabe an den Verkäufer, nur Verwalter -->
+                    <field name="wb_voip_kampagne_eingang_text" groups="wb_voip_kampagne.group_manager"
+                           invisible="not wb_voip_kampagne_eingang_text"/>
+                </page>
+            </xpath>
+        </field>
+    </record>
+</odoo>
