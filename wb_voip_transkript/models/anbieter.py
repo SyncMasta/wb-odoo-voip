@@ -1,3 +1,5 @@
+import logging
+
 from odoo import api, fields, models
 from odoo.exceptions import AccessError, UserError, ValidationError
 
@@ -10,6 +12,8 @@ from .res_partner import GRUPPE_MANAGER
 
 # Systemparameter je Anbieter; Inhalt nur das Fernet-Chiffrat (Spec 8.4)
 SCHLUESSEL_PARAMETER = 'wb_voip_transkript.anbieter_%s.api_key'
+
+_logger = logging.getLogger(__name__)
 
 
 class WbVoipTranskriptAnbieter(models.Model):
@@ -42,6 +46,8 @@ class WbVoipTranskriptAnbieter(models.Model):
         copy=False, groups='base.group_system',
         help='Stored encrypted. It is never shown again; enter a new one to replace it, empty to delete it.')
     api_key_gesetzt = fields.Boolean(string='API key saved', compute='_compute_api_key_gesetzt')
+    api_key_hinterlegt_am = fields.Datetime(
+        string='API key saved on', compute='_compute_api_key_gesetzt', groups='base.group_system')
 
     @api.constrains('standard', 'art', 'company_id')
     def _check_standard_eindeutig(self):
@@ -76,14 +82,19 @@ class WbVoipTranskriptAnbieter(models.Model):
             chiffrat = geheimnis.verschluesseln(self.env, klartext) if klartext else False
             Parameter.set_param(anbieter._api_key_parameter(), chiffrat)
         # Klartext nicht im Cache lassen: nächstes Lesen rechnet neu (leer)
-        self.invalidate_recordset(['api_key', 'api_key_gesetzt'])
+        self.invalidate_recordset(['api_key', 'api_key_gesetzt', 'api_key_hinterlegt_am'])
 
     def _compute_api_key_gesetzt(self):
-        # sudo: nur ob ein Schlüssel hinterlegt ist, nie der Wert
+        # sudo: nur ob und wann ein Schlüssel hinterlegt wurde, nie der Wert
         Parameter = self.env['ir.config_parameter'].sudo()
+        schluessel = {SCHLUESSEL_PARAMETER % anbieter.id: anbieter
+                      for anbieter in self if isinstance(anbieter.id, int)}
+        gespeichert = {p.key: p.write_date for p in Parameter.search([('key', 'in', list(schluessel))])
+                       if p.value}
         for anbieter in self:
-            anbieter.api_key_gesetzt = bool(
-                anbieter.id and Parameter.get_param(SCHLUESSEL_PARAMETER % anbieter.id))
+            datum = gespeichert.get(SCHLUESSEL_PARAMETER % anbieter.id) if isinstance(anbieter.id, int) else False
+            anbieter.api_key_gesetzt = bool(datum)
+            anbieter.api_key_hinterlegt_am = datum or False
 
     def _api_key(self):
         """Return the plain API key of this provider, for the adapters on the server only.
@@ -146,6 +157,11 @@ class WbVoipTranskriptAnbieter(models.Model):
                 art, text = 'success', adapter._verbindung_testen(self)
         except UserError as fehler:
             art, text = 'danger', str(fehler)
+        except Exception as fehler:  # noqa: BLE001 - Adapterfehler als Meldung, nie als Traceback
+            # nur der Ausnahmetyp: Text und Argumente könnten Schlüssel oder Antworten enthalten
+            _logger.warning("[wb_voip_transkript] Verbindungstest Anbieter %s fehlgeschlagen: %s",
+                            self.id, type(fehler).__name__)
+            art, text = 'danger', self.env._("The connection test failed. Please check the provider settings.")
         return {
             'type': 'ir.actions.client',
             'tag': 'display_notification',

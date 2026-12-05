@@ -47,6 +47,8 @@
                     <!-- Schlüssel nur schreiben (Systemadministratoren), angezeigt wird nur, ob einer da ist -->
                     <group string="Access">
                         <field name="api_key_gesetzt"/>
+                        <field name="api_key_hinterlegt_am" groups="base.group_system"
+                               invisible="not api_key_gesetzt"/>
                         <field name="api_key" password="True" groups="base.group_system"
                                placeholder="Enter a new key to replace the saved one"/>
                     </group>

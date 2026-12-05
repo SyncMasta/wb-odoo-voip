@@ -46,6 +46,11 @@ msgid "API key saved"
 msgstr ""
 
 #. module: wb_voip_transkript
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_anbieter__api_key_hinterlegt_am
+msgid "API key saved on"
+msgstr ""
+
+#. module: wb_voip_transkript
 #. odoo-python
 #: code:addons/wb_voip_transkript/models/anbieter.py:0
 msgid "API key unreadable, please enter it again."
@@ -79,7 +84,7 @@ msgid ""
 msgstr ""
 
 #. module: wb_voip_transkript
-#: model_terms:ir.ui.view,arch_db:wb_voip_transkript.res_company_view_form_transkript
+#: model_terms:ir.ui.view,arch_db:wb_voip_transkript.einstellungen_assistent_view_form
 #: model_terms:ir.ui.view,arch_db:wb_voip_transkript.res_config_settings_view_form_transkript
 msgid "Announcement"
 msgstr ""
@@ -87,18 +92,21 @@ msgstr ""
 #. module: wb_voip_transkript
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_res_company__wb_voip_transkript_ansage_audio
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_res_config_settings__wb_voip_transkript_ansage_audio
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_einstellungen_assistent__wb_voip_transkript_ansage_audio
 msgid "Announcement audio"
 msgstr ""
 
 #. module: wb_voip_transkript
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_res_company__wb_voip_transkript_ansage_text
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_res_config_settings__wb_voip_transkript_ansage_text
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_einstellungen_assistent__wb_voip_transkript_ansage_text
 msgid "Announcement text"
 msgstr ""
 
 #. module: wb_voip_transkript
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_res_company__wb_voip_transkript_ansage_fassung
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_res_config_settings__wb_voip_transkript_ansage_fassung
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_einstellungen_assistent__wb_voip_transkript_ansage_fassung
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_einwilligung__ansage_fassung
 msgid "Announcement version"
 msgstr ""
@@ -202,10 +210,12 @@ msgstr ""
 #. module: wb_voip_transkript
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_res_company__wb_voip_transkript_besondere_kategorien
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_res_config_settings__wb_voip_transkript_besondere_kategorien
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_einstellungen_assistent__wb_voip_transkript_besondere_kategorien
 msgid "Calls may contain special categories of data"
 msgstr ""
 
 #. module: wb_voip_transkript
+#: model_terms:ir.ui.view,arch_db:wb_voip_transkript.einstellungen_assistent_view_form
 #: model_terms:ir.ui.view,arch_db:wb_voip_transkript.freigabe_assistent_view_form
 msgid "Cancel"
 msgstr ""
@@ -228,7 +238,9 @@ msgstr ""
 #. module: wb_voip_transkript
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_anbieter__company_id
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__company_id
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_einstellungen_assistent__company_id
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_einwilligung__company_id
+#: model_terms:ir.ui.view,arch_db:wb_voip_transkript.einstellungen_assistent_view_form
 msgid "Company"
 msgstr ""
 
@@ -282,6 +294,7 @@ msgstr ""
 #. module: wb_voip_transkript
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_res_company__wb_voip_transkript_aufgaben_automatisch
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_res_config_settings__wb_voip_transkript_aufgaben_automatisch
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_einstellungen_assistent__wb_voip_transkript_aufgaben_automatisch
 #: model_terms:ir.ui.view,arch_db:wb_voip_transkript.res_config_settings_view_form_transkript
 msgid "Create tasks automatically"
 msgstr ""
@@ -311,18 +324,21 @@ msgstr ""
 #. module: wb_voip_transkript
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_res_company__wb_voip_transkript_avv_bestaetigt
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_res_config_settings__wb_voip_transkript_avv_bestaetigt
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_einstellungen_assistent__wb_voip_transkript_avv_bestaetigt
 msgid "Data processing agreement concluded"
 msgstr ""
 
 #. module: wb_voip_transkript
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_res_company__wb_voip_transkript_avv_user_id
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_res_config_settings__wb_voip_transkript_avv_user_id
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_einstellungen_assistent__wb_voip_transkript_avv_user_id
 msgid "Data processing agreement confirmed by"
 msgstr ""
 
 #. module: wb_voip_transkript
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_res_company__wb_voip_transkript_avv_am
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_res_config_settings__wb_voip_transkript_avv_am
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_einstellungen_assistent__wb_voip_transkript_avv_am
 msgid "Data processing agreement confirmed on"
 msgstr ""
 
@@ -334,6 +350,7 @@ msgstr ""
 #. module: wb_voip_transkript
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_res_company__wb_voip_transkript_dsfa_bestaetigt
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_res_config_settings__wb_voip_transkript_dsfa_bestaetigt
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_einstellungen_assistent__wb_voip_transkript_dsfa_bestaetigt
 msgid "Data protection impact assessment done"
 msgstr ""
 
@@ -356,18 +373,21 @@ msgstr ""
 #. module: wb_voip_transkript
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_res_company__wb_voip_transkript_zusammenfasser_id
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_res_config_settings__wb_voip_transkript_zusammenfasser_id
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_einstellungen_assistent__wb_voip_transkript_zusammenfasser_id
 msgid "Default summary provider"
 msgstr ""
 
 #. module: wb_voip_transkript
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_res_company__wb_voip_transkript_anbieter_id
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_res_config_settings__wb_voip_transkript_anbieter_id
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_einstellungen_assistent__wb_voip_transkript_anbieter_id
 msgid "Default transcription provider"
 msgstr ""
 
 #. module: wb_voip_transkript
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_res_company__wb_voip_transkript_ton_frist_h
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_res_config_settings__wb_voip_transkript_ton_frist_h
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_einstellungen_assistent__wb_voip_transkript_ton_frist_h
 msgid "Delete audio after (hours)"
 msgstr ""
 
@@ -439,6 +459,7 @@ msgstr ""
 #: code:addons/wb_voip_transkript/models/anbieter.py:0
 #: code:addons/wb_voip_transkript/models/res_company.py:0
 #: code:addons/wb_voip_transkript/models/res_users.py:0
+#: code:addons/wb_voip_transkript/wizards/einstellungen_assistent.py:0
 msgid "For transcript managers only."
 msgstr ""
 
@@ -471,12 +492,14 @@ msgstr ""
 #. module: wb_voip_transkript
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_res_company__wb_voip_transkript_dsfa_user_id
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_res_config_settings__wb_voip_transkript_dsfa_user_id
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_einstellungen_assistent__wb_voip_transkript_dsfa_user_id
 msgid "Impact assessment confirmed by"
 msgstr ""
 
 #. module: wb_voip_transkript
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_res_company__wb_voip_transkript_dsfa_am
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_res_config_settings__wb_voip_transkript_dsfa_am
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_einstellungen_assistent__wb_voip_transkript_dsfa_am
 msgid "Impact assessment confirmed on"
 msgstr ""
 
@@ -535,13 +558,14 @@ msgid ""
 msgstr ""
 
 #. module: wb_voip_transkript
-#: model_terms:ir.ui.view,arch_db:wb_voip_transkript.res_company_view_form_transkript
+#: model_terms:ir.ui.view,arch_db:wb_voip_transkript.einstellungen_assistent_view_form
 msgid "Mandatory declarations"
 msgstr ""
 
 #. module: wb_voip_transkript
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_res_company__wb_voip_transkript_max_dauer_min
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_res_config_settings__wb_voip_transkript_max_dauer_min
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_einstellungen_assistent__wb_voip_transkript_max_dauer_min
 msgid "Maximum recording length (minutes)"
 msgstr ""
 
@@ -604,6 +628,7 @@ msgstr ""
 
 #. module: wb_voip_transkript
 #: model:ir.model.fields.selection,name:wb_voip_transkript.selection__res_company__wb_voip_transkript_betriebsrat__keiner
+#: model:ir.model.fields.selection,name:wb_voip_transkript.selection__wb_voip_transkript_einstellungen_assistent__wb_voip_transkript_betriebsrat__keiner
 msgid "No works council"
 msgstr ""
 
@@ -640,7 +665,7 @@ msgid "Off: tasks found in the call are only suggested and the user picks them."
 msgstr ""
 
 #. module: wb_voip_transkript
-#: model_terms:ir.ui.view,arch_db:wb_voip_transkript.res_company_view_form_transkript
+#: model_terms:ir.ui.view,arch_db:wb_voip_transkript.einstellungen_assistent_view_form
 msgid "One term per line"
 msgstr ""
 
@@ -679,12 +704,13 @@ msgstr ""
 #. module: wb_voip_transkript
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_res_company__wb_voip_transkript_datenschutz_url
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_res_config_settings__wb_voip_transkript_datenschutz_url
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_einstellungen_assistent__wb_voip_transkript_datenschutz_url
 #: model_terms:ir.ui.view,arch_db:wb_voip_transkript.res_config_settings_view_form_transkript
 msgid "Privacy notice URL"
 msgstr ""
 
 #. module: wb_voip_transkript
-#: model_terms:ir.ui.view,arch_db:wb_voip_transkript.res_company_view_form_transkript
+#: model_terms:ir.ui.view,arch_db:wb_voip_transkript.einstellungen_assistent_view_form
 msgid "Processing"
 msgstr ""
 
@@ -743,6 +769,7 @@ msgstr ""
 #. module: wb_voip_transkript
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_res_company__wb_voip_transkript_aufbewahrung_monate
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_res_config_settings__wb_voip_transkript_aufbewahrung_monate
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_einstellungen_assistent__wb_voip_transkript_aufbewahrung_monate
 msgid "Retain transcripts (months)"
 msgstr ""
 
@@ -759,6 +786,11 @@ msgstr ""
 #. module: wb_voip_transkript
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__message_has_sms_error
 msgid "SMS Delivery error"
+msgstr ""
+
+#. module: wb_voip_transkript
+#: model_terms:ir.ui.view,arch_db:wb_voip_transkript.einstellungen_assistent_view_form
+msgid "Save"
 msgstr ""
 
 #. module: wb_voip_transkript
@@ -867,6 +899,12 @@ msgstr ""
 
 #. module: wb_voip_transkript
 #. odoo-python
+#: code:addons/wb_voip_transkript/models/anbieter.py:0
+msgid "The connection test failed. Please check the provider settings."
+msgstr ""
+
+#. module: wb_voip_transkript
+#. odoo-python
 #: code:addons/wb_voip_transkript/models/res_company.py:0
 msgid "The data processing agreement with the provider is not confirmed in the transcript settings."
 msgstr ""
@@ -959,21 +997,15 @@ msgid "Transcript jobs"
 msgstr ""
 
 #. module: wb_voip_transkript
-#. odoo-python
-#: code:addons/wb_voip_transkript/models/res_company.py:0
-msgid "Transcript managers can only change the transcript settings of the company."
-msgstr ""
-
-#. module: wb_voip_transkript
 #: model:ir.actions.act_window,name:wb_voip_transkript.anbieter_action
 msgid "Transcript providers"
 msgstr ""
 
 #. module: wb_voip_transkript
 #. odoo-python
-#: code:addons/wb_voip_transkript/models/res_company.py:0
+#: code:addons/wb_voip_transkript/wizards/einstellungen_assistent.py:0
 #: model:ir.actions.server,name:wb_voip_transkript.einstellungen_action
-#: model_terms:ir.ui.view,arch_db:wb_voip_transkript.res_company_view_form_transkript
+#: model_terms:ir.ui.view,arch_db:wb_voip_transkript.einstellungen_assistent_view_form
 msgid "Transcript settings"
 msgstr ""
 
@@ -1051,7 +1083,8 @@ msgstr ""
 #. module: wb_voip_transkript
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_res_company__wb_voip_transkript_woerterbuch
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_res_config_settings__wb_voip_transkript_woerterbuch
-#: model_terms:ir.ui.view,arch_db:wb_voip_transkript.res_company_view_form_transkript
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_einstellungen_assistent__wb_voip_transkript_woerterbuch
+#: model_terms:ir.ui.view,arch_db:wb_voip_transkript.einstellungen_assistent_view_form
 #: model_terms:ir.ui.view,arch_db:wb_voip_transkript.res_config_settings_view_form_transkript
 msgid "Vocabulary"
 msgstr ""
@@ -1082,6 +1115,11 @@ msgid "WB VoIP Transcripts: Set user release"
 msgstr ""
 
 #. module: wb_voip_transkript
+#: model:ir.model,name:wb_voip_transkript.model_wb_voip_transkript_einstellungen_assistent
+msgid "WB VoIP Transcripts: Settings"
+msgstr ""
+
+#. module: wb_voip_transkript
 #: model:res.groups,name:wb_voip_transkript.group_wb_voip_transkript_user
 msgid "WB VoIP Transcripts: User"
 msgstr ""
@@ -1103,6 +1141,7 @@ msgstr ""
 
 #. module: wb_voip_transkript
 #: model:ir.model.fields.selection,name:wb_voip_transkript.selection__res_company__wb_voip_transkript_betriebsrat__vereinbarung
+#: model:ir.model.fields.selection,name:wb_voip_transkript.selection__wb_voip_transkript_einstellungen_assistent__wb_voip_transkript_betriebsrat__vereinbarung
 msgid "Works agreement concluded"
 msgstr ""
 
@@ -1120,6 +1159,7 @@ msgstr ""
 #. module: wb_voip_transkript
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_res_company__wb_voip_transkript_betriebsrat
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_res_config_settings__wb_voip_transkript_betriebsrat
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_einstellungen_assistent__wb_voip_transkript_betriebsrat
 #: model_terms:ir.ui.view,arch_db:wb_voip_transkript.res_config_settings_view_form_transkript
 msgid "Works council"
 msgstr ""
@@ -1127,12 +1167,14 @@ msgstr ""
 #. module: wb_voip_transkript
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_res_company__wb_voip_transkript_betriebsrat_user_id
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_res_config_settings__wb_voip_transkript_betriebsrat_user_id
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_einstellungen_assistent__wb_voip_transkript_betriebsrat_user_id
 msgid "Works council confirmed by"
 msgstr ""
 
 #. module: wb_voip_transkript
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_res_company__wb_voip_transkript_betriebsrat_am
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_res_config_settings__wb_voip_transkript_betriebsrat_am
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_einstellungen_assistent__wb_voip_transkript_betriebsrat_am
 msgid "Works council confirmed on"
 msgstr ""
 
@@ -1148,7 +1190,7 @@ msgstr ""
 
 #. module: wb_voip_transkript
 #. odoo-python
-#: code:addons/wb_voip_transkript/models/res_company.py:0
+#: code:addons/wb_voip_transkript/wizards/einstellungen_assistent.py:0
 msgid "You can only change the settings of your own companies."
 msgstr ""
 
@@ -1165,7 +1207,7 @@ msgstr ""
 
 #. module: wb_voip_transkript
 #: model_terms:ir.ui.view,arch_db:wb_voip_transkript.anbieter_view_form
-#: model_terms:ir.ui.view,arch_db:wb_voip_transkript.res_company_view_form_transkript
+#: model_terms:ir.ui.view,arch_db:wb_voip_transkript.einstellungen_assistent_view_form
 #: model_terms:ir.ui.view,arch_db:wb_voip_transkript.res_config_settings_view_form_transkript
 msgid "https://"
 msgstr ""

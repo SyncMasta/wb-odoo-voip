@@ -21,6 +21,7 @@ summarised by a configurable provider and stores the result at the call log.
         'views/res_partner_views.xml',
         'views/res_users_views.xml',
         'views/res_config_settings_views.xml',
+        'views/einstellungen_assistent_views.xml',
         'views/menu.xml',
         'data/ansage_data.xml',
     ],

@@ -174,7 +174,8 @@ class ResCompany(models.Model):
             if not url:
                 continue
             teile = urlsplit(url)
-            if teile.scheme.lower() != 'https' or not teile.hostname or teile.username or ' ' in url:
+            if (teile.scheme.lower() != 'https' or not teile.hostname or teile.username
+                    or teile.password or ' ' in url):
                 raise ValidationError(self.env._(
                     "The privacy notice URL must start with https:// and have a host, "
                     "e.g. https://example.com/privacy."))
@@ -193,36 +194,12 @@ class ResCompany(models.Model):
     # --- Schreibschutz ---
 
     def _wb_voip_transkript_schreiben_pruefen(self, vals):
-        """Raise ``AccessError`` for writes this user may not do.
-
-        Proof fields (date/user of the checkboxes, announcement version) are set by the server
-        only. Transcript managers get write access to ``res.company`` from this module
-        (``ir.model.access``) only for these settings: users without any other write access to
-        companies are restricted here to the transcript fields of their own companies.
-        """
+        """Raise ``AccessError`` if proof fields (date/user of the checkboxes, announcement
+        version) are changed other than by the server (superuser)."""
         if self.env.su:
             return
         if NACHWEIS_FELDER & set(vals) and geaenderte_felder(self, vals, NACHWEIS_FELDER):
             raise AccessError(self.env._("These proof fields are set automatically."))
-        if self._wb_voip_transkript_schreibrecht_sonst():
-            return
-        if set(vals) - EINSTELLUNG_FELDER - NACHWEIS_FELDER:
-            raise AccessError(self.env._(
-                "Transcript managers can only change the transcript settings of the company."))
-        if self - self.env.user.company_ids:
-            raise AccessError(self.env._("You can only change the settings of your own companies."))
-
-    def _wb_voip_transkript_schreibrecht_sonst(self):
-        """Return True if the user may write companies without this module's access line."""
-        eigene = self.env.ref('wb_voip_transkript.access_res_company_transkript_manager',
-                              raise_if_not_found=False)
-        # sudo: Zugriffsregeln lesen nur Administratoren; geprüft wird nur das eigene Recht
-        gruppen = self.env.user.sudo().all_group_ids.ids
-        return bool(self.env['ir.model.access'].sudo().search_count([
-            ('model_id.model', '=', 'res.company'), ('perm_write', '=', True), ('active', '=', True),
-            ('id', '!=', eigene.id if eigene else 0),
-            '|', ('group_id', '=', False), ('group_id', 'in', gruppen),
-        ], limit=1))
 
     @api.model_create_multi
     def create(self, vals_list):
@@ -235,6 +212,10 @@ class ResCompany(models.Model):
         # sudo: nur prüfen, ob schon ein Ansagetext da ist (Feldgruppe Transkript-Manager)
         ohne_text = firmen.filtered(lambda f: not f.sudo().wb_voip_transkript_ansage_text)
         ohne_text._wb_voip_transkript_ansage_standard()
+        # mit eigenem Text angelegt: das ist Fassung 1
+        # sudo: Nachweisfeld setzt nur der Server
+        (firmen - ohne_text).sudo().filtered(
+            lambda f: not f.wb_voip_transkript_ansage_fassung).write({PRAEFIX + 'ansage_fassung': 1})
         return firmen
 
     def write(self, vals):
@@ -309,24 +290,3 @@ class ResCompany(models.Model):
         if not firma.wb_voip_transkript_ansage_text:
             return self.env._("The announcement text is missing in the transcript settings.")
         return False
-
-    # --- Menü ---
-
-    @api.model
-    def _wb_voip_transkript_einstellungen_oeffnen(self):
-        """Return the action opening the transcript settings of the current company (managers only).
-
-        Transcript managers usually cannot open the general Odoo settings (system administrators
-        only), hence a form on the company with just these fields.
-        """
-        if not self.env.user.has_group(GRUPPE_MANAGER):
-            raise AccessError(self.env._("For transcript managers only."))
-        return {
-            'type': 'ir.actions.act_window',
-            'name': self.env._("Transcript settings"),
-            'res_model': 'res.company',
-            'res_id': self.env.company.id,
-            'view_mode': 'form',
-            'views': [(self.env.ref('wb_voip_transkript.res_company_view_form_transkript').id, 'form')],
-            'target': 'current',
-        }
