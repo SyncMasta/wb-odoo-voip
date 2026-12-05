@@ -2404,3 +2404,8 @@ msgstr "Die Aufnahme wurde gestoppt und verworfen."
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__aufgaben_activity_ids
 msgid "Created activities"
 msgstr "Angelegte Aktivitäten"
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_mail_activity__wb_voip_transkript_erledigt_message_id
+msgid "Done message (transcript)"
+msgstr "Erledigt-Nachricht (Transkript)"

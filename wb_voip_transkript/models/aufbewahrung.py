@@ -84,7 +84,7 @@ class WbVoipTranskriptAuftragAufbewahrung(models.Model):
         auftrag._sperren()
         if alle_aktivitaeten:
             # auch nach einer früheren Löschung durch die Frist (offene Aktivitäten blieben dort)
-            auftrag._aufgaben_aktivitaeten().unlink()
+            auftrag._aufgaben_aktivitaeten()._wb_voip_transkript_loeschen()
         if auftrag.inhalt_geloescht_am and not auftrag._hat_reste():
             return False
         if auftrag.zustand in WIDERRUF_ERLAUBT:
@@ -160,7 +160,7 @@ class WbVoipTranskriptAuftragAufbewahrung(models.Model):
             # sudo: Aktivitäten an fremden Datensätzen löscht nur dieser Cron; nur die aus Vorschlägen
             # gelöschter Aufträge, und nur erledigte
             self.env['mail.activity'].sudo().with_context(active_test=False).search(
-                [('id', 'in', ids), ('active', '=', False)]).unlink()
+                [('id', 'in', ids), ('active', '=', False)])._wb_voip_transkript_loeschen()
 
     def _schritt_aufbewahrung(self):
         if self.inhalt_geloescht_am:
@@ -180,12 +180,15 @@ class WbVoipTranskriptAuftragAufbewahrung(models.Model):
         for nummer, nachweis_id in enumerate(ids, start=1):
             nachweis = Einwilligung.browse(nachweis_id).exists()
             auftraege = self.sudo().search([('einwilligung_id', '=', nachweis_id)])
-            # offene Aktivitäten aus Vorschlägen: Auftrag (mit ihren Kennungen) bleibt bis zur Erledigung
             if nachweis and not any(auftrag._hat_inhalt() or auftrag.anbieter_loeschen_ab
-                                    or auftrag._aufgaben_aktivitaeten() for auftrag in auftraege):
+                                    for auftrag in auftraege):
                 try:
                     with self.env.cr.savepoint():
-                        # Aufträge zuerst: einwilligung_id ist ondelete='restrict'
+                        # Obergrenze: mit dem Nachweis gehen auch noch offene Aktivitäten aus
+                        # Vorschlägen (samt Erledigt-Nachrichten), dann die Aufträge (einwilligung_id
+                        # ist ondelete='restrict'), zuletzt der Nachweis
+                        for auftrag in auftraege:
+                            auftrag._aufgaben_aktivitaeten()._wb_voip_transkript_loeschen()
                         auftraege.unlink()
                         nachweis.unlink()
                     geloescht += 1
@@ -199,3 +202,55 @@ class WbVoipTranskriptAuftragAufbewahrung(models.Model):
         if geloescht:
             _logger.info("[wb_voip_transkript] %s Einwilligungsnachweise nach Ablauf der Frist gelöscht",
                          geloescht)
+
+
+class MailActivityTranskript(models.Model):
+    _inherit = 'mail.activity'
+
+    # Odoo 19 verknüpft die beim Erledigen gepostete Nachricht (mit Titel und Rückmeldung) nicht mit
+    # der Aktivität. Für Aktivitäten aus Transkript-Vorschlägen merken wir sie, damit Löschung und
+    # Frist sie mit der Aktivität entfernen.
+    wb_voip_transkript_erledigt_message_id = fields.Many2one(
+        'mail.message', string='Done message (transcript)', ondelete='set null',
+        groups='base.group_system', copy=False)
+
+    def _wb_voip_transkript_aus_vorschlag(self):
+        """Return the activities of ``self`` that were created from a transcript task suggestion."""
+        if not self.ids:
+            return self.browse()
+        self.env.cr.execute(SQL(
+            "SELECT DISTINCT activity_id FROM wb_voip_transkript_auftrag_aktivitaet_rel "
+            "WHERE activity_id IN %s", tuple(self.ids)))
+        return self.browse(zeile[0] for zeile in self.env.cr.fetchall())
+
+    def _action_done(self, feedback=False, attachment_ids=None):
+        verknuepft = self._wb_voip_transkript_aus_vorschlag()
+        if not verknuepft:
+            return super()._action_done(feedback=feedback, attachment_ids=attachment_ids)
+        # Aktivitäten aus Vorschlägen einzeln erledigen: nur so ist die gepostete Nachricht eindeutig
+        # zuzuordnen (Odoo gibt die Nachrichten ohne Bezug zur Aktivität zurück)
+        nachrichten = self.env['mail.message']
+        naechste = self.env['mail.activity']
+        for aktivitaet in verknuepft:
+            nachricht, neu = super(MailActivityTranskript, aktivitaet)._action_done(
+                feedback=feedback, attachment_ids=attachment_ids)
+            if nachricht:
+                # sudo: Serverfeld (nur Administratoren) an der eben vom Aufrufer erledigten Aktivität
+                aktivitaet.sudo().write({'wb_voip_transkript_erledigt_message_id': nachricht[:1].id})
+            nachrichten |= nachricht
+            naechste |= neu
+        rest = self - verknuepft
+        if rest:
+            nachricht, neu = super(MailActivityTranskript, rest)._action_done(
+                feedback=feedback, attachment_ids=attachment_ids)
+            nachrichten |= nachricht
+            naechste |= neu
+        return nachrichten, naechste
+
+    def _wb_voip_transkript_loeschen(self):
+        """Delete these (sudo) suggestion activities together with their done messages."""
+        # sudo: Aufrufer (Löschung am Kontakt, Fristen-Cron) wurde geprüft; Nachrichten und Aktivitäten
+        # liegen an fremden Datensätzen
+        aktivitaeten = self.sudo().with_context(active_test=False)
+        aktivitaeten.wb_voip_transkript_erledigt_message_id.unlink()
+        aktivitaeten.unlink()

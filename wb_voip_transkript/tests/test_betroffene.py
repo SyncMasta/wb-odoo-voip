@@ -302,45 +302,64 @@ class TestBetroffene(AblaufBasis):
         self.assertEqual(len(zweite), 1)
         self.assertEqual(auftrag.sudo().with_context(active_test=False).aufgaben_activity_ids, erste | zweite)
         # erste erledigt: Odoo 19 archiviert sie nur, der Text bleibt
-        erste._action_done()
+        # erste erledigt: Odoo 19 archiviert sie nur und postet eine Nachricht mit ihrem Titel
+        nachrichten, _neu = erste._action_done()
         self.assertTrue(erste.exists())
         self.assertFalse(erste.active)
+        self.assertEqual(erste.wb_voip_transkript_erledigt_message_id, nachrichten)
+        self.assertIn('Angebot senden', str(nachrichten.body) + str(nachrichten.preview))
+        # fremde Aktivität erledigt: ihre Nachricht wird nie vermerkt
+        fremd_nachricht, _neu = fremd._action_done()
+        self.assertTrue(fremd_nachricht)
+        self.assertFalse(fremd.wb_voip_transkript_erledigt_message_id)
         return auftrag, erste, zweite, fremd
 
     def test_loeschen_entfernt_aktivitaeten(self):
         auftrag, erste, zweite, fremd = self._mit_aktivitaeten()
+        erledigt = erste.wb_voip_transkript_erledigt_message_id
+        fremd_nachrichten = self.kunde.message_ids.filtered(lambda m: m.mail_activity_type_id) - erledigt
+        self.assertTrue(fremd_nachrichten)
         self.kunde.with_user(self.user_tm).action_wb_voip_transkript_loeschen()
-        # offene und erledigte (archivierte) Aktivitäten aus dem Auftrag weg, fremde bleibt
+        # offene und erledigte (archivierte) Aktivitäten aus dem Auftrag samt Erledigt-Nachricht weg
         self.assertFalse(erste.exists())
         self.assertFalse(zweite.exists())
+        self.assertFalse(erledigt.exists())
+        # fremde Aktivität und ihre Nachricht bleiben
         self.assertTrue(fremd.exists())
-        self.assertTrue(fremd.active)
+        self.assertEqual(fremd_nachrichten.exists(), fremd_nachrichten)
         self.assertTrue(auftrag.inhalt_geloescht_am)
 
     def test_aufbewahrung_aktivitaeten(self):
         auftrag, erste, zweite, fremd = self._mit_aktivitaeten()
+        erledigt = erste.wb_voip_transkript_erledigt_message_id
+        fremd_nachrichten = self.kunde.message_ids.filtered(lambda m: m.mail_activity_type_id) - erledigt
         self.firma.wb_voip_transkript_aufbewahrung_monate = 6
         self._zurueck(auftrag, months=7)
         self.Auftrag._cron_aufbewahrung()
         self.assertTrue(auftrag.inhalt_geloescht_am)
-        # erledigte weg, offene bleibt (noch in Arbeit) und am Auftrag vermerkt
+        # erledigte samt Nachricht weg, offene bleibt (noch in Arbeit) und am Auftrag vermerkt
         self.assertFalse(erste.exists())
+        self.assertFalse(erledigt.exists())
         self.assertTrue(zweite.exists())
+        self.assertTrue(zweite.active)
         self.assertEqual(auftrag.sudo().with_context(active_test=False).aufgaben_activity_ids, zweite)
         self.assertTrue(fremd.exists())
-        # Nachweis abgelaufen: Auftrag bleibt, solange die offene Aktivität besteht
-        auftrag.einwilligung_id.sudo().write({'loeschen_ab': fields.Date.today() - timedelta(days=1)})
-        self.Auftrag._cron_aufbewahrung()
-        self.assertTrue(auftrag.exists())
-        # später erledigt: der nächste Lauf löscht sie, danach auch Auftrag und Nachweis
-        zweite._action_done()
+        self.assertEqual(fremd_nachrichten.exists(), fremd_nachrichten)
+
+    def test_nachweis_frist_loescht_offene_aktivitaeten(self):
+        """Upper bound: once the consent record is due, suggestion activities go even if open, with
+        their done messages, then the job, then the consent record."""
+        auftrag, erste, zweite, fremd = self._mit_aktivitaeten()
+        erledigt = erste.wb_voip_transkript_erledigt_message_id
+        auftrag.sudo()._inhalt_loeschen()
+        self.assertTrue(erste.exists())
+        self.assertTrue(zweite.exists())
         nachweis = auftrag.einwilligung_id
+        nachweis.sudo().write({'loeschen_ab': fields.Date.today() - timedelta(days=1)})
         self.Auftrag._cron_aufbewahrung()
         self.assertFalse(zweite.exists())
-        self.Auftrag._cron_aufbewahrung()
+        self.assertFalse(erste.exists())
+        self.assertFalse(erledigt.exists())
         self.assertFalse(auftrag.exists())
         self.assertFalse(nachweis.exists())
-        # erledigte fremde Aktivität rührt der Cron nie an
-        fremd._action_done()
-        self.Auftrag._cron_aufbewahrung()
         self.assertTrue(fremd.exists())
