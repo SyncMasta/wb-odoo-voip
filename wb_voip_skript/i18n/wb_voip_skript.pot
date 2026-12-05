@@ -542,6 +542,13 @@ msgstr ""
 
 #. module: wb_voip_skript
 #. odoo-javascript
+#: code:addons/wb_voip_skript/static/src/editor/editor.xml:0
+#: model_terms:ir.ui.view,arch_db:wb_voip_skript.wb_voip_skript_view_form
+msgid "Help"
+msgstr ""
+
+#. module: wb_voip_skript
+#. odoo-javascript
 #: code:addons/wb_voip_skript/static/src/skript_lauf/skript_lauf.xml:0
 msgid "Hide text and objections"
 msgstr ""
@@ -776,7 +783,6 @@ msgstr ""
 #. module: wb_voip_skript
 #. odoo-javascript
 #: code:addons/wb_voip_skript/static/src/editor/editor.js:0
-#: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_fassung__nummer
 #: model:ir.model.fields.selection,name:wb_voip_skript.selection__wb_voip_skript_frage__typ__zahl
 msgid "Number"
 msgstr ""
@@ -1579,6 +1585,11 @@ msgstr ""
 #: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_uebergang__fassung_id
 #: model_terms:ir.ui.view,arch_db:wb_voip_skript.wb_voip_skript_einwand_statistik_view_search
 msgid "Version"
+msgstr ""
+
+#. module: wb_voip_skript
+#: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_fassung__nummer
+msgid "Version number"
 msgstr ""
 
 #. module: wb_voip_skript

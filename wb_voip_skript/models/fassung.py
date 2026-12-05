@@ -175,7 +175,7 @@ class WbVoipSkriptFassung(models.Model):
         'wb.voip.skript', string='Script', required=True, ondelete='cascade', index=True)
     company_id = fields.Many2one(
         related='skript_id.company_id', string='Company', store=True, index=True)
-    nummer = fields.Integer(string='Number', readonly=True, copy=False)
+    nummer = fields.Integer(string='Version number', readonly=True, copy=False)
     zustand = fields.Selection(
         [('entwurf', 'Draft'), ('veroeffentlicht', 'Published'), ('alt', 'Old')],
         string='State', required=True, default='entwurf', readonly=True, copy=False, index=True)

@@ -84,6 +84,9 @@
                     <span t-if="state.geaendert" class="text-warning small">Unsaved changes</span>
                     <span t-elif="state.meldung" class="text-success small" t-esc="state.meldung"/>
                     <span t-if="!bearbeitbar" class="badge text-bg-secondary">Read only</span>
+                    <button t-if="state.daten.hilfe_url" type="button"
+                            class="o_wb_voip_skript_editor_hilfe btn btn-sm btn-outline-secondary ms-auto"
+                            title="Help" aria-label="Help" t-on-click="hilfeOeffnen">?</button>
                 </div>
                 <div t-if="state.fehler" class="o_wb_voip_skript_editor_fehler alert alert-danger rounded-0 mb-0 py-1 px-3"
                      role="alert">

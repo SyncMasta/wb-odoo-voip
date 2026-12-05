@@ -1,4 +1,5 @@
 import { Component, onWillStart, useExternalListener, useState } from "@odoo/owl";
+import { browser } from "@web/core/browser/browser";
 import { ConfirmationDialog } from "@web/core/confirmation_dialog/confirmation_dialog";
 import { _t } from "@web/core/l10n/translation";
 import { registry } from "@web/core/registry";
@@ -352,6 +353,11 @@ export class SkriptEditor extends Component {
             },
             cancel: () => {},
         });
+    }
+
+    /** Öffnet die Online-Anleitung (Adresse und Sprache vom Server) in einem neuen Tab. */
+    hilfeOeffnen() {
+        browser.open(this.state.daten.hilfe_url, "_blank", "noopener,noreferrer");
     }
 
     testStarten() {

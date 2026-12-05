@@ -2,7 +2,8 @@ import { describe, expect, test } from "@odoo/hoot";
 import { click, edit, queryAllTexts, select, waitFor } from "@odoo/hoot-dom";
 import { animationFrame } from "@odoo/hoot-mock";
 import { defineMailModels } from "@mail/../tests/mail_test_helpers";
-import { getService, makeServerError, mountWithCleanup, onRpc } from "@web/../tests/web_test_helpers";
+import { getService, makeServerError, mountWithCleanup, onRpc, patchWithCleanup } from "@web/../tests/web_test_helpers";
+import { browser } from "@web/core/browser/browser";
 import { WebClient } from "@web/webclient/webclient";
 
 import "@wb_voip_skript/editor/editor";
@@ -50,6 +51,7 @@ function daten(extra = {}) {
         einwaende: [],
         befunde: [],
         felder: { "crm.lead": [], "res.partner": [] },
+        hilfe_url: "https://docs.wissen-beratung.de/wb-voip/19/skripte/",
         ...extra,
     };
 }
@@ -109,6 +111,20 @@ test("schritt_anlegen_und_verbinden", async () => {
     expect(gesendet.schritte[0].fragen.map((f) => f.id)).toEqual([11]);
     expect(gesendet.schritte[0].uebergaenge).toEqual([
         { id: "neu_2", ziel_id: "neu_1", bedingung: null, knopf_text: "Interesse", pflicht_ignorieren: false },
+    ]);
+});
+
+test("hilfe_oeffnet_anleitung_in_neuem_tab", async () => {
+    patchWithCleanup(browser, {
+        open: (url, ziel, merkmale) => expect.step(`open ${url} ${ziel} ${merkmale}`),
+    });
+    await oeffnen();
+    expect(".o_wb_voip_skript_editor_hilfe").toHaveAttribute("aria-label", "Help");
+    expect(".o_wb_voip_skript_editor_hilfe").toHaveAttribute("title", "Help");
+    await click(".o_wb_voip_skript_editor_hilfe");
+    await animationFrame();
+    expect.verifySteps([
+        "open https://docs.wissen-beratung.de/wb-voip/19/skripte/ _blank noopener,noreferrer",
     ]);
 });
 

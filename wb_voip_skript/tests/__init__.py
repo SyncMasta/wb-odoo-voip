@@ -9,3 +9,4 @@ from . import test_antwort
 from . import test_aktion
 from . import test_editor
 from . import test_auswertung
+from . import test_hilfe
