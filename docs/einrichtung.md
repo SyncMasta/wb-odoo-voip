@@ -401,6 +401,8 @@ Agent hat immer nur einen Anruf. **Ohne gültige Lizenz geht kein Lead verloren:
 weiter, gesperrt sind nur Holen, Wählen, Buchen und der Arbeitsplatz („License expired.“). Das gilt auch, wenn das Paket
 zu wenige Benutzer erlaubt (Abschnitt 3, Benutzergrenze).
 
+Gesprächsskripte und Einwände anlegen und bearbeiten: [Anleitung Gesprächsskripte](anleitung-skripte.md).
+
 **Rechte.** Gruppe „WB VoIP Campaigns: Agent“ holt und wählt Leads (und schließt die VoIP-Benutzergruppe und „Verkauf ›
 Benutzer: Nur eigene Dokumente“ ein). Gruppe „WB VoIP Campaigns: Manager“ pflegt Listen, Zuordnungsgruppen, Abschlusscodes und die
 Sperrliste, liest die Auswertung und schließt „Verkauf › Benutzer: Alle Dokumente“ ein; ist das Modul `sale` installiert, sehen

@@ -383,6 +383,8 @@ valid licence no lead is lost:** the webhook and the filter sync keep running; o
 workplace are blocked ("License expired."). The same applies if the package allows too few users (section 3, user
 limit).
 
+Creating and editing call scripts and objections: [script guide](script-guide.md).
+
 **Rights.** Group "WB VoIP Campaigns: Agent" fetches and dials leads (and implies the VoIP user group and "Sales › User:
 Own Documents Only"). Group "WB VoIP Campaigns: Manager" maintains lists, assignment groups, closing codes and the
 do-not-call list, reads the statistics and implies "Sales › User: All Documents"; with `sale` installed managers therefore see
