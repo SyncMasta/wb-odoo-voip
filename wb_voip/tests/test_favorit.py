@@ -322,8 +322,8 @@ class TestFavorit(FavoritCase):
 class TestFavoritUebergabe(FavoritCase):
     """Transfer mode for favourites: own setting of each user."""
 
-    def test_standard_blind(self):
-        self.assertEqual(self.user_a.wb_voip_favorit_uebergabe, 'blind')
+    def test_standard_rueckfrage(self):
+        self.assertEqual(self.user_a.wb_voip_favorit_uebergabe, 'rueckfrage')
 
     def test_selbst_schreibbar(self):
         a = self.user_a.with_user(self.user_a)
@@ -332,11 +332,11 @@ class TestFavoritUebergabe(FavoritCase):
         with self.assertRaises(AccessError):
             self.user_a.with_user(self.user_b).write({'wb_voip_favorit_uebergabe': 'blind'})
 
-    def test_bei_annahme_waehlbar_standard_bleibt_blind(self):
+    def test_bei_annahme_waehlbar_standard_bleibt_rueckfrage(self):
         a = self.user_a.with_user(self.user_a)
         a.write({'wb_voip_favorit_uebergabe': 'bei_annahme'})
         self.assertEqual(a.wb_voip_favorit_uebergabe, 'bei_annahme')
-        self.assertEqual(self.user_b.wb_voip_favorit_uebergabe, 'blind')
+        self.assertEqual(self.user_b.wb_voip_favorit_uebergabe, 'rueckfrage')
         with self.assertRaises(Exception):
             self.user_a.write({'wb_voip_favorit_uebergabe': 'unbekannt'})
 

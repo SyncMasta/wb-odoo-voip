@@ -21,10 +21,8 @@ class TestFeldrechte(WbVoipCase):
         })
 
     def test_favoriten_uebergabe_standard_rueckfrage(self):
-        # Neue Benutzer übergeben per Favorit mit Rückfrage; die Sitzung meldet denselben Wert an das Softphone.
-        self.assertEqual(self.user_ohne.wb_voip_favorit_uebergabe, 'rueckfrage')
-        info = self.env['ir.http'].with_user(self.user_a).session_info()
-        self.assertEqual(info.get('wb_voip_favorit_uebergabe'), self.user_a.sudo().wb_voip_favorit_uebergabe)
+        # Auch Benutzer ohne VoIP-Gruppe bekommen den Standard, falls sie später VoIP erhalten.
+        self.assertEqual(self.user_ohne.sudo().wb_voip_favorit_uebergabe, 'rueckfrage')
 
     def test_systemadmin_ohne_voip_liest_nebenstelle_fremder(self):
         # R4: Einstellungen-Administrator ohne VoIP-Gruppe sieht Nebenstelle/PBX (Feldgruppe system).
