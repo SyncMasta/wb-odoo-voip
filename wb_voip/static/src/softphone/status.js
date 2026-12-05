@@ -20,7 +20,17 @@ export const STATUS = {
     },
 };
 
-export function statusInfo(status) {
+/** Überschrift statt „ohne_lizenz“, wenn das Paket zu wenige Benutzer erlaubt. */
+export const PAKET_ZU_KLEIN = { farbe: "text-danger", text: _t("License package too small") };
+
+/**
+ * @param {string} status Zustand des Telefon-Dienstes
+ * @param {boolean} [paketZuKlein] bei „ohne_lizenz“: Paket zu klein statt Lizenz fehlt
+ */
+export function statusInfo(status, paketZuKlein = false) {
+    if (status === "ohne_lizenz" && paketZuKlein) {
+        return PAKET_ZU_KLEIN;
+    }
     return STATUS[status] || STATUS.aus;
 }
 
@@ -38,7 +48,7 @@ export class StatusAnzeige extends Component {
     }
 
     get info() {
-        return statusInfo(this.state.status);
+        return statusInfo(this.state.status, this.state.paketZuKlein);
     }
 
     get istManager() {

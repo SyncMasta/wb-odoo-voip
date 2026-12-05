@@ -237,6 +237,8 @@ export class TelefonDienst {
             // nutzen es, um Abfragen nur in einem Tab laufen zu lassen
             halter: false,
             fehler: null,
+            // bei „ohne_lizenz“: Lizenz gültig, aber mehr aktive interne Benutzer als im Paket
+            paketZuKlein: false,
         });
 
         this._istHalter = false;
@@ -458,7 +460,7 @@ export class TelefonDienst {
             return;
         }
         if (!status.lizenz_gueltig) {
-            this._ohneLizenz(status.meldung);
+            this._ohneLizenz(status.meldung, status.paket_zu_klein === true);
             return;
         }
         if (!status.eingerichtet) {
@@ -642,12 +644,18 @@ export class TelefonDienst {
         }
     }
 
-    _ohneLizenz(meldung) {
+    /**
+     * Ohne nutzbare Lizenz abmelden und laufende Anrufe beenden.
+     * @param {string} [meldung] Grund vom Server
+     * @param {boolean} [paketZuKlein] Lizenz gültig, aber zu wenige Benutzer im Paket
+     */
+    _ohneLizenz(meldung, paketZuKlein = false) {
         this._lauf++; // laufende Verbindungsversuche verwerfen
         this._wiederholungStoppen();
         this._alleBeenden((kontext) => this._anrufAbbrechen(kontext));
         this._agentBeenden();
         this.state.status = "ohne_lizenz";
+        this.state.paketZuKlein = paketZuKlein;
         this.state.fehler = meldung || _t("License missing or expired");
     }
 
@@ -668,7 +676,7 @@ export class TelefonDienst {
             status.konfiguriert !== false &&
             status.lizenz_gueltig === false
         ) {
-            this._ohneLizenz(status.meldung);
+            this._ohneLizenz(status.meldung, status.paket_zu_klein === true);
         }
     }
 

@@ -324,6 +324,54 @@ test("Ohne Lizenz keine Registrierung", async () => {
     welt.aufraeumen();
 });
 
+test("Paket zu klein: wie ohne Lizenz, mit Kennzeichen und Meldung", async () => {
+    const welt = umgebung();
+    const meldung =
+        "Your package “WB VoIP” allows 5 users, this database has 6 active users. Please upgrade your licence.";
+    welt.orm.antworten["res.users.wb_voip_status"] = () => ({
+        aktiv: true,
+        lizenz_gueltig: false,
+        paket_zu_klein: true,
+        meldung,
+        eingerichtet: true,
+        konfiguriert: true,
+    });
+    const dienst = welt.dienst("tab-1");
+    dienst.start();
+    await welt.uhr.vorspulen(0);
+    expect(dienst.state.status).toBe("ohne_lizenz");
+    expect(dienst.state.paketZuKlein).toBe(true);
+    expect(dienst.state.fehler).toBe(meldung);
+    expect(welt.orm.zaehle("wb_voip_zugang_lesen")).toBe(0);
+    expect(welt.fabrik.anzahlRegister).toBe(0);
+    welt.aufraeumen();
+});
+
+test("Paket wird während der Registrierung zu klein: abmelden mit Kennzeichen", async () => {
+    const welt = umgebung();
+    const dienst = await verbundenerDienst(welt);
+    expect(dienst.state.paketZuKlein).toBe(false);
+    welt.orm.antworten["wb.voip.anruf.wb_voip_beginnen"] = () => {
+        throw lizenzFehler();
+    };
+    welt.orm.antworten["res.users.wb_voip_status"] = () => ({
+        aktiv: true,
+        lizenz_gueltig: false,
+        paket_zu_klein: true,
+        meldung: "Paket zu klein",
+        eingerichtet: true,
+        konfiguriert: true,
+    });
+    const agent = welt.fabrik.agenten[0];
+    agent.eingehend("0170 1234567");
+    await welt.uhr.vorspulen(0);
+    expect(dienst.state.status).toBe("ohne_lizenz");
+    expect(dienst.state.paketZuKlein).toBe(true);
+    expect(dienst.state.fehler).toBe("Paket zu klein");
+    expect(agent.abmeldungen).toBe(1);
+    welt.aufraeumen();
+});
+
 test("UserError beim Zugang lesen: getrennt mit Meldung und Wiederholung", async () => {
     const welt = umgebung();
     welt.orm.antworten["res.users.wb_voip_zugang_lesen"] = () => {
