@@ -107,7 +107,7 @@ am richtigen Datensatz.
 
 **Tastenkürzel (je Benutzer)**
 - Annehmen, Auflegen/Ablehnen, Halten, Stumm, Übergabe, Softphone öffnen und Favorit 1 bis 9 per Tastatur, auch aus
-  jeder Odoo-Seite; Belegung je Benutzer unter „Mein Profil“ › Telefonie › Tastenkürzel (aufnehmen, zurücksetzen)
+  jeder Odoo-Seite; Belegung je Benutzer unter „Meine Präferenzen“ › Telefonie › Tastenkürzel (aufnehmen, zurücksetzen)
 - Standard: Annehmen `Alt+Umschalt+Y`, Auflegen `Alt+Umschalt+E`, Halten `Alt+Umschalt+H`, Stumm `Alt+Umschalt+S`,
   Übergabe `Alt+Umschalt+R`, Softphone `Alt+Umschalt+P`, Favoriten `Strg+Umschalt+1` bis `9`
 - In Eingabefeldern wirken nur Annehmen und Auflegen (alle anderen Kürzel bleiben beim Tippen unberührt); in einem
@@ -123,7 +123,7 @@ am richtigen Datensatz.
 - Über WebHID, nur in Chrome und Edge (nicht Firefox, nicht Safari), Odoo über HTTPS; Bluetooth-Headsets brauchen ihren
   USB-Dongle; Geräte der HID-Klasse „Telephony“ (allgemeines Profil, dazu ein Profil für Yealink; die
   Hersteller-Kennung des Yealink-Profils ist noch nicht an einem Gerät bestätigt)
-- Einmal unter „Mein Profil“ › Telefonie › Headset verbinden (Browser-Dialog), danach verbindet sich das Telefon selbst;
+- Einmal unter „Meine Präferenzen“ › Telefonie › Headset verbinden (Browser-Dialog), danach verbindet sich das Telefon selbst;
   die Auswahl merkt sich nur der Browser, an Odoo gehen keine Gerätedaten. Der Selbsttest zeigt jeden erkannten
   Tastendruck
 - Nur im Tab, der das Telefon hält; geteilte HID-Geräte werden zusammengefasst, Stumm als Taster oder Schalter erkannt.
@@ -147,7 +147,7 @@ am richtigen Datensatz.
   Mikrofon; ein dritter Anruf wird mit 480 abgewiesen und zählt als verpasst (bisher 486)
 - Übergeben direkt (blind), mit Rückfrage (attended, REFER mit Replaces) oder „bei Annahme“ (siehe unten); bestätigt die Anlage nicht binnen
   15 s, bleibt der Kunde gehalten und ein Hinweis erscheint (Verbinden erneut oder Zurück)
-- Übergabe „bei Annahme“ (je Benutzer unter „Mein Profil“ › Telefonie, Wartezeit 5 bis 120 s, Standard 20 s): Der
+- Übergabe „bei Annahme“ (je Benutzer unter „Meine Präferenzen“ › Telefonie, Wartezeit 5 bis 120 s, Standard 20 s): Der
   Anrufer wird erst verbunden, wenn der Dritte angenommen hat; nimmt er nicht an (Zeit, besetzt, abgelehnt), bleibt der
   Anrufer beim Übergebenden. Eine Mailbox zählt als angenommen; ein dritter eingehender Anruf während des Wartens wird
   besetzt abgewiesen. „Direkt“ lässt der Anlage die Wahl: Was geschieht, wenn niemand annimmt, hängt vom Wählplan der

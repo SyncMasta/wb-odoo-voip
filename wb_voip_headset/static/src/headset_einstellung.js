@@ -5,7 +5,7 @@ import { useService } from "@web/core/utils/hooks";
 import { standardWidgetProps } from "@web/views/widgets/standard_widget_props";
 
 /**
- * Block „Headset“ in „Mein Profil › Telefonie“: Verbinden/Trennen, verbundenes Gerät mit
+ * Block „Headset“ in „Meine Präferenzen › Telefonie“: Verbinden/Trennen, verbundenes Gerät mit
  * Hersteller- und Produkt-ID (nur hier im Browser angezeigt) und Selbsttest mit den erkannten
  * Ereignissen. Ohne WebHID erscheint nur ein Hinweis.
  */

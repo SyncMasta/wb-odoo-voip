@@ -37,7 +37,7 @@
                                 t-on-click="leeren">Clear</button>
                     </div>
                     <div t-if="!state.aktiv" class="o_wb_voip_headset_selbsttest_hinweis text-muted small">
-                        The self-test shows button presses in the Odoo tab that runs the phone. Open My Profile there.
+                        The self-test shows button presses in the Odoo tab that runs the phone. Open My Preferences there.
                     </div>
                     <t t-else="">
                         <div t-if="!state.ereignisse.length" class="text-muted small">

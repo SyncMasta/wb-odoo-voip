@@ -14,7 +14,7 @@ verbundenes Headset ändert sich nichts, der Browser fragt nie von selbst nach e
 Einrichtung
 -----------
 
-Mein Profil › Telefonie › Headset › „Headset verbinden“. Der Browser zeigt die angeschlossenen
+Meine Präferenzen › Telefonie › Headset › „Headset verbinden“. Der Browser zeigt die angeschlossenen
 Telefonie-Geräte, nach der Auswahl ist das Headset erlaubt. Danach verbindet sich der Odoo-Tab, in dem das
 Telefon läuft, selbst mit dem Headset, auch nach dem Abziehen und Wiedereinstecken oder beim Wechsel des
 Telefon-Tabs. „Trennen“ widerruft die Erlaubnis.
