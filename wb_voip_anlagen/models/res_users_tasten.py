@@ -523,7 +523,7 @@ class ResUsers(models.Model):
 
     @api.model
     @nur_voip_benutzer
-    @lizenz_erforderlich(PRODUKT_CODE)
+    @lizenz_erforderlich(PRODUKT_CODE, begonnenes=True)
     def wb_voip_waehlauftrag_ergebnis(self, auftrag, gewaehlt):
         """Report how many feature codes of the order ``auftrag`` connected; return the new state.
 

@@ -2,7 +2,7 @@ from datetime import timedelta
 from unittest.mock import patch
 
 from odoo import fields
-from odoo.exceptions import AccessError, ValidationError
+from odoo.exceptions import AccessError, UserError, ValidationError
 from odoo.tests import Form, tagged
 
 from odoo.addons.wb_voip.tests.common import WbVoipCase
@@ -269,6 +269,20 @@ class TestSchalten(KennziffernCase):
         self._lizenz_fehlt()
         with self.assertRaises(Exception):
             self._als(self.user_a).wb_voip_taste_schalten(self.taste_dnd.id, True)
+
+    def test_waehlauftrag_ergebnis_paket_zu_klein(self):
+        # Rückmeldung zu einem schon gewählten Auftrag ist Begonnenes: erlaubt, Schalten nicht
+        antwort = self._als(self.user_a).wb_voip_taste_schalten(self.taste_dnd.id, True)
+        auftrag = antwort['waehlen']
+        self._pakete({'VOIP': 5}, anzahl=6)
+        with self.assertRaisesRegex(UserError, 'too small'):
+            self._als(self.user_a).wb_voip_taste_schalten(self.taste_dnd.id, False)
+        zustand = self._als(self.user_a).wb_voip_waehlauftrag_ergebnis(
+            auftrag['auftrag'], len(auftrag['nummern']))
+        self.assertIn('tasten', zustand)
+        self._lizenz_fehlt()
+        with self.assertRaises(UserError):
+            self._als(self.user_a).wb_voip_waehlauftrag_ergebnis(auftrag['auftrag'], 0)
 
     def test_waehlstring_serverseitig_geprueft(self):
         adapter = self.anlage._wb_voip_adapter()

@@ -86,8 +86,8 @@ class WbVoipKampagneEintragErgebnis(models.Model):
     # ------------------------------------------------------------------ Öffentlich
 
     @nur_voip_benutzer
-    @lizenz_erforderlich(VOIP_CODE)
-    @lizenz_erforderlich(PRODUKT_CODE)
+    @lizenz_erforderlich(VOIP_CODE, begonnenes=True)
+    @lizenz_erforderlich(PRODUKT_CODE, begonnenes=True)
     def wb_voip_kampagne_ergebnis(self, abschluss_id, protokoll_id=False, notiz='', wiedervorlage_am=False,
                                   lauf_id=False):
         """Book the closing code of the call on the entry locked by the caller; release the lock.
@@ -136,8 +136,8 @@ class WbVoipKampagneEintragErgebnis(models.Model):
         return {'ok': True, 'naechster_in_s': liste.nachbearbeitung_s if liste.modus == 'power' else None}
 
     @nur_voip_benutzer
-    @lizenz_erforderlich(VOIP_CODE)
-    @lizenz_erforderlich(PRODUKT_CODE)
+    @lizenz_erforderlich(VOIP_CODE, begonnenes=True)
+    @lizenz_erforderlich(PRODUKT_CODE, begonnenes=True)
     def wb_voip_kampagne_halten(self):
         """Extend the caller's edit lock to now + 10 minutes (card open, call running).
 

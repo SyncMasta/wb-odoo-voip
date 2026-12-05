@@ -47,8 +47,16 @@ class TestArbeitsplatz(ErgebnisCase):
             self.env[EINTRAG].with_user(self.agent1).wb_voip_kampagne_listen()
         self.assertEqual(
             str(fehler.exception),
-            'Your package “WB VoIP Campaigns” allows 5 users, this database has 6 active users. '
-            'Please upgrade your licence.')
+            'Your WB VoIP licence package is too small. Please inform your administrator.')
+        # Administratoren sehen Paket und Zahlen
+        self.agent1.group_ids = [(4, self.env.ref('base.group_system').id)]
+        with self.assertRaisesRegex(UserError, '“WB VoIP Campaigns” allows 5 users, this database has 6'):
+            self.env[EINTRAG].with_user(self.agent1).wb_voip_kampagne_listen()
+        self.agent1.group_ids = [(3, self.env.ref('base.group_system').id)]
+        # Zu kleines VoIP-Paket sperrt den Arbeitsplatz ebenso
+        self._pakete({'VOIP': 5}, anzahl=6)
+        with self.assertRaisesRegex(UserError, 'too small'):
+            self.env[EINTRAG].with_user(self.agent1).wb_voip_kampagne_listen()
         # Listen bleiben im Backend lesbar, nur der Arbeitsplatz ist gesperrt
         self.assertEqual(eigene.with_user(self.agent1).read(['name'])[0]['name'], 'Eigene')
         # Unbegrenztes Paket: frei

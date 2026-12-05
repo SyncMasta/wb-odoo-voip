@@ -189,7 +189,8 @@ Known limits
 ------------
 
 * Free fields of the webhook do not preset script answers.
-* If the licence expires during a running call, the result cannot be booked ("License expired."); the edit lock
+* If the licence expires during a running call, the result cannot be booked ("License expired."; a package that
+  became too small does not block booking); the edit lock
   then ends with the cron after at most 10 minutes and the entry returns to the pool without a counted attempt.
 * Callbacks use working days (Mon-Fri): a callback that is one working day overdue returns to the pool.
 * Answers to special-category questions of the script (Art. 9 GDPR) follow the rules of ``wb_voip_skript``.
@@ -201,6 +202,8 @@ OPL-1. Every public method that fetches, dials or books (and the workplace) requ
 licences for the products ``VOIP`` and ``VKMP`` (``wb_license_client``). **Without a valid licence no lead is
 lost**: the webhook and the filter synchronisation keep running, leads and entries are created as usual; only
 fetching, dialling, booking and the workplace are blocked ("License expired."). Every active internal Odoo
-user needs a licence: with more active internal users than the ``VKMP`` (or ``VOIP``) package allows, the module
-is blocked the same way ("Your package “WB VoIP Campaigns” allows 5 users, this database has 6 active users.
-Please upgrade your licence."); the webhook and the filter synchronisation keep running then as well.
+user needs a licence: with more active internal users than the ``VKMP`` (or ``VOIP``) package allows, fetching
+and the workplace are blocked; administrators see "Your package “WB VoIP Campaigns” allows 5 users, this database
+has 6 active users. Please upgrade your licence.", other users "Your WB VoIP licence package is too small. Please
+inform your administrator.". Work already begun can be finished then: booking a result, holding and releasing the
+current lead. The webhook and the filter synchronisation keep running as well.

@@ -549,8 +549,8 @@ class WbVoipSkriptLauf(models.Model):
         return lauf.sudo(False)._zustand()
 
     @nur_voip_benutzer
-    @lizenz_erforderlich(VOIP_CODE)
-    @lizenz_erforderlich(PRODUKT_CODE)
+    @lizenz_erforderlich(VOIP_CODE, begonnenes=True)
+    @lizenz_erforderlich(PRODUKT_CODE, begonnenes=True)
     def wb_voip_skript_weiter(self, antworten, knopf_uebergang_id, schritt_id=False):
         """Save the answers of the current step and go to the next step.
 
@@ -638,8 +638,8 @@ class WbVoipSkriptLauf(models.Model):
         return schritt.standard_nachfolger_id
 
     @nur_voip_benutzer
-    @lizenz_erforderlich(VOIP_CODE)
-    @lizenz_erforderlich(PRODUKT_CODE)
+    @lizenz_erforderlich(VOIP_CODE, begonnenes=True)
+    @lizenz_erforderlich(PRODUKT_CODE, begonnenes=True)
     def wb_voip_skript_zurueck(self, bestaetigt):
         """Go back one step on the path.
 
@@ -668,8 +668,8 @@ class WbVoipSkriptLauf(models.Model):
         return self._zustand()
 
     @nur_voip_benutzer
-    @lizenz_erforderlich(VOIP_CODE)
-    @lizenz_erforderlich(PRODUKT_CODE)
+    @lizenz_erforderlich(VOIP_CODE, begonnenes=True)
+    @lizenz_erforderlich(PRODUKT_CODE, begonnenes=True)
     def wb_voip_skript_einwand(self, einwand_id):
         """Count an objection of the script; jump to its step if it has one."""
         lauf = self._eigener_gesperrt()

@@ -412,6 +412,23 @@ class TestErgebnis(ErgebnisCase):
             eintrag.with_user(self.agent1).wb_voip_kampagne_halten()
         self.assertEqual(eintrag.zustand, 'in_arbeit')
 
+    def test_paket_zu_klein_begonnenes_beenden(self):
+        # Paket zu klein (VKMP oder VOIP): gehaltener Lead darf zu Ende gebucht werden
+        for grenzen in ({'VKMP': 5}, {'VOIP': 5}):
+            with self.subTest(grenzen=grenzen):
+                liste = self._liste()
+                eintrag = self._geholt(liste)
+                anderer = self._eintrag(liste, self._lead(_nummer()))
+                self._pakete(grenzen, anzahl=6)
+                eintrag.with_user(self.agent1).wb_voip_kampagne_halten()
+                self.assertEqual(self._buchen(eintrag, 'nicht_erreicht')['ok'], True)
+                self.assertEqual(eintrag.zustand, 'offen')
+                # Neues bleibt gesperrt: kein nächster Lead
+                with self.assertRaisesRegex(UserError, 'too small'):
+                    self._holen(liste)
+                self.assertEqual(anderer.zustand, 'offen')
+                self._pakete({}, anzahl=6)
+
     # ------------------------------------------------------------------ Halten (K13)
 
     def test_halten_verlaengert(self):

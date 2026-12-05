@@ -117,8 +117,8 @@ class WbVoipKampagneEintragHolen(models.Model):
         return eintrag.with_env(self.env)._karte()
 
     @nur_voip_benutzer
-    @lizenz_erforderlich(VOIP_CODE)
-    @lizenz_erforderlich(PRODUKT_CODE)
+    @lizenz_erforderlich(VOIP_CODE, begonnenes=True)
+    @lizenz_erforderlich(PRODUKT_CODE, begonnenes=True)
     def wb_voip_kampagne_freigeben(self, grund=False):
         """Give back the own edit lock (e.g. skip); no attempt is counted.
 

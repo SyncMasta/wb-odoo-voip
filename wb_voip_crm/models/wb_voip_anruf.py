@@ -85,7 +85,7 @@ class WbVoipAnruf(models.Model):
         return eigene or None
 
     @nur_voip_benutzer
-    @lizenz_erforderlich(PRODUKT_CODE)
+    @lizenz_erforderlich(PRODUKT_CODE, begonnenes=True)
     def wb_voip_vorgang_setzen(self, lead_id):
         """Assign the caller's own call (and its log) to a lead; ``False`` detaches it.
 

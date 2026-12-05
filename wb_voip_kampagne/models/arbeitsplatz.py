@@ -161,8 +161,8 @@ class CrmLead(models.Model):
 
     @api.model
     @nur_voip_benutzer
-    @lizenz_erforderlich(VOIP_CODE)
-    @lizenz_erforderlich(PRODUKT_CODE)
+    @lizenz_erforderlich(VOIP_CODE, begonnenes=True)
+    @lizenz_erforderlich(PRODUKT_CODE, begonnenes=True)
     def wb_voip_kampagne_info(self, lead_id):
         """Return the call list entries of a lead the caller may read, for the caller window.
 
@@ -179,8 +179,8 @@ class CrmLead(models.Model):
 
     @api.model
     @nur_voip_benutzer
-    @lizenz_erforderlich(VOIP_CODE)
-    @lizenz_erforderlich(PRODUKT_CODE)
+    @lizenz_erforderlich(VOIP_CODE, begonnenes=True)
+    @lizenz_erforderlich(PRODUKT_CODE, begonnenes=True)
     def wb_voip_kampagne_leiste(self, lead_id):
         """Return the call list for the bar on the opportunity form, or ``False``.
 

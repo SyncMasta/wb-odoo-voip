@@ -377,6 +377,14 @@ class TestHolen(HolenMixin, KampagneCase):
             eintrag.with_user(self.agent1).wb_voip_kampagne_freigeben()
         self.assertEqual(eintrag.zustand, 'offen')
 
+    def test_freigeben_paket_zu_klein(self):
+        liste = self._liste()
+        eintrag = self._eintrag(liste, self._lead(_nummer()))
+        self._holen(liste)
+        self._pakete({'VKMP': 5}, anzahl=6)
+        eintrag.with_user(self.agent1).wb_voip_kampagne_freigeben()
+        self.assertEqual(eintrag.zustand, 'offen')
+
     def test_freigeben(self):
         liste = self._liste()
         eintrag = self._eintrag(liste, self._lead(_nummer()), versuche=1)

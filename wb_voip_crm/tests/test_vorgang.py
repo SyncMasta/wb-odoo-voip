@@ -97,6 +97,17 @@ class TestVorgang(WbVoipCrmCase):
         self.assertEqual((protokoll.res_model, protokoll.res_id), ('crm.lead', self.lead.id))
         self.assertEqual([m['payload'] for m in meldungen], [{'anruf_id': anruf.id}])
 
+    def test_setzen_paket_zu_klein_erlaubt(self):
+        # Vorgang am laufenden Anruf setzen ist Begonnenes: bei zu kleinem Paket erlaubt
+        anruf = self._anruf()
+        self._pakete({'VOIP': 5}, anzahl=6)
+        anruf.with_user(self.vertrieb_eigene).wb_voip_vorgang_setzen(self.lead.id)
+        self.assertEqual(anruf.lead_id, self.lead)
+        # ohne gültige Lizenz bleibt es gesperrt
+        self._lizenz_fehlt()
+        with self.assertRaises(UserError):
+            anruf.with_user(self.vertrieb_eigene).wb_voip_vorgang_setzen(False)
+
     def test_setzen_ohne_protokoll(self):
         anruf = self._anruf()
         anruf.with_user(self.vertrieb_eigene).wb_voip_vorgang_setzen(self.lead.id)
