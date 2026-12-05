@@ -16,9 +16,12 @@ WEBHOOK_MAX_BYTES = 64 * 1024  # größter angenommener Webhook-Body
 WEBHOOK_GRENZE_IP = 20  # Webhook-Aufrufe je IP …
 FENSTER_S = 60  # … in diesem Zeitfenster (Sekunden)
 
+from . import adapter  # noqa: E402
+from . import zusammenfasser  # noqa: E402
 from . import anbieter  # noqa: E402
 from . import einwilligung  # noqa: E402
 from . import auftrag  # noqa: E402
+from . import auftrag_ablauf  # noqa: E402
 from . import res_partner  # noqa: E402
 from . import res_users  # noqa: E402
 from . import res_company  # noqa: E402

@@ -25,6 +25,8 @@ SPUREN_JE_FORMAT = {'kanaele': frozenset({'0', '1'}), 'mix': frozenset({'m'})}
 FOLGE_PUFFER = 2
 # Begründungen fürs Ende (Browser), Text nur für den Chatter des Auftrags
 ENDE_GRUENDE = ('aufgelegt', 'stopp', 'konferenz', 'uebergabe', 'zweite_leitung', 'max_dauer')
+# Ende durch den Server: Tab geschlossen oder abgestürzt, seit Minuten kein Stück (nicht vom Browser)
+GRUND_ABBRUCH = 'abbruch'
 # Zustände, aus denen ein Widerruf alles löscht; nach „angewendet“ gilt die Löschung über den Kontakt
 WIDERRUF_ERLAUBT = ('einwilligung', 'aufnahme', 'hochgeladen', 'gesendet', 'transkribiert',
                     'zusammengefasst', 'abgebrochen', 'fehler')
@@ -62,7 +64,8 @@ class WbVoipTranskriptAuftrag(models.Model):
 
     _name = 'wb.voip.transkript.auftrag'
     _description = 'WB VoIP Transcripts: Job'
-    _inherit = ['mail.thread']
+    # Aktivitäten nur für Hinweise an Transkript-Manager (Fehler, Löschen beim Anbieter)
+    _inherit = ['mail.thread', 'mail.activity.mixin']
     _order = 'create_date desc, id desc'
 
     # Nur der Server darf diese Felder ändern (siehe create/write). Die Servermethoden prüfen den
@@ -197,7 +200,10 @@ class WbVoipTranskriptAuftrag(models.Model):
         """Return the longest recording in minutes for ``anbieter`` (company setting; adapters may
         lower it to their limit)."""
         # sudo: Einstellung der Firma (Feldgruppe Manager), nur eine Zahl
-        return anbieter.company_id.sudo().wb_voip_transkript_max_dauer_min or MAX_DAUER_MIN_STANDARD
+        minuten = anbieter.company_id.sudo().wb_voip_transkript_max_dauer_min or MAX_DAUER_MIN_STANDARD
+        adapter = anbieter._adapter() if len(anbieter) == 1 else None
+        grenze = adapter._max_dauer_min(anbieter) if adapter is not None else None
+        return min(minuten, grenze) if grenze else minuten
 
     def _hoechste_folge(self):
         """Return the highest accepted chunk number of this job."""
@@ -302,14 +308,32 @@ class WbVoipTranskriptAuftrag(models.Model):
         auftrag._stuecke_zaehlen()
         return 200
 
-    def _stuecke_zaehlen(self):
-        """Update the chunk count, the gap list and the time of the last chunk."""
+    def _stueck_folgen(self):
+        """Return ``{spur: set of chunk numbers}`` of the stored chunks."""
         self.ensure_one()
         folgen = {}
         # sudo: siehe STUECK_FELD; gelesen werden nur die Namen
         for zeile in self.env['ir.attachment'].sudo().search_read(self._stueck_domain(), ['name']):
             spur, _strich, nummer = zeile['name'].partition('-')
             folgen.setdefault(spur, set()).add(int(nummer))
+        return folgen
+
+    def _dauer_berechnen(self):
+        """Return the recorded length in seconds: between the full chunks and the started last
+        one, refined by the time from the start to the last chunk."""
+        self.ensure_one()
+        folgen = self._stueck_folgen()
+        if not folgen:
+            return 0
+        anzahl = max(max(nummern) + 1 for nummern in folgen.values())
+        ende = self.letztes_stueck_am or fields.Datetime.now()
+        verstrichen = (ende - self.create_date).total_seconds() if self.create_date else anzahl * STUECK_S
+        return int(min(anzahl * STUECK_S, max(verstrichen, (anzahl - 1) * STUECK_S, 1)))
+
+    def _stuecke_zaehlen(self):
+        """Update the chunk count, the gap list and the time of the last chunk."""
+        self.ensure_one()
+        folgen = self._stueck_folgen()
         fehlend = set()
         for nummern in folgen.values():
             fehlend |= set(range(max(nummern))) - nummern
@@ -333,9 +357,10 @@ class WbVoipTranskriptAuftrag(models.Model):
         """End the recording: ``hochgeladen`` and trigger sending, or ``abgebrochen`` without audio."""
         self.ensure_one()
         zustand = 'hochgeladen' if self.stuecke else 'abgebrochen'
-        # sudo: Serverfelder; der Aufrufer wurde geprüft (_eigener_auftrag)
+        # sudo: Serverfelder; der Aufrufer wurde geprüft (_eigener_auftrag bzw. Cron)
         auftrag = self.sudo()
-        auftrag.write({'zustand': zustand, 'upload_token_hash': False, 'upload_bis': False})
+        auftrag.write({'zustand': zustand, 'upload_token_hash': False, 'upload_bis': False,
+                       'dauer_sek': auftrag._dauer_berechnen()})
         auftrag.message_post(body=self.env._(
             "Recording ended: %s", self._ende_text(grund)), subtype_xmlid='mail.mt_note')
         if zustand == 'hochgeladen':
@@ -362,14 +387,16 @@ class WbVoipTranskriptAuftrag(models.Model):
             'uebergabe': self.env._("call transferred"),
             'zweite_leitung': self.env._("second line"),
             'max_dauer': self.env._("maximum length reached"),
+            GRUND_ABBRUCH: self.env._("no audio received for several minutes, partial recording"),
         }
         return texte[grund]
 
     def _widerrufen(self):
         """Revoke the consent of this job: delete audio and results, mark the consent record.
 
-        The consent record itself stays (proof, Art. 17(3)(e) GDPR). Deleting data already sent to
-        the provider is added by the provider step.
+        The consent record itself stays (proof, Art. 17(3)(e) GDPR). Audio already sent is deleted
+        at the provider (cron) or, if the provider cannot delete, the transcript managers are asked
+        to do it by hand.
         """
         self.ensure_one()
         if self.zustand == 'widerrufen':
@@ -386,18 +413,10 @@ class WbVoipTranskriptAuftrag(models.Model):
             'zustand': 'widerrufen', 'upload_token_hash': False, 'upload_bis': False,
             'ton_geloescht_am': jetzt, 'stuecke': 0, 'luecken': False,
             'zusammenfassung': False, 'aufgaben_json': False,
+            'ergebnis_roh': False, 'naechster_versuch': False, 'webhook_token_hash': False,
         })
+        if auftrag.extern_id:
+            auftrag._anbieter_daten_entfernen()
         if auftrag.einwilligung_id and not auftrag.einwilligung_id.widerrufen_am:
             auftrag.einwilligung_id.write({'widerrufen_am': jetzt})
         auftrag._status_melden()
-
-    # --- Crons ---
-
-    @api.model
-    def _cron_senden(self):
-        """Send uploaded jobs to their provider (``hochgeladen`` → ``gesendet``).
-
-        The sending step comes with the provider adapters; without them nothing is sent and the
-        jobs wait in ``hochgeladen``.
-        """
-        return True

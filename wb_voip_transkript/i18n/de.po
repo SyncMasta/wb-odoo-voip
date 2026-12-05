@@ -83,6 +83,26 @@ msgid "Active"
 msgstr "Aktiv"
 
 #. module: wb_voip_transkript
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__activity_ids
+msgid "Activities"
+msgstr "Aktivitäten"
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__activity_exception_decoration
+msgid "Activity Exception Decoration"
+msgstr "Aktivitätsausnahme-Dekoration"
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__activity_state
+msgid "Activity State"
+msgstr "Aktivitätsstatus"
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__activity_type_icon
+msgid "Activity Type Icon"
+msgstr "Symbol des Aktivitätstyps"
+
+#. module: wb_voip_transkript
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_anbieter__code
 msgid "Adapter"
 msgstr "Adapter"
@@ -176,6 +196,18 @@ msgid "Audio"
 msgstr "Ton"
 
 #. module: wb_voip_transkript
+#. odoo-python
+#: code:addons/wb_voip_transkript/models/auftrag_ablauf.py:0
+msgid "Audio already deleted. The job cannot be sent again."
+msgstr "Ton bereits gelöscht. Der Auftrag kann nicht erneut gesendet werden."
+
+#. module: wb_voip_transkript
+#. odoo-python
+#: code:addons/wb_voip_transkript/models/auftrag_ablauf.py:0
+msgid "Audio deleted after the retention period."
+msgstr "Ton nach Ablauf der Frist gelöscht."
+
+#. module: wb_voip_transkript
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__ton_geloescht_am
 msgid "Audio deleted on"
 msgstr "Ton gelöscht am"
@@ -198,6 +230,7 @@ msgstr "Basis-URL"
 
 #. module: wb_voip_transkript
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__kosten_minuten
+#: model_terms:ir.ui.view,arch_db:wb_voip_transkript.auftrag_view_pivot
 msgid "Billed minutes"
 msgstr "Abgerechnete Minuten"
 
@@ -401,6 +434,12 @@ msgid "Created on"
 msgstr "Erstellt am"
 
 #. module: wb_voip_transkript
+#. odoo-python
+#: code:addons/wb_voip_transkript/models/auftrag_ablauf.py:0
+msgid "Data deleted at the provider."
+msgstr "Daten beim Anbieter gelöscht."
+
+#. module: wb_voip_transkript
 #: model_terms:ir.ui.view,arch_db:wb_voip_transkript.res_config_settings_view_form_transkript
 msgid "Data processing agreement"
 msgstr "Auftragsverarbeitungsvertrag (AVV)"
@@ -476,9 +515,20 @@ msgid "Delete audio after (hours)"
 msgstr "Ton löschen nach (Stunden)"
 
 #. module: wb_voip_transkript
+#. odoo-python
+#: code:addons/wb_voip_transkript/models/auftrag_ablauf.py:0
+msgid "Delete data at the provider"
+msgstr "Daten beim Anbieter löschen"
+
+#. module: wb_voip_transkript
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_einwilligung__loeschen_ab
 msgid "Delete from"
 msgstr "Löschen ab"
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__anbieter_loeschen_ab
+msgid "Deletion at provider pending since"
+msgstr "Löschen beim Anbieter offen seit"
 
 #. module: wb_voip_transkript
 #: model:ir.model.fields.selection,name:wb_voip_transkript.selection__wb_voip_transkript_auftrag__art__diktat
@@ -492,11 +542,13 @@ msgstr "Diktat"
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_res_partner__display_name
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_res_users__display_name
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_anruf__display_name
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_adapter__display_name
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_anbieter__display_name
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__display_name
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_einstellungen_assistent__display_name
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_einwilligung__display_name
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_freigabe_assistent__display_name
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_zusammenfassung_adapter__display_name
 msgid "Display Name"
 msgstr "Anzeigename"
 
@@ -548,8 +600,14 @@ msgid "Followers (Partners)"
 msgstr "Follower (Partner)"
 
 #. module: wb_voip_transkript
+#: model:ir.model.fields,help:wb_voip_transkript.field_wb_voip_transkript_auftrag__activity_type_icon
+msgid "Font awesome icon e.g. fa-tasks"
+msgstr "Font-Awesome-Symbol, z. B. fa-tasks"
+
+#. module: wb_voip_transkript
 #. odoo-python
 #: code:addons/wb_voip_transkript/models/anbieter.py:0
+#: code:addons/wb_voip_transkript/models/auftrag_ablauf.py:0
 #: code:addons/wb_voip_transkript/models/res_users.py:0
 #: code:addons/wb_voip_transkript/wizards/einstellungen_assistent.py:0
 msgid "For transcript managers only."
@@ -572,13 +630,25 @@ msgstr "Hat eine Nachricht"
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_res_partner__id
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_res_users__id
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_anruf__id
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_adapter__id
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_anbieter__id
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__id
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_einstellungen_assistent__id
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_einwilligung__id
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_freigabe_assistent__id
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_zusammenfassung_adapter__id
 msgid "ID"
 msgstr "ID"
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__activity_exception_icon
+msgid "Icon"
+msgstr "Symbol"
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields,help:wb_voip_transkript.field_wb_voip_transkript_auftrag__activity_exception_icon
+msgid "Icon to indicate an exception activity."
+msgstr "Symbol für eine Ausnahmeaktivität."
 
 #. module: wb_voip_transkript
 #: model:ir.model.fields,help:wb_voip_transkript.field_wb_voip_transkript_auftrag__message_needaction
@@ -633,6 +703,21 @@ msgstr "Ungültiger Wert für die Freigabe."
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__message_is_follower
 msgid "Is Follower"
 msgstr "Ist Follower"
+
+#. module: wb_voip_transkript
+#. odoo-python
+#: code:addons/wb_voip_transkript/models/auftrag_ablauf.py:0
+msgid "Job %(auftrag)s could not be processed: %(grund)s"
+msgstr "Auftrag %(auftrag)s konnte nicht verarbeitet werden: %(grund)s"
+
+#. module: wb_voip_transkript
+#. odoo-python
+#: code:addons/wb_voip_transkript/models/auftrag_ablauf.py:0
+msgid ""
+"Job %(auftrag)s: the provider %(anbieter)s keeps data of this job and cannot"
+" delete it automatically. Please delete it there by hand (ID at the "
+"provider: %(kennung)s)."
+msgstr "Auftrag %(auftrag)s: Der Anbieter %(anbieter)s speichert Daten dieses Auftrags und kann sie nicht automatisch löschen. Bitte dort von Hand löschen (Kennung beim Anbieter: %(kennung)s)."
 
 #. module: wb_voip_transkript
 #: model:ir.ui.menu,name:wb_voip_transkript.menu_auftrag
@@ -729,9 +814,34 @@ msgid "Model"
 msgstr "Modell"
 
 #. module: wb_voip_transkript
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__my_activity_date_deadline
+msgid "My Activity Deadline"
+msgstr "Meine Aktivitätsfrist"
+
+#. module: wb_voip_transkript
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_anbieter__name
 msgid "Name"
 msgstr "Name"
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__activity_calendar_event_id
+msgid "Next Activity Calendar Event"
+msgstr "Kalendereintrag der nächsten Aktivität"
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__activity_date_deadline
+msgid "Next Activity Deadline"
+msgstr "Frist der nächsten Aktivität"
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__activity_summary
+msgid "Next Activity Summary"
+msgstr "Zusammenfassung der nächsten Aktivität"
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__activity_type_id
+msgid "Next Activity Type"
+msgstr "Typ der nächsten Aktivität"
 
 #. module: wb_voip_transkript
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__naechster_versuch
@@ -814,6 +924,12 @@ msgstr "Ein Begriff je Zeile"
 
 #. module: wb_voip_transkript
 #. odoo-python
+#: code:addons/wb_voip_transkript/models/auftrag_ablauf.py:0
+msgid "Only failed jobs can be sent again."
+msgstr "Nur fehlgeschlagene Aufträge können erneut gesendet werden."
+
+#. module: wb_voip_transkript
+#. odoo-python
 #: code:addons/wb_voip_transkript/models/anbieter.py:0
 msgid "Only system administrators may set API keys."
 msgstr "Nur Systemadministratoren können API-Schlüssel setzen."
@@ -845,6 +961,12 @@ msgid ""
 "Optional recording of the announcement, played into the call before "
 "recording."
 msgstr "Optionale Aufnahme der Ansage, wird vor der Aufnahme ins Gespräch eingespielt."
+
+#. module: wb_voip_transkript
+#. odoo-python
+#: code:addons/wb_voip_transkript/models/auftrag_ablauf.py:0
+msgid "Other party"
+msgstr "Gesprächspartner"
 
 #. module: wb_voip_transkript
 #. odoo-javascript
@@ -906,6 +1028,11 @@ msgstr "Anbieter"
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__rating_ids
 msgid "Ratings"
 msgstr "Bewertungen"
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__ergebnis_roh
+msgid "Raw result"
+msgstr "Rohergebnis"
 
 #. module: wb_voip_transkript
 #: model:ir.model.fields,help:wb_voip_transkript.field_res_company__wb_voip_transkript_ansage_text
@@ -1020,6 +1147,11 @@ msgid "Region"
 msgstr "Region"
 
 #. module: wb_voip_transkript
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__activity_user_id
+msgid "Responsible User"
+msgstr "Verantwortlicher Benutzer"
+
+#. module: wb_voip_transkript
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_res_company__wb_voip_transkript_aufbewahrung_monate
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_res_config_settings__wb_voip_transkript_aufbewahrung_monate
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_einstellungen_assistent__wb_voip_transkript_aufbewahrung_monate
@@ -1059,9 +1191,25 @@ msgid "Save"
 msgstr "Speichern"
 
 #. module: wb_voip_transkript
+#: model_terms:ir.ui.view,arch_db:wb_voip_transkript.auftrag_view_form
+msgid "Send again"
+msgstr "Erneut senden"
+
+#. module: wb_voip_transkript
+#: model_terms:ir.ui.view,arch_db:wb_voip_transkript.auftrag_view_form
+msgid "Send the audio of this job to the provider again?"
+msgstr "Den Ton dieses Auftrags erneut an den Anbieter senden?"
+
+#. module: wb_voip_transkript
 #: model:ir.model.fields.selection,name:wb_voip_transkript.selection__wb_voip_transkript_auftrag__zustand__gesendet
 msgid "Sent"
 msgstr "Gesendet"
+
+#. module: wb_voip_transkript
+#. odoo-python
+#: code:addons/wb_voip_transkript/models/auftrag_ablauf.py:0
+msgid "Sent again by %s."
+msgstr "Erneut gesendet von %s."
 
 #. module: wb_voip_transkript
 #: model:ir.model.fields.selection,name:wb_voip_transkript.selection__wb_voip_transkript_auftrag__format__kanaele
@@ -1085,6 +1233,12 @@ msgid "Source"
 msgstr "Quelle"
 
 #. module: wb_voip_transkript
+#. odoo-python
+#: code:addons/wb_voip_transkript/models/auftrag_ablauf.py:0
+msgid "Speaker"
+msgstr "Sprecher"
+
+#. module: wb_voip_transkript
 #: model_terms:ir.ui.view,arch_db:wb_voip_transkript.res_config_settings_view_form_transkript
 msgid "Special categories of data"
 msgstr "Besondere Kategorien personenbezogener Daten"
@@ -1093,6 +1247,20 @@ msgstr "Besondere Kategorien personenbezogener Daten"
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__zustand
 msgid "State"
 msgstr "Zustand"
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__zustand_seit
+msgid "State since"
+msgstr "Zustand seit"
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields,help:wb_voip_transkript.field_wb_voip_transkript_auftrag__activity_state
+msgid ""
+"Status based on activities\n"
+"Overdue: Due date is already passed\n"
+"Today: Activity date is today\n"
+"Planned: Future activities."
+msgstr "Status basierend auf Aktivitäten\nÜberfällig: Fälligkeitsdatum ist bereits überschritten\nHeute: Aktivitätsdatum ist heute\nGeplant: Zukünftige Aktivitäten."
 
 #. module: wb_voip_transkript
 #. odoo-javascript
@@ -1130,6 +1298,12 @@ msgstr "Zusammengefasst"
 #: model_terms:ir.ui.view,arch_db:wb_voip_transkript.auftrag_view_form
 msgid "Summary"
 msgstr "Zusammenfassung"
+
+#. module: wb_voip_transkript
+#. odoo-python
+#: code:addons/wb_voip_transkript/models/auftrag_ablauf.py:0
+msgid "Summary not available; only the transcript is applied."
+msgstr "Zusammenfassung nicht verfügbar; nur das Transkript wird übernommen."
 
 #. module: wb_voip_transkript
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__zusammenfasser_id
@@ -1388,6 +1562,18 @@ msgid "Transcription"
 msgstr "Transkription"
 
 #. module: wb_voip_transkript
+#. odoo-python
+#: code:addons/wb_voip_transkript/models/auftrag_ablauf.py:0
+msgid "Transcription failed"
+msgstr "Transkription fehlgeschlagen"
+
+#. module: wb_voip_transkript
+#. odoo-python
+#: code:addons/wb_voip_transkript/models/auftrag_ablauf.py:0
+msgid "Transcription failed: %s"
+msgstr "Transkription fehlgeschlagen: %s"
+
+#. module: wb_voip_transkript
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__anbieter_id
 msgid "Transcription provider"
 msgstr "Anbieter Transkription"
@@ -1404,6 +1590,11 @@ msgstr "Transkripte"
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_einwilligung__art
 msgid "Type"
 msgstr "Art"
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields,help:wb_voip_transkript.field_wb_voip_transkript_auftrag__activity_exception_decoration
+msgid "Type of the exception activity on record."
+msgstr "Typ der Ausnahmeaktivität am Datensatz."
 
 #. module: wb_voip_transkript
 #. odoo-javascript
@@ -1505,14 +1696,54 @@ msgid "WB VoIP Transcripts: Settings"
 msgstr "WB VoIP Transkripte: Einstellungen"
 
 #. module: wb_voip_transkript
+#: model:ir.model,name:wb_voip_transkript.model_wb_voip_zusammenfassung_adapter
+msgid "WB VoIP Transcripts: Summary adapter"
+msgstr "WB VoIP Transkripte: Zusammenfassungs-Adapter"
+
+#. module: wb_voip_transkript
+#: model:ir.model,name:wb_voip_transkript.model_wb_voip_transkript_adapter
+msgid "WB VoIP Transcripts: Transcription adapter"
+msgstr "WB VoIP Transkripte: Transkriptions-Adapter"
+
+#. module: wb_voip_transkript
 #: model:res.groups,name:wb_voip_transkript.group_wb_voip_transkript_user
 msgid "WB VoIP Transcripts: User"
 msgstr "WB VoIP Transcripts: Benutzer"
 
 #. module: wb_voip_transkript
+#: model:ir.actions.server,name:wb_voip_transkript.cron_anwenden_ir_actions_server
+msgid "WB VoIP Transcripts: apply results"
+msgstr "WB VoIP Transkripte: Ergebnisse übernehmen"
+
+#. module: wb_voip_transkript
+#: model:ir.actions.server,name:wb_voip_transkript.cron_ton_frist_ir_actions_server
+msgid "WB VoIP Transcripts: delete audio after the retention period"
+msgstr "WB VoIP Transkripte: Ton nach Ablauf der Frist löschen"
+
+#. module: wb_voip_transkript
+#: model:ir.actions.server,name:wb_voip_transkript.cron_anbieter_loeschen_ir_actions_server
+msgid "WB VoIP Transcripts: delete data at the provider"
+msgstr "WB VoIP Transkripte: Daten beim Anbieter löschen"
+
+#. module: wb_voip_transkript
+#: model:ir.actions.server,name:wb_voip_transkript.cron_abbruch_ir_actions_server
+msgid "WB VoIP Transcripts: end abandoned recordings"
+msgstr "WB VoIP Transkripte: abgebrochene Aufnahmen beenden"
+
+#. module: wb_voip_transkript
+#: model:ir.actions.server,name:wb_voip_transkript.cron_abholen_ir_actions_server
+msgid "WB VoIP Transcripts: fetch results"
+msgstr "WB VoIP Transkripte: Ergebnisse abholen"
+
+#. module: wb_voip_transkript
 #: model:ir.actions.server,name:wb_voip_transkript.cron_senden_ir_actions_server
 msgid "WB VoIP Transcripts: send recordings"
 msgstr "WB VoIP Transkripte: Aufnahmen senden"
+
+#. module: wb_voip_transkript
+#: model:ir.actions.server,name:wb_voip_transkript.cron_zusammenfassen_ir_actions_server
+msgid "WB VoIP Transcripts: summarise"
+msgstr "WB VoIP Transkripte: zusammenfassen"
 
 #. module: wb_voip_transkript
 #: model:ir.model,name:wb_voip_transkript.model_wb_voip_anruf
@@ -1646,6 +1877,12 @@ msgstr "https://"
 #: code:addons/wb_voip_transkript/models/auftrag.py:0
 msgid "maximum length reached"
 msgstr "Höchstdauer erreicht"
+
+#. module: wb_voip_transkript
+#. odoo-python
+#: code:addons/wb_voip_transkript/models/auftrag.py:0
+msgid "no audio received for several minutes, partial recording"
+msgstr "seit mehreren Minuten kein Ton empfangen, Teilaufnahme"
 
 #. module: wb_voip_transkript
 #. odoo-python
