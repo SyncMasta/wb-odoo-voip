@@ -566,6 +566,12 @@ msgid ""
 msgstr ""
 
 #. module: wb_voip_transkript
+#. odoo-python
+#: code:addons/wb_voip_transkript/models/auftrag_ablauf.py:0
+msgid "Employee"
+msgstr ""
+
+#. module: wb_voip_transkript
 #: model_terms:ir.ui.view,arch_db:wb_voip_transkript.anbieter_view_form
 msgid "Enter a new key to replace the saved one"
 msgstr ""
@@ -749,6 +755,11 @@ msgstr ""
 #. module: wb_voip_transkript
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__letztes_stueck_am
 msgid "Last chunk at"
+msgstr ""
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__letztes_lebenszeichen_am
+msgid "Last keep-alive at"
 msgstr ""
 
 #. module: wb_voip_transkript
@@ -1517,6 +1528,7 @@ msgstr ""
 
 #. module: wb_voip_transkript
 #. odoo-python
+#: code:addons/wb_voip_transkript/models/aufnahme.py:0
 #: code:addons/wb_voip_transkript/models/auftrag.py:0
 msgid "This is not your recording."
 msgstr ""

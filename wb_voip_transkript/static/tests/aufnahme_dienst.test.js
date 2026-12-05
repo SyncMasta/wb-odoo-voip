@@ -125,6 +125,24 @@ test("halten pausiert", async () => {
     w.telefon.stop();
 });
 
+test("lebenszeichen beim halten", async () => {
+    const w = await aufnahmeLaeuft();
+    const lebenszeichen = () =>
+        w.orm.aufrufe.filter((a) => a.methode === "wb_voip_transkript_lebenszeichen");
+    // ohne Halten keins: Stücke genügen
+    await w.uhr.vorspulen(61_000);
+    expect(lebenszeichen().length).toBe(0);
+    await w.telefon.halten(true);
+    await w.uhr.vorspulen(0);
+    await w.uhr.vorspulen(59_000);
+    expect(lebenszeichen().length).toBe(0);
+    await w.uhr.vorspulen(1000);
+    expect(lebenszeichen().map((a) => a.args)).toEqual([[501, "tok"]]);
+    await w.uhr.vorspulen(60_000);
+    expect(lebenszeichen().length).toBe(2);
+    w.telefon.stop();
+});
+
 test("stumm macht spur 0 still", async () => {
     const w = await aufnahmeLaeuft();
     w.telefon.stumm(true);

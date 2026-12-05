@@ -399,6 +399,8 @@ class WbVoipTranskriptAuftrag(models.Model):
         to do it by hand.
         """
         self.ensure_one()
+        # wie die übrigen Servermethoden: Zeile sperren, damit kein Cron parallel sendet
+        self._sperren()
         if self.zustand == 'widerrufen':
             return
         if self.zustand not in WIDERRUF_ERLAUBT:

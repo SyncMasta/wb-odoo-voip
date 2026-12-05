@@ -125,6 +125,7 @@ export async function aufnahmeWelt({ upload = true, format = "kanaele", maxDauer
         log.push(`server:ende:${args[1]}`);
         return { zustand: "hochgeladen" };
     };
+    orm.antworten["wb.voip.anruf.wb_voip_transkript_lebenszeichen"] = () => ({ zustand: "aufnahme" });
     orm.antworten["wb.voip.anruf.wb_voip_transkript_widerruf"] = () => {
         log.push("server:widerruf");
         return true;

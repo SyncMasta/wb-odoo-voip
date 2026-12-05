@@ -18,6 +18,9 @@ export const UPLOAD_WIEDERHOLUNG_MS = [1000, 3000, 9000];
 // Widerruf bei Netz- oder Serverfehlern: Wartezeiten, danach jede Minute weiter, bis er ankommt.
 // Ohne Widerruf setzte der Server-Cron die Aufnahme nach 5 min auf „hochgeladen“ und sendete sie.
 export const WIDERRUF_WIEDERHOLUNG_MS = [1000, 3000, 9000, 30_000, 60_000];
+// Lebenszeichen beim Halten (keine Stücke): Abstand in Sekunden, deutlich unter den 5 min, nach
+// denen der Server eine Aufnahme ohne Stück als abgebrochen beendet (ABBRUCH_OHNE_STUECK_MIN)
+export const LEBENSZEICHEN_S = 60;
 // Fallback, falls der Server keine Stücklänge nennt (Konstante STUECK_S auf dem Server)
 const STUECK_S_STANDARD = 10;
 
@@ -378,13 +381,27 @@ export class AufnahmeDienst {
     }
 
     _takt(lauf) {
-        if (this._lauf !== lauf || this.state.pausiert) {
+        if (this._lauf !== lauf) {
+            return;
+        }
+        if (this.state.pausiert) {
+            lauf.pauseSekunden = (lauf.pauseSekunden || 0) + 1;
+            if (lauf.pauseSekunden % LEBENSZEICHEN_S === 0) {
+                this._lebenszeichen(lauf);
+            }
             return;
         }
         this.state.sekunden++;
         if (lauf.maxDauerS && this.state.sekunden >= lauf.maxDauerS) {
             this.stoppen("max_dauer");
         }
+    }
+
+    /** Meldet dem Server, dass die pausierte Aufnahme noch läuft; Fehler nur still (nächster Takt). */
+    _lebenszeichen(lauf) {
+        Promise.resolve(
+            this.orm.call("wb.voip.anruf", "wb_voip_transkript_lebenszeichen", [lauf.auftragId, lauf.token])
+        ).catch(() => {});
     }
 
     /** Hält die Aufnahme sofort an (synchron stumm, dann letzte Stücke) und setzt die Anzeige zurück. */

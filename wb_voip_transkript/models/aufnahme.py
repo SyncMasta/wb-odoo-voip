@@ -277,6 +277,23 @@ class WbVoipAnruf(models.Model):
 
     @api.model
     @nur_voip_benutzer
+    def wb_voip_transkript_lebenszeichen(self, auftrag_id, token):
+        """Keep the caller's recording ``auftrag_id`` alive while it is paused (call on hold, no
+        chunks), so that it is not ended as abandoned. ``token`` is the upload token of the
+        recording. No licence check: it only keeps a recording already started.
+
+        :return: ``{'zustand': <state of the job>}``
+        """
+        auftrag = self.env['wb.voip.transkript.auftrag']._eigener_auftrag(auftrag_id)
+        if auftrag.zustand == 'aufnahme':
+            if not isinstance(token, str) or not auftrag._upload_token_gueltig(token):
+                raise AccessError(self.env._("This is not your recording."))
+            # sudo: Serverfeld; Besitz und Token oben geprüft
+            auftrag.sudo().write({'letztes_lebenszeichen_am': fields.Datetime.now()})
+        return {'zustand': auftrag.zustand}
+
+    @api.model
+    @nur_voip_benutzer
     def wb_voip_transkript_widerruf(self, auftrag_id):
         """Revoke the consent of the caller's recording ``auftrag_id``: stop it and delete its audio.
 

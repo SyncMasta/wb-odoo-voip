@@ -128,9 +128,10 @@ class TestAblauf(AblaufBasis):
         self.assertIn('Kurz besprochen', auftrag.zusammenfassung)
         self.assertIn('Angebot senden', auftrag.aufgaben_json)
         (text, kontext), = self.fake.aufrufe['zusammenfassen']
-        # Sprecher aus der Spur: Benutzer und Kontakt
-        self.assertIn('Transkript Benutzer: Guten Tag', text)
+        # Sprecher aus der Spur: Mitarbeiter neutral (Datensparsamkeit), Kontakt mit Namen (Spec 8.3)
+        self.assertIn('Employee: Guten Tag', text)
         self.assertIn('Kunde Muster: Hallo', text)
+        self.assertNotIn('Transkript Benutzer', text)
         # Datensparsamkeit: nur vier Angaben, keine Nummer
         self.assertEqual(set(kontext), {'firma', 'kontakt', 'richtung', 'datum'})
         self.assertNotIn('1234567', str(kontext))
@@ -397,6 +398,111 @@ class TestAblauf(AblaufBasis):
             with self.subTest(daten=daten), self.assertRaises(TranskriptFehler) as fehler:
                 Zusammenfasser._antwort_pruefen(daten)
             self.assertEqual(fehler.exception.art, 'dauerhaft')
+
+    def test_tonfrist_ein_fehler_haelt_nicht_auf(self):
+        erster = self._aufnehmen()
+        zweiter = self._aufnehmen()
+        alt = fields.Datetime.now() - timedelta(hours=25)
+        (erster | zweiter).write({'letztes_stueck_am': alt})
+        Auftrag = type(self.Auftrag)
+        original = Auftrag._manager_melden
+
+        def melden(auftrag, titel, text):
+            if auftrag.id == erster.id:
+                raise RuntimeError('Aktivität nicht möglich')
+            return original(auftrag, titel, text)
+
+        with patch.object(Auftrag, '_manager_melden', melden), mute_logger(LOGGER):
+            self.Auftrag._cron_ton_frist()
+        for auftrag in (erster, zweiter):
+            with self.subTest(auftrag=auftrag.id):
+                self.assertFalse(self._stuecke(auftrag))
+                self.assertTrue(auftrag.ton_geloescht_am)
+        self.assertEqual(zweiter.zustand, 'fehler')
+
+    def test_schritt_fehler_haelt_cron_nicht_auf(self):
+        erster = self._aufnehmen()
+        zweiter = self._aufnehmen()
+        Auftrag = type(self.Auftrag)
+        original = Auftrag._schritt_senden
+
+        def senden(auftrag):
+            if auftrag.id == erster.id:
+                auftrag.fehler_text = 'halb geschrieben'
+                raise RuntimeError('unerwartet')
+            return original(auftrag)
+
+        with patch.object(Auftrag, '_schritt_senden', senden), mute_logger(LOGGER):
+            self.Auftrag._cron_senden()
+        # der fehlerhafte Schritt ist zurückgerollt, der nächste Auftrag lief durch
+        self.assertEqual(erster.zustand, 'hochgeladen')
+        self.assertFalse(erster.fehler_text)
+        self.assertEqual(zweiter.zustand, 'gesendet')
+
+    def test_ergebnis_unlesbar_endgueltig(self):
+        auftrag = self._aufnehmen()
+        self.Auftrag._cron_senden()
+        self.Auftrag._cron_abholen()
+        self.assertEqual(auftrag.zustand, 'transkribiert')
+        auftrag.write({'ergebnis_roh': 'kein-chiffrat'})
+        with mute_logger(LOGGER):
+            self.Auftrag._cron_zusammenfassen()
+        self.assertEqual(auftrag.zustand, 'fehler')
+        self.assertEqual(auftrag.fehler_text, 'Result unreadable')
+
+    def test_ergebnis_zu_gross(self):
+        for name, ergebnis in (
+                ('text', dict(self.fake.ergebnis, text='x' * (2 * 1024 * 1024 + 1))),
+                ('segmente', dict(self.fake.ergebnis, segmente=[
+                    {'spur': '0', 'start': 0, 'ende': 1, 'text': ''}] * 20001))):
+            with self.subTest(name=name):
+                self.fake.ergebnis = ergebnis
+                auftrag = self._aufnehmen()
+                self.Auftrag._cron_senden()
+                with mute_logger(LOGGER):
+                    self.Auftrag._cron_abholen()
+                self.assertEqual(auftrag.zustand, 'fehler')
+                self.assertEqual(auftrag.fehler_text, 'Result too large')
+                self.assertFalse(auftrag.ergebnis_roh)
+
+    def test_webhook_eingang_ohne_warten(self):
+        auftrag = self._aufnehmen()
+        self.fake.status_folge = ['wartet']
+        self.Auftrag._cron_senden()
+        self.Auftrag._cron_abholen()
+        self.assertTrue(auftrag.naechster_versuch)
+        Auftrag = type(self.Auftrag)
+        # der Abhol-Cron hält die Zeile: kein Warten, nur der Auslöser
+        with patch.object(Auftrag, '_holen', lambda model, auftrag_id, zustaende: model.browse()), \
+                patch.object(type(self.env['ir.cron']), '_trigger', autospec=True) as ausloeser:
+            self.assertTrue(auftrag._webhook_eingang(auftrag.extern_id))
+        self.assertEqual(ausloeser.call_count, 1)
+        self.assertTrue(auftrag.naechster_versuch)
+        # frei: Termin zurückgesetzt
+        self.assertTrue(auftrag._webhook_eingang(auftrag.extern_id))
+        self.assertFalse(auftrag.naechster_versuch)
+
+    def test_lebenszeichen_haelt_aufnahme(self):
+        ergebnis = self.anruf.with_user(self.user_t).wb_voip_transkript_starten('zugestimmt')
+        auftrag = self.Auftrag.browse(ergebnis['auftrag_id'])
+        Anruf = self.env['wb.voip.anruf']
+        self.assertEqual(self.Auftrag.with_user(self.user_t)._stueck_annehmen(
+            auftrag.id, ergebnis['token'], 0, '0', b'ton'), 200)
+        # Halten: 6 min kein Stück, aber Lebenszeichen
+        auftrag.letztes_stueck_am = fields.Datetime.now() - timedelta(minutes=6)
+        self.assertEqual(Anruf.with_user(self.user_t).wb_voip_transkript_lebenszeichen(
+            auftrag.id, ergebnis['token']), {'zustand': 'aufnahme'})
+        self.Auftrag._cron_abbruch()
+        self.assertEqual(auftrag.zustand, 'aufnahme')
+        # falsches Token oder fremder Benutzer: abgewiesen
+        with self.assertRaises(AccessError):
+            Anruf.with_user(self.user_t).wb_voip_transkript_lebenszeichen(auftrag.id, 'falsch')
+        with self.assertRaises(AccessError):
+            Anruf.with_user(self.user_tm).wb_voip_transkript_lebenszeichen(auftrag.id, ergebnis['token'])
+        # auch das Lebenszeichen bleibt aus: beendet
+        auftrag.letztes_lebenszeichen_am = fields.Datetime.now() - timedelta(minutes=6)
+        self.Auftrag._cron_abbruch()
+        self.assertEqual(auftrag.zustand, 'hochgeladen')
 
     def test_max_dauer_vom_adapter(self):
         Adapter = type(self.env['wb.voip.transkript.adapter'])

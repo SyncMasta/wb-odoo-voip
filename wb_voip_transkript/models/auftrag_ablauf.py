@@ -40,6 +40,11 @@ WEBHOOK_ROUTE = '/wb_voip_transkript/hook/'
 MAX_EXTERN_ID = 255
 MAX_FEHLER_TEXT = 200
 ALLE_ZUSTAENDE = tuple(zustand for zustand, _name in ZUSTAENDE)
+# Grobe Grenzen des Anbieter-Ergebnisses vor dem Speichern (90 min Gespräch liegen weit darunter)
+MAX_ERGEBNIS_ZEICHEN = 2 * 1024 * 1024
+MAX_SEGMENTE = 20000
+# Sperr- und Serialisierungsfehler: der Cron-Lauf endet, der nächste Lauf wiederholt
+NEBENLAEUFIG = (psycopg2.errors.SerializationFailure, psycopg2.errors.LockNotAvailable)
 
 
 def _ergebnis_pruefen(daten):
@@ -51,6 +56,8 @@ def _ergebnis_pruefen(daten):
 
     if not isinstance(daten, dict) or not isinstance(daten.get('segmente'), list):
         raise TranskriptFehler('dauerhaft', 'Invalid result from the provider')
+    if len(daten['segmente']) > MAX_SEGMENTE:
+        raise TranskriptFehler('dauerhaft', 'Result too large')
     segmente = []
     for segment in daten['segmente']:
         if not (isinstance(segment, dict) and isinstance(segment.get('spur'), str)
@@ -67,6 +74,11 @@ def _ergebnis_pruefen(daten):
         ergebnis['zusammenfassung_html'] = daten['zusammenfassung_html']
     if 'aufgaben' in daten:
         ergebnis['aufgaben'] = daten['aufgaben']
+    zeichen = len(text) + sum(len(segment['text']) for segment in segmente)
+    if isinstance(ergebnis.get('zusammenfassung_html'), str):
+        zeichen += len(ergebnis['zusammenfassung_html'])
+    if zeichen > MAX_ERGEBNIS_ZEICHEN:
+        raise TranskriptFehler('dauerhaft', 'Result too large')
     return ergebnis
 
 
@@ -80,12 +92,15 @@ class WbVoipTranskriptAuftragAblauf(models.Model):
     # Löschen beim Anbieter steht aus seit (leer: nichts offen)
     anbieter_loeschen_ab = fields.Datetime(string='Deletion at provider pending since',
                                            index='btree_not_null', copy=False)
+    # Lebenszeichen des Browsers, solange die Aufnahme beim Halten pausiert (keine Stücke)
+    letztes_lebenszeichen_am = fields.Datetime(string='Last keep-alive at', copy=False)
     # Suche des Webhooks über den Hash
     webhook_token_hash = fields.Char(index='btree_not_null')
 
     @api.model
     def _wb_voip_nur_server(self):
-        return super()._wb_voip_nur_server() + ('zustand_seit', 'ergebnis_roh', 'anbieter_loeschen_ab')
+        return super()._wb_voip_nur_server() + (
+            'zustand_seit', 'ergebnis_roh', 'anbieter_loeschen_ab', 'letztes_lebenszeichen_am')
 
     def write(self, vals):
         if 'zustand' in vals and 'zustand_seit' not in vals:
@@ -222,8 +237,8 @@ class WbVoipTranskriptAuftragAblauf(models.Model):
                 return arbeit(), None
         except TranskriptFehler as fehler:
             return None, fehler
-        except psycopg2.OperationalError:
-            # Sperren und Serialisierung: der ganze Cron-Lauf wird später wiederholt
+        except NEBENLAEUFIG:
+            # Sperren und Serialisierung: der Cron-Lauf endet, der nächste wiederholt
             raise
         except Exception as fehler:  # noqa: BLE001 - nie Inhalte ins Log, Auftrag bleibt bearbeitbar
             _logger.warning("[wb_voip_transkript] Auftrag %s: unerwarteter Fehler (%s)",
@@ -280,7 +295,7 @@ class WbVoipTranskriptAuftragAblauf(models.Model):
                     "SELECT id FROM wb_voip_transkript_auftrag WHERE id = %s AND zustand IN %s "
                     "FOR UPDATE SKIP LOCKED", auftrag_id, tuple(zustaende)))
                 gefunden = self.env.cr.fetchone()
-        except psycopg2.errors.SerializationFailure:
+        except NEBENLAEUFIG:
             # seit dem Lesen von einer anderen Transaktion geändert: im nächsten Lauf neu
             return self.browse()
         if not gefunden:
@@ -300,7 +315,14 @@ class WbVoipTranskriptAuftragAblauf(models.Model):
         for nummer, auftrag_id in enumerate(ids, start=1):
             auftrag = self._holen(auftrag_id, zustaende)
             if auftrag:
-                getattr(auftrag, schritt)()
+                try:
+                    with self.env.cr.savepoint():
+                        getattr(auftrag, schritt)()
+                except NEBENLAEUFIG:
+                    raise
+                except Exception as fehler:  # noqa: BLE001 - ein Auftrag hält die anderen (und die Tonfrist) nie auf
+                    _logger.warning("[wb_voip_transkript] Auftrag %s: %s fehlgeschlagen (%s)",
+                                    auftrag_id, schritt, type(fehler).__name__)
             if im_cron and self.env['ir.cron']._commit_progress(1, remaining=len(ids) - nummer) <= 0:
                 break
 
@@ -335,10 +357,20 @@ class WbVoipTranskriptAuftragAblauf(models.Model):
     def _cron_abbruch(self):
         """End recordings without a new chunk for ``ABBRUCH_OHNE_STUECK_MIN`` (tab closed or
         crashed): ``hochgeladen`` as a partial recording, ``abgebrochen`` without any audio."""
-        grenze = fields.Datetime.now() - timedelta(minutes=ABBRUCH_OHNE_STUECK_MIN)
-        domain = [('zustand', '=', 'aufnahme'), '|', ('letztes_stueck_am', '<', grenze),
-                  '&', ('letztes_stueck_am', '=', False), ('create_date', '<', grenze)]
-        self._verarbeiten(domain, ('aufnahme',), '_schritt_abbruch')
+        grenze = self._abbruch_grenze()
+        # sudo: Cron des Servers über alle Firmen
+        laufend = self.sudo().search([('zustand', '=', 'aufnahme')])
+        faellig = laufend.filtered(lambda auftrag: auftrag._letzte_aktivitaet() < grenze)
+        self._verarbeiten([('id', 'in', faellig.ids)], ('aufnahme',), '_schritt_abbruch')
+
+    @api.model
+    def _abbruch_grenze(self):
+        return fields.Datetime.now() - timedelta(minutes=ABBRUCH_OHNE_STUECK_MIN)
+
+    def _letzte_aktivitaet(self):
+        """Return the last sign of the recording: chunk, keep-alive while on hold, else start."""
+        zeiten = [zeit for zeit in (self.letztes_stueck_am, self.letztes_lebenszeichen_am) if zeit]
+        return max(zeiten) if zeiten else self.create_date
 
     @api.model
     def _cron_ton_frist(self):
@@ -408,9 +440,10 @@ class WbVoipTranskriptAuftragAblauf(models.Model):
             self._status_melden()
 
     def _sprecher(self, spur):
-        """Return the speaker name of track ``spur``: own user, contact, else a neutral label."""
+        """Return the speaker label of track ``spur``: a neutral label for the employee (data
+        minimisation, spec 8.3 lists only the contact's name), the contact, else a neutral label."""
         if spur == '0':
-            return self.user_id.name
+            return self.env._("Employee")
         if spur == '1':
             return self.partner_id.name or self.env._("Other party")
         return self.env._("Speaker")
@@ -432,9 +465,9 @@ class WbVoipTranskriptAuftragAblauf(models.Model):
             if self.create_date else '',
         }
 
-    def _zusammenfassung_holen(self):
-        """Return the summary ``{'zusammenfassung_html', 'aufgaben', 'themen'}`` or ``None``."""
-        ergebnis = self._ergebnis_lesen()
+    def _zusammenfassung_holen(self, ergebnis):
+        """Return the summary ``{'zusammenfassung_html', 'aufgaben', 'themen'}`` of ``ergebnis``
+        or ``None``."""
         Pruefer = self.env['wb.voip.zusammenfassung.adapter']
         if 'zusammenfassung' in self._faehigkeiten():
             # Der Transkriptionsanbieter fasst selbst zusammen; der Zusammenfasser entfällt
@@ -453,8 +486,14 @@ class WbVoipTranskriptAuftragAblauf(models.Model):
         return Pruefer._antwort_pruefen(daten)
 
     def _schritt_zusammenfassen(self):
+        ergebnis, fehler = self._sicher(self._ergebnis_lesen)
+        if fehler:
+            # ohne lesbares Ergebnis gibt es auch nichts anzuwenden
+            self._endgueltig(fehler.text)
+            return
+
         def zusammenfassen():
-            daten = self._zusammenfassung_holen()
+            daten = self._zusammenfassung_holen(ergebnis)
             self._zusammengefasst(daten)
 
         _ergebnis, fehler = self._sicher(zusammenfassen)
@@ -497,17 +536,28 @@ class WbVoipTranskriptAuftragAblauf(models.Model):
             self._status_melden()
 
     def _schritt_abbruch(self):
+        # unter der Sperre nochmal: Stück oder Lebenszeichen kann seit der Suche gekommen sein
+        if self._letzte_aktivitaet() >= self._abbruch_grenze():
+            return
         self._aufnahme_beenden(GRUND_ABBRUCH)
 
     def _schritt_ton_frist(self):
         if self.ton_geloescht_am:
             return
         self._ton_loeschen()
-        self.message_post(body=self.env._("Audio deleted after the retention period."),
-                          subtype_xmlid='mail.mt_note')
-        if self.zustand in ('aufnahme', 'hochgeladen'):
-            # nie gesendet: ohne Ton gibt es nichts mehr zu tun
-            self._endgueltig('Audio deleted after the retention period')
+        try:
+            # Meldungen dürfen das Löschen nie rückgängig machen (eigener Savepoint)
+            with self.env.cr.savepoint():
+                self.message_post(body=self.env._("Audio deleted after the retention period."),
+                                  subtype_xmlid='mail.mt_note')
+                if self.zustand in ('aufnahme', 'hochgeladen'):
+                    # nie gesendet: ohne Ton gibt es nichts mehr zu tun
+                    self._endgueltig('Audio deleted after the retention period')
+        except NEBENLAEUFIG:
+            raise
+        except Exception as fehler:  # noqa: BLE001 - Ton ist gelöscht, nur die Meldung fehlt
+            _logger.warning("[wb_voip_transkript] Auftrag %s: Meldung zur Tonfrist fehlgeschlagen (%s)",
+                            self.id, type(fehler).__name__)
 
     def _beim_anbieter_loeschen(self):
         if self.extern_id:
@@ -572,8 +622,10 @@ class WbVoipTranskriptAuftragAblauf(models.Model):
         self.ensure_one()
         if self.zustand != 'gesendet' or not extern_id or extern_id != self.extern_id:
             return False
-        if self.naechster_versuch:
-            self.write({'naechster_versuch': False})
+        # ohne Warten: hält der Abhol-Cron die Zeile, holt er ohnehin gerade ab
+        gesperrt = self._holen(self.id, ('gesendet',))
+        if gesperrt.naechster_versuch:
+            gesperrt.write({'naechster_versuch': False})
         self._ausloesen('cron_abholen')
         return True
 
