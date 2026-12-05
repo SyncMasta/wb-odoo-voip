@@ -1,9 +1,9 @@
 """Licence rule shared by all WB VoIP modules.
 
-A WB VoIP licence (``VOIP``, ``VSKR``, ``VKMP``) covers the whole database: every active internal
-Odoo user needs a seat. With more active internal users than the package allows the module
-behaves as without a valid licence for anything new; work already begun (a running call, a held
-lead, a running script) may still be finished.
+A WB VoIP licence (``VOIP``, ``VSKR``, ``VKMP``, ``VTRS``) covers the whole database: every
+active internal Odoo user needs a seat. With more active internal users than the package allows
+the module behaves as without a valid licence for anything new; work already begun (a running
+call, a held lead, a running script) may still be finished.
 """
 import functools
 import logging
@@ -22,12 +22,14 @@ PAKETE = {
     'VOIP': 'WB VoIP',
     'VSKR': 'WB VoIP Call Scripts',
     'VKMP': 'WB VoIP Campaigns',
+    'VTRS': 'WB VoIP Transcripts',
 }
 # Technischer Modulname je Produktcode (Hinweis beim Anlegen von Benutzern nur für installierte)
 MODULE = {
     'VOIP': 'wb_voip',
     'VSKR': 'wb_voip_skript',
     'VKMP': 'wb_voip_kampagne',
+    'VTRS': 'wb_voip_transkript',
 }
 
 # Nachbearbeitung: so lange nach dem Ende (bzw. Beginn, solange er läuft) gilt ein Anruf als

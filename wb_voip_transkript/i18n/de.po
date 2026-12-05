@@ -1,0 +1,645 @@
+# Translation of Odoo Server.
+# This file contains the translation of the following modules:
+# 	* wb_voip_transkript
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo Server 19.0\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-05 16:38+0000\n"
+"PO-Revision-Date: 2026-12-05 16:38+0000\n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"Language: de\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: \n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__message_needaction
+msgid "Action Needed"
+msgstr "Aktion erforderlich"
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_anbieter__aktiv
+msgid "Active"
+msgstr "Aktiv"
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_anbieter__code
+msgid "Adapter"
+msgstr "Adapter"
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_einwilligung__ansage_fassung
+msgid "Announcement version"
+msgstr "Fassung der Ansage"
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields.selection,name:wb_voip_transkript.selection__wb_voip_transkript_auftrag__zustand__angewendet
+msgid "Applied"
+msgstr "Angewendet"
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__angewendet_am
+msgid "Applied on"
+msgstr "Angewendet am"
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields.selection,name:wb_voip_transkript.selection__res_partner__wb_voip_aufnahme_einwilligung__nachfragen
+msgid "Ask"
+msgstr "Nachfragen"
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__message_attachment_count
+msgid "Attachment Count"
+msgstr "Anzahl Anhänge"
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__versuche
+msgid "Attempts"
+msgstr "Versuche"
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__ton_attachment_id
+msgid "Audio"
+msgstr "Ton"
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__ton_geloescht_am
+msgid "Audio deleted on"
+msgstr "Ton gelöscht am"
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_einwilligung__ansage_automatisch
+msgid "Automatic announcement"
+msgstr "Automatische Ansage"
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_anbieter__basis_url
+msgid "Base URL"
+msgstr "Basis-URL"
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__kosten_minuten
+msgid "Billed minutes"
+msgstr "Abgerechnete Minuten"
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_res_users__wb_voip_transkript_einweisung_am
+msgid "Briefed on"
+msgstr "Eingewiesen am"
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields.selection,name:wb_voip_transkript.selection__wb_voip_transkript_auftrag__quelle__browser
+msgid "Browser"
+msgstr "Browser"
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__anruf_id
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_einwilligung__anruf_id
+#: model:ir.model.fields.selection,name:wb_voip_transkript.selection__wb_voip_transkript_auftrag__art__gespraech
+msgid "Call"
+msgstr "Anruf"
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__protokoll_id
+msgid "Call log"
+msgstr "Protokoll"
+
+#. module: wb_voip_transkript
+#: model_terms:ir.ui.view,arch_db:wb_voip_transkript.res_partner_view_form_wb_voip_transkript
+#: model_terms:ir.ui.view,arch_db:wb_voip_transkript.res_users_view_form_wb_voip_transkript
+msgid "Call recording"
+msgstr "Gesprächsaufnahme"
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_res_users__wb_voip_transkript_freigabe
+msgid "Call recording allowed"
+msgstr "Gesprächsaufnahme freigegeben"
+
+#. module: wb_voip_transkript
+#. odoo-python
+#: code:addons/wb_voip_transkript/models/res_users.py:0
+msgid "Call recording can only be allowed after a briefing (enter its date)."
+msgstr "Die Gesprächsaufnahme kann erst nach einer Einweisung freigegeben werden (Datum eintragen)."
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields.selection,name:wb_voip_transkript.selection__wb_voip_transkript_auftrag__zustand__abgebrochen
+msgid "Cancelled"
+msgstr "Abgebrochen"
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__kanaele
+msgid "Channels"
+msgstr "Kanäle"
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__stuecke
+msgid "Chunks"
+msgstr "Stücke"
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_anbieter__company_id
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__company_id
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_einwilligung__company_id
+msgid "Company"
+msgstr "Firma"
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields.selection,name:wb_voip_transkript.selection__wb_voip_transkript_auftrag__zustand__einwilligung
+msgid "Consent"
+msgstr "Einwilligung"
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_res_partner__wb_voip_aufnahme_einwilligung_datum
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_res_users__wb_voip_aufnahme_einwilligung_datum
+msgid "Consent date"
+msgstr "Datum der Einwilligung"
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_res_partner__wb_voip_aufnahme_einwilligung_dokument
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_res_users__wb_voip_aufnahme_einwilligung_dokument
+msgid "Consent document"
+msgstr "Einwilligungsdokument"
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__einwilligung_id
+msgid "Consent record"
+msgstr "Einwilligungsnachweis"
+
+#. module: wb_voip_transkript
+#: model:ir.actions.act_window,name:wb_voip_transkript.einwilligung_action
+#: model:ir.ui.menu,name:wb_voip_transkript.menu_einwilligung
+msgid "Consent records"
+msgstr "Einwilligungsnachweise"
+
+#. module: wb_voip_transkript
+#. odoo-python
+#: code:addons/wb_voip_transkript/models/einwilligung.py:0
+msgid "Consent records cannot be changed."
+msgstr "Einwilligungsnachweise lassen sich nicht ändern."
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_res_partner__wb_voip_aufnahme_widerruf_am
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_res_users__wb_voip_aufnahme_widerruf_am
+msgid "Consent revoked on"
+msgstr "Einwilligung widerrufen am"
+
+#. module: wb_voip_transkript
+#: model:ir.model,name:wb_voip_transkript.model_res_partner
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__partner_id
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_einwilligung__partner_id
+msgid "Contact"
+msgstr "Kontakt"
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_anbieter__create_uid
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__create_uid
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_einwilligung__create_uid
+msgid "Created by"
+msgstr "Erstellt von"
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_anbieter__create_date
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__create_date
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_einwilligung__create_date
+#: model_terms:ir.ui.view,arch_db:wb_voip_transkript.auftrag_view_list
+msgid "Created on"
+msgstr "Erstellt am"
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields,help:wb_voip_transkript.field_res_users__wb_voip_transkript_einweisung_am
+msgid ""
+"Date of the briefing on consent and data protection for call recording."
+msgstr "Datum der Einweisung in Einwilligung und Datenschutz bei der Gesprächsaufnahme."
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_anbieter__standard
+msgid "Default"
+msgstr "Standard"
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_einwilligung__loeschen_ab
+msgid "Delete from"
+msgstr "Löschen ab"
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields.selection,name:wb_voip_transkript.selection__wb_voip_transkript_auftrag__art__diktat
+msgid "Dictation"
+msgstr "Diktat"
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_res_partner__display_name
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_res_users__display_name
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_anbieter__display_name
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__display_name
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_einwilligung__display_name
+msgid "Display Name"
+msgstr "Anzeigename"
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__dauer_sek
+msgid "Duration (s)"
+msgstr "Dauer (s)"
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__fehler_text
+#: model:ir.model.fields.selection,name:wb_voip_transkript.selection__wb_voip_transkript_auftrag__zustand__fehler
+msgid "Error"
+msgstr "Fehler"
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__extern_id
+msgid "External ID"
+msgstr "Externe Kennung"
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__message_follower_ids
+msgid "Followers"
+msgstr "Follower"
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__message_partner_ids
+msgid "Followers (Partners)"
+msgstr "Follower (Partner)"
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__has_message
+msgid "Has Message"
+msgstr "Hat eine Nachricht"
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_res_partner__id
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_res_users__id
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_anbieter__id
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__id
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_einwilligung__id
+msgid "ID"
+msgstr "ID"
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields,help:wb_voip_transkript.field_wb_voip_transkript_auftrag__message_needaction
+msgid "If checked, new messages require your attention."
+msgstr "Falls markiert, erfordern neue Nachrichten Ihre Aufmerksamkeit."
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields,help:wb_voip_transkript.field_wb_voip_transkript_auftrag__message_has_error
+#: model:ir.model.fields,help:wb_voip_transkript.field_wb_voip_transkript_auftrag__message_has_sms_error
+msgid "If checked, some messages have a delivery error."
+msgstr "Falls markiert, weisen einige Nachrichten einen Zustellungsfehler auf."
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__message_is_follower
+msgid "Is Follower"
+msgstr "Ist Follower"
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_anbieter__sprache
+msgid "Language"
+msgstr "Sprache"
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_anbieter__write_uid
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__write_uid
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_einwilligung__write_uid
+msgid "Last Updated by"
+msgstr "Zuletzt aktualisiert von"
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_anbieter__write_date
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__write_date
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_einwilligung__write_date
+msgid "Last Updated on"
+msgstr "Zuletzt aktualisiert am"
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__letztes_stueck_am
+msgid "Last chunk at"
+msgstr "Letztes Stück am"
+
+#. module: wb_voip_transkript
+#: model:res.groups,comment:wb_voip_transkript.group_wb_voip_transkript_manager
+msgid ""
+"Manages providers, sees all jobs and consent records of the allowed "
+"companies."
+msgstr "Verwaltet Anbieter, sieht alle Aufträge und Einwilligungsnachweise der erlaubten Firmen."
+
+#. module: wb_voip_transkript
+#: model:res.groups,comment:wb_voip_transkript.group_wb_voip_transkript_user
+msgid "May record and transcribe own calls once cleared by a manager."
+msgstr "Darf eigene Gespräche aufnehmen und transkribieren lassen, sobald ein Manager ihn freigegeben hat."
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__message_has_error
+msgid "Message Delivery error"
+msgstr "Nachricht mit Zustellungsfehler"
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__message_ids
+msgid "Messages"
+msgstr "Nachrichten"
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__luecken
+msgid "Missing chunks"
+msgstr "Fehlende Stücke"
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields.selection,name:wb_voip_transkript.selection__wb_voip_transkript_auftrag__format__mix
+msgid "Mixed"
+msgstr "Gemischt"
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_anbieter__modell
+msgid "Model"
+msgstr "Modell"
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_anbieter__name
+msgid "Name"
+msgstr "Name"
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__naechster_versuch
+msgid "Next attempt"
+msgstr "Nächster Versuch"
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_einwilligung__nummer_hash
+msgid "Number hash"
+msgstr "Hash der Rufnummer"
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__message_needaction_counter
+msgid "Number of Actions"
+msgstr "Anzahl Aktionen"
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__message_has_error_counter
+msgid "Number of errors"
+msgstr "Anzahl Fehler"
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields,help:wb_voip_transkript.field_wb_voip_transkript_auftrag__message_needaction_counter
+msgid "Number of messages requiring action"
+msgstr "Anzahl der Nachrichten, die eine Aktion erfordern"
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields,help:wb_voip_transkript.field_wb_voip_transkript_auftrag__message_has_error_counter
+msgid "Number of messages with delivery error"
+msgstr "Anzahl Nachrichten mit Zustellungsfehler"
+
+#. module: wb_voip_transkript
+#. odoo-python
+#: code:addons/wb_voip_transkript/models/auftrag.py:0
+msgid "Only the server sets these fields: %s"
+msgstr "Diese Felder setzt nur der Server: %s"
+
+#. module: wb_voip_transkript
+#. odoo-python
+#: code:addons/wb_voip_transkript/models/res_partner.py:0
+msgid "Only transcript managers change the recording consent."
+msgstr "Nur Transkript-Manager ändern die Einwilligung in die Aufnahme."
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__rating_ids
+msgid "Ratings"
+msgstr "Bewertungen"
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__res_id
+msgid "Record"
+msgstr "Datensatz"
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__res_model
+msgid "Record model"
+msgstr "Datensatz-Modell"
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields.selection,name:wb_voip_transkript.selection__wb_voip_transkript_auftrag__zustand__aufnahme
+msgid "Recording"
+msgstr "Aufnahme"
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_res_partner__wb_voip_aufnahme_einwilligung
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_res_users__wb_voip_aufnahme_einwilligung
+msgid "Recording consent"
+msgstr "Einwilligung in die Aufnahme"
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__format
+msgid "Recording format"
+msgstr "Aufnahmeformat"
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields.selection,name:wb_voip_transkript.selection__res_partner__wb_voip_aufnahme_einwilligung__abgelehnt
+msgid "Refused"
+msgstr "Abgelehnt"
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_anbieter__region
+msgid "Region"
+msgstr "Region"
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields.selection,name:wb_voip_transkript.selection__wb_voip_transkript_auftrag__zustand__widerrufen
+msgid "Revoked"
+msgstr "Widerrufen"
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_einwilligung__widerrufen_am
+msgid "Revoked on"
+msgstr "Widerrufen am"
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__message_has_sms_error
+msgid "SMS Delivery error"
+msgstr "SMS-Zustellungsfehler"
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields.selection,name:wb_voip_transkript.selection__wb_voip_transkript_auftrag__zustand__gesendet
+msgid "Sent"
+msgstr "Gesendet"
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields.selection,name:wb_voip_transkript.selection__wb_voip_transkript_auftrag__format__kanaele
+msgid "Separate channels"
+msgstr "Getrennte Kanäle"
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__quelle
+msgid "Source"
+msgstr "Quelle"
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__zustand
+msgid "State"
+msgstr "Zustand"
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields.selection,name:wb_voip_transkript.selection__wb_voip_transkript_auftrag__zustand__zusammengefasst
+msgid "Summarised"
+msgstr "Zusammengefasst"
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__zusammenfassung
+#: model:ir.model.fields.selection,name:wb_voip_transkript.selection__wb_voip_transkript_anbieter__art__zusammenfassung
+#: model_terms:ir.ui.view,arch_db:wb_voip_transkript.auftrag_view_form
+msgid "Summary"
+msgstr "Zusammenfassung"
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__zusammenfasser_id
+msgid "Summary provider"
+msgstr "Anbieter Zusammenfassung"
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__aufgaben_json
+msgid "Tasks (JSON)"
+msgstr "Aufgaben (JSON)"
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields,help:wb_voip_transkript.field_res_users__wb_voip_transkript_freigabe
+msgid ""
+"The user may record and transcribe calls. Requires a documented briefing."
+msgstr "Der Benutzer darf Gespräche aufnehmen und transkribieren lassen. Setzt eine dokumentierte Einweisung voraus."
+
+#. module: wb_voip_transkript
+#: model:ir.model.constraint,message:wb_voip_transkript.constraint_wb_voip_transkript_auftrag_anbieter_extern_eindeutig
+msgid "This external ID already exists for the provider."
+msgstr "Diese externe Kennung gibt es für den Anbieter schon."
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_einwilligung__zeit
+msgid "Time"
+msgstr "Zeit"
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields.selection,name:wb_voip_transkript.selection__wb_voip_transkript_auftrag__zustand__transkribiert
+msgid "Transcribed"
+msgstr "Transkribiert"
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__transkript_attachment_id
+#: model_terms:ir.ui.view,arch_db:wb_voip_transkript.auftrag_view_form
+msgid "Transcript"
+msgstr "Transkript"
+
+#. module: wb_voip_transkript
+#: model:ir.actions.act_window,name:wb_voip_transkript.auftrag_action
+#: model:ir.ui.menu,name:wb_voip_transkript.menu_auftrag
+msgid "Transcript jobs"
+msgstr "Transkript-Aufträge"
+
+#. module: wb_voip_transkript
+#: model:ir.actions.act_window,name:wb_voip_transkript.anbieter_action
+#: model:ir.ui.menu,name:wb_voip_transkript.menu_anbieter
+msgid "Transcript providers"
+msgstr "Transkript-Anbieter"
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields.selection,name:wb_voip_transkript.selection__wb_voip_transkript_anbieter__art__transkription
+msgid "Transcription"
+msgstr "Transkription"
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__anbieter_id
+msgid "Transcription provider"
+msgstr "Anbieter Transkription"
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_anbieter__art
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__art
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_einwilligung__art
+msgid "Type"
+msgstr "Art"
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__upload_bis
+msgid "Upload allowed until"
+msgstr "Upload erlaubt bis"
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__upload_token_hash
+msgid "Upload token hash"
+msgstr "Hash des Upload-Tokens"
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields.selection,name:wb_voip_transkript.selection__wb_voip_transkript_auftrag__zustand__hochgeladen
+msgid "Uploaded"
+msgstr "Hochgeladen"
+
+#. module: wb_voip_transkript
+#: model:ir.model,name:wb_voip_transkript.model_res_users
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__user_id
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_einwilligung__user_id
+msgid "User"
+msgstr "Benutzer"
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_anbieter__nutzt_webhook
+msgid "Uses webhook"
+msgstr "Nutzt Webhook"
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields.selection,name:wb_voip_transkript.selection__wb_voip_transkript_einwilligung__art__muendlich_je_anruf
+msgid "Verbal, for this call"
+msgstr "Mündlich, für diesen Anruf"
+
+#. module: wb_voip_transkript
+#: model:ir.model,name:wb_voip_transkript.model_wb_voip_transkript_einwilligung
+msgid "WB VoIP Transcripts: Consent record"
+msgstr "WB VoIP Transcripts: Einwilligungsnachweis"
+
+#. module: wb_voip_transkript
+#: model:ir.model,name:wb_voip_transkript.model_wb_voip_transkript_auftrag
+msgid "WB VoIP Transcripts: Job"
+msgstr "WB VoIP Transcripts: Auftrag"
+
+#. module: wb_voip_transkript
+#: model:res.groups,name:wb_voip_transkript.group_wb_voip_transkript_manager
+msgid "WB VoIP Transcripts: Manager"
+msgstr "WB VoIP Transcripts: Manager"
+
+#. module: wb_voip_transkript
+#: model:ir.model,name:wb_voip_transkript.model_wb_voip_transkript_anbieter
+msgid "WB VoIP Transcripts: Provider"
+msgstr "WB VoIP Transcripts: Anbieter"
+
+#. module: wb_voip_transkript
+#: model:res.groups,name:wb_voip_transkript.group_wb_voip_transkript_user
+msgid "WB VoIP Transcripts: User"
+msgstr "WB VoIP Transcripts: Benutzer"
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__webhook_token_hash
+msgid "Webhook token hash"
+msgstr "Hash des Webhook-Tokens"
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__website_message_ids
+msgid "Website Messages"
+msgstr "Website-Nachrichten"
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields,help:wb_voip_transkript.field_wb_voip_transkript_auftrag__website_message_ids
+msgid "Website communication history"
+msgstr "Website-Kommunikationsverlauf"
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields.selection,name:wb_voip_transkript.selection__res_partner__wb_voip_aufnahme_einwilligung__schriftlich
+msgid "Written"
+msgstr "Schriftlich"
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields.selection,name:wb_voip_transkript.selection__wb_voip_transkript_einwilligung__art__schriftlich_dauerhaft
+msgid "Written, permanent"
+msgstr "Schriftlich, dauerhaft"
+
+#. module: wb_voip_transkript
+#: model_terms:ir.ui.view,arch_db:wb_voip_transkript.anbieter_view_form
+msgid "https://"
+msgstr "https://"

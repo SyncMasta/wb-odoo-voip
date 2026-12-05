@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Kontakt: Einwilligung in die Aufnahme; Benutzer sehen den Status, ändern nur Manager -->
+    <record id="res_partner_view_form_wb_voip_transkript" model="ir.ui.view">
+        <field name="name">res.partner.form.wb_voip_transkript</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="base.view_partner_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//notebook" position="inside">
+                <page string="Call recording" name="wb_voip_transkript"
+                      groups="wb_voip_transkript.group_wb_voip_transkript_user">
+                    <group>
+                        <group groups="wb_voip_transkript.group_wb_voip_transkript_manager">
+                            <field name="wb_voip_aufnahme_einwilligung"/>
+                            <field name="wb_voip_aufnahme_einwilligung_datum"/>
+                            <field name="wb_voip_aufnahme_einwilligung_dokument"/>
+                            <field name="wb_voip_aufnahme_widerruf_am"/>
+                        </group>
+                        <group groups="!wb_voip_transkript.group_wb_voip_transkript_manager">
+                            <field name="wb_voip_aufnahme_einwilligung" readonly="1"/>
+                            <field name="wb_voip_aufnahme_einwilligung_datum" readonly="1"/>
+                            <field name="wb_voip_aufnahme_widerruf_am" readonly="1"/>
+                        </group>
+                    </group>
+                </page>
+            </xpath>
+        </field>
+    </record>
+</odoo>

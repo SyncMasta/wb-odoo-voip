@@ -1,0 +1,28 @@
+{
+    'name': 'WB VoIP Transcripts',
+    'version': '19.0.1.0.0',
+    'category': 'Productivity/VoIP',
+    'summary': 'Call recording with consent, transcription and summary for the WB VoIP softphone',
+    'description': """
+WB VoIP Transcripts
+===================
+Records calls in the WB VoIP softphone only with documented consent, has them transcribed and
+summarised by a configurable provider and stores the result at the call log.
+""",
+    'author': 'WISSEN BERATUNG (Tobias Wissen)',
+    'website': 'https://www.wissen-beratung.de',
+    'license': 'OPL-1',
+    'depends': ['wb_voip', 'wb_license_client'],
+    'data': [
+        'security/wb_voip_transkript_security.xml',
+        'security/ir.model.access.csv',
+        'views/anbieter_views.xml',
+        'views/auftrag_views.xml',
+        'views/res_partner_views.xml',
+        'views/res_users_views.xml',
+        'views/menu.xml',
+    ],
+    'installable': True,
+    'application': False,
+    'auto_install': False,
+}

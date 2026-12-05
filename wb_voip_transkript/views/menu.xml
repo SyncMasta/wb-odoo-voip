@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Konfiguration unter WB VoIP, nur für Transkript-Manager -->
+    <menuitem id="menu_anbieter" name="Transcript providers" parent="wb_voip.wb_voip_menu_root"
+              action="anbieter_action" sequence="70"
+              groups="wb_voip_transkript.group_wb_voip_transkript_manager"/>
+    <menuitem id="menu_auftrag" name="Transcript jobs" parent="wb_voip.wb_voip_menu_root"
+              action="auftrag_action" sequence="75"
+              groups="wb_voip_transkript.group_wb_voip_transkript_manager"/>
+    <menuitem id="menu_einwilligung" name="Consent records" parent="wb_voip.wb_voip_menu_root"
+              action="einwilligung_action" sequence="80"
+              groups="wb_voip_transkript.group_wb_voip_transkript_manager"/>
+</odoo>

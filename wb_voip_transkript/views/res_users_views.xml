@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Benutzerformular der Administration: Freigabe nach Einweisung (der Benutzer selbst ändert sie nicht) -->
+    <record id="res_users_view_form_wb_voip_transkript" model="ir.ui.view">
+        <field name="name">res.users.form.wb_voip_transkript</field>
+        <field name="model">res.users</field>
+        <field name="inherit_id" ref="wb_voip.wb_voip_res_users_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//page[@name='wb_voip']" position="inside">
+                <group string="Call recording" name="wb_voip_transkript"
+                       groups="wb_voip_transkript.group_wb_voip_transkript_manager,base.group_system">
+                    <field name="wb_voip_transkript_einweisung_am"/>
+                    <field name="wb_voip_transkript_freigabe"/>
+                </group>
+            </xpath>
+        </field>
+    </record>
+</odoo>
