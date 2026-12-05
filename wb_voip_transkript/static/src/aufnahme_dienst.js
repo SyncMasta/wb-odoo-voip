@@ -15,6 +15,9 @@ export const BUS_STATUS = "wb_voip_transkript/status";
 export const STUECK_URL = "/wb_voip_transkript/stueck";
 // Wartezeiten vor den Wiederholungen eines gescheiterten Uploads
 export const UPLOAD_WIEDERHOLUNG_MS = [1000, 3000, 9000];
+// Widerruf bei Netz- oder Serverfehlern: Wartezeiten, danach jede Minute weiter, bis er ankommt.
+// Ohne Widerruf setzte der Server-Cron die Aufnahme nach 5 min auf „hochgeladen“ und sendete sie.
+export const WIDERRUF_WIEDERHOLUNG_MS = [1000, 3000, 9000, 30_000, 60_000];
 // Fallback, falls der Server keine Stücklänge nennt (Konstante STUECK_S auf dem Server)
 const STUECK_S_STANDARD = 10;
 
@@ -65,6 +68,8 @@ export class AufnahmeDienst {
      * @param {(url: string) => Promise<ArrayBuffer>} [deps.laden]
      * @param {object} [deps.busService]
      * @param {typeof MediaRecorder} [deps.Recorder]
+     * @param {(text: string, optionen: object) => void} [deps.meldung]  notification to the user
+     * @param {EventTarget} [deps.fenster]  window (``beforeunload`` while a revocation is pending)
      */
     constructor({
         orm,
@@ -75,6 +80,8 @@ export class AufnahmeDienst {
         laden = ansageLaden,
         busService = null,
         Recorder = undefined,
+        meldung = null,
+        fenster = null,
     }) {
         this.orm = orm;
         this.telefon = telefon;
@@ -86,6 +93,13 @@ export class AufnahmeDienst {
         this._Recorder = Recorder;
         this._lauf = null;
         this._ansage = null;
+        this._meldung = meldung;
+        this._fenster = fenster;
+        // Tab schließen, solange ein Widerruf noch nicht beim Server ist: Browser fragt nach
+        this._beiVerlassen = (ereignis) => {
+            ereignis.preventDefault();
+            ereignis.returnValue = "";
+        };
         /**
          * laeuft/pausiert/sekunden/auftragId/anrufId: Aufnahme in diesem Tab; hinweis: letzte
          * Meldung (z. B. Upload gescheitert); fremd: ``{anrufId, zustand}`` aus dem Bus für Tabs
@@ -99,6 +113,8 @@ export class AufnahmeDienst {
             anrufId: null,
             hinweis: null,
             fremd: null,
+            // Widerruf noch unterwegs (Anzeige bleibt sichtbar, Warnung beim Verlassen)
+            widerrufLaeuft: false,
         });
         // Vorrang vor Konferenz, Übergabe, Rückfrage und zweiter Leitung: der Telefon-Dienst wartet
         // auf diesen Haken, bevor er hält, mischt (replaceTrack) oder übergibt (REFER)
@@ -231,30 +247,45 @@ export class AufnahmeDienst {
         return lauf.ende;
     }
 
-    /** Revokes the consent: stops at once, drops unsent chunks and deletes the audio on the server. */
+    /**
+     * Revokes the consent: stops at once, drops unsent chunks and deletes the audio on the server.
+     * Network and server errors are retried until the server has it (otherwise the audio could be
+     * sent later); a business error is shown as a sticky notification.
+     *
+     * @returns {Promise<boolean>} true once the server confirmed the revocation
+     */
     async widerrufen() {
         const lauf = this._lauf;
         if (!lauf || !lauf.handle) {
-            return;
+            return false;
         }
         lauf.verworfen = true;
         this._lokalBeenden(lauf);
-        await lauf.lokalGestoppt;
-        // Der Widerruf muss den Server erreichen, sonst würde der Ton später übertragen: bei Netz-
-        // oder Serverfehlern wie beim Upload wiederholen, fachliche Fehler sofort melden
-        for (let versuch = 0; ; versuch++) {
-            try {
-                await this.orm.call("wb.voip.anruf", "wb_voip_transkript_widerruf", [lauf.auftragId]);
-                return;
-            } catch (fehler) {
-                if (fehler?.data || versuch >= UPLOAD_WIEDERHOLUNG_MS.length) {
-                    this.state.hinweis = _t(
-                        "The revocation could not be sent. Please ask a transcript manager to delete the recording."
-                    );
-                    throw fehler;
+        this.state.widerrufLaeuft = true;
+        this.state.hinweis = _t("Revocation is being sent …");
+        this._fenster?.addEventListener("beforeunload", this._beiVerlassen);
+        try {
+            await lauf.lokalGestoppt;
+            for (let versuch = 0; ; versuch++) {
+                try {
+                    await this.orm.call("wb.voip.anruf", "wb_voip_transkript_widerruf", [lauf.auftragId]);
+                    this.state.hinweis = null;
+                    return true;
+                } catch (fehler) {
+                    if (fehler?.data) {
+                        // fachlicher Fehler (z. B. Ergebnis schon übernommen): nicht wiederholen, deutlich melden
+                        const text = _t("The revocation was refused: %s", fehlertext(fehler));
+                        this.state.hinweis = text;
+                        this._meldung?.(text, { type: "danger", sticky: true });
+                        return false;
+                    }
                 }
+                const ms = WIDERRUF_WIEDERHOLUNG_MS[Math.min(versuch, WIDERRUF_WIEDERHOLUNG_MS.length - 1)];
+                await new Promise((resolve) => this.uhr.setTimeout(resolve, ms));
             }
-            await new Promise((resolve) => this.uhr.setTimeout(resolve, UPLOAD_WIEDERHOLUNG_MS[versuch]));
+        } finally {
+            this.state.widerrufLaeuft = false;
+            this._fenster?.removeEventListener("beforeunload", this._beiVerlassen);
         }
     }
 
@@ -302,9 +333,9 @@ export class AufnahmeDienst {
         if (!lauf) {
             return;
         }
-        // nur das lokale Anhalten abwarten; Upload und Server-Ende laufen danach weiter
+        // stoppen() trennt die Quellen synchron (handle.stopp): ab hier gelangt nichts mehr in die
+        // Aufnahme. Letztes Stück, Upload und Server-Ende laufen im Hintergrund weiter.
         this.stoppen(grund);
-        await lauf.lokalGestoppt;
     }
 
     _beobachten(lauf) {
@@ -318,8 +349,12 @@ export class AufnahmeDienst {
                     this.stoppen("aufgelegt");
                     return;
                 }
-                if (telefon.gehaltener || telefon.konferenz) {
+                if (telefon.konferenz) {
                     // Sicherheitsnetz, falls ein Ablauf den Vorab-Haken nicht kennt
+                    this.stoppen("konferenz");
+                    return;
+                }
+                if (telefon.gehaltener) {
                     this.stoppen("zweite_leitung");
                     return;
                 }
@@ -427,13 +462,15 @@ export class AufnahmeDienst {
 }
 
 export const aufnahmeDienst = {
-    dependencies: ["orm", "wb_voip_telefon", "bus_service"],
-    start(env, { orm, wb_voip_telefon, bus_service }) {
+    dependencies: ["orm", "wb_voip_telefon", "bus_service", "notification"],
+    start(env, { orm, wb_voip_telefon, bus_service, notification }) {
         return new AufnahmeDienst({
             orm,
             telefon: wb_voip_telefon,
             uhr: browser,
             busService: bus_service,
+            meldung: (text, optionen) => notification.add(text, optionen),
+            fenster: window,
         });
     },
 };

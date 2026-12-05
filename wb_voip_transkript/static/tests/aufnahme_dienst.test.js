@@ -96,6 +96,16 @@ test("aufnahme stoppt vor Weiterleiten und vor dem zweiten Anruf", async () => {
     w2.telefon.stop();
 });
 
+test("Sicherheitsnetz: Konferenz ohne Vorab-Haken stoppt mit Anlass konferenz", async () => {
+    const w = await aufnahmeLaeuft();
+    // ein Ablauf, der den Haken nicht kennt, setzt den Zustand direkt
+    w.telefon.state.konferenz = true;
+    await w.uhr.vorspulen(0);
+    expect(w.log).toInclude("server:ende:konferenz");
+    w.telefon.state.konferenz = false;
+    w.telefon.stop();
+});
+
 test("halten pausiert", async () => {
     const w = await aufnahmeLaeuft();
     await w.uhr.vorspulen(2000);
@@ -192,22 +202,56 @@ test("widerruf ruft server und verwirft", async () => {
     w.telefon.stop();
 });
 
-test("widerruf: Netzfehler wird wiederholt, damit der Server ihn sicher erhält", async () => {
+test("widerruf: Netzfehler wird wiederholt, bis der Server ihn hat", async () => {
     const w = await aufnahmeLaeuft();
     let versuche = 0;
     w.orm.antworten["wb.voip.anruf.wb_voip_transkript_widerruf"] = () => {
         versuche++;
-        if (versuche < 3) {
+        if (versuche <= 6) {
             throw new Error("netz weg");
         }
         return true;
     };
-    const fertig = w.aufnahme.widerrufen();
-    await w.uhr.vorspulen(1000);
-    await w.uhr.vorspulen(3000);
-    await fertig;
-    expect(versuche).toBe(3);
+    let ergebnis = null;
+    w.aufnahme.widerrufen().then((ok) => (ergebnis = ok));
+    await w.uhr.vorspulen(0);
+    // Aufnahme lokal sofort beendet, Widerruf unterwegs: Anzeige und Warnung beim Verlassen
+    expect(w.aufnahme.state.laeuft).toBe(false);
+    expect(w.aufnahme.state.widerrufLaeuft).toBe(true);
+    expect(w.aufnahme.state.hinweis).toBe("Revocation is being sent …");
+    expect(w.fenster.verlassen.size).toBe(1);
+    // weit über die ersten Wiederholungen hinaus (1 + 3 + 9 + 30 + 60 + 60 s)
+    await w.uhr.vorspulen(1000 + 3000 + 9000 + 30_000 + 60_000);
+    expect(versuche).toBe(6);
+    expect(w.aufnahme.state.widerrufLaeuft).toBe(true);
+    await w.uhr.vorspulen(60_000);
+    expect(versuche).toBe(7);
+    expect(ergebnis).toBe(true);
+    expect(w.aufnahme.state.widerrufLaeuft).toBe(false);
     expect(w.aufnahme.state.hinweis).toBe(null);
+    expect(w.fenster.verlassen.size).toBe(0);
+    expect(w.uploads.length).toBe(0);
+    w.telefon.stop();
+});
+
+test("widerruf: fachlicher Fehler wird dauerhaft gemeldet, nicht wiederholt", async () => {
+    const w = await aufnahmeLaeuft();
+    let versuche = 0;
+    w.orm.antworten["wb.voip.anruf.wb_voip_transkript_widerruf"] = () => {
+        versuche++;
+        const fehler = new Error("x");
+        fehler.data = { message: "Already applied." };
+        throw fehler;
+    };
+    expect(await w.aufnahme.widerrufen()).toBe(false);
+    await w.uhr.vorspulen(120_000);
+    expect(versuche).toBe(1);
+    expect(w.meldungen).toEqual([
+        { text: "The revocation was refused: Already applied.", type: "danger", sticky: true },
+    ]);
+    expect(w.aufnahme.state.hinweis).toBe("The revocation was refused: Already applied.");
+    expect(w.aufnahme.state.widerrufLaeuft).toBe(false);
+    expect(w.fenster.verlassen.size).toBe(0);
     w.telefon.stop();
 });
 
@@ -274,10 +318,14 @@ function fakeAufnahme(werte = {}) {
             anrufId: 10,
             hinweis: null,
             fremd: null,
+            widerrufLaeuft: false,
             ...werte,
         }),
         stoppen: async (grund) => aufruf.push(`stoppen:${grund}`),
-        widerrufen: async () => aufruf.push("widerrufen"),
+        widerrufen: async () => {
+            aufruf.push("widerrufen");
+            return true;
+        },
         ansageAbbrechen() {},
     };
 }
@@ -312,6 +360,21 @@ test("anzeige kompakt: Punkt mit Laufzeit, im Neben-Tab nur der Punkt", async ()
     aufnahme.state.fremd = null;
     await animationFrame();
     expect(".o_wb_voip_transkript_anzeige_kompakt").toHaveCount(0);
+});
+
+test("anzeige: Widerruf unterwegs bleibt sichtbar", async () => {
+    const aufnahme = fakeAufnahme({
+        laeuft: false,
+        widerrufLaeuft: true,
+        hinweis: "Revocation is being sent …",
+    });
+    mockService("wb_voip_transkript.aufnahme", aufnahme);
+    await mountWithCleanup(AufnahmeAnzeige);
+    expect(".o_wb_voip_transkript_widerruf_laeuft").toHaveText("Revocation is being sent …");
+    aufnahme.state.widerrufLaeuft = false;
+    aufnahme.state.hinweis = null;
+    await animationFrame();
+    expect(".o_wb_voip_transkript_widerruf_laeuft").toHaveCount(0);
 });
 
 test("laufzeit formatiert Minuten und Stunden", () => {

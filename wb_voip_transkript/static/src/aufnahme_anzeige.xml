@@ -25,6 +25,16 @@
                         t-on-click="widerrufen">Revoke</button>
             </div>
         </t>
+        <t t-elif="state.widerrufLaeuft">
+            <!-- Widerruf noch nicht beim Server: bleibt sichtbar, bis er angekommen ist -->
+            <span t-if="props.kompakt" class="o_wb_voip_transkript_widerruf_laeuft d-inline-flex align-items-center"
+                  role="status" t-att-title="state.hinweis" t-att-aria-label="state.hinweis">
+                <i class="fa fa-spinner fa-spin text-danger" aria-hidden="true"/>
+            </span>
+            <div t-else="" class="o_wb_voip_transkript_widerruf_laeuft alert alert-warning py-2 mb-3" role="status">
+                <i class="fa fa-spinner fa-spin me-1" aria-hidden="true"/><t t-esc="state.hinweis"/>
+            </div>
+        </t>
         <div t-elif="state.hinweis and !props.kompakt" class="o_wb_voip_transkript_hinweis alert alert-warning py-2 mb-3"
              role="alert" t-esc="state.hinweis"/>
     </t>

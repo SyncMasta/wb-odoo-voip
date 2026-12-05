@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from "@odoo/hoot";
-import { click, queryFirst } from "@odoo/hoot-dom";
+import { click, queryFirst, waitFor } from "@odoo/hoot-dom";
 import { animationFrame } from "@odoo/hoot-mock";
 import { reactive } from "@odoo/owl";
 import { defineMailModels } from "@mail/../tests/mail_test_helpers";
@@ -129,10 +129,8 @@ test("ansage abspielen nutzt replaceTrack und stellt mikro zurück", async () =>
     // Knöpfe gesperrt, solange die Ansage läuft
     expect(".o_wb_voip_transkript_zustimmen").toHaveAttribute("disabled");
     t.ctx.ansage.fertig();
-    for (let i = 0; i < 20; i++) {
-        await Promise.resolve();
-    }
-    await animationFrame();
+    // Rückgabe des Mikrofons und Kontext-Schließen laufen über mehrere Versprechen
+    await waitFor(".o_wb_voip_transkript_ansage_gespielt");
     expect(t.sender.ersetzungen.length).toBe(2);
     expect(t.sender.track).toBe(t.mikro);
     expect(".o_wb_voip_transkript_ansage_gespielt").toHaveCount(1);

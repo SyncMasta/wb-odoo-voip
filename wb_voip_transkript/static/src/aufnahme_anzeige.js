@@ -49,13 +49,9 @@ export class AufnahmeAnzeige extends Component {
     }
 
     async widerrufen() {
-        try {
-            await this.aufnahme.widerrufen();
+        // Fehler meldet der Dienst selbst (dauerhaft sichtbar); hier nur die Bestätigung
+        if (await this.aufnahme.widerrufen()) {
             this.notification.add(_t("Consent revoked, the recording was deleted."), { type: "info" });
-        } catch (fehler) {
-            this.notification.add(fehler?.data?.message || fehler?.message || _t("Revocation failed."), {
-                type: "danger",
-            });
         }
     }
 }

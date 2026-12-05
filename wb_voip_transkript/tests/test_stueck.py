@@ -135,6 +135,22 @@ class TestStueck(StueckBasis):
         self.env['wb.voip.anruf'].with_user(self.user_t).wb_voip_transkript_widerruf(auftrag.id)
         self.assertEqual(auftrag.zustand, 'widerrufen')
 
+    def test_widerruf_nach_ende_hochgeladen(self):
+        """A revoke that arrives late (job already ``hochgeladen``, not yet sent) still deletes
+        everything, so the cron never sends revoked audio."""
+        ergebnis = self._starten()
+        auftrag = self.Auftrag.browse(ergebnis['auftrag_id'])
+        self.assertEqual(self._stueck(ergebnis, 0), 200)
+        Anruf = self.env['wb.voip.anruf'].with_user(self.user_t)
+        with patch.object(type(self.env['ir.cron']), '_trigger', autospec=True):
+            Anruf.wb_voip_transkript_ende(auftrag.id, 'aufgelegt')
+        self.assertEqual(auftrag.zustand, 'hochgeladen')
+        self.assertTrue(self._stuecke(auftrag.id))
+        Anruf.wb_voip_transkript_widerruf(auftrag.id)
+        self.assertEqual(auftrag.zustand, 'widerrufen')
+        self.assertFalse(self._alle_anhaenge(auftrag.id))
+        self.assertTrue(auftrag.einwilligung_id.widerrufen_am)
+
 
 @tagged('wb_voip_transkript', 'post_install', '-at_install')
 class TestStueckRoute(StueckBasis, HttpCase):

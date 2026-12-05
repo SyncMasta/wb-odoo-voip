@@ -1027,8 +1027,8 @@ msgstr ""
 
 #. module: wb_voip_transkript
 #. odoo-javascript
-#: code:addons/wb_voip_transkript/static/src/aufnahme_anzeige.js:0
-msgid "Revocation failed."
+#: code:addons/wb_voip_transkript/static/src/aufnahme_dienst.js:0
+msgid "Revocation is being sent …"
 msgstr ""
 
 #. module: wb_voip_transkript
@@ -1304,9 +1304,7 @@ msgstr ""
 #. module: wb_voip_transkript
 #. odoo-javascript
 #: code:addons/wb_voip_transkript/static/src/aufnahme_dienst.js:0
-msgid ""
-"The revocation could not be sent. Please ask a transcript manager to delete "
-"the recording."
+msgid "The revocation was refused: %s"
 msgstr ""
 
 #. module: wb_voip_transkript

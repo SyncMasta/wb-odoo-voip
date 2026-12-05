@@ -147,6 +147,21 @@ export async function aufnahmeWelt({ upload = true, format = "kanaele", maxDauer
     await uhr.vorspulen(0);
     const Recorder = fakeRecorderKlasse(log);
     const uploads = [];
+    const meldungen = [];
+    // window-Ersatz: merkt sich die angemeldeten beforeunload-Rückrufe
+    const fenster = {
+        verlassen: new Set(),
+        addEventListener(typ, fn) {
+            if (typ === "beforeunload") {
+                fenster.verlassen.add(fn);
+            }
+        },
+        removeEventListener(typ, fn) {
+            if (typ === "beforeunload") {
+                fenster.verlassen.delete(fn);
+            }
+        },
+    };
     const aufnahme = new AufnahmeDienst({
         orm,
         telefon,
@@ -164,6 +179,8 @@ export async function aufnahmeWelt({ upload = true, format = "kanaele", maxDauer
             return typeof upload === "function" ? upload(stueck) : upload;
         },
         laden: async () => new ArrayBuffer(8),
+        meldung: (text, optionen) => meldungen.push({ text, ...optionen }),
+        fenster,
     });
     const agent = fabrik.letzterAgent;
     // hold, refer und replaceTrack jeder neuen Sitzung ins gemeinsame Log
@@ -185,7 +202,7 @@ export async function aufnahmeWelt({ upload = true, format = "kanaele", maxDauer
         };
         return sitzung;
     };
-    return { uhr, orm, telefon, aufnahme, agent, log, kontexte, Recorder, uploads };
+    return { uhr, orm, telefon, aufnahme, agent, log, kontexte, Recorder, uploads, meldungen, fenster };
 }
 
 /** Kunde anrufen und annehmen lassen; liefert Sitzung und Anruf-ID. */

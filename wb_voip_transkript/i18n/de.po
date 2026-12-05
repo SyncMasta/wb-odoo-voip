@@ -1028,9 +1028,9 @@ msgstr "Transkripte aufbewahren (Monate)"
 
 #. module: wb_voip_transkript
 #. odoo-javascript
-#: code:addons/wb_voip_transkript/static/src/aufnahme_anzeige.js:0
-msgid "Revocation failed."
-msgstr "Widerruf fehlgeschlagen."
+#: code:addons/wb_voip_transkript/static/src/aufnahme_dienst.js:0
+msgid "Revocation is being sent …"
+msgstr "Widerruf wird übermittelt …"
 
 #. module: wb_voip_transkript
 #. odoo-javascript
@@ -1305,10 +1305,8 @@ msgstr "Die Aufbewahrungsfrist kann nicht negativ sein."
 #. module: wb_voip_transkript
 #. odoo-javascript
 #: code:addons/wb_voip_transkript/static/src/aufnahme_dienst.js:0
-msgid ""
-"The revocation could not be sent. Please ask a transcript manager to delete "
-"the recording."
-msgstr "Der Widerruf konnte nicht gesendet werden. Bitte lassen Sie die Aufnahme von einem Transkript-Manager löschen."
+msgid "The revocation was refused: %s"
+msgstr "Der Widerruf wurde abgelehnt: %s"
 
 #. module: wb_voip_transkript
 #: model:ir.model.fields,help:wb_voip_transkript.field_res_users__wb_voip_transkript_freigabe
