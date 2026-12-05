@@ -362,7 +362,7 @@ Details stehen in [`wb_voip/README.rst`](wb_voip/README.rst) und [`wb_voip_crm/R
 - [Einrichtungsanleitung](docs/einrichtung.md) (Deutsch): Installation, Lizenz, Server-Schlüssel, Anlage, Benutzer, Rechte,
   Datenschutz, Tastenkürzel, Headset, Anlagen-Anbindung (Kennziffern, Ansitel, Asterisk/FreePBX, Update), Fehlersuche
 - [Setup guide](docs/setup.md) (English): same content
-- Gesprächsskripte und Einwände (`wb_voip_skript`): [Anleitung](docs/anleitung-skripte.md) (Deutsch), [Script guide](docs/script-guide.md) (English); der Knopf **?** im Skript-Formular und im Ablauf-Editor öffnet sie online unter https://docs.wissen-beratung.de/wb-voip/19/skripte/ (ab `wb_voip_skript` 19.0.1.2.0)
+- Gesprächsskripte und Einwände (`wb_voip_skript`): [Anleitung](docs/anleitung-skripte.md) (Deutsch), [Script guide](docs/script-guide.md) (English); der Knopf **?** im Skript-Formular und im Ablauf-Editor öffnet sie online unter https://docs.wissen-beratung.de/wb-voip/19/scripts/ (ab `wb_voip_skript` 19.0.1.2.0)
 - [Kompatibilität](docs/kompatibilitaet.md): geprüfte Telefonanlagen mit Version, Selbsttest, Einstellungen und Hinweisen
 
 ## Module
