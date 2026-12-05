@@ -1,6 +1,6 @@
 {
     'name': 'WB VoIP',
-    'version': '19.0.10.1.1',
+    'version': '19.0.10.2.0',
     'category': 'Productivity/VoIP',
     'summary': 'Softphone, call log and PBX integration for Odoo',
     'description': """

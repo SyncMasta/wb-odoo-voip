@@ -49,7 +49,8 @@ TITEL_MAX = 200
 _DESIGNER_LAYOUT_SCHLUESSEL = frozenset({'name', 'ort', 'breite', 'group_ids', 'bloecke'})
 _DESIGNER_BLOCK_SCHLUESSEL = frozenset({'id', 'art', 'titel', 'spalte', 'anzahl', 'text', 'feld_ids'})
 
-# Delivered blocks (art, anzahl) per place; anzahl only for counted blocks
+# Delivered blocks (art, anzahl) per place; anzahl only for counted blocks. At runtime always
+# through ``wb.voip.layout._wb_voip_standard_bloecke()`` (other modules add blocks)
 STANDARD_BLOECKE = {
     'anrufer_fenster': [('kontaktkopf', None), ('buttons', None), ('protokolle', 5),
                         ('aufgaben', 10), ('notiz', None)],
@@ -115,6 +116,16 @@ class WbVoipLayout(models.Model):
     def _wb_voip_gezaehlte_arten(self):
         """Return the block types that show a number of entries (field ``anzahl``, 1 to 20)."""
         return tuple(GEZAEHLT)
+
+    @api.model
+    def _wb_voip_standard_bloecke(self):
+        """Return ``{ort: [(art, anzahl), ...]}``: the delivered blocks per place (a fresh copy).
+
+        Used for new standard layouts, "reset to default" and the replacement layout. Other
+        modules add their delivered blocks by overriding this and inserting into the lists;
+        existing standard layouts they complete themselves (install hook/migration).
+        """
+        return {ort: list(bloecke) for ort, bloecke in STANDARD_BLOECKE.items()}
 
     @api.constrains('ist_standard', 'ort', 'active')
     def _check_standard(self):
@@ -207,7 +218,7 @@ class WbVoipLayout(models.Model):
         for layout in self:
             layout.block_ids.unlink()
             feld_ids = self._wb_voip_standard_feld_ids()
-            for nr, (art, anzahl) in enumerate(STANDARD_BLOECKE[layout.ort], start=1):
+            for nr, (art, anzahl) in enumerate(self._wb_voip_standard_bloecke()[layout.ort], start=1):
                 if art == 'felder' and not feld_ids:
                     continue
                 Block.create({
@@ -244,7 +255,7 @@ class WbVoipLayout(models.Model):
         bloecke = [Command.create({'sequence': nr * 10, 'art': art, 'spalte': '1',
                                    **({'anzahl': anzahl} if anzahl else {}),
                                    **({'feld_ids': [Command.set(feld_ids)]} if art == 'felder' else {})})
-                   for nr, (art, anzahl) in enumerate(STANDARD_BLOECKE[ort], start=1)
+                   for nr, (art, anzahl) in enumerate(self._wb_voip_standard_bloecke()[ort], start=1)
                    if art != 'felder' or feld_ids]
         return self.sudo().new({'name': ort, 'ort': ort, 'breite': 'normal', 'block_ids': bloecke})
 
@@ -664,8 +675,9 @@ class WbVoipLayout(models.Model):
 
         Called from the post-init hook and a migration; never touches a layout that has blocks.
         """
+        standard = self._wb_voip_standard_bloecke()
         for layout in self.sudo().with_context(active_test=False).search([('ist_standard', '=', True)]):
-            if not layout.block_ids and layout.ort in STANDARD_BLOECKE:
+            if not layout.block_ids and layout.ort in standard:
                 layout._wb_voip_bloecke_setzen()
 
 

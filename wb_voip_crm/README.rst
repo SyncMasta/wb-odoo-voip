@@ -71,7 +71,9 @@ Ein Klick legt eine Verkaufschance an und ordnet den Anruf ihr zu; danach öffne
 Block „Vorgänge“
 ----------------
 
-Im Layout-Designer (nur Anrufer-Fenster) steht der Block „Vorgänge“. Er zeigt die offenen Vorgänge des
+Das ausgelieferte Anrufer-Fenster enthält den Block „Vorgänge“ direkt nach den Buttons (ab 19.0.2.3.0; das Update
+ergänzt ihn einmal im Standard-Layout, eigene Layouts bleiben unverändert). Im Layout-Designer lässt er sich
+verschieben, entfernen oder in eigene Layouts (Anrufer-Fenster, Kontaktkarte) aufnehmen. Er zeigt die offenen Vorgänge des
 Kontakts und seiner Firma (zuletzt geändert zuerst, Anzahl 1 bis 20, Standard 5) mit Stufe und erwartetem
 Umsatz. „Zuordnen“ ordnet den Vorgang dem laufenden Anruf zu, „Lösen“ (an der zugeordneten Zeile) nimmt die
 Zuordnung wieder weg, „Öffnen“ öffnet das Formular. Der erwartete

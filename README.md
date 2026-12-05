@@ -35,6 +35,12 @@ am richtigen Datensatz.
 > Anruflisten“ (Agent/Verwalter). Die Gruppen heißen dafür kurz „Benutzer“, „Administrator“ usw.; XML-IDs, Stufen und
 > Mitgliedschaften bleiben beim Update unverändert.
 
+> **Update 19.0.10.2.0 (`wb_voip`; `wb_voip_crm` 19.0.2.3.0): Vorgänge im Anrufer-Fenster.** Das ausgelieferte
+> Anrufer-Fenster enthält jetzt den Block „Vorgänge“ (direkt nach den Buttons): offene Vorgänge des Kontakts und seiner
+> Firma. Bisher war der Block nur im Layout-Designer wählbar, deshalb zeigte das Fenster ohne eigenes Layout keine
+> Vorgänge. Das Update ergänzt ihn einmal im Standard-Layout; hat es schon einen Block „Vorgänge“, bleibt es unverändert.
+> Eigene Layouts ändert das Update nicht.
+
 > **Update 19.0.10.1.0 (`wb_voip`; `wb_voip_skript` und `wb_voip_kampagne` 19.0.1.1.0, `wb_voip_crm` 19.0.2.2.0,
 > `wb_voip_anlagen` 19.0.1.1.0): neue Lizenzregel.** Lizenziert werden alle aktiven internen Odoo-Benutzer, nicht mehr nur
 > die VoIP-Benutzer mit SIP-Benutzer. Hat die Datenbank mehr aktive interne Benutzer, als das Paket (`VOIP`, `VSKR`,
