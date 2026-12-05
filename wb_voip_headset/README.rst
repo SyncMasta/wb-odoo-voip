@@ -45,6 +45,12 @@ Funktion
 * Lage der Tasten und LEDs aus den Report-Deskriptoren des Geräts; Yealink-Profil über die Hersteller-ID,
   sonst das allgemeine HID-Telephony-Profil.
 
+Geprüfte Geräte
+---------------
+
+* Yealink BH74 mit Dongle BT51 (Chrome, Dezember 2026): eingehend annehmen und auflegen mit der Hörer-Taste,
+  ausgehend Freizeichen im Headset und auflegen mit der Hörer-Taste. Stumm nur im Gerät (siehe Grenzen).
+
 Datenschutz
 -----------
 
