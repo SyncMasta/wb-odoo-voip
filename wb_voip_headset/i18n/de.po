@@ -24,6 +24,12 @@ msgstr "%s (Echo ignoriert)"
 
 #. module: wb_voip_headset
 #. odoo-javascript
+#: code:addons/wb_voip_headset/static/src/headset_dienst.js:0
+msgid "%s (sent with another button, ignored)"
+msgstr "%s (mit einer anderen Taste gesendet, ignoriert)"
+
+#. module: wb_voip_headset
+#. odoo-javascript
 #: code:addons/wb_voip_headset/static/src/headset_einstellung.xml:0
 msgid "Clear"
 msgstr "Leeren"
@@ -117,6 +123,12 @@ msgstr "Hörer: aufgelegt"
 #. module: wb_voip_headset
 #. odoo-javascript
 #: code:addons/wb_voip_headset/static/src/headset_dienst.js:0
+msgid "LEDs: %s"
+msgstr "LEDs: %s"
+
+#. module: wb_voip_headset
+#. odoo-javascript
+#: code:addons/wb_voip_headset/static/src/headset_dienst.js:0
 msgid "Mute button"
 msgstr "Stumm-Taste"
 
@@ -134,6 +146,12 @@ msgstr "Stumm-Taste ist ein Taster."
 
 #. module: wb_voip_headset
 #. odoo-javascript
+#: code:addons/wb_voip_headset/static/src/headset_dienst.js:0
+msgid "No off-hook LED: the hook button hangs up only after the headset reported picking up."
+msgstr "Keine Off-Hook-LED: Die Hörer-Taste legt erst auf, nachdem das Headset ein Abheben gemeldet hat."
+
+#. module: wb_voip_headset
+#. odoo-javascript
 #: code:addons/wb_voip_headset/static/src/headset_einstellung.xml:0
 msgid "Press a button on the headset. Every recognised event appears here."
 msgstr "Drücken Sie eine Taste am Headset. Jedes erkannte Ereignis erscheint hier."
@@ -143,6 +161,12 @@ msgstr "Drücken Sie eine Taste am Headset. Jedes erkannte Ereignis erscheint hi
 #: code:addons/wb_voip_headset/static/src/headset_dienst.js:0
 msgid "Report %(id)s not recognised (%(bytes)s bytes)"
 msgstr "Report %(id)s nicht erkannt (%(bytes)s Byte)"
+
+#. module: wb_voip_headset
+#. odoo-javascript
+#: code:addons/wb_voip_headset/static/src/headset_dienst.js:0
+msgid "Report %(id)s: no telephony function (%(bytes)s bytes)"
+msgstr "Report %(id)s: keine Telefonie-Funktion (%(bytes)s Byte)"
 
 #. module: wb_voip_headset
 #. odoo-javascript
@@ -207,3 +231,39 @@ msgstr "Headset ohne Namen"
 #: code:addons/wb_voip_headset/static/src/headset_einstellung.js:0
 msgid "Vendor ID %(vendor)s, product ID %(product)s, profile %(profil)s"
 msgstr "Hersteller-ID %(vendor)s, Produkt-ID %(product)s, Profil %(profil)s"
+
+#. module: wb_voip_headset
+#. odoo-javascript
+#: code:addons/wb_voip_headset/static/src/headset_dienst.js:0
+msgid "mute off"
+msgstr "Stumm aus"
+
+#. module: wb_voip_headset
+#. odoo-javascript
+#: code:addons/wb_voip_headset/static/src/headset_dienst.js:0
+msgid "mute on"
+msgstr "Stumm an"
+
+#. module: wb_voip_headset
+#. odoo-javascript
+#: code:addons/wb_voip_headset/static/src/headset_dienst.js:0
+msgid "off-hook off"
+msgstr "Gespräch aus"
+
+#. module: wb_voip_headset
+#. odoo-javascript
+#: code:addons/wb_voip_headset/static/src/headset_dienst.js:0
+msgid "off-hook on"
+msgstr "Gespräch an"
+
+#. module: wb_voip_headset
+#. odoo-javascript
+#: code:addons/wb_voip_headset/static/src/headset_dienst.js:0
+msgid "ring off"
+msgstr "Klingeln aus"
+
+#. module: wb_voip_headset
+#. odoo-javascript
+#: code:addons/wb_voip_headset/static/src/headset_dienst.js:0
+msgid "ring on"
+msgstr "Klingeln an"

@@ -92,6 +92,68 @@ export function ledSammlungen() {
     ];
 }
 
+/**
+ * Funk-Headset mit USB-Dongle in einem HIDDevice-Objekt (Aufbau nach einem echten Gerät):
+ * Consumer-Report 1 (Lauter, Leiser, Play/Pause … als Bits, 2 Byte), Hersteller-Report 155 (1 Byte),
+ * Telephony-Report 2 (Hook absolut, Line Busy, Phone Mute, Flash, Redial, Speed Dial, eine Taste;
+ * 2 Byte) und Ausgabe-Report 3 mit Off-Hook, Mute und Ring.
+ */
+export function dongleSammlungen() {
+    return [
+        {
+            usagePage: 0x0c,
+            usage: 0x01,
+            type: 1,
+            children: [],
+            inputReports: [
+                {
+                    reportId: 1,
+                    items: [
+                        FELD([0xe9, 0xea, 0xe2, 0xcd, 0xb5, 0xb6, 0xb1, 0xb7].map((u) => EXT(0x0c, u))),
+                        FUELLUNG(8),
+                    ],
+                },
+            ],
+            outputReports: [],
+            featureReports: [],
+        },
+        {
+            usagePage: 0xff99,
+            usage: 0x01,
+            type: 1,
+            children: [],
+            inputReports: [{ reportId: 155, items: [FELD([EXT(0xff99, 0x04)], { reportSize: 8 })] }],
+            outputReports: [],
+            featureReports: [],
+        },
+        {
+            usagePage: 0x0b,
+            usage: 0x05,
+            type: 1,
+            children: [],
+            inputReports: [
+                {
+                    reportId: 2,
+                    items: [
+                        FELD([EXT(0x0b, 0x20)]),
+                        FELD([EXT(0x0b, 0x97)]),
+                        FELD([EXT(0x0b, 0x2f)], { isAbsolute: false }),
+                        FELD([EXT(0x0b, 0x21)], { isAbsolute: false }),
+                        FELD([EXT(0x0b, 0x24)], { isAbsolute: false }),
+                        FELD([EXT(0x0b, 0x50)], { isAbsolute: false }),
+                        FELD([EXT(0x09, 0x07)], { isAbsolute: false }),
+                        FUELLUNG(9),
+                    ],
+                },
+            ],
+            outputReports: [
+                { reportId: 3, items: [FELD([EXT(0x08, 0x17), EXT(0x08, 0x09), EXT(0x08, 0x18)]), FUELLUNG(5)] },
+            ],
+            featureReports: [],
+        },
+    ];
+}
+
 /** Ein Headset, das Chrome in zwei HIDDevice-Objekte teilt: Tasten (Telephony) und LEDs. */
 export function geteiltesHeadset(werte = {}) {
     return [
