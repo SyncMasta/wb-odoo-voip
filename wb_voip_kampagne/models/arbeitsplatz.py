@@ -3,7 +3,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from odoo import api, fields, models
 
-from odoo.addons.wb_license_client.models.wb_license_client import license_required
+from odoo.addons.wb_voip.tools.lizenz import lizenz_erforderlich
 from odoo.addons.wb_voip.models import PRODUKT_CODE as VOIP_CODE
 from odoo.addons.wb_voip.tools.rechte import nur_voip_benutzer
 
@@ -47,8 +47,8 @@ class WbVoipKampagneEintragArbeitsplatz(models.Model):
 
     @api.model
     @nur_voip_benutzer
-    @license_required(VOIP_CODE)
-    @license_required(PRODUKT_CODE)
+    @lizenz_erforderlich(VOIP_CODE)
+    @lizenz_erforderlich(PRODUKT_CODE)
     def wb_voip_kampagne_listen(self):
         """Return the active lists the caller works on as agent.
 
@@ -89,8 +89,8 @@ class WbVoipKampagneEintragArbeitsplatz(models.Model):
 
     @api.model
     @nur_voip_benutzer
-    @license_required(VOIP_CODE)
-    @license_required(PRODUKT_CODE)
+    @lizenz_erforderlich(VOIP_CODE)
+    @lizenz_erforderlich(PRODUKT_CODE)
     def wb_voip_kampagne_vorschau(self, liste_id):
         """Return the next cards of the list (at most 5) in fetch order, without locking any.
 
@@ -124,8 +124,8 @@ class WbVoipKampagneEintragArbeitsplatz(models.Model):
 
     @api.model
     @nur_voip_benutzer
-    @license_required(VOIP_CODE)
-    @license_required(PRODUKT_CODE)
+    @lizenz_erforderlich(VOIP_CODE)
+    @lizenz_erforderlich(PRODUKT_CODE)
     def wb_voip_kampagne_tag(self):
         """Return the caller's own figures of today (user's time zone): outgoing calls, reached, Ø duration.
 
@@ -161,8 +161,8 @@ class CrmLead(models.Model):
 
     @api.model
     @nur_voip_benutzer
-    @license_required(VOIP_CODE)
-    @license_required(PRODUKT_CODE)
+    @lizenz_erforderlich(VOIP_CODE)
+    @lizenz_erforderlich(PRODUKT_CODE)
     def wb_voip_kampagne_info(self, lead_id):
         """Return the call list entries of a lead the caller may read, for the caller window.
 
@@ -179,8 +179,8 @@ class CrmLead(models.Model):
 
     @api.model
     @nur_voip_benutzer
-    @license_required(VOIP_CODE)
-    @license_required(PRODUKT_CODE)
+    @lizenz_erforderlich(VOIP_CODE)
+    @lizenz_erforderlich(PRODUKT_CODE)
     def wb_voip_kampagne_leiste(self, lead_id):
         """Return the call list for the bar on the opportunity form, or ``False``.
 

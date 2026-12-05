@@ -200,4 +200,7 @@ Licence
 OPL-1. Every public method that fetches, dials or books (and the workplace) requires a WB VoIP user and valid
 licences for the products ``VOIP`` and ``VKMP`` (``wb_license_client``). **Without a valid licence no lead is
 lost**: the webhook and the filter synchronisation keep running, leads and entries are created as usual; only
-fetching, dialling, booking and the workplace are blocked ("License expired.").
+fetching, dialling, booking and the workplace are blocked ("License expired."). Every active internal Odoo
+user needs a licence: with more active internal users than the ``VKMP`` (or ``VOIP``) package allows, the module
+is blocked the same way ("Your package “WB VoIP Campaigns” allows 5 users, this database has 6 active users.
+Please upgrade your licence."); the webhook and the filter synchronisation keep running then as well.

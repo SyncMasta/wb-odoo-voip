@@ -247,6 +247,13 @@ class TestWebhook(KampagneCase, HttpCase):
         self.assertEqual(antwort.status_code, 200)
         self.assertEqual(len(self._eintraege()), 1)
 
+    def test_webhook_paket_zu_klein_nimmt_an(self):
+        # Kein Lead geht verloren: auch bei zu kleinem Paket nimmt der Eingang an
+        self._pakete({'VOIP': 5, 'VKMP': 5}, anzahl=6)
+        antwort = self._senden({'telefon': '+49 170 1112234', 'name': 'Paket zu klein'})
+        self.assertEqual(antwort.status_code, 200)
+        self.assertEqual(len(self._eintraege()), 1)
+
     def test_webhook_einwilligung_standard_keine(self):
         self.assertEqual(self.liste.webhook_einwilligung_standard, 'keine')
         self._senden({'telefon': '+49 170 1000001', 'name': 'A'})

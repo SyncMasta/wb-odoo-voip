@@ -8,7 +8,7 @@ from odoo import api, fields, models
 from odoo.exceptions import AccessError, UserError
 from odoo.tools import SQL, html2plaintext, is_html_empty
 
-from odoo.addons.wb_license_client.models.wb_license_client import license_required
+from odoo.addons.wb_voip.tools.lizenz import lizenz_erforderlich
 from odoo.addons.wb_voip.models import PRODUKT_CODE as VOIP_CODE
 from odoo.addons.wb_voip.tools.rechte import nur_voip_benutzer
 
@@ -74,8 +74,8 @@ class WbVoipKampagneEintragHolen(models.Model):
 
     @api.model
     @nur_voip_benutzer
-    @license_required(VOIP_CODE)
-    @license_required(PRODUKT_CODE)
+    @lizenz_erforderlich(VOIP_CODE)
+    @lizenz_erforderlich(PRODUKT_CODE)
     def wb_voip_kampagne_holen(self, liste_id):
         """Fetch the next entry of the list for the calling agent and lock it for 10 minutes.
 
@@ -117,8 +117,8 @@ class WbVoipKampagneEintragHolen(models.Model):
         return eintrag.with_env(self.env)._karte()
 
     @nur_voip_benutzer
-    @license_required(VOIP_CODE)
-    @license_required(PRODUKT_CODE)
+    @lizenz_erforderlich(VOIP_CODE)
+    @lizenz_erforderlich(PRODUKT_CODE)
     def wb_voip_kampagne_freigeben(self, grund=False):
         """Give back the own edit lock (e.g. skip); no attempt is counted.
 

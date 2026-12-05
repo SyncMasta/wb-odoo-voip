@@ -38,6 +38,23 @@ class TestArbeitsplatz(ErgebnisCase):
             self.env[EINTRAG].with_user(self.agent1).wb_voip_kampagne_listen()
         self.assertEqual(eigene.with_user(self.agent1).read(['name'])[0]['name'], 'Eigene')
 
+    def test_listen_paket_zu_klein(self):
+        eigene = self._liste(name='Eigene', agenten=self.agent1)
+        self._pakete({'VKMP': 5}, anzahl=5)
+        self.assertTrue(self.env[EINTRAG].with_user(self.agent1).wb_voip_kampagne_listen())
+        self._pakete({'VKMP': 5}, anzahl=6)
+        with self.assertRaises(UserError) as fehler:
+            self.env[EINTRAG].with_user(self.agent1).wb_voip_kampagne_listen()
+        self.assertEqual(
+            str(fehler.exception),
+            'Your package “WB VoIP Campaigns” allows 5 users, this database has 6 active users. '
+            'Please upgrade your licence.')
+        # Listen bleiben im Backend lesbar, nur der Arbeitsplatz ist gesperrt
+        self.assertEqual(eigene.with_user(self.agent1).read(['name'])[0]['name'], 'Eigene')
+        # Unbegrenztes Paket: frei
+        self._pakete({'VKMP': 0}, anzahl=100000)
+        self.assertTrue(self.env[EINTRAG].with_user(self.agent1).wb_voip_kampagne_listen())
+
     # ------------------------------------------------------------------ Vorschau
 
     def test_vorschau_ohne_sperre_und_ohne_art9(self):
