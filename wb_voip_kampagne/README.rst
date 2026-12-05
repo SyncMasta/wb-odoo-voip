@@ -69,10 +69,10 @@ copy the URL; it is shown only once and only a hash is stored.
   ``name``, ``telefon``, ``email``, ``firma``, ``einwilligung_art``, ``einwilligung_text``, ``einwilligung_zeit``,
   ``utm_source``, ``utm_campaign``, ``notiz``. The tab "Webhook" maps other names (e.g. ``full_name`` to
   ``name``). The note and fields without a target go to "Webhook details" on the opportunity, readable by managers
-  only and shown to the agent who holds the lead on the card; when a closing code hands the lead to a seller they
-  are appended to the description (they may contain special-category data, and opportunities without a seller
-  are visible to all agents). A submission for an opportunity that already has a seller goes to the description
-  directly. The request needs a phone number or an email address, otherwise it is refused (400).
+  only and shown to the agent who holds the lead on the card; as soon as the opportunity gets a seller (closing
+  code, by hand, import or on creation) they are appended to the description (they may contain special-category
+  data, and opportunities without a seller are visible to all agents). A submission for an opportunity that
+  already has a seller goes to the description directly. The request needs a phone number or an email address, otherwise it is refused (400).
 * ``einwilligung_art`` takes ``ausdruecklich``, ``bestandskunde`` or ``b2b_mutmasslich``; anything else, or
   nothing, falls back to the list's "Consent without information" (default none, so such leads are not dialled).
   ``einwilligung_text`` (the wording of the consent the person agreed to) and ``einwilligung_zeit`` (ISO 8601 or
@@ -191,7 +191,6 @@ Known limits
 * Free fields of the webhook do not preset script answers.
 * If the licence expires during a running call, the result cannot be booked ("License expired."); the edit lock
   then ends with the cron after at most 10 minutes and the entry returns to the pool without a counted attempt.
-* A seller assigned by hand (not by a closing code) does not see "Webhook details"; a manager copies them if needed.
 * Callbacks use working days (Mon-Fri): a callback that is one working day overdue returns to the pool.
 * Answers to special-category questions of the script (Art. 9 GDPR) follow the rules of ``wb_voip_skript``.
 

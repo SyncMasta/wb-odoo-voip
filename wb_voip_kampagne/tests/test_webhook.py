@@ -431,6 +431,27 @@ class TestWebhook(KampagneCase, HttpCase):
         self.assertIn('kasse: privat', lead.description)
         self.assertFalse(lead.sudo().wb_voip_kampagne_eingang_text)
 
+    def test_webhook_angaben_bei_verkaeufer_von_hand_k57(self):
+        self._senden({'telefon': '+49 170 3340002', 'name': 'Hand Zuweisung', 'einwilligung_art': 'ausdruecklich',
+                      'notiz': 'nachmittags <b>anrufen</b>', 'kasse': 'privat'})
+        lead = self._eintraege().lead_id
+        self.assertFalse(lead.user_id)
+        self.assertFalse(lead.description)
+        # Verkäufer setzt sich selbst von Hand, ohne Recht auf das Verwalter-Feld
+        lead.with_user(self.vk1).write({'user_id': self.vk1.id})
+        self.assertIn('nachmittags &lt;b&gt;anrufen&lt;/b&gt;', lead.description)
+        self.assertIn('kasse: privat', lead.description)
+        self.assertFalse(lead.sudo().wb_voip_kampagne_eingang_text)
+        # Ein weiterer Verkäuferwechsel hängt nichts doppelt an
+        lead.write({'user_id': self.vk2.id})
+        self.assertEqual(lead.description.count('kasse: privat'), 1)
+
+    def test_webhook_angaben_bei_anlage_mit_verkaeufer_k57(self):
+        lead = self.env['crm.lead'].create({
+            'name': 'Mit Verkäufer', 'user_id': self.vk1.id, 'wb_voip_kampagne_eingang_text': 'Wunsch: Rückruf'})
+        self.assertIn('Wunsch: Rückruf', lead.description)
+        self.assertFalse(lead.sudo().wb_voip_kampagne_eingang_text)
+
     def test_webhook_firma_wiederverwenden_k37(self):
         firma = self.env['res.partner'].create({'name': 'Muster & Co_KG', 'is_company': True})
         andere = self.env['res.partner'].create({'name': 'AlphaX', 'is_company': True})

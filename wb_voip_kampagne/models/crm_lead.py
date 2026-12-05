@@ -2,9 +2,11 @@ import hashlib
 import hmac
 
 from dateutil.relativedelta import relativedelta
+from markupsafe import Markup
 
 from odoo import api, fields, models
 from odoo.exceptions import ValidationError
+from odoo.tools import plaintext2html
 
 from odoo.addons.wb_voip.tools import serverfelder
 from odoo.addons.wb_voip.tools.nummer import e164
@@ -123,6 +125,7 @@ class CrmLead(models.Model):
             if vals.get('wb_voip_einwilligung', 'keine') != 'keine':
                 vals.setdefault('wb_voip_einwilligung_datum', fields.Datetime.now())
         leads = super().create(vals_list)
+        leads.filtered('user_id')._wb_voip_kampagne_eingang_uebergeben()
         # Neue Vorgänge sofort in passende Anruflisten (scheitert nie, siehe _abgleich_neue_leads)
         self.env['wb.voip.kampagne.liste']._abgleich_neue_leads(leads)
         return leads
@@ -142,12 +145,29 @@ class CrmLead(models.Model):
             neues_datum = self.filtered(
                 lambda l: l.wb_voip_einwilligung != neu or (neu != 'keine' and not l.wb_voip_einwilligung_datum))
         ergebnis = super().write(vals)
+        if vals.get('user_id'):
+            self._wb_voip_kampagne_eingang_uebergeben()
         if neues_datum:
             super(CrmLead, neues_datum).write(
                 {'wb_voip_einwilligung_datum': fields.Datetime.now() if neu != 'keine' else False})
         if _GEWONNEN_VERLOREN.intersection(vals):
             self._wb_voip_kampagne_notizen_leeren()
         return ergebnis
+
+    def _wb_voip_kampagne_eingang_uebergeben(self):
+        """Move the webhook details of leads with a seller into the description and clear the field (K57).
+
+        The call list hands them over in ``_weiter``; a seller set by hand, by import or on creation gets
+        them the same way, so they never stay hidden in the manager-only field.
+        """
+        # sudo: das Feld lesen und leeren dürfen nur Verwalter; wer den Verkäufer setzt, durfte den
+        # Vorgang schreiben, und die Beschreibung sieht danach nur, wer den Vorgang lesen darf
+        for lead in self.sudo().filtered(lambda l: l.user_id and l.wb_voip_kampagne_eingang_text):
+            lead.write({
+                # escapet, nie interpretiert (wie bei der Übergabe in _weiter)
+                'description': Markup(lead.description or '') + plaintext2html(lead.wb_voip_kampagne_eingang_text),
+                'wb_voip_kampagne_eingang_text': False,
+            })
 
     def _wb_voip_kampagne_notizen_leeren(self):
         """Clear the last note of the call list entries of won or lost leads (K18, data minimization)."""
