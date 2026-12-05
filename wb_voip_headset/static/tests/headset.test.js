@@ -11,6 +11,7 @@ import {
     FakeKanal,
     FakeSpeicher,
     befehleAttrappe,
+    dongleSammlungen,
     geteiltesHeadset,
     ruhe,
     telefonAttrappe,
@@ -818,4 +819,130 @@ test("Telefon-Tab wählte X, Neben-Tab wählt Y: der Telefon-Tab wechselt auf Y"
     expect(telefonTab.dienst.state.geraet.name).toBe("Y");
     telefonTab.dienst.stop();
     nebenTab.dienst.stop();
+});
+
+// --- Auflegen ohne Hook-Bestätigung, Fehlauflegen, Selbsttest ---------------------------
+
+const texte = (w) => w.dienst.state.ereignisse.map((e) => e.text);
+
+test("Headset bestätigt die Off-Hook-LED nie: erstes Hook 0 nach der Ausgabe legt auf, auch beim nächsten Anruf", async () => {
+    const geraet = new FakeGeraet({ vendorId: 0x6993, collections: dongleSammlungen() });
+    const w = welt({ geraet });
+    w.dienst.start();
+    await ruhe();
+    // Lauter/Leiser kommen nur als Consumer-Report; nichts geschieht
+    w.uhr.t += ECHO_MS + 1;
+    geraet.druecken(1, [1, 0]);
+    geraet.druecken(1, [0, 0]);
+    await ruhe();
+    expect(w.befehle.aufrufe).toEqual([]);
+    // Klick auf eine Nummer: Off-Hook-LED an, das Gerät meldet kein Hook 1
+    w.befehle.setzen({ belegt: true });
+    await ruhe();
+    expect(geraet.gesendet.at(-1)).toEqual([3, [0b001]]);
+    w.uhr.t += ECHO_MS + 1;
+    // Große Taste im Gespräch: Hersteller-Impuls und Report 2 mit Hook 0 (erster Report 2 überhaupt)
+    geraet.druecken(155, [4]);
+    geraet.druecken(2, [0, 0]);
+    await ruhe();
+    expect(w.befehle.aufrufe).toEqual(["auflegen"]);
+    // Odoo legt auf; nächster Anruf, wieder nur Hook 0 (Rohwert unverändert 0)
+    w.befehle.setzen({ belegt: false });
+    await ruhe();
+    w.uhr.t += ECHO_MS + 1;
+    w.befehle.setzen({ belegt: true });
+    await ruhe();
+    w.uhr.t += ECHO_MS + 1;
+    geraet.druecken(2, [0, 0]);
+    await ruhe();
+    expect(w.befehle.aufrufe).toEqual(["auflegen", "auflegen"]);
+    w.dienst.stop();
+});
+
+test("Schalter-Headset liegt aufgelegt: Wählen per Klick, Mute und Flash senden Hook 0 mit – kein Auflegen", async () => {
+    const w = welt();
+    w.dienst.start();
+    await ruhe();
+    // Das Headset liegt auf dem Tisch und hat Hook 0 gemeldet
+    w.uhr.t += ECHO_MS + 1;
+    w.geraet.druecken(1, [0b000]);
+    await ruhe();
+    w.befehle.setzen({ belegt: true });
+    await ruhe();
+    w.uhr.t += ECHO_MS + 1;
+    // Jede andere Taste schickt den ganzen Report, Hook bleibt 0
+    w.geraet.druecken(1, [0b010]);
+    w.geraet.druecken(1, [0b000]);
+    w.geraet.druecken(1, [0b100]);
+    w.geraet.druecken(1, [0b000]);
+    await ruhe();
+    expect(w.befehle.aufrufe).toEqual(["stumm", "halten"]);
+    // Echte Flanke: abheben (nichts), wieder auflegen → legt auf
+    w.geraet.druecken(1, [0b001]);
+    w.geraet.druecken(1, [0b000]);
+    await ruhe();
+    expect(w.befehle.aufrufe).toEqual(["stumm", "halten", "auflegen"]);
+    w.dienst.stop();
+});
+
+test("Schalter-Headset ohne Vorwert: erster Report nach der Ausgabe mit Mute und Hook 0 legt nicht auf", async () => {
+    const w = welt();
+    w.dienst.start();
+    await ruhe();
+    w.befehle.setzen({ belegt: true });
+    await ruhe();
+    w.uhr.t += ECHO_MS + 1;
+    w.geraet.druecken(1, [0b010]);
+    w.geraet.druecken(1, [0b000]);
+    await ruhe();
+    expect(w.befehle.aufrufe).toEqual(["stumm"]);
+    expect(texte(w)).toInclude("Hook: on-hook (sent with another button, ignored)");
+    w.dienst.stop();
+});
+
+test("Selbsttest zeigt die LED-Ausgabe nur bei Änderung, ohne Gerätedaten", async () => {
+    const w = welt();
+    w.dienst.start();
+    await ruhe();
+    expect(texte(w)).toInclude("LEDs: ring off, off-hook off, mute off");
+    w.befehle.setzen({ belegt: true });
+    await ruhe();
+    expect(texte(w)[0]).toBe("LEDs: ring off, off-hook on, mute off");
+    const anzahl = texte(w).filter((t) => t.startsWith("LEDs:")).length;
+    // Gespräch läuft an: LEDs unverändert, keine neue Zeile
+    w.befehle.setzen({ imGespraech: true });
+    await ruhe();
+    expect(texte(w).filter((t) => t.startsWith("LEDs:")).length).toBe(anzahl);
+    expect(texte(w).join(" ")).not.toMatch(/0x|1234|Test Headset/);
+    w.dienst.stop();
+});
+
+test("Selbsttest: Report einer bekannten Sammlung ohne Telefonie-Funktion wird unterschieden", async () => {
+    const geraet = new FakeGeraet({ collections: dongleSammlungen() });
+    const w = welt({ geraet });
+    w.dienst.start();
+    await ruhe();
+    geraet.druecken(1, [8, 0]);
+    geraet.druecken(155, [4]);
+    geraet.druecken(9, [1]);
+    await ruhe();
+    expect(texte(w)).toInclude("Report 1: no telephony function (2 bytes)");
+    expect(texte(w)).toInclude("Report 155: no telephony function (1 bytes)");
+    expect(texte(w)).toInclude("Report 9 not recognised (1 bytes)");
+    w.dienst.stop();
+});
+
+test("Ohne Off-Hook-LED: der Selbsttest nennt die Grenze beim Verbinden", async () => {
+    const geraet = new FakeGeraet({ collections: telefonieSammlungen({ mitLed: false }) });
+    const w = welt({ geraet });
+    w.dienst.start();
+    await ruhe();
+    expect(texte(w)).toInclude("No off-hook LED: the hook button hangs up only after the headset reported picking up.");
+    // mit LED keine solche Zeile
+    const mit = welt();
+    mit.dienst.start();
+    await ruhe();
+    expect(texte(mit).some((t) => t.startsWith("No off-hook LED"))).toBe(false);
+    w.dienst.stop();
+    mit.dienst.stop();
 });

@@ -123,14 +123,17 @@ function felderLesen(items, bekannt, mitArray = true) {
  * Profil eines Geräts: Hersteller und die Lage aller bekannten Tasten und LEDs.
  *
  * @param {HIDDevice} device
- * @returns {{art: string, name: string, telefonie: boolean, eingaben: object, ausgaben: object}}
+ * @returns {{art: string, name: string, telefonie: boolean, eingaben: object, ausgaben: object,
+ *   berichte: Set<number>}}
  */
 export function profilFuer(device) {
     const basis = PROFILE.find((p) => p.vendorId === device?.vendorId) || ALLGEMEIN;
     const eingaben = {};
     const ausgaben = {};
+    const berichte = new Set(); // alle Eingabe-Reports laut Deskriptor, auch ohne Telefonie-Funktion
     for (const sammlung of alleSammlungen(device?.collections)) {
         for (const rep of sammlung.inputReports || []) {
+            berichte.add(rep.reportId || 0);
             const { felder } = felderLesen(rep.items, EINGABEN);
             if (felder.length) {
                 eingaben[rep.reportId || 0] = (eingaben[rep.reportId || 0] || []).concat(felder);
@@ -150,7 +153,13 @@ export function profilFuer(device) {
         telefonie: istTelefonie(device),
         eingaben,
         ausgaben,
+        berichte,
     };
+}
+
+/** Steht der Eingabe-Report im Deskriptor des Geräts (auch ohne Telefonie-Funktion)? */
+export function istBekannterBericht(profil, reportId) {
+    return Boolean(profil?.berichte?.has(reportId || 0));
 }
 
 /** Hat das Profil eine LED für ``feld`` (``klingelt``, ``belegt``, ``stumm``)? */

@@ -3,7 +3,14 @@ import { _t } from "@web/core/l10n/translation";
 import { browser } from "@web/core/browser/browser";
 import { registry } from "@web/core/registry";
 
-import { ausgabeBauen, eingabeLesen, hatLed, istTelefonie, profilFuer } from "./hid_profile";
+import {
+    ausgabeBauen,
+    eingabeLesen,
+    hatLed,
+    istBekannterBericht,
+    istTelefonie,
+    profilFuer,
+} from "./hid_profile";
 
 /** Meldet das Gerät innerhalb dieser Zeit nach einer eigenen LED-Ausgabe, gilt es als Echo. */
 export const ECHO_MS = 300;
@@ -101,6 +108,7 @@ export class HeadsetDienst {
     /** Zustand der Tasten und LEDs für ein neu verbundenes Headset. */
     _zuruecksetzen() {
         this._hookGeraet = null; // letzter bekannter Hook-Zustand des Geräts (null = unbekannt)
+        this._hookRoh = null; // Hook-Bit des letzten Reports seit der letzten Off-Hook-Ausgabe (null = keiner)
         this._roh = {}; // letzte Werte der Tasten-Felder (Flanken)
         this._ausgabe = null; // zuletzt gesendeter LED-Zustand
         this._ausgabeZeit = { belegt: -Infinity, stumm: -Infinity };
@@ -276,6 +284,11 @@ export class HeadsetDienst {
                     ? _t("Headset connected (%s HID parts).", this._gruppe.size)
                     : _t("Headset connected.")
             );
+            if (!this._hatLed("belegt")) {
+                this._protokoll(
+                    _t("No off-hook LED: the hook button hangs up only after the headset reported picking up.")
+                );
+            }
         } else {
             this._protokoll(_t("Headset part connected."));
         }
@@ -523,14 +536,22 @@ export class HeadsetDienst {
             return;
         }
         const jetzt = this.jetzt();
+        const geaendert = (feld) => !alt || alt[feld] !== neu[feld];
         for (const feld of ["belegt", "stumm"]) {
-            if (this._hatLed(feld) && (!alt || alt[feld] !== neu[feld])) {
+            if (this._hatLed(feld) && geaendert(feld)) {
                 this._ausgabeZeit[feld] = jetzt;
             }
         }
-        // Mit Off-Hook-LED übernimmt das Gerät den Hook-Zustand aus Odoo
+        // Mit Off-Hook-LED übernimmt das Gerät den Hook-Zustand aus Odoo. Ein Hook-Bit aus der Zeit
+        // davor sagt nichts mehr über den jetzigen Zustand: der nächste Report zählt ohne Vorwert.
         if (this._hatLed("belegt")) {
             this._hookGeraet = neu.belegt;
+            if (geaendert("belegt")) {
+                this._hookRoh = null;
+            }
+        }
+        if (["klingelt", "belegt", "stumm"].some(geaendert)) {
+            this._ledsProtokollieren(neu);
         }
         this._ausgabe = neu;
         // Jeder Ausgabe-Report geht an das Objekt, zu dem er gehört
@@ -546,6 +567,23 @@ export class HeadsetDienst {
                     break;
                 }
             }
+        }
+    }
+
+    /** Selbsttest: welche LEDs Odoo setzt (nur die, die das Headset hat; ohne Gerätedaten). */
+    _ledsProtokollieren(zustand) {
+        const teile = [];
+        if (this._hatLed("klingelt")) {
+            teile.push(zustand.klingelt ? _t("ring on") : _t("ring off"));
+        }
+        if (this._hatLed("belegt")) {
+            teile.push(zustand.belegt ? _t("off-hook on") : _t("off-hook off"));
+        }
+        if (this._hatLed("stumm")) {
+            teile.push(zustand.stumm ? _t("mute on") : _t("mute off"));
+        }
+        if (teile.length) {
+            this._protokoll(_t("LEDs: %s", teile.join(", ")));
         }
     }
 
@@ -589,17 +627,21 @@ export class HeadsetDienst {
         }
         const werte = eingabeLesen(profil, { reportId: ev.reportId, data: ev.data });
         if (!werte) {
+            const angaben = { id: ev.reportId, bytes: ev.data?.byteLength ?? 0 };
             this._protokoll(
-                _t("Report %(id)s not recognised (%(bytes)s bytes)", {
-                    id: ev.reportId,
-                    bytes: ev.data?.byteLength ?? 0,
-                })
+                istBekannterBericht(profil, ev.reportId)
+                    ? _t("Report %(id)s: no telephony function (%(bytes)s bytes)", angaben)
+                    : _t("Report %(id)s not recognised (%(bytes)s bytes)", angaben)
             );
             return;
         }
         const z = this.befehle.zustand;
         if ("hook" in werte) {
-            this._hook(werte.hook, z);
+            // vor den übrigen Feldern, deren Rohwerte deren Auswertung gleich fortschreibt
+            const andere = Object.keys(werte).some(
+                (name) => name !== "hook" && Boolean(werte[name]) !== Boolean(this._roh[name])
+            );
+            this._hook(werte.hook, z, andere);
         }
         if ("hookImpuls" in werte && this._flanke("hookImpuls", werte.hookImpuls)) {
             const text = _t("Hook button");
@@ -621,19 +663,46 @@ export class HeadsetDienst {
         }
     }
 
-    _hook(wert, z) {
+    /**
+     * Hook-Bit eines Reports.
+     *
+     * Viele Headsets schicken bei jeder Taste den ganzen Report samt aktuellem Hook-Bit. Liegt ein
+     * Headset mit Hook-Schalter aufgelegt da (Hook 0), während per Klick gewählt wird (Off-Hook-LED an,
+     * Zustand gilt als abgehoben), würde sonst schon ein Druck auf Stumm auflegen. Deshalb wirkt ein
+     * Hook-Wert nur, wenn sich das Hook-Bit gegenüber dem letzten Report geändert hat. Ohne Vorwert
+     * (erster Report seit dem Verbinden oder seit Odoo die Off-Hook-LED umgeschaltet hat) wirkt er nur,
+     * wenn sich im Report sonst nichts geändert hat: So legt auch ein Headset auf, das die Off-Hook-LED
+     * nie mit Hook 1 bestätigt und beim Auflegen als ersten Report nur Hook 0 schickt. Ein nicht
+     * zugeordneter Wert wird ohne Wirkung als Gerätezustand übernommen.
+     *
+     * @param {boolean} wert     Hook-Bit (true = abgehoben)
+     * @param {object} z         Zustand der Befehls-Schnittstelle
+     * @param {boolean} andere   im selben Report hat sich ein anderes bekanntes Feld geändert
+     */
+    _hook(wert, z, andere = false) {
+        const echo = this._echo("belegt", wert);
+        const eigen = this._hookRoh === null ? !andere : this._hookRoh !== wert;
+        if (!echo) {
+            // Ein Echo der eigenen Ausgabe ist kein Vorwert, sonst wirkte ein danach gemeldetes
+            // Auflegen mit demselben Bit nicht
+            this._hookRoh = wert;
+        }
         const vorher = this._hookGeraet;
         if (vorher === wert) {
             return;
         }
         const text = wert ? _t("Hook: off-hook") : _t("Hook: on-hook");
-        if (this._echo("belegt", wert)) {
+        if (echo) {
             // Der Gerätezustand bleibt der von Odoo gespiegelte, nicht der veraltete Wert
             this._hookGeraet = this._ausgabe?.belegt ?? vorher;
             this._protokoll(_t("%s (echo ignored)", text));
             return;
         }
         this._hookGeraet = wert;
+        if (!eigen) {
+            this._protokoll(_t("%s (sent with another button, ignored)", text));
+            return;
+        }
         if (wert && z.klingelt) {
             this._befehl("annehmen", text);
         } else if (!wert && vorher === true && z.belegt) {
