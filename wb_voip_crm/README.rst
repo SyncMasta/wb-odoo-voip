@@ -37,7 +37,7 @@ Anrufe und Protokolle am Vorgang
 
 Am Vorgang steht für VoIP-Benutzer der Smart-Button „Anrufe“ (Zähler und Liste) und der Reiter
 „Anrufprotokolle“. Sichtbar sind die Anrufe und Protokolle, die der Benutzer auch sonst sehen darf:
-Benutzer ihre eigenen, „WB VoIP: Administrator“ alle. Der Hinweis im Chatter eines Anrufprotokolls erscheint
+Benutzer ihre eigenen, „WB VoIP / Administrator“ alle. Der Hinweis im Chatter eines Anrufprotokolls erscheint
 am zugeordneten Vorgang.
 
 Rückruf-Aufgabe

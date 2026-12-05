@@ -1611,7 +1611,12 @@ msgstr ""
 
 #. module: wb_voip_skript
 #: model:res.groups,name:wb_voip_skript.group_editor
-msgid "WB VoIP Scripts: Editor"
+msgid "Editor"
+msgstr ""
+
+#. module: wb_voip_skript
+#: model:res.groups.privilege,name:wb_voip_skript.res_groups_privilege_skript
+msgid "WB VoIP Scripts"
 msgstr ""
 
 #. module: wb_voip_skript

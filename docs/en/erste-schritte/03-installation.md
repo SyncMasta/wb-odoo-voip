@@ -20,5 +20,5 @@ sidebar_position: 3
 
 The menus under Settings › Technical only show in developer mode (Settings › "Activate the developer mode").
 
-When `wb_voip` is installed, the users `base.user_root` and `base.user_admin` are added once to the group "WB VoIP:
+When `wb_voip` is installed, the users `base.user_root` and `base.user_admin` are added once to the group "WB VoIP /
 Administrator". You assign everyone else yourself ([Set up users](../module/wb_voip/05-users.md)).

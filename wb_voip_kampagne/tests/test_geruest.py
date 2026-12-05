@@ -16,6 +16,16 @@ class TestGeruest(KampagneCase):
         self.assertFalse(self.agent1.has_group('wb_voip_kampagne.group_manager'))
         self.assertFalse(self.vk1.has_group('wb_voip_kampagne.group_agent'))
 
+    def test_recht_im_benutzerformular(self):
+        """Agent and manager form one selection "WB VoIP Campaigns" in the category Productivity."""
+        recht = self.env.ref('wb_voip_kampagne.res_groups_privilege_kampagne')
+        agent = self.env.ref('wb_voip_kampagne.group_agent')
+        manager = self.env.ref('wb_voip_kampagne.group_manager')
+        self.assertEqual(recht.category_id, self.env.ref('base.module_category_productivity'))
+        self.assertEqual((agent | manager).privilege_id, recht)
+        hierarchie = self.env['res.groups']._get_view_group_hierarchy()
+        self.assertEqual(hierarchie['privileges'][recht.id]['group_ids'], [agent.id, manager.id])
+
     def test_produktcode(self):
         from odoo.addons.wb_voip_kampagne.models import PRODUKT_CODE
         self.assertEqual(PRODUKT_CODE, 'VKMP')

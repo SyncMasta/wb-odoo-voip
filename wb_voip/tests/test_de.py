@@ -38,6 +38,14 @@ class TestDeutsch(TransactionCase):
             eingaben.limit_pruefen(self.env, 0)
         self.assertEqual(str(fehler.exception), 'Invalid value: Count.')
 
+    def test_recht_im_benutzerformular(self):
+        recht = self.env.ref('wb_voip.res_groups_privilege_wb_voip').with_context(lang='de_DE')
+        self.assertEqual(recht.name, 'WB VoIP')
+        self.assertEqual(self.env.ref('wb_voip.group_wb_voip_user').with_context(lang='de_DE').name,
+                         'Benutzer')
+        self.assertEqual(self.env.ref('wb_voip.group_wb_voip_manager').with_context(lang='de_DE').name,
+                         'Administrator')
+
     def test_ansicht_menue_gruppe(self):
         ansicht = self.env.ref('wb_voip.wb_voip_res_users_view_form').with_context(lang='de_DE')
         self.assertIn('string="Telefonie"', ansicht.arch_db)
@@ -45,7 +53,7 @@ class TestDeutsch(TransactionCase):
         self.assertEqual(self.env.ref('wb_voip.wb_voip_menu_anlage').with_context(lang='de_DE').name,
                          'Telefonanlagen')
         self.assertEqual(self.env.ref('wb_voip.group_wb_voip_user').with_context(lang='de_DE').name,
-                         'WB VoIP: Benutzer')
+                         'Benutzer')
 
     def test_auslieferungsdaten(self):
         typ = self.env.ref('wb_voip.wb_voip_activity_type_rueckruf')

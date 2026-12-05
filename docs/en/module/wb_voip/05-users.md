@@ -8,9 +8,9 @@ sidebar_position: 5
 
 # Set up users
 
-1. **Assign the group:** user form › access rights: "WB VoIP: User" for everyone who phones, "WB VoIP: Administrator" for
+1. **Assign the group:** user form › access rights, section "Productivity", field "WB VoIP": "User" for everyone who phones, "Administrator" for
    managing PBXs, extensions and settings. The administrator group includes the user group. **System administrators do not get the VoIP groups
-   automatically:** for the VoIP menus and settings they need the group "WB VoIP: Administrator" as well.
+   automatically:** for the VoIP menus and settings they need the group "WB VoIP / Administrator" as well.
 2. **Extension:** user form, tab "Telephony" (only VoIP administrators may change it; everyone else sees the fields
    read-only): choose the PBX and the SIP user (the extension on the PBX). Each extension belongs to exactly one user and
    one PBX.

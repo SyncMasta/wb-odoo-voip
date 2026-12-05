@@ -79,7 +79,7 @@ interface: state readable, call list, devices).
 Rights
 ======
 
-System administrators do not get the WB VoIP groups automatically; for the VoIP menus they also need *WB VoIP:
+System administrators do not get the WB VoIP groups automatically; for the VoIP menus they also need *WB VoIP /
 Administrator*. Setting the PBX interface, the codes and the fixed and internal key targets is reserved to system
 administrators (every extension dials these codes; targets are the toll-fraud surface). VoIP administrators maintain label,
 kind and order of the keys. Every user switches only their own keys and sets only their own *My mobile phone*.

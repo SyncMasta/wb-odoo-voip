@@ -8,10 +8,10 @@ sidebar_position: 5
 
 # Benutzer einrichten
 
-1. **Gruppe zuweisen:** Benutzerformular › Zugriffsrechte: „WB VoIP: Benutzer“ für alle, die telefonieren, „WB VoIP:
-   Administrator“ für die Pflege von Anlagen, Nebenstellen und Einstellungen. Der Administrator schließt die
+1. **Gruppe zuweisen:** Benutzerformular › Zugriffsrechte, Bereich „Produktivität“, Feld „WB VoIP“: „Benutzer“ für alle,
+   die telefonieren, „Administrator“ für die Pflege von Anlagen, Nebenstellen und Einstellungen. Der Administrator schließt die
    Benutzergruppe ein. **Systemadministratoren (Gruppe „Administration: Einstellungen“) bekommen die VoIP-Gruppen nicht
-   automatisch:** Für die VoIP-Menüs und -Einstellungen brauchen auch sie die Gruppe „WB VoIP: Administrator“.
+   automatisch:** Für die VoIP-Menüs und -Einstellungen brauchen auch sie die Gruppe „WB VoIP / Administrator“.
 2. **Nebenstelle:** Benutzerformular, Reiter „Telefonie“ (ändern dürfen nur VoIP-Administratoren, alle anderen sehen die Felder nur schreibgeschützt): Telefonanlage und SIP-Benutzer (die Nebenstelle auf
    der Anlage) wählen. Jede Nebenstelle gehört genau einem Benutzer und einer Anlage.
 3. **SIP-Passwort:** setzt der Benutzer selbst unter Meine Präferenzen › **Telefonie** (Feld „SIP-Passwort“) oder ein

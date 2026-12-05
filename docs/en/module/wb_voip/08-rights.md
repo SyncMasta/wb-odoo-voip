@@ -9,7 +9,7 @@ sidebar_position: 8
 # Rights
 
 Checked against the access rights (`ir.model.access.csv`), record rules and the checks in code. "VoIP administrator" is
-the group "WB VoIP: Administrator". **System administrators (group "Administration: Settings") do not include the VoIP
+the group "WB VoIP / Administrator". **System administrators (group "Administration: Settings") do not include the VoIP
 groups.** Whoever needs both belongs to both groups; only `admin` and the system user are added to the VoIP group on
 installation.
 

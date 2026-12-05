@@ -33,9 +33,9 @@ The **?** button on the script form and in the toolbar of the flow editor opens 
   started and the flow editor and the test cannot be opened. A run already started can be finished (next, back,
   objections). The objection report is not bound to a licence.
 
-| Task | WB VoIP: User | WB VoIP Scripts: Editor | WB VoIP: Administrator |
+| Task | WB VoIP / User | WB VoIP Scripts / Editor | WB VoIP / Administrator |
 |---|---|---|---|
-| Run published scripts during a call | yes | yes | only with group "WB VoIP: User" |
+| Run published scripts during a call | yes | yes | only with group "WB VoIP / User" |
 | See drafts | no | yes | only as editor |
 | Create, edit, publish scripts | no | yes | only as editor |
 | Read the objection report | no | yes | yes |
@@ -43,7 +43,7 @@ The **?** button on the script form and in the toolbar of the flow editor opens 
 | See own script runs | yes | yes | yes |
 | See other agents' script runs | no | no | no |
 
-- The group **WB VoIP Scripts: Editor** includes "WB VoIP: User".
+- The group **WB VoIP Scripts / Editor** includes "WB VoIP / User".
 - With several companies, users only see scripts of the companies they are allowed in.
 - Answers carry the agent and the date, so an evaluation per agent would be possible. In Germany that is a technical
   means of monitoring performance and needs the works council's consent (§ 87 (1) no. 6 BetrVG). Settle this before

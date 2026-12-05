@@ -1661,8 +1661,13 @@ msgstr "Sichtbar, wenn"
 
 #. module: wb_voip_skript
 #: model:res.groups,name:wb_voip_skript.group_editor
-msgid "WB VoIP Scripts: Editor"
-msgstr "WB VoIP Skripte: Bearbeiter"
+msgid "Editor"
+msgstr "Bearbeiter"
+
+#. module: wb_voip_skript
+#: model:res.groups.privilege,name:wb_voip_skript.res_groups_privilege_skript
+msgid "WB VoIP Scripts"
+msgstr "WB VoIP Skripte"
 
 #. module: wb_voip_skript
 #: model:ir.actions.server,name:wb_voip_skript.cron_aufbewahrung_ir_actions_server

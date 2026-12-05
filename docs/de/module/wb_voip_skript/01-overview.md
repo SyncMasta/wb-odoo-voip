@@ -35,9 +35,9 @@ Browser-Tab. Die Online-Fassung steht unter <https://docs.wissen-beratung.de/wb-
   sich weder Skripte starten noch der Ablauf-Editor und der Test öffnen. Ein bereits begonnener Lauf lässt sich
   beenden (Weiter, Zurück, Einwände). Die Einwand-Auswertung ist an keine Lizenz gebunden.
 
-| Aufgabe | WB VoIP: Benutzer | WB VoIP Skripte: Bearbeiter | WB VoIP: Administrator |
+| Aufgabe | WB VoIP / Benutzer | WB VoIP Skripte / Bearbeiter | WB VoIP / Administrator |
 |---|---|---|---|
-| Veröffentlichte Skripte im Gespräch ausführen | ja | ja | nur mit Gruppe „WB VoIP: Benutzer“ |
+| Veröffentlichte Skripte im Gespräch ausführen | ja | ja | nur mit Gruppe „WB VoIP / Benutzer“ |
 | Entwürfe sehen | nein | ja | nur als Bearbeiter |
 | Skripte anlegen, bearbeiten, veröffentlichen | nein | ja | nur als Bearbeiter |
 | Einwand-Auswertung lesen | nein | ja | ja |
@@ -45,7 +45,7 @@ Browser-Tab. Die Online-Fassung steht unter <https://docs.wissen-beratung.de/wb-
 | Eigene Skriptläufe sehen | ja | ja | ja |
 | Skriptläufe anderer Agenten sehen | nein | nein | nein |
 
-- Die Gruppe **WB VoIP Skripte: Bearbeiter** schließt „WB VoIP: Benutzer“ ein.
+- Die Gruppe **WB VoIP Skripte / Bearbeiter** schließt „WB VoIP / Benutzer“ ein.
 - Bei mehreren Unternehmen sieht jeder nur Skripte der Unternehmen, für die er freigeschaltet ist.
 - Antworten tragen Agent und Datum. Eine Auswertung je Agent wäre damit möglich. In Deutschland ist das eine technische
   Leistungskontrolle und braucht die Zustimmung des Betriebsrats (§ 87 Abs. 1 Nr. 6 BetrVG). Klären Sie das vor dem
