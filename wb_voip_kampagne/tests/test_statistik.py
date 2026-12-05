@@ -323,3 +323,21 @@ class TestStatistik(ErgebnisCase):
         Statistik = self._statistik()
         ansichten = Statistik.get_views([(False, 'pivot'), (False, 'graph'), (False, 'list'), (False, 'search')])
         self.assertEqual(set(ansichten['views']), {'pivot', 'graph', 'list', 'search'})
+
+    def test_firmenschalter_in_den_einstellungen(self):
+        # Ohne Oberfläche wäre der Schalter nur per Datenbank setzbar (Fix-Welle Punkt 5)
+        feld = self.env['res.config.settings']._fields['wb_voip_kampagne_agent_auswertung']
+        self.assertEqual(feld.related, 'company_id.wb_voip_kampagne_agent_auswertung')
+        self.assertEqual(feld.groups, 'base.group_system')
+        self.env.company.wb_voip_kampagne_agent_auswertung = False
+        self.env['res.config.settings'].create({'wb_voip_kampagne_agent_auswertung': True}).execute()
+        self.assertTrue(self.env.company.wb_voip_kampagne_agent_auswertung)
+        self.env['res.config.settings'].create({'wb_voip_kampagne_agent_auswertung': False}).execute()
+        self.assertFalse(self.env.company.wb_voip_kampagne_agent_auswertung)
+        ansicht = self.env.ref('wb_voip_kampagne.res_config_settings_view_form_wb_voip_kampagne')
+        self.assertIn('wb_voip_kampagne_agent_auswertung', ansicht.arch_db)
+        self.assertIn('87', ansicht.arch_db)
+        # Kampagnen-Verwalter ohne Administratorrechte sehen das Feld nicht
+        with self.assertRaises(AccessError):
+            self.env['res.config.settings'].with_user(self.manager).create(
+                {'wb_voip_kampagne_agent_auswertung': True})

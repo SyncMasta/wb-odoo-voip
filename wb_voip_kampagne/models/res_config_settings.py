@@ -9,3 +9,6 @@ class ResConfigSettings(models.TransientModel):
     wb_voip_kampagne_arbeitsplatz = fields.Selection(
         related='company_id.wb_voip_kampagne_arbeitsplatz', readonly=False, required=True,
         groups='base.group_system')
+    # Firmenschalter der Auswertung je Agent (K47); wie der Arbeitsplatz nur für Administratoren
+    wb_voip_kampagne_agent_auswertung = fields.Boolean(
+        related='company_id.wb_voip_kampagne_agent_auswertung', readonly=False, groups='base.group_system')

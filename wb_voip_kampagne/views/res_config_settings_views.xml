@@ -13,6 +13,11 @@
                              help="Default for users without their own choice (My Preferences › Telephony).">
                         <field name="wb_voip_kampagne_arbeitsplatz" widget="radio"/>
                     </setting>
+                    <!-- Leistungsdaten je Agent: Mitbestimmung des Betriebsrats (BetrVG § 87 Abs. 1 Nr. 6) -->
+                    <setting string="Statistics per agent"
+                             help="Shows call results per agent in the call list statistics. Where a works council exists, this needs its co-determination (BetrVG § 87 (1) 6). Once switched on, the per-agent data of the whole retention period of the bookings becomes visible, not only new data.">
+                        <field name="wb_voip_kampagne_agent_auswertung"/>
+                    </setting>
                 </block>
             </xpath>
         </field>
