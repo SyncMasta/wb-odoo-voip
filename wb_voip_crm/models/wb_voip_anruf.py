@@ -1,6 +1,7 @@
 from odoo import api, fields, models
 from odoo.exceptions import AccessError, UserError
 
+from odoo.addons.wb_voip.tools import lizenz
 from odoo.addons.wb_voip.tools.lizenz import lizenz_erforderlich
 from odoo.addons.wb_voip.models import PRODUKT_CODE
 from odoo.addons.wb_voip.models.wb_voip_anruf import WbVoipAnruf as KernAnruf
@@ -85,7 +86,9 @@ class WbVoipAnruf(models.Model):
         return eigene or None
 
     @nur_voip_benutzer
-    @lizenz_erforderlich(PRODUKT_CODE, begonnenes=True)
+    # Nachbearbeitung: bei zu kleinem Paket nur für laufende oder kürzlich beendete Anrufe
+    @lizenz_erforderlich(
+        PRODUKT_CODE, begonnenes=lambda anrufe, *_args, **_kw: lizenz.anruf_nachbearbeitbar(anrufe))
     def wb_voip_vorgang_setzen(self, lead_id):
         """Assign the caller's own call (and its log) to a lead; ``False`` detaches it.
 

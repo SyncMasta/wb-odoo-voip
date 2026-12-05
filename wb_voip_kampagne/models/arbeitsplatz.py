@@ -159,6 +159,8 @@ class WbVoipKampagneEintragArbeitsplatz(models.Model):
 class CrmLead(models.Model):
     _inherit = 'crm.lead'
 
+    # begonnenes=True: nur lesend für das Anrufer-Fenster eines laufenden Anrufs, Leserecht am Vorgang
+    # wird geprüft; startet nichts Neues
     @api.model
     @nur_voip_benutzer
     @lizenz_erforderlich(VOIP_CODE, begonnenes=True)

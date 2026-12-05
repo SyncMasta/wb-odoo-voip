@@ -388,6 +388,16 @@ class TestLauf(LaufCase):
         self.assertEqual(lauf.aktueller_schritt_id, self.start)
         self.assertTrue(lauf.wb_voip_skript_einwand(self.einwand_teuer.id))
 
+    def test_skript_paket_zu_klein_nur_eigener_offener_lauf(self):
+        # Begonnenes beenden gilt nur für den eigenen, offenen Lauf
+        lauf, _zustand = self._starten(self._anruf())
+        self._pakete({'VOIP': 10, 'VSKR': 5}, anzahl=6)
+        with self.assertRaises(AccessError):
+            lauf.with_user(self.user_b).wb_voip_skript_weiter({'raucher': False}, False)
+        lauf.sudo().write({'beendet': True})
+        with self.assertRaisesRegex(UserError, 'has ended'):
+            lauf.wb_voip_skript_weiter({'raucher': False}, False)
+
     def test_skript_paket_passt(self):
         self._pakete({'VOIP': 5, 'VSKR': 5}, anzahl=5)
         lauf, _zustand = self._starten(self._anruf())

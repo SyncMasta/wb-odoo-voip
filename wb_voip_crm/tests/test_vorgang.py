@@ -1,5 +1,7 @@
+from datetime import timedelta
 from unittest.mock import patch
 
+from odoo import fields
 from odoo.exceptions import AccessError, UserError
 from odoo.tests import tagged
 
@@ -103,6 +105,13 @@ class TestVorgang(WbVoipCrmCase):
         self._pakete({'VOIP': 5}, anzahl=6)
         anruf.with_user(self.vertrieb_eigene).wb_voip_vorgang_setzen(self.lead.id)
         self.assertEqual(anruf.lead_id, self.lead)
+        # Nachbearbeitung bis 24 h nach dem Ende, ältere Anrufe gesperrt
+        jetzt = fields.Datetime.now()
+        anruf.sudo().write({'beginn': jetzt - timedelta(hours=30), 'ende': jetzt - timedelta(hours=23)})
+        anruf.with_user(self.vertrieb_eigene).wb_voip_vorgang_setzen(False)
+        anruf.sudo().write({'ende': jetzt - timedelta(hours=25)})
+        with self.assertRaisesRegex(UserError, 'too small'):
+            anruf.with_user(self.vertrieb_eigene).wb_voip_vorgang_setzen(self.lead.id)
         # ohne gültige Lizenz bleibt es gesperrt
         self._lizenz_fehlt()
         with self.assertRaises(UserError):
