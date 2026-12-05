@@ -29,17 +29,19 @@ am richtigen Datensatz.
 > Team-Übersicht ist standardmäßig an (seit 19.0.4.5.0 auch für vorhandene Firmen; vor dem Produktiveinsatz prüfen,
 > siehe Team).
 
-> **Update 19.0.10.1.1 (`wb_voip`; `wb_voip_skript` 19.0.1.2.1, `wb_voip_kampagne` 19.0.1.1.1): Rechte im
-> Benutzerformular.** Die Gruppen erscheinen jetzt ohne Debug-Modus im Benutzerformular (Zugriffsrechte, Bereich
-> „Produktivität“) als Auswahlfelder „WB VoIP“ (Benutzer/Administrator), „WB VoIP Skripte“ (Bearbeiter) und „WB VoIP
-> Anruflisten“ (Agent/Verwalter). Die Gruppen heißen dafür kurz „Benutzer“, „Administrator“ usw.; XML-IDs, Stufen und
-> Mitgliedschaften bleiben beim Update unverändert.
-
-> **Update 19.0.10.2.0 (`wb_voip`; `wb_voip_crm` 19.0.2.3.0): Vorgänge im Anrufer-Fenster.** Das ausgelieferte
-> Anrufer-Fenster enthält jetzt den Block „Vorgänge“ (direkt nach den Buttons): offene Vorgänge des Kontakts und seiner
-> Firma. Bisher war der Block nur im Layout-Designer wählbar, deshalb zeigte das Fenster ohne eigenes Layout keine
-> Vorgänge. Das Update ergänzt ihn einmal im Standard-Layout; hat es schon einen Block „Vorgänge“, bleibt es unverändert.
-> Eigene Layouts ändert das Update nicht.
+> **Update 19.0.10.2.0 (`wb_voip`; `wb_voip_crm` 19.0.2.3.0, `wb_voip_skript` 19.0.1.2.1, `wb_voip_kampagne`
+> 19.0.1.1.1): Rechte im Benutzerformular und Vorgänge im Anrufer-Fenster.** `wb_voip` und `wb_voip_crm` zusammen
+> aktualisieren (`wb_voip_crm` braucht den neuen Kern).
+>
+> - Die Gruppen erscheinen ohne Debug-Modus im Benutzerformular (Zugriffsrechte, Bereich „Produktivität“) als
+>   Auswahlfelder „WB VoIP“ (Benutzer/Administrator), „WB VoIP Skripte“ (Bearbeiter) und „WB VoIP Anruflisten“
+>   (Agent/Verwalter). Die Gruppen heißen dafür kurz „Benutzer“, „Administrator“ usw.; das Update stellt auch die
+>   deutschen Namen um, solange sie noch wie ausgeliefert lauten. XML-IDs, Stufen und Mitgliedschaften bleiben unverändert.
+> - Das ausgelieferte Anrufer-Fenster enthält den Block „Vorgänge“ (direkt nach den Buttons): offene Vorgänge des
+>   Kontakts und seiner Firma. Bisher war der Block nur im Layout-Designer wählbar, deshalb zeigte das Fenster ohne
+>   eigenes Layout keine Vorgänge. Das Update ergänzt ihn einmal im Standard-Layout; hat es schon einen Block
+>   „Vorgänge“, bleibt es unverändert. Eigene Layouts ändert das Update nicht. Ohne Leserecht auf Vorgänge oder ohne
+>   offene Vorgänge bleibt der Block unsichtbar.
 
 > **Update 19.0.10.1.0 (`wb_voip`; `wb_voip_skript` und `wb_voip_kampagne` 19.0.1.1.0, `wb_voip_crm` 19.0.2.2.0,
 > `wb_voip_anlagen` 19.0.1.1.0): neue Lizenzregel.** Lizenziert werden alle aktiven internen Odoo-Benutzer, nicht mehr nur
