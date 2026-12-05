@@ -1530,8 +1530,12 @@ export class TelefonDienst {
             for (const haken of [...this._vorMehrparteienHaken]) {
                 try {
                     await haken(grund);
-                } catch {
-                    // ein fehlerhafter Haken darf Rückfrage, Konferenz und Übergabe nicht verhindern
+                } catch (fehler) {
+                    // ein fehlerhafter Haken darf Rückfrage, Konferenz und Übergabe nicht verhindern;
+                    // geloggt werden nur Anlass und Fehlertyp (keine Nummern, keine Inhalte)
+                    console.error(
+                        `wb_voip: Haken vor Mehrparteien fehlgeschlagen (${grund}): ${fehler?.name || "Error"}`
+                    );
                 }
             }
         })();

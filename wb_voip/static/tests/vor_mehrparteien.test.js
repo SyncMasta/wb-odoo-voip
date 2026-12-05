@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from "@odoo/hoot";
+import { patchWithCleanup } from "@web/../tests/web_test_helpers";
 import { translatedTerms, translationLoaded } from "@web/core/l10n/translation";
 
 import { TelefonDienst } from "@wb_voip/dienste/telefon_dienst";
@@ -148,10 +149,15 @@ test("Vorab-Haken: zweiten Anruf annehmen wartet vor dem Halten des ersten", asy
 test("Vorab-Haken: Fehler blockiert nicht, Abmelden entfernt den Haken", async () => {
     const w = await welt();
     await kunde(w);
+    const fehler = [];
+    patchWithCleanup(console, { error: (...args) => fehler.push(args.join(" ")) });
     const abmelden = w.dienst.vorMehrparteien(() => {
-        throw new Error("kaputt");
+        throw new TypeError("kaputt 0170 1111");
     });
     expect(await w.dienst.rueckfrage("102")).toBe(true);
+    // Ablauf läuft weiter (gehalten, Rückfrage gewählt), Fehler mit Anlass und Typ geloggt, ohne Inhalt
+    expect(w.dienst.state.gehaltener).not.toBe(null);
+    expect(fehler).toEqual(["wb_voip: Haken vor Mehrparteien fehlgeschlagen (zweite_leitung): TypeError"]);
     abmelden();
     expect(w.dienst._vorMehrparteienHaken.size).toBe(0);
     w.dienst.stop();
