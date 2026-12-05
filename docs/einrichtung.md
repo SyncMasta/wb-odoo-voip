@@ -384,9 +384,9 @@ Lizenzprodukte `VOIP`, `VSKR` und `VKMP` und ist nicht automatisch installiert. 
 Agent hat immer nur einen Anruf. **Ohne gültige Lizenz geht kein Lead verloren:** Webhook und Filterabgleich laufen
 weiter, gesperrt sind nur Holen, Wählen, Buchen und der Arbeitsplatz („License expired.“).
 
-**Rechte.** Gruppe „WB VoIP Campaigns: Agent“ holt und wählt Leads (und schließt die VoIP-Benutzergruppe und „Verkauf:
-Eigene Dokumente“ ein). Gruppe „WB VoIP Campaigns: Manager“ pflegt Listen, Zuordnungsgruppen, Abschlusscodes und die
-Sperrliste, liest die Auswertung und schließt „Verkauf: Alle Dokumente“ ein; ist das Modul `sale` installiert, sehen
+**Rechte.** Gruppe „WB VoIP Campaigns: Agent“ holt und wählt Leads (und schließt die VoIP-Benutzergruppe und „Verkauf ›
+Benutzer: Nur eigene Dokumente“ ein). Gruppe „WB VoIP Campaigns: Manager“ pflegt Listen, Zuordnungsgruppen, Abschlusscodes und die
+Sperrliste, liest die Auswertung und schließt „Verkauf › Benutzer: Alle Dokumente“ ein; ist das Modul `sale` installiert, sehen
 Verwalter damit **alle Angebote und Aufträge**. Agenten lesen alle Einträge ihrer Listen **samt Rufnummern**; einen
 Vorgang sehen sie nur, solange sie ihn gerade bearbeiten (Bearbeitungssperre) oder für seinen Rückruf zuständig sind,
 dazu kommt, was die Regeln des CRM ohnehin erlauben (z. B. Vorgänge ohne Verkäufer). Listen sind je Firma getrennt; ein
@@ -406,10 +406,14 @@ Vorgang ohne Firma, der in den Listen mehrerer Firmen steht, ist nur durch die S
    Unter „Bei Ausschöpfung“ lassen sich eine Phase und Tags setzen, wenn alle Versuche verbraucht sind.
 6. Reiter **Abschlusscodes:** je Code ein Grundergebnis (erreicht, nicht erreicht, Mailbox, besetzt, falsche Nummer) und
    eine Folge: zurück in den Topf, Rückruf, nächste Phase (löst die Verkäuferzuordnung aus), als verloren markieren,
-   nicht mehr anrufen oder aus der Liste entfernen. Rückrufe bleiben beim Agenten; ist einer einen Werktag (Mo bis Fr)
-   überfällig, geht er zurück in den Topf.
+   nicht mehr anrufen oder aus der Liste entfernen. Rückrufe bleiben beim Agenten (mit einer Aktivität, die mit der
+   Buchung des Rückrufs erledigt ist); ist einer einen Werktag (Mo bis Fr) überfällig, geht er zurück in den Topf, und
+   seine Aktivität wird gelöscht.
 7. Ein Lead wird immer nur an **einen** Agenten gegeben und beim Holen kurz gesperrt (10 Minuten ohne Aktion, solange
-   die Karte offen ist, erneuert der Arbeitsplatz die Sperre alle 4 Minuten).
+   die Karte offen ist, erneuert der Arbeitsplatz die Sperre alle 4 Minuten). Unmittelbar vor dem Wählen fragt der
+   Arbeitsplatz beim Server, ob der Agent den Lead noch hält und anrufen darf; sonst und bei laufendem Anruf wählt er
+   nicht. Läuft die Lizenz während eines Gesprächs ab, lässt sich das Ergebnis nicht buchen; die Sperre endet dann mit
+   dem Cron nach höchstens 10 Minuten.
 
 **Power und Überspringen.** Power holt den nächsten Lead schon zu Beginn des Countdowns, damit Karte und „Überspringen“
 bereitstehen. Pause, ein verdeckter Tab, ein eingehender Anruf oder das Verlassen des Arbeitsplatzes geben den Lead
@@ -419,7 +423,7 @@ Telefon-Tab; in anderen Tabs weist der Arbeitsplatz darauf hin.
 
 **Arbeitsplatz-Varianten.** A: Vollbild (Menü „Anruflisten“), B: Reiter „Listen“ im Softphone (die Vorschau ist
 eingeklappt), C: Leiste am Vorgangsformular (die Leiste kann von selbst zum nächsten Lead wechseln). Jeder Benutzer wählt
-unter „Meine Einstellungen › Telefonie“, den Firmenstandard stellen **nur Administratoren** unter Einstellungen › **WB
+unter „Meine Präferenzen › Telefonie“, den Firmenstandard stellen **nur Administratoren** unter Einstellungen › **WB
 VoIP** › „Anruflisten“ ein (Standard: Vollbild). Eine Änderung wirkt erst nach dem Neuladen der Seite.
 
 ### Einwilligung und Sperrliste
@@ -431,8 +435,11 @@ gibt es nicht.
 - **UWG.** Werbeanrufe bei Verbrauchern brauchen die vorherige ausdrückliche Einwilligung (§ 7 Abs. 2 Nr. 1 UWG); der
   Nachweis ist aufzubewahren (§ 7a UWG). „Bestandskunde“ und „B2B mutmaßlich“ gelten nur bei Firmen (oder Ansprechpartnern
   einer Firma) und sind sonst nicht wählbar. Art, Zeitpunkt, Wortlaut und Quelle stehen am Vorgang (mit
-  Änderungsverfolgung). Wird der Vorgang gelöscht, bleibt ein Mindestnachweis (Rufnummer nur als Hash, Zeitpunkt, Wortlaut,
-  Quelle) fünf Jahre nach dem Datum der Einwilligung; ein täglicher Lauf löscht ihn danach.
+  Änderungsverfolgung). Bevor eine Einwilligung überschrieben wird (von Hand oder durch eine neue Einreichung per Webhook)
+  und wenn der Vorgang gelöscht wird, bleibt ein Mindestnachweis (Rufnummer nur als Hash mit Schlüssel, Art, Zeitpunkt,
+  Wortlaut, Quelle) fünf Jahre nach der Einwilligung oder ihrer letzten Verwendung, je nachdem, was später liegt; jede
+  Buchung und jeder Anruf der Nummer verlängert ihn. Ein täglicher Lauf löscht ihn danach. Eine neue Art ohne Datum
+  bekommt den Zeitpunkt der Änderung, „Keine“ hat kein Datum.
 - **Rufnummer nie unterdrücken.** Werbeanrufe mit unterdrückter Rufnummer sind verboten und bußgeldbewehrt. Stellen Sie
   in der Anlage sicher, dass der Anschluss die Nummer sendet; das Modul prüft es nicht.
 - **Sperrliste** (Anruflisten › Konfiguration › Sperrliste): normalisierte Rufnummern je Firma. „Nicht mehr anrufen“ trägt
@@ -444,12 +451,13 @@ gibt es nicht.
 Im Reiter **Webhook** der Liste „Webhook-URL erzeugen“, die URL sofort kopieren (sie wird nur einmal angezeigt, Odoo
 speichert nur einen Hash) und „Webhook aktiv“ setzen. Die URL hat die Form `https://<ihr-odoo>/wb_voip/kampagne/eingang/<Geheimnis>`.
 
-- **Die URL enthält das Geheimnis: behandeln Sie sie wie ein Passwort.** Taucht sie irgendwo auf (etwa in Zugriffs- oder
-  Proxy-Protokollen), erzeugen Sie mit „Neue Webhook-URL erzeugen“ eine neue; die alte gilt dann nicht mehr.
+- **Die URL enthält das Geheimnis: behandeln Sie sie wie ein Passwort.** Das Zugriffsprotokoll von Odoo zeigt den Pfad
+  maskiert (`/wb_voip/kampagne/eingang/***`), Protokolle des Absenders oder eines Proxys vor Odoo nicht. Taucht sie
+  irgendwo auf, erzeugen Sie mit „Neue Webhook-URL erzeugen“ eine neue; die alte gilt dann nicht mehr.
 - Angenommen werden nur `POST` mit JSON (`application/json`) oder Formular (`application/x-www-form-urlencoded`);
   `multipart/form-data` wird mit 400 abgelehnt. Antwort immer nur `{"ok": true}` oder `{"ok": false}` mit Status 200, 400,
   404, 413, 429 oder 500, nie mit Details. Grenzen: 64 KiB je Anfrage, 200 Felder, 60 Anfragen je Minute und Liste, 20 je
-  Minute und IP.
+  Minute und IP. Steuerzeichen (außer Tabulator und Zeilenumbruch) werden aus Feldnamen und Werten entfernt.
 - Es braucht mindestens Rufnummer oder E-Mail-Adresse, sonst 400.
 
 Einrichtung in Zapier („Webhooks by Zapier › POST“) oder Make („HTTP › Make a request“), Auslöser „Neuer Lead“ von
@@ -470,7 +478,10 @@ Facebook Lead Ads, Nutzdaten als **JSON**:
 **Feldzuordnung.** Ohne Zuordnung gilt ein Eingangsfeld, das den Namen des Ziels trägt (`vorname`, `nachname`, `name`,
 `telefon`, `email`, `firma`, `einwilligung_art`, `einwilligung_text`, `einwilligung_zeit`, `utm_source`, `utm_campaign`,
 `notiz`). Heißen die Felder bei Ihnen anders (z. B. `full_name`, `phone_number`), tragen Sie unter „Feldzuordnung des
-Webhooks“ je Zeile Eingangsfeld und Ziel ein. Felder ohne Ziel landen in der Beschreibung des Vorgangs.
+Webhooks“ je Zeile Eingangsfeld und Ziel ein. Die Notiz und Felder ohne Ziel landen unter „Angaben aus dem Webhook“ am
+Vorgang: lesbar nur für Verwalter, auf der Karte für den Agenten, der den Lead gerade hält; übergibt ein Abschlusscode den
+Lead an einen Verkäufer, werden sie an die Beschreibung angehängt (sie können besondere Kategorien enthalten, und Vorgänge
+ohne Verkäufer sehen alle Agenten). Hat der Vorgang schon einen Verkäufer, gehen sie direkt in die Beschreibung.
 
 **Einwilligung mitschicken.** Schicken Sie den **Einwilligungstext des Formulars** mit jedem Lead mit: Er ist Ihr Nachweis.
 `einwilligung_art` nimmt nur `ausdruecklich`, `bestandskunde` oder `b2b_mutmasslich`; fehlt sie oder ist sie ungültig,
@@ -484,9 +495,12 @@ gilt „Einwilligung ohne Angabe“ der Liste (Standard „Keine“, dann wird d
 - **Kontakte werden nie geändert.** Ein Kontakt wird über Rufnummer oder E-Mail-Adresse gefunden und nur verknüpft. Passt die
   E-Mail-Adresse, die Rufnummer aber nicht, entsteht der Vorgang ohne Kontakt mit dem Hinweis „Möglicherweise doppelter
   Kontakt.“; ein Verwalter verknüpft ihn von Hand.
-- Reicht jemand erneut ein, dessen Vorgang noch auf der Liste steht, wird nur eine Notiz angehängt. Ein Vorgang, dessen
-  Eintrag aus der Liste **entfernt** wurde, wird durch eine neue Einreichung **nicht** wieder geöffnet: Es kommt nur eine
-  Notiz hinzu, der Verwalter entscheidet.
+- Reicht jemand erneut ein, dessen Vorgang noch auf der Liste steht, wird nur eine Notiz angehängt (und eine neue gültige
+  Einwilligung übernommen). Ist sein Eintrag **ausgeschöpft** und bringt die Einreichung eine gültige Einwilligung außer
+  „Keine“, wird er wieder geöffnet (offen, Versuche auf null, ohne Sperrfrist der Nummer). Ein Vorgang, dessen Eintrag aus
+  der Liste **entfernt** wurde, wird **nicht** wieder geöffnet: Es kommt nur eine Notiz hinzu, der Verwalter entscheidet.
+- Gleichzeitige Einreichungen derselben Person ohne Idempotenzschlüssel warten aufeinander (je Liste und Rufnummer oder
+  E-Mail) und legen keine zwei Vorgänge an.
 
 ### Zuordnungsgruppen (Verkäuferzuordnung)
 
@@ -511,9 +525,9 @@ Versuche und durchschnittliche Gesprächsdauer der erreichten Anrufe. Die Dauer 
 (`-u wb_voip_kampagne`). Die **Einwand-Häufigkeit** zählt je Skript der Liste, nicht je Liste: Listen mit demselben Skript
 teilen sie.
 
-- **Auswertung je Agent** gibt es nur mit dem Firmenschalter `wb_voip_kampagne_agent_auswertung` (Standard aus; er hat
-  noch kein Feld in den Einstellungen und wird von einem Administrator am Firmendatensatz gesetzt). Ohne ihn enthält die
-  Auswertung keinen Agenten. **Eine Liste mit nur einem Agenten ist auch ohne den Schalter einer Person zuzuordnen.**
+- **Auswertung je Agent** gibt es nur mit dem Firmenschalter „Auswertung je Agent“ unter Einstellungen › **WB VoIP** ›
+  „Anruflisten“ (nur Administratoren, Standard aus). Ohne ihn enthält die Auswertung keinen Agenten; eingeschaltet werden
+  die Daten je Agent für die ganze Aufbewahrungsfrist der Buchungen sichtbar, nicht nur neue. **Eine Liste mit nur einem Agenten ist auch ohne den Schalter einer Person zuzuordnen.**
 - Eine Leistungsauswertung einzelner Beschäftigter ist eine technische Einrichtung zur Verhaltens- und Leistungskontrolle
   und bei vorhandenem Betriebsrat mitbestimmungspflichtig (§ 87 Abs. 1 Nr. 6 BetrVG); datenschutzrechtlich brauchen
   Sie dafür eine Rechtsgrundlage und die Information der Beschäftigten (Art. 6, 13 DSGVO). Binden Sie den Betriebsrat ein,

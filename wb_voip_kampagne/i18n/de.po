@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 19.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-04 23:50+0000\n"
-"PO-Revision-Date: 2026-12-04 23:50+0000\n"
+"POT-Creation-Date: 2026-12-05 00:34+0000\n"
+"PO-Revision-Date: 2026-12-05 00:34+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "Language: de\n"
@@ -94,6 +94,7 @@ msgstr "Agent selbst: Der Agent wird Verkäufer. Dynamisch: Eine Gruppe ohne Age
 
 #. module: wb_voip_kampagne
 #: model:ir.model.fields,field_description:wb_voip_kampagne.field_res_company__wb_voip_kampagne_agent_auswertung
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_res_config_settings__wb_voip_kampagne_agent_auswertung
 msgid "Agent statistics in campaigns"
 msgstr "Agentenauswertung in Anruflisten"
 
@@ -128,6 +129,12 @@ msgstr ""
 #: code:addons/wb_voip_kampagne/models/zuordnung.py:0
 msgid "An agent can only be in one assignment group per call list: %(agenten)s (%(gruppe)s)."
 msgstr "Ein Agent kann je Anrufliste nur in einer Zuordnungsgruppe sein: %(agenten)s (%(gruppe)s)."
+
+#. module: wb_voip_kampagne
+#. odoo-javascript
+#: code:addons/wb_voip_kampagne/static/src/steuerung/listen_steuerung.js:0
+msgid "Another call is running. Please finish it first."
+msgstr "Ein anderer Anruf läuft. Bitte beenden Sie ihn zuerst."
 
 #. module: wb_voip_kampagne
 #. odoo-python
@@ -362,6 +369,11 @@ msgid "Callback (%s)"
 msgstr "Rückruf (%s)"
 
 #. module: wb_voip_kampagne
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_eintrag__wiedervorlage_aktivitaet_id
+msgid "Callback activity"
+msgstr "Rückruf-Aktivität"
+
+#. module: wb_voip_kampagne
 #. odoo-python
 #: code:addons/wb_voip_kampagne/models/ergebnis.py:0
 msgid "Callback agreed in call list %(liste)s (%(abschluss)s)."
@@ -489,6 +501,11 @@ msgstr "Datum der Einwilligung"
 #: model:ir.model.fields,field_description:wb_voip_kampagne.field_crm_lead__wb_voip_einwilligung_nachweis
 msgid "Consent evidence"
 msgstr "Einwilligungsnachweis"
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields.selection,name:wb_voip_kampagne.selection__wb_voip_kampagne_einwilligung_nachweis__anlass__ersetzt
+msgid "Consent replaced"
+msgstr "Einwilligung ersetzt"
 
 #. module: wb_voip_kampagne
 #: model:ir.model.fields,field_description:wb_voip_kampagne.field_crm_lead__wb_voip_einwilligung_quelle
@@ -866,6 +883,7 @@ msgstr "Idempotenzschlüssel"
 
 #. module: wb_voip_kampagne
 #: model:ir.model.fields,help:wb_voip_kampagne.field_res_company__wb_voip_kampagne_agent_auswertung
+#: model:ir.model.fields,help:wb_voip_kampagne.field_res_config_settings__wb_voip_kampagne_agent_auswertung
 msgid "If set, managers may see call results per agent. Off by default: a per-person performance view needs a works council agreement where one exists."
 msgstr "Wenn gesetzt, dürfen Verwalter Anrufergebnisse je Agent sehen. Standardmäßig aus: Eine Leistungsauswertung je Person braucht, wo es einen gibt, eine Vereinbarung mit dem Betriebsrat."
 
@@ -995,6 +1013,11 @@ msgstr "Letztes Ergebnis"
 #: model:ir.model,name:wb_voip_kampagne.model_crm_lead
 msgid "Lead"
 msgstr "Lead"
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields.selection,name:wb_voip_kampagne.selection__wb_voip_kampagne_einwilligung_nachweis__anlass__geloescht
+msgid "Lead deleted"
+msgstr "Vorgang gelöscht"
 
 #. module: wb_voip_kampagne
 #. odoo-python
@@ -1359,6 +1382,7 @@ msgid "Ready for the next lead."
 msgstr "Bereit für den nächsten Lead."
 
 #. module: wb_voip_kampagne
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_einwilligung_nachweis__anlass
 #: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_sperrliste__grund
 msgid "Reason"
 msgstr "Grund"
@@ -1465,6 +1489,11 @@ msgid "Sequence"
 msgstr "Reihenfolge"
 
 #. module: wb_voip_kampagne
+#: model_terms:ir.ui.view,arch_db:wb_voip_kampagne.res_config_settings_view_form_wb_voip_kampagne
+msgid "Shows call results per agent in the call list statistics. Where a works council exists, this needs its co-determination (BetrVG § 87 (1) 6). Once switched on, the per-agent data of the whole retention period of the bookings becomes visible, not only new data."
+msgstr "Zeigt die Anrufergebnisse je Agent in der Auswertung der Anruflisten. Gibt es einen Betriebsrat, ist das mitbestimmungspflichtig (§ 87 Abs. 1 Nr. 6 BetrVG). Eingeschaltet werden die Daten je Agent für die ganze Aufbewahrungsfrist der Buchungen sichtbar, nicht nur neue."
+
+#. module: wb_voip_kampagne
 #. odoo-javascript
 #: code:addons/wb_voip_kampagne/static/src/steuerung/listen_steuerung.xml:0
 msgid "Skip"
@@ -1516,6 +1545,11 @@ msgstr "Zustand"
 #: model_terms:ir.ui.view,arch_db:wb_voip_kampagne.liste_view_form_statistik
 msgid "Statistics"
 msgstr "Auswertung"
+
+#. module: wb_voip_kampagne
+#: model_terms:ir.ui.view,arch_db:wb_voip_kampagne.res_config_settings_view_form_wb_voip_kampagne
+msgid "Statistics per agent"
+msgstr "Auswertung je Agent"
 
 #. module: wb_voip_kampagne
 #: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_liste__anrufzeit_so
@@ -1900,6 +1934,11 @@ msgstr "Webhook-URL erzeugt"
 #: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_liste__webhook_aktiv
 msgid "Webhook active"
 msgstr "Webhook aktiv"
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_crm_lead__wb_voip_kampagne_eingang_text
+msgid "Webhook details"
+msgstr "Angaben aus dem Webhook"
 
 #. module: wb_voip_kampagne
 #: model:ir.model,name:wb_voip_kampagne.model_wb_voip_kampagne_webhook_feld

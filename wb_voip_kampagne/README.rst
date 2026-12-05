@@ -38,9 +38,12 @@ the phone" is not a consent type.
 
 * Cold calls to consumers need prior, express consent (§ 7 (2) no. 1 UWG). "Existing customer" and "presumed
   B2B interest" are only valid for companies (or contacts of a company); for consumers they are refused.
-  Keep the consent wording and its source: the module stores them on the opportunity (tracked) and, after the
-  opportunity is deleted, a minimal evidence (number only as a hash, time, wording, source) for five years
-  after the consent date (§ 7a UWG). A cron deletes it afterwards.
+  Keep the consent wording and its source: the module stores type, date, wording and source on the opportunity
+  (tracked in the chatter). Before a consent is overwritten (by hand or by a new webhook submission) and when the
+  opportunity is deleted, it keeps a minimal evidence (number only as a keyed hash, type, time, wording, source)
+  for five years after the consent or its last use, whichever is later (§ 7a UWG); every booking and every call
+  of the number extends it. A cron deletes it afterwards. A new consent type without a date gets the time of the
+  change; "None" has no date.
 * **Never suppress the caller number.** Advertising calls with a suppressed number are prohibited and can be
   fined. Make sure that the PBX trunk sends the number; the module does not check it.
 * The do-not-call list (Configuration › "Do-not-call list") holds normalised numbers per company. "Do not call
@@ -55,16 +58,21 @@ Leads (e.g. from social-media ads) arrive by ``POST`` to a secret URL per list:
 (``application/x-www-form-urlencoded``). Open the tab "Webhook" of the list, press "Generate webhook URL" and
 copy the URL; it is shown only once and only a hash is stored.
 
-* The URL contains the secret: treat it like a password. If it leaks (for example into access or proxy logs of
-  the sender or of a proxy in front of Odoo), press "Generate new webhook URL"; the old URL stops working.
+* The URL contains the secret: treat it like a password. Odoo's own access log shows the path masked
+  (``/wb_voip/kampagne/eingang/***``); logs of the sender or of a proxy in front of Odoo are not masked. If the URL
+  leaks, press "Generate new webhook URL"; the old URL stops working.
 * The reply is always ``{"ok": true}`` or ``{"ok": false}`` with status 200, 400, 404, 413, 429 or 500, never
   details. Limits: 64 KiB per request, 200 fields, 60 requests per minute per list and 20 per IP.
-  ``multipart/form-data`` is not accepted (400).
+  ``multipart/form-data`` is not accepted (400). Control characters (except tab and line breaks) are removed
+  from field names and values.
 * Without a mapping an incoming field is used if it carries the name of the target: ``vorname``, ``nachname``,
   ``name``, ``telefon``, ``email``, ``firma``, ``einwilligung_art``, ``einwilligung_text``, ``einwilligung_zeit``,
   ``utm_source``, ``utm_campaign``, ``notiz``. The tab "Webhook" maps other names (e.g. ``full_name`` to
-  ``name``). Fields without a target are appended to the description of the lead; the request needs a phone
-  number or an email address, otherwise it is refused (400).
+  ``name``). The note and fields without a target go to "Webhook details" on the opportunity, readable by managers
+  only and shown to the agent who holds the lead on the card; when a closing code hands the lead to a seller they
+  are appended to the description (they may contain special-category data, and opportunities without a seller
+  are visible to all agents). A submission for an opportunity that already has a seller goes to the description
+  directly. The request needs a phone number or an email address, otherwise it is refused (400).
 * ``einwilligung_art`` takes ``ausdruecklich``, ``bestandskunde`` or ``b2b_mutmasslich``; anything else, or
   nothing, falls back to the list's "Consent without information" (default none, so such leads are not dialled).
   ``einwilligung_text`` (the wording of the consent the person agreed to) and ``einwilligung_zeit`` (ISO 8601 or
@@ -74,9 +82,12 @@ copy the URL; it is shown only once and only a hash is stored.
   (Configuration › "Webhook intake", managers; it holds the result, the lead and a keyed IP hash, no names, numbers or raw IP addresses).
 * Contacts are never modified. A contact is found by phone number or email; if an email matches but the number
   differs, the lead is created without a contact and gets the hint "Possible duplicate contact."; a manager
-  links it by hand. A second submission for a lead that is still on the list adds only a note. A lead whose entry
-  was removed from the list is **not** reopened by a new submission; only a note is added, and the manager
-  decides.
+  links it by hand. A second submission for a lead that is still on the list adds only a note (and a new valid
+  consent, see above). If its entry is **exhausted** and the submission brings a valid consent other than "None",
+  the entry is reopened: open, attempts reset, without the waiting time of the number. A lead whose entry was
+  **removed** from the list is **not** reopened; only a note is added, and the manager decides.
+* Parallel submissions of the same person without an idempotency key are serialised per list and number/email,
+  so they do not create two opportunities.
 
 Example for Meta Lead Ads (Zapier or Make)
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -119,11 +130,12 @@ Rights
 ------
 
 * Group "WB VoIP Campaigns: Agent" fetches and calls leads and implies the WB VoIP user group and the sales
-  group "Sales: Own Documents Only". Agents can read all entries of their lists, including the numbers. They see an
+  group "Sales › User: Own Documents Only". Agents can read all entries of their lists, including the numbers, but
+  not the do-not-call list or the waiting times of numbers. They see an
   opportunity only while they hold the edit lock or are responsible for its callback (plus what the CRM
   record rules allow anyway, e.g. opportunities without a salesperson).
 * Group "WB VoIP Campaigns: Manager" maintains lists, groups, closing codes and the do-not-call list, reads the
-  statistics and implies "Sales: All Documents" (all leads). With ``sale`` installed this means managers see all quotations
+  statistics and implies "Sales › User: All Documents" (all leads). With ``sale`` installed this means managers see all quotations
   and orders as well.
 * Lists are separated per company; a lead without a company that appears in the lists of several companies is
   protected only by the per-number lock.
@@ -139,6 +151,10 @@ Power mode and skipping
 * "Skip" in preview mode takes no reason (free text would end up in the opportunity). A released or skipped entry
   is deferred for 10 minutes so that it is not offered again immediately.
 * The edit lock lasts 10 minutes without action and is renewed every 4 minutes while the card is open.
+* Right before dialling (preview "Call", end of the power countdown, "Now") the workplace asks the server whether
+  the agent still holds the lead and may call it; otherwise, and while another call is running, it does not dial.
+* A callback creates an activity for the agent. Booking the callback marks it done; if the callback returns to the
+  pool unanswered or the entry is removed, the activity is deleted.
 * The phone of the agent runs in one Odoo tab (the softphone tab); other tabs ask to work there.
 
 Workplace variants
@@ -159,9 +175,9 @@ the PBX call list, but that source is chosen only when the module is updated (``
 * The objection frequency is counted per script of the list, not per list; lists with the same script share it.
 * One row per booked result is kept in ``wb.voip.kampagne.buchung`` and deleted after ``wb_voip_kampagne.buchung_tage``
   days (system parameter, default 365; invalid values count as 365).
-* **Per-agent analysis** needs the company switch ``wb_voip_kampagne_agent_auswertung`` (off by default; it
-  has no field in the settings yet and is set on the company record by an administrator). Without it the
-  statistics contain no agent. A list with a single agent is identifiable even without the switch (its
+* **Per-agent analysis** needs the company switch "Statistics per agent" in Settings › WB VoIP › "Call lists"
+  (administrators only, off by default). Without it the statistics contain no agent; once switched on, the
+  per-agent data of the whole retention period of the bookings becomes visible, not only new data. A list with a single agent is identifiable even without the switch (its
   numbers are that agent's numbers). In Germany a performance evaluation of individuals is a technical means of
   monitoring and needs the works council's consent (§ 87 (1) no. 6 BetrVG); the same holds under the GDPR for
   the legal basis. Agree on the use before switching it on and before building lists for single agents.
@@ -169,8 +185,10 @@ the PBX call list, but that source is chosen only when the module is updated (``
 Known limits
 ------------
 
-* Free fields of the webhook are only appended to the description of the lead; they do not preset script
-  answers.
+* Free fields of the webhook do not preset script answers.
+* If the licence expires during a running call, the result cannot be booked ("License expired."); the edit lock
+  then ends with the cron after at most 10 minutes and the entry returns to the pool without a counted attempt.
+* A seller assigned by hand (not by a closing code) does not see "Webhook details"; a manager copies them if needed.
 * Callbacks use working days (Mon-Fri): a callback that is one working day overdue returns to the pool.
 * Answers to special-category questions of the script (Art. 9 GDPR) follow the rules of ``wb_voip_skript``.
 
