@@ -1,10 +1,13 @@
+from unittest.mock import patch
+
 from odoo.exceptions import AccessError, UserError
 from odoo.tests import tagged
+from odoo.tools import mute_logger
 
 from odoo.addons.wb_voip_transkript.models import MAX_DAUER_MIN_STANDARD, STUECK_S
 
 from .fake_adapter import CODE_ZUSAMMENFASSER
-from .test_ablauf import AblaufBasis
+from .test_ablauf import LOGGER, AblaufBasis
 
 PROTOKOLL = 'wb.voip.protokoll'
 TITEL = 'AI summary (generated automatically, please review)'
@@ -204,3 +207,78 @@ class TestDiktat(AblaufBasis):
         gespraech = self._aufnehmen()
         with self.assertRaises(UserError):
             self._uebernehmen(gespraech)
+
+    # --- Verwerfen ---
+
+    def _verwerfen(self, auftrag, user=None):
+        return auftrag.with_user(user or self.user_t).wb_voip_transkript_diktat_verwerfen()
+
+    def _diktat_reste(self, auftrag):
+        """Return the stored contents of ``auftrag`` that discarding must delete."""
+        auftrag.invalidate_recordset()
+        anhaenge = self.env['ir.attachment'].search([('res_model', '=', 'wb.voip.transkript.auftrag'),
+                                                     ('res_id', '=', auftrag.id)])
+        return {
+            'ergebnis_roh': auftrag.ergebnis_roh, 'zusammenfassung': auftrag.zusammenfassung,
+            'aufgaben_json': auftrag.aufgaben_json, 'transkript': auftrag.transkript_attachment_id,
+            'anhaenge': anhaenge,
+        }
+
+    def test_diktat_verwerfen_besitzer(self):
+        auftrag = self._diktieren()
+        self.assertTrue(auftrag.ergebnis_roh)
+        self.assertTrue(auftrag.aufgaben_json)
+        ansicht, = self._ansicht()
+        self.assertTrue(ansicht['darf_verwerfen'])
+        self.assertEqual(self._verwerfen(auftrag), {'zustand': 'widerrufen'})
+        self.assertEqual(auftrag.zustand, 'widerrufen')
+        self.assertFalse(any(self._diktat_reste(auftrag).values()), self._diktat_reste(auftrag))
+        self.assertTrue(auftrag.ton_geloescht_am)
+        # Protokoll unberührt, Cron wendet nichts mehr an, Übernahme nicht mehr möglich
+        self.assertNotIn(TITEL, str(self.protokoll.beschreibung))
+        self.Auftrag._cron_anwenden()
+        self.assertEqual(auftrag.zustand, 'widerrufen')
+        with self.assertRaises(UserError):
+            self._uebernehmen(auftrag)
+        # zweiter Aufruf harmlos
+        self.assertEqual(self._verwerfen(auftrag), {'zustand': 'widerrufen'})
+        ansicht, = self._ansicht()
+        self.assertFalse(ansicht['darf_verwerfen'])
+
+    def test_diktat_verwerfen_fremd_und_manager(self):
+        auftrag = self._diktieren()
+        with self.assertRaises(AccessError):
+            self._verwerfen(auftrag, user=self.user_a)
+        self.assertEqual(auftrag.zustand, 'zusammengefasst')
+        self.assertTrue(auftrag.ergebnis_roh)
+        # Transkript-Manager der Firma darf verwerfen
+        self.assertEqual(self._verwerfen(auftrag, user=self.user_tm), {'zustand': 'widerrufen'})
+        self.assertFalse(auftrag.ergebnis_roh)
+
+    def test_diktat_verwerfen_ohne_protokoll(self):
+        auftrag = self._diktieren()
+        self.protokoll.unlink()
+        self.assertFalse(auftrag.protokoll_id)
+        self.assertEqual(self._verwerfen(auftrag), {'zustand': 'widerrufen'})
+        self.assertFalse(any(self._diktat_reste(auftrag).values()))
+
+    def test_diktat_verwerfen_nicht_nach_uebernahme_und_nur_diktat(self):
+        auftrag = self._diktieren()
+        self._uebernehmen(auftrag)
+        with self.assertRaises(UserError):
+            self._verwerfen(auftrag)
+        self.assertEqual(auftrag.zustand, 'angewendet')
+        gespraech = self._aufnehmen()
+        with self.assertRaises(UserError):
+            self._verwerfen(gespraech)
+
+    def test_diktat_zweite_bestaetigung_im_backoff(self):
+        auftrag = self._diktieren()
+        # Anwenden scheitert vorübergehend: bestätigt, Zustand bleibt, Cron wiederholt
+        with patch.object(type(self.Auftrag), '_anwenden', side_effect=RuntimeError('kaputt')), \
+                mute_logger(LOGGER):
+            self.assertEqual(self._uebernehmen(auftrag), {'zustand': 'zusammengefasst'})
+        self.assertTrue(auftrag.bestaetigt_am)
+        self.assertTrue(auftrag.naechster_versuch)
+        # zweite Bestätigung meldet nur den Zustand
+        self.assertEqual(self._uebernehmen(auftrag), {'zustand': 'zusammengefasst'})

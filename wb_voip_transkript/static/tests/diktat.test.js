@@ -90,6 +90,56 @@ test("diktat stoppt bei höchstdauer", async () => {
     await welt.uhr.vorspulen(0);
     expect(welt.log).toInclude("server:ende:max_dauer");
     expect(welt.lauf.state.laeuft).toBe(false);
+    // der Benutzer erfährt, warum das Diktat endete
+    expect(welt.lauf.state.hinweis).toInclude("Maximum dictation length");
+});
+
+/** Promise mit Auflöser von außen. */
+function aufschub() {
+    let aufloesen;
+    const promise = new Promise((resolve) => {
+        aufloesen = resolve;
+    });
+    return { promise, aufloesen };
+}
+
+test("unmount während start gibt mikrofon frei", async () => {
+    const welt = diktatWelt();
+    const mikro = aufschub();
+    welt.lauf._mikrofonHolen = () => mikro.promise;
+    const start = welt.lauf.starten(5);
+    // Formular geschlossen, während der Browser noch nach dem Mikrofon fragt
+    await welt.lauf.stoppen();
+    mikro.aufloesen({ name: "mikrofon", getAudioTracks: () => [welt.mikroSpur] });
+    expect(await start).toEqual({ abgebrochen: true });
+    expect(welt.orm.zaehle("wb_voip_transkript_diktat_starten")).toBe(0);
+    expect(welt.Recorder.alle.length).toBe(0);
+    expect(welt.mikroSpur.gestoppt).toBe(true);
+    expect(welt.ctx.geschlossen).toBe(true);
+    expect(welt.lauf.state.laeuft).toBe(false);
+    expect(welt.lauf.state.startet).toBe(false);
+    // keine Uhr läuft weiter
+    expect(welt.uhr.anzahlTimer).toBe(0);
+});
+
+test("abbruch während server-start beendet den auftrag", async () => {
+    const welt = diktatWelt();
+    const server = aufschub();
+    welt.orm.antworten["wb.voip.protokoll.wb_voip_transkript_diktat_starten"] = () => server.promise;
+    const start = welt.lauf.starten(5);
+    await welt.uhr.vorspulen(0);
+    welt.lauf.stoppen();
+    server.aufloesen({ auftrag_id: 602, token: "tok", format: "mix", stueck_s: 10, max_dauer_s: 60 });
+    expect(await start).toEqual({ abgebrochen: true });
+    expect(welt.Recorder.alle.length).toBe(0);
+    expect(welt.log).toEqual(["server:ende:stopp"]);
+    expect(welt.orm.letzter("wb_voip_transkript_ende").args).toEqual([602, "stopp"]);
+    expect(welt.mikroSpur.gestoppt).toBe(true);
+    expect(welt.ctx.geschlossen).toBe(true);
+    // danach lässt sich neu starten
+    await welt.lauf.starten(5);
+    expect(welt.lauf.state.laeuft).toBe(true);
+    await welt.lauf.stoppen();
 });
 
 test("diktat ohne server-start gibt mikrofon frei", async () => {
@@ -159,4 +209,36 @@ test("diktat-vorschau und übernehmen nach bestätigung", async () => {
     expect(".o_wb_voip_transkript_vorschau").toHaveCount(0);
     expect(".o_wb_voip_transkript_diktat_uebernehmen").toHaveCount(0);
     expect(queryAll(".o_wb_voip_transkript_ergebnis_zustand")[0]).toHaveText("Applied");
+});
+
+test("diktat verwerfen nach rückfrage", async () => {
+    const aufrufe = [];
+    let verworfen = false;
+    onRpc("wb.voip.protokoll", "wb_voip_transkript_ergebnisse", () => [
+        verworfen
+            ? diktatErgebnis({
+                  zustand: "widerrufen",
+                  zustand_text: "Revoked",
+                  darf_uebernehmen: false,
+                  darf_verwerfen: false,
+                  vorschau: false,
+              })
+            : diktatErgebnis({ darf_verwerfen: true }),
+    ]);
+    onRpc("wb.voip.transkript.auftrag", "wb_voip_transkript_diktat_verwerfen", ({ args }) => {
+        aufrufe.push(args);
+        verworfen = true;
+        return { zustand: "widerrufen" };
+    });
+    await mountWithCleanup(ErgebnisVorschlaege, { props: { protokollId: 5 } });
+    await animationFrame();
+    await click(".o_wb_voip_transkript_diktat_verwerfen");
+    await animationFrame();
+    // erst nach Bestätigung im Dialog
+    expect(aufrufe).toEqual([]);
+    await click(".modal-footer .btn-primary");
+    await animationFrame();
+    expect(aufrufe).toEqual([[[9]]]);
+    expect(".o_wb_voip_transkript_vorschau").toHaveCount(0);
+    expect(".o_wb_voip_transkript_diktat_verwerfen").toHaveCount(0);
 });

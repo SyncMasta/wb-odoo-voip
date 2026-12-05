@@ -19,10 +19,14 @@
                                  class="o_wb_voip_transkript_vorschau_anfang" t-esc="zeile"/>
                         </div>
                     </div>
-                    <button type="button" class="o_wb_voip_transkript_diktat_uebernehmen btn btn-sm btn-primary mb-2"
+                    <button type="button" class="o_wb_voip_transkript_diktat_uebernehmen btn btn-sm btn-primary mb-2 me-2"
                             t-att-disabled="state.laeuft"
                             t-on-click="() => this.diktatUebernehmen(ergebnis)">Apply dictation to call log</button>
                 </t>
+                <button t-if="ergebnis.darf_verwerfen" type="button"
+                        class="o_wb_voip_transkript_diktat_verwerfen btn btn-sm btn-secondary mb-2"
+                        t-att-disabled="state.laeuft"
+                        t-on-click="() => this.diktatVerwerfen(ergebnis)">Discard dictation</button>
                 <t t-if="ergebnis.aufgaben.length">
                     <div class="small text-muted mb-1">Suggested tasks (generated automatically, please review)</div>
                     <ul class="list-unstyled mb-2">

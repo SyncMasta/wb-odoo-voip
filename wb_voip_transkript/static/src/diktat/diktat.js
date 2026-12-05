@@ -14,6 +14,8 @@ import { aufnahmeAufbauen } from "../recorder";
 
 // Fallback, falls der Server keine Stücklänge nennt (Konstante STUECK_S auf dem Server)
 const STUECK_S_STANDARD = 10;
+// Merker für einen Abbruch während des Starts (kein Fehler für den Benutzer)
+const ABGEBROCHEN = Symbol("diktat-abgebrochen");
 
 /** Fehlertext eines RPC oder einer Ausnahme. */
 function fehlertext(fehler) {
@@ -79,7 +81,8 @@ export class DiktatLauf {
     /**
      * Starts a dictation for call log ``protokollId``.
      *
-     * @returns {Promise<{auftragId: number}>}
+     * @returns {Promise<{auftragId?: number, abgebrochen?: boolean}>}  ``abgebrochen`` if
+     *     ``stoppen()`` was called while starting (microphone released, job ended)
      */
     async starten(protokollId) {
         if (this._lauf) {
@@ -93,12 +96,21 @@ export class DiktatLauf {
         this.state.startet = true;
         this.state.hinweis = null;
         let antwort;
+        // Abbruch während des Starts (Formular/Popup geschlossen): nach jedem await prüfen, damit
+        // nie eine Aufnahme ohne sichtbare Oberfläche weiterläuft
+        const pruefen = () => {
+            if (lauf.abgebrochen) {
+                throw ABGEBROCHEN;
+            }
+        };
         try {
             lauf.mikrofon = await this._mikrofonHolen();
+            pruefen();
             antwort = await this.orm.call("wb.voip.protokoll", "wb_voip_transkript_diktat_starten", [
                 [protokollId],
             ]);
             lauf.auftragId = antwort.auftrag_id;
+            pruefen();
             lauf.token = antwort.token;
             lauf.maxDauerS = antwort.max_dauer_s;
             lauf.handle = aufnahmeAufbauen({
@@ -112,13 +124,19 @@ export class DiktatLauf {
                 ...(this._Recorder ? { Recorder: this._Recorder } : {}),
             });
         } catch (fehler) {
-            this._lauf = null;
+            if (this._lauf === lauf) {
+                this._lauf = null;
+            }
             this.state.startet = false;
             mikrofonFreigeben(lauf.mikrofon);
             await Promise.resolve(ctx.close?.()).catch(() => {});
             if (lauf.auftragId) {
-                // Auftrag schon angelegt, Recorder ging nicht: ohne Ton wird er „abgebrochen“
+                // Auftrag schon angelegt, aber abgebrochen oder Recorder ging nicht: ohne Ton wird er
+                // „abgebrochen“
                 await this._endeMelden(lauf.auftragId, "stopp");
+            }
+            if (fehler === ABGEBROCHEN) {
+                return { abgebrochen: true };
             }
             throw fehler;
         }
@@ -127,10 +145,15 @@ export class DiktatLauf {
         return { auftragId: lauf.auftragId };
     }
 
-    /** Ends the dictation; repeated calls share the first end. */
+    /** Ends the dictation; repeated calls share the first end. During the start it aborts it. */
     stoppen(grund = "stopp") {
         const lauf = this._lauf;
-        if (!lauf?.handle) {
+        if (!lauf) {
+            return Promise.resolve();
+        }
+        if (!lauf.handle) {
+            // Start läuft noch (Mikrofon-Dialog, Server): starten() räumt nach dem nächsten await auf
+            lauf.abgebrochen = true;
             return Promise.resolve();
         }
         lauf.ende ||= this._beenden(lauf, grund);
@@ -145,6 +168,7 @@ export class DiktatLauf {
         }
         this.state.sekunden++;
         if (lauf.maxDauerS && this.state.sekunden >= lauf.maxDauerS) {
+            this.state.hinweis = _t("Maximum dictation length reached – the dictation was stopped and saved.");
             this.stoppen("max_dauer");
         }
     }
@@ -235,6 +259,10 @@ export class DiktatKnopf extends Component {
 
     async stoppen() {
         await this.lauf.stoppen("stopp");
+        if (this.state.hinweis) {
+            // Hochladen oder Ende gescheitert: der Hinweis steht schon neben dem Knopf
+            return;
+        }
         this.notification.add(
             _t("Dictation saved. The result appears here for review when it is ready."),
             { type: "info" }

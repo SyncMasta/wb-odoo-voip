@@ -17,11 +17,15 @@ from odoo.addons.wb_voip.tools.rechte import nur_voip_benutzer
 from . import PRODUKT_CODE, STUECK_S
 from .adapter import TranskriptFehler
 from .aufnahme import GRUPPE_BENUTZER
+from .auftrag import WIDERRUF_ERLAUBT
 from .auftrag_anwenden import BUS_FERTIG
+from .res_partner import GRUPPE_MANAGER
 from .zusammenfasser import SPRECHER_MITARBEITER
 
 # Diktat: nur das eigene Mikrofon, eine gemischte Spur
 DIKTAT_FORMAT = 'mix'
+# Zustände, in denen die Ergebnisansicht „Diktat verwerfen“ anbietet (nicht während der Aufnahme)
+VERWERFEN_ANZEIGEN = tuple(zustand for zustand in WIDERRUF_ERLAUBT if zustand not in ('einwilligung', 'aufnahme'))
 
 
 class WbVoipTranskriptAuftragDiktat(models.Model):
@@ -101,8 +105,49 @@ class WbVoipTranskriptAuftragDiktat(models.Model):
         darf = (self.art == 'diktat' and self.zustand == 'zusammengefasst' and not self.bestaetigt_am
                 and self.user_id == self.env.user)
         vorschau = self._vorschau() if darf else False
-        daten.update({'art': self.art, 'darf_uebernehmen': bool(vorschau), 'vorschau': vorschau})
+        daten.update({'art': self.art, 'darf_uebernehmen': bool(vorschau), 'vorschau': vorschau,
+                      'darf_verwerfen': self._darf_verwerfen() and self.zustand in VERWERFEN_ANZEIGEN})
         return daten
+
+    def _darf_verwerfen(self):
+        """Return True if the caller may discard this job as a dictation: owner or transcript
+        manager, dictation not applied (the record rules decide what the caller sees)."""
+        self.ensure_one()
+        return (self.art == 'diktat' and self.zustand != 'angewendet'
+                and (self.user_id == self.env.user or self.env.user.has_group(GRUPPE_MANAGER)))
+
+    # --- Verwerfen ---
+
+    @nur_voip_benutzer
+    def wb_voip_transkript_diktat_verwerfen(self):
+        """Discard this dictation: delete audio, transcript, summary, tasks and the stored result
+        (also at the provider), state ``widerrufen``. Works without call log (deleted).
+
+        Only the dictating user or a transcript manager of its company. No licence check: deleting
+        must always work (Art. 17 GDPR). Repeating it changes nothing; an applied dictation is
+        part of the call log and is not discarded here.
+
+        :return: ``{'zustand': <state of the job>}``
+        """
+        self.ensure_one()
+        # Datensatzregeln: Benutzer eigene, Manager alle der Firma
+        self.check_access('read')
+        if self.art != 'diktat':
+            raise UserError(self.env._("Only a dictation can be discarded here."))
+        if self.user_id != self.env.user and not self.env.user.has_group(GRUPPE_MANAGER):
+            raise AccessError(self.env._("This is not your dictation."))
+        # sudo: Ton, Ergebnis und Serverfelder löschen wie beim Widerruf; Art, Besitz bzw.
+        # Manager-Rolle und Datensatzregeln oben geprüft
+        auftrag = self.sudo()
+        if auftrag.zustand == 'widerrufen':
+            return {'zustand': auftrag.zustand}
+        if auftrag.zustand == 'angewendet':
+            raise UserError(self.env._(
+                "The dictation has already been applied to the call log. Edit the call log instead."))
+        auftrag._widerrufen()
+        auftrag.message_post(body=self.env._("Dictation discarded by %s.", self.env.user.name),
+                             subtype_xmlid='mail.mt_note')
+        return {'zustand': auftrag.zustand}
 
     # --- Übernahme ---
 
@@ -131,9 +176,10 @@ class WbVoipTranskriptAuftragDiktat(models.Model):
         # sudo: Serverfelder und Anwenden; Besitz, Art und Schreibrecht oben geprüft
         auftrag = self.sudo()
         auftrag._sperren()
-        if auftrag.zustand == 'angewendet':
+        if auftrag.zustand == 'angewendet' or auftrag.bestaetigt_am:
+            # schon bestätigt (Anwenden ggf. noch im Backoff des Crons): nur den Zustand melden
             return {'zustand': auftrag.zustand}
-        if auftrag.zustand != 'zusammengefasst' or auftrag.bestaetigt_am:
+        if auftrag.zustand != 'zusammengefasst':
             raise UserError(self.env._("The dictation is not ready to be applied yet."))
         auftrag.write({'bestaetigt_am': fields.Datetime.now()})
         # sofort anwenden; schlägt es vorübergehend fehl, wiederholt der Cron mit Backoff

@@ -5,6 +5,7 @@
 // Zusammenfassung, Anfang des Transkripts als Text); erst „Diktat übernehmen“ schreibt ins Protokoll.
 
 import { Component, markup, onWillStart, onWillUnmount, useState } from "@odoo/owl";
+import { ConfirmationDialog } from "@web/core/confirmation_dialog/confirmation_dialog";
 import { _t } from "@web/core/l10n/translation";
 import { useService } from "@web/core/utils/hooks";
 
@@ -26,6 +27,7 @@ export class ErgebnisVorschlaege extends Component {
     setup() {
         this.orm = useService("orm");
         this.bus = useService("bus_service");
+        this.dialog = useService("dialog");
         // auswahl: "<auftrag>:<index>" → true
         this.state = useState({ ergebnisse: [], auswahl: {}, laeuft: false, fehler: false });
         this._beiFertig = (nutzlast) => {
@@ -95,6 +97,34 @@ export class ErgebnisVorschlaege extends Component {
             ]);
             await this.laden();
             this.props.onFertig?.();
+        } catch (fehler) {
+            this.state.fehler = fehlertext(fehler);
+        } finally {
+            this.state.laeuft = false;
+        }
+    }
+
+    /** Fragt nach und verwirft das Diktat (Ton, Transkript, Zusammenfassung, Vorschläge). */
+    diktatVerwerfen(ergebnis) {
+        if (!ergebnis.darf_verwerfen || this.state.laeuft) {
+            return;
+        }
+        this.dialog.add(ConfirmationDialog, {
+            body: _t("Discard this dictation? Its transcript, summary and task suggestions are deleted."),
+            confirmLabel: _t("Discard dictation"),
+            confirm: () => this._verwerfen(ergebnis),
+            cancel: () => {},
+        });
+    }
+
+    async _verwerfen(ergebnis) {
+        this.state.laeuft = true;
+        this.state.fehler = false;
+        try {
+            await this.orm.call("wb.voip.transkript.auftrag", "wb_voip_transkript_diktat_verwerfen", [
+                [ergebnis.id],
+            ]);
+            await this.laden();
         } catch (fehler) {
             this.state.fehler = fehlertext(fehler);
         } finally {

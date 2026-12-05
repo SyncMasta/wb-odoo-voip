@@ -2294,3 +2294,40 @@ msgstr "KI-Diktat"
 #: code:addons/wb_voip_transkript/static/src/ergebnis/ergebnis.xml:0
 msgid "Apply dictation to call log"
 msgstr "Diktat ins Protokoll übernehmen"
+
+#. module: wb_voip_transkript
+#. odoo-python
+#: code:addons/wb_voip_transkript/models/diktat.py:0
+msgid "Only a dictation can be discarded here."
+msgstr "Nur ein Diktat kann hier verworfen werden."
+
+#. module: wb_voip_transkript
+#. odoo-python
+#: code:addons/wb_voip_transkript/models/diktat.py:0
+msgid "The dictation has already been applied to the call log. Edit the call log instead."
+msgstr "Das Diktat wurde bereits ins Protokoll übernommen. Bitte ändern Sie stattdessen das Protokoll."
+
+#. module: wb_voip_transkript
+#. odoo-python
+#: code:addons/wb_voip_transkript/models/diktat.py:0
+msgid "Dictation discarded by %s."
+msgstr "Diktat verworfen von %s."
+
+#. module: wb_voip_transkript
+#. odoo-javascript
+#: code:addons/wb_voip_transkript/static/src/diktat/diktat.js:0
+msgid "Maximum dictation length reached – the dictation was stopped and saved."
+msgstr "Höchstdauer des Diktats erreicht – das Diktat wurde beendet und gespeichert."
+
+#. module: wb_voip_transkript
+#. odoo-javascript
+#: code:addons/wb_voip_transkript/static/src/ergebnis/ergebnis.js:0
+msgid "Discard this dictation? Its transcript, summary and task suggestions are deleted."
+msgstr "Dieses Diktat verwerfen? Transkript, Zusammenfassung und Aufgabenvorschläge werden gelöscht."
+
+#. module: wb_voip_transkript
+#. odoo-javascript
+#: code:addons/wb_voip_transkript/static/src/ergebnis/ergebnis.xml:0
+#: code:addons/wb_voip_transkript/static/src/ergebnis/ergebnis.js:0
+msgid "Discard dictation"
+msgstr "Diktat verwerfen"
