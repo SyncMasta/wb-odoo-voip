@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-    <!-- Benutzerformular der Administration: Freigabe nach Einweisung (der Benutzer selbst ändert sie nicht) -->
+    <!-- Benutzerformular der Administration: Freigabe nur anzeigen, gesetzt wird sie unter
+         Transcripts › User releases (Servermethode, nur Transkript-Manager) -->
     <record id="res_users_view_form_wb_voip_transkript" model="ir.ui.view">
         <field name="name">res.users.form.wb_voip_transkript</field>
         <field name="model">res.users</field>
@@ -9,10 +10,66 @@
             <xpath expr="//page[@name='wb_voip']" position="inside">
                 <group string="Call recording" name="wb_voip_transkript"
                        groups="wb_voip_transkript.group_wb_voip_transkript_manager,base.group_system">
-                    <field name="wb_voip_transkript_einweisung_am"/>
-                    <field name="wb_voip_transkript_freigabe"/>
+                    <field name="wb_voip_transkript_einweisung_am" readonly="1"/>
+                    <field name="wb_voip_transkript_freigabe" readonly="1"/>
                 </group>
             </xpath>
         </field>
+    </record>
+
+    <!-- Assistent: Freigabe setzen oder entziehen -->
+    <record id="freigabe_assistent_view_form" model="ir.ui.view">
+        <field name="name">wb.voip.transkript.freigabe.assistent.form</field>
+        <field name="model">wb.voip.transkript.freigabe.assistent</field>
+        <field name="arch" type="xml">
+            <form>
+                <group>
+                    <field name="user_ids" widget="many2many_tags"/>
+                    <field name="an"/>
+                    <field name="einweisung_am" invisible="not an"/>
+                </group>
+                <div class="text-muted">
+                    Allow call recording only after the user was briefed on consent and data protection.
+                </div>
+                <footer>
+                    <button name="action_anwenden" type="object" string="Apply" class="btn-primary"/>
+                    <button string="Cancel" special="cancel" class="btn-secondary"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="freigabe_assistent_action" model="ir.actions.act_window">
+        <field name="name">Set release</field>
+        <field name="res_model">wb.voip.transkript.freigabe.assistent</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+    <!-- Übersicht für Manager: interne Benutzer mit Freigabe, nur lesen -->
+    <record id="freigabe_view_list" model="ir.ui.view">
+        <field name="name">res.users.list.wb_voip_transkript_freigabe</field>
+        <field name="model">res.users</field>
+        <field name="priority">100</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0" delete="0">
+                <header>
+                    <button name="%(freigabe_assistent_action)d" type="action" string="Set release"/>
+                </header>
+                <field name="name"/>
+                <field name="login"/>
+                <field name="wb_voip_transkript_einweisung_am"/>
+                <field name="wb_voip_transkript_freigabe"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="freigabe_action" model="ir.actions.act_window">
+        <field name="name">User releases</field>
+        <field name="res_model">res.users</field>
+        <field name="view_mode">list</field>
+        <field name="view_id" ref="freigabe_view_list"/>
+        <field name="domain">[('share', '=', False)]</field>
     </record>
 </odoo>

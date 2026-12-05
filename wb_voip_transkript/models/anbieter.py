@@ -1,4 +1,5 @@
-from odoo import fields, models
+from odoo import api, fields, models
+from odoo.exceptions import ValidationError
 
 
 class WbVoipTranskriptAnbieter(models.Model):
@@ -25,3 +26,13 @@ class WbVoipTranskriptAnbieter(models.Model):
         'res.company', string='Company', required=True, index=True,
         default=lambda self: self.env.company)
     standard = fields.Boolean(string='Default')
+
+    @api.constrains('standard', 'art', 'company_id')
+    def _check_standard_eindeutig(self):
+        # je Firma und Art höchstens ein Standard, sonst wäre die Auswahl beim Start zufällig
+        for anbieter in self.filtered('standard'):
+            if self.search_count([('id', '!=', anbieter.id), ('standard', '=', True),
+                                  ('art', '=', anbieter.art),
+                                  ('company_id', '=', anbieter.company_id.id)], limit=1):
+                raise ValidationError(self.env._(
+                    "There is already a default provider of this type for the company."))

@@ -1,6 +1,6 @@
 import psycopg2
 
-from odoo.exceptions import AccessError
+from odoo.exceptions import AccessError, ValidationError
 from odoo.tests import tagged
 from odoo.tools import mute_logger
 
@@ -70,3 +70,16 @@ class TestModelle(TranskriptCase):
         nachweis.sudo().write({'widerrufen_am': '2026-12-05 10:00:00', 'loeschen_ab': '2029-12-05'})
         self.assertTrue(nachweis.widerrufen_am)
         self.assertEqual(nachweis.art, 'muendlich_je_anruf')
+
+    def test_anbieter_ein_standard(self):
+        Anbieter = self.env['wb.voip.transkript.anbieter']
+        Anbieter.create({'name': 'A', 'art': 'transkription', 'standard': True})
+        # andere Art oder andere Firma: eigener Standard erlaubt
+        Anbieter.create({'name': 'B', 'art': 'zusammenfassung', 'standard': True})
+        firma_b = self.env['res.company'].create({'name': 'Standard Firma B'})
+        Anbieter.create({'name': 'C', 'art': 'transkription', 'standard': True, 'company_id': firma_b.id})
+        with self.assertRaises(ValidationError):
+            Anbieter.create({'name': 'D', 'art': 'transkription', 'standard': True})
+        d = Anbieter.create({'name': 'D', 'art': 'transkription'})
+        with self.assertRaises(ValidationError):
+            d.write({'standard': True})

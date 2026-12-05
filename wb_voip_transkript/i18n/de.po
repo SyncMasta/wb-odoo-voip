@@ -32,6 +32,13 @@ msgid "Adapter"
 msgstr "Adapter"
 
 #. module: wb_voip_transkript
+#: model_terms:ir.ui.view,arch_db:wb_voip_transkript.freigabe_assistent_view_form
+msgid ""
+"Allow call recording only after the user was briefed on consent and data "
+"protection."
+msgstr "Gesprächsaufnahme erst freigeben, wenn der Benutzer in Einwilligung und Datenschutz eingewiesen wurde."
+
+#. module: wb_voip_transkript
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_einwilligung__ansage_fassung
 msgid "Announcement version"
 msgstr "Fassung der Ansage"
@@ -45,6 +52,11 @@ msgstr "Angewendet"
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__angewendet_am
 msgid "Applied on"
 msgstr "Angewendet am"
+
+#. module: wb_voip_transkript
+#: model_terms:ir.ui.view,arch_db:wb_voip_transkript.freigabe_assistent_view_form
+msgid "Apply"
+msgstr "Anwenden"
 
 #. module: wb_voip_transkript
 #: model:ir.model.fields.selection,name:wb_voip_transkript.selection__res_partner__wb_voip_aufnahme_einwilligung__nachfragen
@@ -88,6 +100,7 @@ msgstr "Abgerechnete Minuten"
 
 #. module: wb_voip_transkript
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_res_users__wb_voip_transkript_einweisung_am
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_freigabe_assistent__einweisung_am
 msgid "Briefed on"
 msgstr "Eingewiesen am"
 
@@ -116,6 +129,7 @@ msgstr "Gesprächsaufnahme"
 
 #. module: wb_voip_transkript
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_res_users__wb_voip_transkript_freigabe
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_freigabe_assistent__an
 msgid "Call recording allowed"
 msgstr "Gesprächsaufnahme freigegeben"
 
@@ -124,6 +138,11 @@ msgstr "Gesprächsaufnahme freigegeben"
 #: code:addons/wb_voip_transkript/models/res_users.py:0
 msgid "Call recording can only be allowed after a briefing (enter its date)."
 msgstr "Die Gesprächsaufnahme kann erst nach einer Einweisung freigegeben werden (Datum eintragen)."
+
+#. module: wb_voip_transkript
+#: model_terms:ir.ui.view,arch_db:wb_voip_transkript.freigabe_assistent_view_form
+msgid "Cancel"
+msgstr "Abbrechen"
 
 #. module: wb_voip_transkript
 #: model:ir.model.fields.selection,name:wb_voip_transkript.selection__wb_voip_transkript_auftrag__zustand__abgebrochen
@@ -198,6 +217,7 @@ msgstr "Kontakt"
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_anbieter__create_uid
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__create_uid
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_einwilligung__create_uid
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_freigabe_assistent__create_uid
 msgid "Created by"
 msgstr "Erstellt von"
 
@@ -205,6 +225,7 @@ msgstr "Erstellt von"
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_anbieter__create_date
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__create_date
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_einwilligung__create_date
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_freigabe_assistent__create_date
 #: model_terms:ir.ui.view,arch_db:wb_voip_transkript.auftrag_view_list
 msgid "Created on"
 msgstr "Erstellt am"
@@ -236,6 +257,7 @@ msgstr "Diktat"
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_anbieter__display_name
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__display_name
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_einwilligung__display_name
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_freigabe_assistent__display_name
 msgid "Display Name"
 msgstr "Anzeigename"
 
@@ -266,6 +288,12 @@ msgid "Followers (Partners)"
 msgstr "Follower (Partner)"
 
 #. module: wb_voip_transkript
+#. odoo-python
+#: code:addons/wb_voip_transkript/models/res_users.py:0
+msgid "For transcript managers only."
+msgstr "Nur für Transkript-Manager."
+
+#. module: wb_voip_transkript
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__has_message
 msgid "Has Message"
 msgstr "Hat eine Nachricht"
@@ -276,6 +304,7 @@ msgstr "Hat eine Nachricht"
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_anbieter__id
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__id
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_einwilligung__id
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_freigabe_assistent__id
 msgid "ID"
 msgstr "ID"
 
@@ -291,9 +320,20 @@ msgid "If checked, some messages have a delivery error."
 msgstr "Falls markiert, weisen einige Nachrichten einen Zustellungsfehler auf."
 
 #. module: wb_voip_transkript
+#. odoo-python
+#: code:addons/wb_voip_transkript/models/res_users.py:0
+msgid "Invalid value for the release."
+msgstr "Ungültiger Wert für die Freigabe."
+
+#. module: wb_voip_transkript
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__message_is_follower
 msgid "Is Follower"
 msgstr "Ist Follower"
+
+#. module: wb_voip_transkript
+#: model:ir.ui.menu,name:wb_voip_transkript.menu_auftrag
+msgid "Jobs"
+msgstr "Aufträge"
 
 #. module: wb_voip_transkript
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_anbieter__sprache
@@ -304,6 +344,7 @@ msgstr "Sprache"
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_anbieter__write_uid
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__write_uid
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_einwilligung__write_uid
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_freigabe_assistent__write_uid
 msgid "Last Updated by"
 msgstr "Zuletzt aktualisiert von"
 
@@ -311,6 +352,7 @@ msgstr "Zuletzt aktualisiert von"
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_anbieter__write_date
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__write_date
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_einwilligung__write_date
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_freigabe_assistent__write_date
 msgid "Last Updated on"
 msgstr "Zuletzt aktualisiert am"
 
@@ -404,6 +446,19 @@ msgid "Only transcript managers change the recording consent."
 msgstr "Nur Transkript-Manager ändern die Einwilligung in die Aufnahme."
 
 #. module: wb_voip_transkript
+#. odoo-python
+#: code:addons/wb_voip_transkript/models/res_users.py:0
+msgid ""
+"Only transcript managers set the call recording release, under Transcripts ›"
+" User releases."
+msgstr "Die Freigabe der Gesprächsaufnahme setzen nur Transkript-Manager unter Transkripte › Freigaben."
+
+#. module: wb_voip_transkript
+#: model:ir.ui.menu,name:wb_voip_transkript.menu_anbieter
+msgid "Providers"
+msgstr "Anbieter"
+
+#. module: wb_voip_transkript
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__rating_ids
 msgid "Ratings"
 msgstr "Bewertungen"
@@ -470,6 +525,12 @@ msgid "Separate channels"
 msgstr "Getrennte Kanäle"
 
 #. module: wb_voip_transkript
+#: model:ir.actions.act_window,name:wb_voip_transkript.freigabe_assistent_action
+#: model_terms:ir.ui.view,arch_db:wb_voip_transkript.freigabe_view_list
+msgid "Set release"
+msgstr "Freigabe setzen"
+
+#. module: wb_voip_transkript
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__quelle
 msgid "Source"
 msgstr "Quelle"
@@ -502,10 +563,29 @@ msgid "Tasks (JSON)"
 msgstr "Aufgaben (JSON)"
 
 #. module: wb_voip_transkript
+#. odoo-python
+#: code:addons/wb_voip_transkript/models/res_users.py:0
+msgid "The briefing date cannot be in the future."
+msgstr "Das Datum der Einweisung darf nicht in der Zukunft liegen."
+
+#. module: wb_voip_transkript
+#. odoo-python
+#: code:addons/wb_voip_transkript/models/res_users.py:0
+msgid ""
+"The release can only be set for active internal users of your companies."
+msgstr "Die Freigabe lässt sich nur für aktive interne Benutzer Ihrer Firmen setzen."
+
+#. module: wb_voip_transkript
 #: model:ir.model.fields,help:wb_voip_transkript.field_res_users__wb_voip_transkript_freigabe
 msgid ""
 "The user may record and transcribe calls. Requires a documented briefing."
 msgstr "Der Benutzer darf Gespräche aufnehmen und transkribieren lassen. Setzt eine dokumentierte Einweisung voraus."
+
+#. module: wb_voip_transkript
+#. odoo-python
+#: code:addons/wb_voip_transkript/models/anbieter.py:0
+msgid "There is already a default provider of this type for the company."
+msgstr "Für diese Firma gibt es schon einen Standard-Anbieter dieser Art."
 
 #. module: wb_voip_transkript
 #: model:ir.model.constraint,message:wb_voip_transkript.constraint_wb_voip_transkript_auftrag_anbieter_extern_eindeutig
@@ -530,13 +610,11 @@ msgstr "Transkript"
 
 #. module: wb_voip_transkript
 #: model:ir.actions.act_window,name:wb_voip_transkript.auftrag_action
-#: model:ir.ui.menu,name:wb_voip_transkript.menu_auftrag
 msgid "Transcript jobs"
 msgstr "Transkript-Aufträge"
 
 #. module: wb_voip_transkript
 #: model:ir.actions.act_window,name:wb_voip_transkript.anbieter_action
-#: model:ir.ui.menu,name:wb_voip_transkript.menu_anbieter
 msgid "Transcript providers"
 msgstr "Transkript-Anbieter"
 
@@ -549,6 +627,11 @@ msgstr "Transkription"
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__anbieter_id
 msgid "Transcription provider"
 msgstr "Anbieter Transkription"
+
+#. module: wb_voip_transkript
+#: model:ir.ui.menu,name:wb_voip_transkript.menu_root
+msgid "Transcripts"
+msgstr "Transkripte"
 
 #. module: wb_voip_transkript
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_anbieter__art
@@ -580,6 +663,17 @@ msgid "User"
 msgstr "Benutzer"
 
 #. module: wb_voip_transkript
+#: model:ir.actions.act_window,name:wb_voip_transkript.freigabe_action
+#: model:ir.ui.menu,name:wb_voip_transkript.menu_freigabe
+msgid "User releases"
+msgstr "Freigaben"
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_freigabe_assistent__user_ids
+msgid "Users"
+msgstr "Benutzer"
+
+#. module: wb_voip_transkript
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_anbieter__nutzt_webhook
 msgid "Uses webhook"
 msgstr "Nutzt Webhook"
@@ -608,6 +702,11 @@ msgstr "WB VoIP Transcripts: Manager"
 #: model:ir.model,name:wb_voip_transkript.model_wb_voip_transkript_anbieter
 msgid "WB VoIP Transcripts: Provider"
 msgstr "WB VoIP Transcripts: Anbieter"
+
+#. module: wb_voip_transkript
+#: model:ir.model,name:wb_voip_transkript.model_wb_voip_transkript_freigabe_assistent
+msgid "WB VoIP Transcripts: Set user release"
+msgstr "WB VoIP Transcripts: Freigabe setzen"
 
 #. module: wb_voip_transkript
 #: model:res.groups,name:wb_voip_transkript.group_wb_voip_transkript_user

@@ -77,16 +77,102 @@ class TestRechte(TranskriptCase):
         self.assertEqual(anbieter.name, 'Anders')
         self.assertEqual(anbieter.sprache, 'de')
 
+    def _verwaltung(self):
+        """Return a user administrator without any transcript role."""
+        return self.env['res.users'].with_context(no_reset_password=True).create({
+            'name': 'Benutzerverwaltung', 'login': 'wb_voip_transkript_erp',
+            'group_ids': [(6, 0, [self.env.ref('base.group_user').id,
+                                  self.env.ref('base.group_erp_manager').id,
+                                  self.env.ref('base.group_partner_manager').id])]})
+
     def test_freigabe_nur_manager(self):
         with self.assertRaises(AccessError):
             self.user_t.with_user(self.user_t).write({'wb_voip_transkript_freigabe': False})
         with self.assertRaises(AccessError):
             self.user_t2.with_user(self.user_t2).write({'wb_voip_transkript_freigabe': True})
+        # auch die Benutzerverwaltung schreibt die Felder nicht direkt
+        verwaltung = self._verwaltung()
+        with self.assertRaises(AccessError):
+            self.user_t2.with_user(verwaltung).write({'wb_voip_transkript_einweisung_am': '2026-12-01'})
+        with self.assertRaises(AccessError):
+            self.user_t.with_user(verwaltung).write({'wb_voip_transkript_freigabe': False})
+        with self.assertRaises(AccessError):
+            self.env['res.users'].with_user(verwaltung).with_context(no_reset_password=True).create({
+                'name': 'Neu', 'login': 'wb_voip_transkript_neu2',
+                'wb_voip_transkript_einweisung_am': '2026-12-01'})
+        # unveränderte Werte (Formular speichert alles) sind keine Änderung
+        self.user_t.with_user(verwaltung).write({
+            'name': 'Transkript Benutzer', 'wb_voip_transkript_freigabe': True,
+            'wb_voip_transkript_einweisung_am': self.user_t.wb_voip_transkript_einweisung_am})
+        # Constraint gilt auch für den Superuser
         with self.assertRaises(ValidationError):
             self.user_t2.write({'wb_voip_transkript_freigabe': True})
-        self.user_t2.write({'wb_voip_transkript_einweisung_am': '2026-12-01',
-                            'wb_voip_transkript_freigabe': True})
+
+    def test_freigabe_setzen_methode(self):
+        # Manager setzt und entzieht die Freigabe über die Servermethode
+        self.user_t2.with_user(self.user_tm).wb_voip_transkript_freigabe_setzen(True, '2026-12-01')
         self.assertTrue(self.user_t2.wb_voip_transkript_freigabe)
+        self.assertEqual(str(self.user_t2.wb_voip_transkript_einweisung_am), '2026-12-01')
+        self.user_t2.with_user(self.user_tm).wb_voip_transkript_freigabe_setzen(False)
+        self.assertFalse(self.user_t2.wb_voip_transkript_freigabe)
+        self.assertTrue(self.user_t2.wb_voip_transkript_einweisung_am)
+        # Benutzer und Benutzerverwaltung nicht
+        with self.assertRaises(AccessError):
+            self.user_t2.with_user(self.user_t).wb_voip_transkript_freigabe_setzen(True, '2026-12-01')
+        with self.assertRaises(AccessError):
+            self.user_t2.with_user(self._verwaltung()).wb_voip_transkript_freigabe_setzen(True, '2026-12-01')
+        # ohne Einweisung keine Freigabe
+        neu = self.env['res.users'].with_context(no_reset_password=True).create({
+            'name': 'Ohne Einweisung', 'login': 'wb_voip_transkript_ohne'})
+        with self.assertRaises(ValidationError):
+            neu.with_user(self.user_tm).wb_voip_transkript_freigabe_setzen(True)
+        with self.assertRaises(ValidationError):
+            neu.with_user(self.user_tm).wb_voip_transkript_freigabe_setzen('ja', '2026-12-01')
+        # nur aktive interne Benutzer der eigenen Firmen
+        portal = self.env['res.users'].with_context(no_reset_password=True).create({
+            'name': 'Portal', 'login': 'wb_voip_transkript_portal',
+            'group_ids': [(6, 0, [self.env.ref('base.group_portal').id])]})
+        fremd = self.env['res.users'].with_context(no_reset_password=True).create({
+            'name': 'Fremd', 'login': 'wb_voip_transkript_fremd', 'company_id': self.firma_b.id,
+            'company_ids': [(6, 0, [self.firma_b.id])]})
+        for ziel in (portal, fremd):
+            with self.assertRaises(AccessError):
+                ziel.with_user(self.user_tm).wb_voip_transkript_freigabe_setzen(True, '2026-12-01')
+        # Assistent für Manager ruft die Methode
+        assistent = self.env['wb.voip.transkript.freigabe.assistent'].with_user(self.user_tm).with_context(
+            active_model='res.users', active_ids=[neu.id]).create({'an': True, 'einweisung_am': '2026-12-02'})
+        self.assertEqual(assistent.user_ids, neu)
+        assistent.action_anwenden()
+        self.assertTrue(neu.wb_voip_transkript_freigabe)
+        with self.assertRaises(AccessError):
+            self.env['wb.voip.transkript.freigabe.assistent'].with_user(self.user_t).create({
+                'user_ids': [(6, 0, [neu.id])], 'an': False})
+
+    def test_kontakt_zusammenfuehren(self):
+        partner_gruppe = self.env.ref('base.group_partner_manager')
+        # Kontaktpflege ohne Transkript-Rolle
+        pfleger = self.env['res.users'].with_context(no_reset_password=True).create({
+            'name': 'Kontaktpflege', 'login': 'wb_voip_transkript_pflege',
+            'group_ids': [(6, 0, [self.env.ref('base.group_user').id, partner_gruppe.id])]})
+        a = self.env['res.partner'].create({'name': 'Doppelt', 'email': 'doppelt@example.com'})
+        b = self.env['res.partner'].create({'name': 'Doppelt', 'email': 'doppelt@example.com'})
+        # alle Einwilligungsfelder mit ihren unveränderten Werten (wie Re-Import) sind erlaubt
+        a.with_user(pfleger).write({
+            'wb_voip_aufnahme_einwilligung': 'nachfragen', 'wb_voip_aufnahme_einwilligung_datum': False,
+            'wb_voip_aufnahme_einwilligung_dokument': False, 'wb_voip_aufnahme_widerruf_am': False})
+        assistent = self.env['base.partner.merge.automatic.wizard'].with_user(pfleger).create({})
+        assistent._merge((a | b).ids, a)
+        self.assertTrue(a.exists())
+        self.assertFalse(b.exists())
+        with self.assertRaises(AccessError):
+            a.with_user(pfleger).write({'wb_voip_aufnahme_einwilligung': 'schriftlich'})
+        with self.assertRaises(AccessError):
+            a.with_user(pfleger).write({'wb_voip_aufnahme_einwilligung_datum': '2026-12-01'})
+        # Manager (hier su) hat geschrieben: der gleiche Wert vom Pfleger bleibt erlaubt, ein anderer nicht
+        a.write({'wb_voip_aufnahme_einwilligung': 'abgelehnt'})
+        a.with_user(pfleger).write({'wb_voip_aufnahme_einwilligung': 'abgelehnt'})
+        with self.assertRaises(AccessError):
+            a.with_user(pfleger).write({'wb_voip_aufnahme_einwilligung': 'nachfragen'})
 
     def test_kontakt_einwilligung_nur_manager(self):
         kontakt = self.env['res.partner'].create({'name': 'Status Kontakt'})
@@ -109,10 +195,7 @@ class TestRechte(TranskriptCase):
         kontakt.with_user(self.user_t).copy()
         self.env['res.partner'].with_user(self.user_t).create({
             'name': 'Standard', 'wb_voip_aufnahme_einwilligung': 'nachfragen'})
-        verwaltung = self.env['res.users'].with_context(no_reset_password=True).create({
-            'name': 'Benutzerverwaltung', 'login': 'wb_voip_transkript_erp',
-            'group_ids': [(6, 0, [self.env.ref('base.group_user').id,
-                                  self.env.ref('base.group_erp_manager').id, partner_gruppe.id])]})
+        verwaltung = self._verwaltung()
         self.env['res.users'].with_user(verwaltung).with_context(no_reset_password=True).create({
             'name': 'Neu', 'login': 'wb_voip_transkript_neu'})
         kontakt.with_user(self.user_tm).write({'wb_voip_aufnahme_einwilligung': 'abgelehnt'})

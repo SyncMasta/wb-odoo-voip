@@ -1,13 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-    <!-- Konfiguration unter WB VoIP, nur für Transkript-Manager -->
-    <menuitem id="menu_anbieter" name="Transcript providers" parent="wb_voip.wb_voip_menu_root"
-              action="anbieter_action" sequence="70"
+    <!-- Eigenes Menü unter Einstellungen › Technisch, nur für Transkript-Manager
+         (unabhängig von der Rolle VoIP-Administrator) -->
+    <menuitem id="menu_root" name="Transcripts" parent="base.menu_custom" sequence="51"
               groups="wb_voip_transkript.group_wb_voip_transkript_manager"/>
-    <menuitem id="menu_auftrag" name="Transcript jobs" parent="wb_voip.wb_voip_menu_root"
-              action="auftrag_action" sequence="75"
+    <menuitem id="menu_anbieter" name="Providers" parent="menu_root"
+              action="anbieter_action" sequence="10"
               groups="wb_voip_transkript.group_wb_voip_transkript_manager"/>
-    <menuitem id="menu_einwilligung" name="Consent records" parent="wb_voip.wb_voip_menu_root"
-              action="einwilligung_action" sequence="80"
+    <menuitem id="menu_auftrag" name="Jobs" parent="menu_root"
+              action="auftrag_action" sequence="20"
+              groups="wb_voip_transkript.group_wb_voip_transkript_manager"/>
+    <menuitem id="menu_einwilligung" name="Consent records" parent="menu_root"
+              action="einwilligung_action" sequence="30"
+              groups="wb_voip_transkript.group_wb_voip_transkript_manager"/>
+    <menuitem id="menu_freigabe" name="User releases" parent="menu_root"
+              action="freigabe_action" sequence="40"
               groups="wb_voip_transkript.group_wb_voip_transkript_manager"/>
 </odoo>
