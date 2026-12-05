@@ -18,6 +18,10 @@ PFAD_TRANSKRIPTION = '/v1/audio/transcriptions'
 PFAD_MODELLE = '/v1/models'
 # Verbindungs- und Lesezeit (Sekunden), vorgegeben für alle Adapter
 TIMEOUT = (5, 30)
+# Die Transkription ist synchron: die Antwort kommt erst nach der Verarbeitung der ganzen Spur. Eine
+# Spur bis 60 Minuten braucht länger als 30 s; ein Abbruch würde das Audio erneut senden und abrechnen.
+# Mistral nennt keine Verarbeitungszeit, 600 s sind eine großzügige Obergrenze.
+TIMEOUT_TRANSKRIPTION = (5, 600)
 STANDARD_MODELL = 'voxtral-mini-transcribe-3'
 # Die Dokumentation nennt 60 Minuten und 3 Stunden; es gilt die niedrigere Angabe
 MAX_DAUER_MIN = 60
@@ -52,13 +56,13 @@ def _pruefen(antwort):
     return daten
 
 
-def _anfrage(methode, url, **kwargs):
+def _anfrage(methode, url, timeout=TIMEOUT, **kwargs):
     """Call ``requests.<methode>`` and map network errors to ``TranskriptFehler``.
 
     The exception is dropped (``from None``): its text may contain the request headers.
     """
     try:
-        return getattr(requests, methode)(url, timeout=TIMEOUT, **kwargs)
+        return getattr(requests, methode)(url, timeout=timeout, **kwargs)
     except requests.exceptions.Timeout:
         raise TranskriptFehler('voruebergehend', 'Timeout') from None
     except requests.exceptions.ConnectionError:
@@ -135,7 +139,7 @@ class WbVoipTranskriptAdapterVoxtral(models.AbstractModel):
         daten += [('context_bias', begriff) for begriff in self._begriffe(auftrag)]
         segmente, sprache = [], None
         for spur, ton in auftrag._spuren():
-            antwort = _anfrage('post', url, headers=kopf, data=daten,
+            antwort = _anfrage('post', url, timeout=TIMEOUT_TRANSKRIPTION, headers=kopf, data=daten,
                                files={'file': ('spur-%s.webm' % spur, ton, 'audio/webm')})
             antwort = _pruefen(antwort)
             segmente += self._segmente(auftrag, spur, antwort)

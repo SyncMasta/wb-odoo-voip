@@ -111,7 +111,7 @@ class TestAdapterVoxtral(TranskriptCase):
         for aufruf, (spur, ton) in zip(self.aufrufe, SPUREN):
             self.assertEqual(aufruf['url'], 'https://api.mistral.ai/v1/audio/transcriptions')
             self.assertEqual(aufruf['headers'], {'Authorization': 'Bearer ' + SCHLUESSEL})
-            self.assertEqual(aufruf['timeout'], (5, 30))
+            self.assertEqual(aufruf['timeout'], (5, 600))
             self.assertNotIn('verify', aufruf)
             name, inhalt, mimetype = aufruf['files']['file']
             self.assertEqual((inhalt, mimetype), (ton, 'audio/webm'))
