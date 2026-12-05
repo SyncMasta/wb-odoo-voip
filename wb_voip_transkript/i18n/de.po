@@ -2101,12 +2101,6 @@ msgstr "Vollständiges Transkript:"
 #. module: wb_voip_transkript
 #. odoo-python
 #: code:addons/wb_voip_transkript/models/auftrag_anwenden.py:0
-msgid "AI summary of the call (generated automatically, please review)"
-msgstr "KI-Zusammenfassung des Gesprächs (automatisch erstellt, bitte prüfen)"
-
-#. module: wb_voip_transkript
-#. odoo-python
-#: code:addons/wb_voip_transkript/models/auftrag_anwenden.py:0
 msgid "A transcript of a call is available:"
 msgstr "Ein Gesprächstranskript liegt vor:"
 
@@ -2149,8 +2143,8 @@ msgstr "fällig %s Tage nach dem Anruf"
 #. module: wb_voip_transkript
 #. odoo-javascript
 #: code:addons/wb_voip_transkript/static/src/protokoll_patch.js:0
-msgid "The AI summary was added to this call log. Save and reload to see it."
-msgstr "Die KI-Zusammenfassung wurde diesem Protokoll hinzugefügt. Speichern und neu laden, um sie zu sehen."
+msgid "The AI summary was added to this call log. It is kept when you save; it shows after saving."
+msgstr "Die KI-Zusammenfassung wurde diesem Protokoll hinzugefügt. Sie bleibt beim Speichern erhalten und erscheint danach."
 
 #. module: wb_voip_transkript
 #. odoo-javascript

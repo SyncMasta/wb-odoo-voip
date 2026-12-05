@@ -28,7 +28,7 @@ export class ProtokollErgebnis extends Component {
         const record = this.props.record;
         if (record?.dirty) {
             this.notification.add(
-                _t("The AI summary was added to this call log. Save and reload to see it."),
+                _t("The AI summary was added to this call log. It is kept when you save; it shows after saving."),
                 { type: "info" }
             );
             return;

@@ -39,6 +39,10 @@ ANFANG_ZEICHEN = 600
 # (sanitize_attributes), ``id`` bleibt erhalten, auch wenn der Benutzer die Beschreibung bearbeitet.
 BLOCK_ID = 'wb_voip_transkript_%d'
 BLOCK_KLASSE = 'wb_voip_transkript_ergebnis'
+BLOCK_PRAEFIX = 'wb_voip_transkript_'
+# Kontext-Schalter: nur damit darf ein Schreibzugriff den Block aus der Beschreibung entfernen oder
+# ersetzen (Anwenden, Löschen); sonst stellt write() fehlende Blöcke wieder her.
+BLOCK_ENTFERNEN = 'wb_voip_transkript_block_entfernen'
 BUS_FERTIG = 'wb_voip_transkript/fertig'
 # Trennzeile zwischen Kopf und Text im Transkript-Anhang
 KOPF_ENDE = '\n\n'
@@ -78,6 +82,32 @@ def block_einsetzen(alt, block_id, block):
     return Markup(''.join(teile))
 
 
+def _bloecke(wert):
+    """Return ``{id: element}`` of the result sections in the HTML ``wert``, in document order."""
+    if not str(wert or '').strip():
+        return {}
+    wurzel = html.fragment_fromstring(str(wert), create_parent='div')
+    bloecke = {}
+    for element in wurzel.xpath('//*[starts-with(@id, $praefix)]', praefix=BLOCK_PRAEFIX):
+        kennung = element.get('id')
+        if kennung[len(BLOCK_PRAEFIX):].isdigit():
+            bloecke.setdefault(kennung, element)
+    return bloecke
+
+
+def bloecke_behalten(alt, neu):
+    """Return ``neu`` with every result section of ``alt`` that ``neu`` lacks appended again,
+    or ``None`` if nothing is missing (the other edits in ``neu`` stay as they are)."""
+    fehlend = {kennung: element for kennung, element in _bloecke(alt).items()
+               if kennung not in _bloecke(neu)}
+    if not fehlend:
+        return None
+    for kennung, element in fehlend.items():
+        element.tail = None
+        neu = block_einsetzen(neu, kennung, etree.tostring(element, encoding='unicode', method='html'))
+    return neu
+
+
 class WbVoipTranskriptAuftragAnwenden(models.Model):
     _inherit = 'wb.voip.transkript.auftrag'
 
@@ -104,14 +134,20 @@ class WbVoipTranskriptAuftragAnwenden(models.Model):
                     quelle.res_model, quelle.res_id)
         return None
 
-    def _darf_aktivitaet(self, ziel):
-        """Return True if the owner of the job may schedule activities on ``ziel`` (Odoo's rule
-        for creating activities: ``_mail_post_access`` or write on the document)."""
+    def _darf_posten(self, ziel):
+        """Return True if the owner of the job may post messages on ``ziel`` (Odoo's rule:
+        ``_mail_post_access`` on the document, default write)."""
         self.ensure_one()
-        if 'activity_ids' not in ziel._fields:
+        if not hasattr(ziel, 'message_post'):
             return False
         recht = getattr(type(ziel), '_mail_post_access', 'write')
         return ziel.with_user(self.user_id).has_access(recht)
+
+    def _darf_aktivitaet(self, ziel):
+        """Return True if the owner of the job may schedule activities on ``ziel`` (Odoo's rule
+        for creating activities is the same as for posting)."""
+        self.ensure_one()
+        return 'activity_ids' in ziel._fields and self._darf_posten(ziel)
 
     def _ziel_fuer_aufgaben(self):
         """Return the record (sudo) the task activities go to.
@@ -237,7 +273,7 @@ class WbVoipTranskriptAuftragAnwenden(models.Model):
         else:
             inhalt = self.env._("Summary not available.")
         return Markup('<p><strong>%s</strong></p><p>%s</p><p>%s</p>') % (
-            self.env._("AI summary of the call (generated automatically, please review)"), inhalt, verweis)
+            self.env._("AI summary (generated automatically, please review)"), inhalt, verweis)
 
     # --- Anwenden ---
 
@@ -289,7 +325,9 @@ class WbVoipTranskriptAuftragAnwenden(models.Model):
             self.write({'zusammenfassung': zusammenfassung})
         block = self._block(sprache, zusammenfassung, self._anfang(zeilen), anhang)
         if ort._name == 'wb.voip.protokoll':
-            ort.write({'beschreibung': block_einsetzen(ort.beschreibung, BLOCK_ID % self.id, block)})
+            # Schalter: der eigene Block wird hier bewusst ersetzt
+            ort.with_context(**{BLOCK_ENTFERNEN: True}).write(
+                {'beschreibung': block_einsetzen(ort.beschreibung, BLOCK_ID % self.id, block)})
         if erstmals:
             self._notizen(ort, block, sprache, anhang)
             self.write({'angewendet_am': fields.Datetime.now()})
@@ -317,17 +355,17 @@ class WbVoipTranskriptAuftragAnwenden(models.Model):
         if datensatz is not None and datensatz._name == 'res.partner':
             if datensatz != kontakt:
                 partner_ziele.append(datensatz)
-        elif datensatz is not None and hasattr(datensatz, 'message_post'):
+        elif datensatz is not None and self._darf_posten(datensatz):
             # Datensatz des Anrufs (z. B. Vorgang): gekürzte Zusammenfassung mit Verweis
             self._sicher_posten(datensatz, self._notiz_text(zusammenfassung, sprache, verweis), autor)
-        # am Kontakt nur ein Verweis ohne Inhalt (Spec 9.7)
+        # am Kontakt nur ein Verweis ohne Inhalt (Spec 9.7); wie bei Odoo nur mit dem Recht zum Posten
         for partner in partner_ziele:
-            if partner.with_user(self.user_id).has_access('read'):
+            if self._darf_posten(partner):
                 self._sicher_posten(partner, Markup('<p>%s %s</p>') % (
                     self.env._("A transcript of a call is available:"), verweis), autor)
 
     def _sicher_posten(self, datensatz, body, autor):
-        """Post ``body`` on ``datensatz`` (sudo); a failure never stops applying (only the type
+        """Post ``body`` on ``datensatz`` (sudo, the caller checked ``_darf_posten``); a failure never stops applying (only the type
         is logged)."""
         try:
             with self.env.cr.savepoint():
@@ -423,6 +461,23 @@ class WbVoipTranskriptAuftragAnwenden(models.Model):
 
 class WbVoipProtokollTranskript(models.Model):
     _inherit = 'wb.voip.protokoll'
+
+    def write(self, vals):
+        """Keep the AI result sections in the description: a value without a stored section (e.g.
+        from a form opened before the result arrived) gets it appended again. Only with the context
+        flag ``wb_voip_transkript_block_entfernen`` may a write remove or replace a section."""
+        if 'beschreibung' not in vals or self.env.context.get(BLOCK_ENTFERNEN):
+            return super().write(vals)
+        # sudo: nur der gespeicherte Wert der Datensätze, die gerade beschrieben werden
+        neu = {protokoll.id: bloecke_behalten(protokoll.sudo().beschreibung, vals['beschreibung'])
+               for protokoll in self}
+        if all(wert is None for wert in neu.values()):
+            return super().write(vals)
+        for protokoll in self:
+            wert = neu[protokoll.id]
+            super(WbVoipProtokollTranskript, protokoll).write(
+                vals if wert is None else dict(vals, beschreibung=wert))
+        return True
 
     @nur_voip_benutzer
     @lizenz_erforderlich('VOIP', begonnenes=True)

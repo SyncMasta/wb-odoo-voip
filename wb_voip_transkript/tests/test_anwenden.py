@@ -9,7 +9,7 @@ from odoo.tests import tagged
 from odoo.tools import mute_logger
 
 from odoo.addons.wb_voip_transkript.models.auftrag_anwenden import (
-    BUS_FERTIG, MAX_TRANSKRIPT_BYTES, MAX_ZUSAMMENFASSUNG_ZEICHEN)
+    BLOCK_ENTFERNEN, BUS_FERTIG, MAX_TRANSKRIPT_BYTES, MAX_ZUSAMMENFASSUNG_ZEICHEN)
 
 from .fake_adapter import CODE_ZUSAMMENFASSER
 from .test_ablauf import AUFTRAG, LOGGER, AblaufBasis
@@ -232,8 +232,63 @@ class TestAnwenden(AblaufBasis):
         self.assertNotIn('Kurz besprochen', str(neu.body))
         self.assertNotIn('Guten Tag', str(neu.body))
         self.assertIn('data-oe-model="%s"' % PROTOKOLL, str(neu.body).replace("'", '"'))
-        # am Protokoll: gekürzte Zusammenfassung mit Verweis auf den Anhang
-        self.assertTrue(any('Kurz besprochen' in body for body in self._texte(self.protokoll)))
+        # am Protokoll: gekürzte Zusammenfassung mit Verweis auf den Anhang, feste KI-Kennzeichnung
+        # wie im Block (Review M2)
+        notiz, = [body for body in self._texte(self.protokoll) if 'Kurz besprochen' in body]
+        self.assertIn(TITEL, notiz)
+
+    def test_block_bleibt_beim_speichern(self):
+        """Review I1: a form opened before the result arrived saves a description without the
+        section; the server keeps the section (once) and the user's edit. Only the context flag
+        removes it."""
+        self._mit_zusammenfasser()
+        auftrag = self._aufnehmen()
+        self._crons()
+        self.assertEqual(self._block_anzahl(auftrag), 1)
+        als_t = self.protokoll.with_user(self.user_t)
+        als_t.write({'beschreibung': '<p>Notiz vom Benutzer, ergänzt</p>'})
+        beschreibung = str(self.protokoll.beschreibung)
+        self.assertIn('ergänzt', beschreibung)
+        self.assertEqual(self._block_anzahl(auftrag), 1)
+        self.assertIn('Kurz besprochen', beschreibung)
+        self.assertLess(beschreibung.index('ergänzt'), beschreibung.index(TITEL))
+        # leere Beschreibung: Block bleibt
+        als_t.write({'beschreibung': False})
+        self.assertEqual(self._block_anzahl(auftrag), 1)
+        # Block mitgeschickt (normales Speichern): unverändert genau einmal
+        als_t.write({'beschreibung': str(self.protokoll.beschreibung) + '<p>Nachtrag</p>'})
+        self.assertEqual(self._block_anzahl(auftrag), 1)
+        self.assertIn('Nachtrag', str(self.protokoll.beschreibung))
+        # mehrere Protokolle zugleich: nur das mit Block bekommt ihn zurück
+        anderes = self.env[PROTOKOLL].sudo().create({
+            'anruf_id': self._anruf(self.user_t).id, 'user_id': self.user_t.id, 'richtung': 'ausgehend'})
+        (self.protokoll | anderes).write({'beschreibung': '<p>Sammel</p>'})
+        self.assertEqual(self._block_anzahl(auftrag), 1)
+        self.assertEqual(self._block_anzahl(auftrag, anderes), 0)
+        self.assertIn('Sammel', str(anderes.beschreibung))
+        # mit dem Schalter (Löschen, Ersetzen beim Anwenden): Block entfernt
+        als_t.with_context(**{BLOCK_ENTFERNEN: True}).write({'beschreibung': '<p>Ohne</p>'})
+        self.assertEqual(self._block_anzahl(auftrag), 0)
+        self.assertNotIn(TITEL, str(self.protokoll.beschreibung))
+
+    def test_notiz_nur_mit_recht_zum_posten(self):
+        """Review M1: notes at the record of the call and the contact only if the owner may post
+        there (Odoo's ``_mail_post_access``, default write); read access is not enough."""
+        self._mit_zusammenfasser()
+        self.user_t.group_ids = [(3, self.env.ref('base.group_partner_manager').id)]
+        firma_kontakt = self.env['res.partner'].create({'name': 'Firma Muster', 'is_company': True})
+        self.protokoll.write({'res_model': 'res.partner', 'res_id': firma_kontakt.id})
+        for partner in (self.kunde, firma_kontakt):
+            self.assertTrue(partner.with_user(self.user_t).has_access('read'))
+            self.assertFalse(partner.with_user(self.user_t).has_access('write'))
+        vorher = {partner: len(partner.message_ids) for partner in (self.kunde, firma_kontakt)}
+        auftrag = self._aufnehmen()
+        self._crons()
+        self.assertEqual(auftrag.zustand, 'angewendet')
+        for partner, anzahl in vorher.items():
+            self.assertEqual(len(partner.message_ids), anzahl, partner.name)
+        # am Protokoll steht die Notiz trotzdem
+        self.assertTrue(any(TITEL in body for body in self._texte(self.protokoll)))
 
     def test_chatter_notiz_gekuerzt(self):
         self._mit_zusammenfasser()
