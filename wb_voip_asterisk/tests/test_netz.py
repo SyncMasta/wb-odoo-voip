@@ -81,3 +81,11 @@ class TestNetz(BaseCase):
                      'a' * 64 + '.example', ('a' * 60 + '.') * 4 + 'abcdefghijklmn'):
             with self.subTest(host=host):
                 self.assertFalse(netz.host_gueltig(host))
+
+    def test_netz_reexport(self):
+        # die Prüfung liegt im Kern (wb_voip); der alte Pfad liefert dieselben Objekte
+        from odoo.addons.wb_voip.tools import netz as kern
+        self.assertIs(netz.adressen_pruefen, kern.adressen_pruefen)
+        self.assertIs(netz.host_gueltig, kern.host_gueltig)
+        self.assertIs(netz.ZielGesperrt, kern.ZielGesperrt)
+        self.assertIs(netz.socket, kern.socket)

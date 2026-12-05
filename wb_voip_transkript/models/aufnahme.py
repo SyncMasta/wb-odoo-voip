@@ -41,14 +41,16 @@ class WbVoipAnruf(models.Model):
         """Return the default transcription provider of ``firma`` if it is usable, else an empty set.
 
         Usable: active, of type transcription, of this very company (a manager could set a foreign
-        one by RPC) and with an API key.
+        one by RPC) and with an API key (unless its adapter needs none, e.g. an own Whisper server).
         """
         # sudo: Standard-Anbieter der Firma (Feldgruppe Manager); geprüft wird nur, ob er nutzbar ist
         anbieter = firma.sudo().wb_voip_transkript_anbieter_id
-        if (anbieter and anbieter.aktiv and anbieter.art == 'transkription'
-                and anbieter.company_id == firma and anbieter.api_key_gesetzt):
+        if not (anbieter and anbieter.aktiv and anbieter.art == 'transkription' and anbieter.company_id == firma):
+            return anbieter.browse()
+        if anbieter.api_key_gesetzt:
             return anbieter
-        return anbieter.browse()
+        adapter = anbieter._adapter()
+        return anbieter if adapter is not None and not adapter._schluessel_pflicht(anbieter) else anbieter.browse()
 
     def _wb_voip_transkript_hindernis(self, art=None):
         """Return the first reason why this call cannot be recorded, or ``False``.

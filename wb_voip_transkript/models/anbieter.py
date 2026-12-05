@@ -149,8 +149,10 @@ class WbVoipTranskriptAnbieter(models.Model):
             raise AccessError(self.env._("For transcript managers only."))
         self.check_access('read')
         try:
-            self._api_key()
             adapter = self._adapter()
+            # Schlüssel lesbar? Nur ohne Pflicht (eigener Whisper-Server) darf er fehlen
+            if self.api_key_gesetzt or adapter is None or adapter._schluessel_pflicht(self):
+                self._api_key()
             if adapter is None:
                 art, text = 'warning', self.env._("No adapter installed for this provider.")
             else:

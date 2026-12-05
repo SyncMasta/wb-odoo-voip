@@ -1912,3 +1912,26 @@ msgstr ""
 #: code:addons/wb_voip_transkript/models/adapter_voxtral.py:0
 msgid "The connection to Mistral works."
 msgstr ""
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields.selection,name:wb_voip_transkript.selection__wb_voip_transkript_anbieter__code__whisper
+msgid "Whisper (own server)"
+msgstr ""
+
+#. module: wb_voip_transkript
+#. odoo-python
+#: code:addons/wb_voip_transkript/models/adapter_whisper.py:0
+msgid "The base URL of the Whisper server must look like https://host[:port][/path] and must not point to the Odoo host itself (loopback, link-local or reserved addresses)."
+msgstr ""
+
+#. module: wb_voip_transkript
+#. odoo-python
+#: code:addons/wb_voip_transkript/models/adapter_whisper.py:0
+msgid "Whisper server %(adresse)s: %(fehler)s"
+msgstr ""
+
+#. module: wb_voip_transkript
+#. odoo-python
+#: code:addons/wb_voip_transkript/models/adapter_whisper.py:0
+msgid "The Whisper server %(adresse)s answers."
+msgstr ""

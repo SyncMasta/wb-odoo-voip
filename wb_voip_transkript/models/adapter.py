@@ -77,6 +77,10 @@ class WbVoipTranskriptAdapter(models.AbstractModel):
         of its own (the company setting applies)."""
         return None
 
+    def _schluessel_pflicht(self, anbieter):
+        """Return False if ``anbieter`` works without an API key (own Whisper server)."""
+        return True
+
     def _verbindung_testen(self, anbieter):
         """Check access to the provider; return the text for the notification (without key)."""
         raise NotImplementedError
