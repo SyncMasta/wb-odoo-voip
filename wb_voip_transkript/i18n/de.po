@@ -567,12 +567,6 @@ msgid ""
 msgstr "Z. B. Gesundheitsdaten (Art. 9 DSGVO): Die Ansage fragt dann nach der ausdrücklichen Einwilligung."
 
 #. module: wb_voip_transkript
-#. odoo-python
-#: code:addons/wb_voip_transkript/models/auftrag_ablauf.py:0
-msgid "Employee"
-msgstr "Mitarbeiter"
-
-#. module: wb_voip_transkript
 #: model_terms:ir.ui.view,arch_db:wb_voip_transkript.anbieter_view_form
 msgid "Enter a new key to replace the saved one"
 msgstr "Neuen Schlüssel eingeben, um den gespeicherten zu ersetzen"
@@ -1236,12 +1230,6 @@ msgstr "Einstellungen"
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__quelle
 msgid "Source"
 msgstr "Quelle"
-
-#. module: wb_voip_transkript
-#. odoo-python
-#: code:addons/wb_voip_transkript/models/auftrag_ablauf.py:0
-msgid "Speaker"
-msgstr "Sprecher"
 
 #. module: wb_voip_transkript
 #: model_terms:ir.ui.view,arch_db:wb_voip_transkript.res_config_settings_view_form_transkript

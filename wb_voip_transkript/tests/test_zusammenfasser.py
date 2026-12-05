@@ -188,6 +188,8 @@ class TestZusammenfasser(TranskriptCase):
                 self._post(modul, [antwort(GUELTIG)])
                 self.env[AUFTRAG]._cron_zusammenfassen()
                 self.assertEqual(auftrag.zustand, 'zusammengefasst')
+                # Cron-Pfad nutzt den Timeout der Zusammenfassung
+                self.assertEqual(self.aufrufe[0]['timeout'], (5, 120))
                 koerper = json.dumps(self.aufrufe[0]['json'], ensure_ascii=False)
                 for verboten in ('1234567', 'kunde@example.com', 'Geheimweg', 'Transkript Benutzer',
                                  'wb_voip_transkript_t'):
@@ -212,14 +214,25 @@ class TestZusammenfasser(TranskriptCase):
                     {'spur': '1', 'start': 1.0, 'ende': 2.0, 'text': 'Ja bitte'},
                     {'spur': '?', 'start': 2.0, 'ende': 3.0, 'text': 'Wer noch'}]
         auftrag = self._auftrag(self.claude, segmente=segmente)
+        # feste englische Labels, unabhängig von der Sprache des Benutzers
+        for sprache in ('en_US', 'de_DE'):
+            with self.subTest(sprache=sprache):
+                deutsch = auftrag.with_context(lang=sprache)
+                text = deutsch._text_mit_sprechern(deutsch._ergebnis_lesen())
+                self.assertEqual(text, 'Employee: Hallo\nSpeaker: Ja bitte\nSpeaker: Wer noch')
+        # mit Kontakt: dessen Name statt „Speaker“
+        auftrag.partner_id = self.env['res.partner'].create({'name': 'Frau Beispiel'})
         text = auftrag._text_mit_sprechern(auftrag._ergebnis_lesen())
-        self.assertEqual(text, 'Employee: Hallo\nSpeaker: Ja bitte\nSpeaker: Wer noch')
+        self.assertEqual(text, 'Employee: Hallo\nFrau Beispiel: Ja bitte\nSpeaker: Wer noch')
 
     # --- Prompt ---
 
     def test_prompt_verbietet_bewertung(self):
-        for satz in ('Do not assess', 'Do not invent', 'unklar', 'German', 'JSON'):
+        for satz in ('Do not assess', 'Do not invent', 'unklar', 'German', 'JSON', '"Employee"', '"Speaker"'):
             self.assertIn(satz, SYSTEM_PROMPT)
+        # nur die festen englischen Labels, keine übersetzten Varianten
+        for wort in ('Mitarbeiter', 'Sprecher'):
+            self.assertNotIn(wort, SYSTEM_PROMPT)
         # das Schema steht im Prompt (Mistral json_object verlangt die Vorgabe im Text)
         self.assertIn(json.dumps(SCHEMA, sort_keys=True), SYSTEM_PROMPT)
         self._post(MODUL_CLAUDE, [_claude(GUELTIG)])
@@ -240,7 +253,8 @@ class TestZusammenfasser(TranskriptCase):
         self.assertEqual(aufruf['url'], 'https://api.anthropic.com/v1/messages')
         self.assertEqual(aufruf['headers'], {'x-api-key': SCHLUESSEL, 'anthropic-version': '2026-10-21',
                                              'content-type': 'application/json'})
-        self.assertEqual(aufruf['timeout'], (5, 30))
+        # Zusammenfassung: eigener, längerer Timeout (nicht gestreamt)
+        self.assertEqual(aufruf['timeout'], (5, 120))
         self.assertNotIn('verify', aufruf)
         koerper = aufruf['json']
         self.assertEqual(koerper['model'], 'claude-sonnet-5-5')
@@ -287,7 +301,7 @@ class TestZusammenfasser(TranskriptCase):
         aufruf = self.aufrufe[0]
         self.assertEqual(aufruf['url'], 'https://api.mistral.ai/v1/chat/completions')
         self.assertEqual(aufruf['headers'], {'Authorization': 'Bearer ' + SCHLUESSEL})
-        self.assertEqual(aufruf['timeout'], (5, 30))
+        self.assertEqual(aufruf['timeout'], (5, 120))
         self.assertNotIn('verify', aufruf)
         koerper = aufruf['json']
         self.assertEqual(koerper['model'], 'mistral-large-latest')
@@ -367,6 +381,8 @@ class TestZusammenfasser(TranskriptCase):
         self.assertNotIn(SCHLUESSEL, text)
         self.assertEqual(self.aufrufe[1]['url'], 'https://api.mistral.ai/v1/models')
         self.assertEqual(self.aufrufe[1]['headers'], {'Authorization': 'Bearer ' + SCHLUESSEL})
+        # Verbindungstest bleibt beim kurzen Timeout
+        self.assertEqual(self.aufrufe[1]['timeout'], (5, 30))
         with patch(MODUL_MISTRAL + '.requests.get', return_value=FakeAntwort(401, {})):
             with self.assertRaises(TranskriptFehler):
                 self.env[MISTRAL]._verbindung_testen(self.mistral)

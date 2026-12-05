@@ -16,7 +16,7 @@ from odoo import fields, models
 from odoo.exceptions import UserError
 
 from .adapter import TranskriptFehler
-from .adapter_voxtral import TIMEOUT, _anfrage, _pruefen
+from .adapter_voxtral import TIMEOUT, TIMEOUT_ZUSAMMENFASSUNG, _anfrage, _pruefen
 from .zusammenfasser import MAX_AUSGABE_TOKENS, SCHEMA, SYSTEM_PROMPT, UngueltigeAntwort
 
 CODE = 'claude'
@@ -26,7 +26,7 @@ URL_BEDROCK_EU = 'https://bedrock-mantle.eu-central-1.api.aws/anthropic/v1/messa
 REGION_ANTHROPIC = 'anthropic'
 REGION_BEDROCK_EU = 'bedrock_eu'
 REGION_VERTEX_EU = 'vertex_eu'
-# Zusammenfassen ist eine einfache Aufgabe; niedriger Aufwand hält die Antwortzeit unter TIMEOUT
+# Zusammenfassen ist eine einfache Aufgabe; niedriger Aufwand hält die Antwortzeit kurz
 AUFWAND = 'low'
 # Verbindungstest: kleinste sinnvolle Anfrage, nur der HTTP-Status zählt
 TEST_TOKENS = 16
@@ -103,7 +103,7 @@ class WbVoipZusammenfassungAdapterClaude(models.AbstractModel):
             'output_config': {'effort': AUFWAND,
                               'format': {'type': 'json_schema', 'schema': SCHEMA_ANFRAGE}},
         }
-        antwort = _pruefen(_anfrage('post', url, timeout=TIMEOUT, headers=kopf, json=koerper))
+        antwort = _pruefen(_anfrage('post', url, timeout=TIMEOUT_ZUSAMMENFASSUNG, headers=kopf, json=koerper))
         grund = antwort.get('stop_reason')
         if grund == 'refusal':
             # Ablehnung durch die Sicherheitsprüfung: eine Wiederholung ändert nichts

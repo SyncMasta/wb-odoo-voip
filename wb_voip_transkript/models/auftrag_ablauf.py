@@ -30,6 +30,7 @@ from . import (ABBRUCH_OHNE_STUECK_MIN, BACKOFF_MIN, MAX_FEHLERZEIT_H, PRODUKT_C
 from .adapter import TranskriptFehler
 from .auftrag import GRUND_ABBRUCH, ZUSTAENDE, token_hash
 from .res_partner import GRUPPE_MANAGER
+from .zusammenfasser import SPRECHER_MITARBEITER, SPRECHER_UNBEKANNT
 
 _logger = logging.getLogger(__name__)
 
@@ -444,10 +445,10 @@ class WbVoipTranskriptAuftragAblauf(models.Model):
         minimisation, spec 8.3 lists only the contact's name), the contact's name, else the neutral
         "Speaker" (no contact, or the provider separated the speakers itself)."""
         if spur == '0':
-            return self.env._("Employee")
+            return SPRECHER_MITARBEITER
         if spur == '1' and self.partner_id.name:
             return self.partner_id.name
-        return self.env._("Speaker")
+        return SPRECHER_UNBEKANNT
 
     def _text_mit_sprechern(self, ergebnis):
         """Return the transcript as lines ``Speaker: text`` in time order."""

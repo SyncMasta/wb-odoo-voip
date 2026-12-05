@@ -7,7 +7,8 @@ endpoint).
 """
 from odoo import fields, models
 
-from .adapter_voxtral import BASIS_URL, BASIS_URL_EU, PFAD_MODELLE, REGION_EU, TIMEOUT, _anfrage, _pruefen
+from .adapter_voxtral import (BASIS_URL, BASIS_URL_EU, PFAD_MODELLE, REGION_EU, TIMEOUT_ZUSAMMENFASSUNG, _anfrage,
+                             _pruefen)
 from .zusammenfasser import MAX_AUSGABE_TOKENS, SYSTEM_PROMPT, UngueltigeAntwort
 
 CODE = 'mistral_chat'
@@ -59,7 +60,7 @@ class WbVoipZusammenfassungAdapterMistral(models.AbstractModel):
                          {'role': 'user', 'content': nachricht}],
             'response_format': {'type': 'json_object'},
         }
-        antwort = _pruefen(_anfrage('post', self._basis(anbieter) + PFAD_CHAT, timeout=TIMEOUT,
+        antwort = _pruefen(_anfrage('post', self._basis(anbieter) + PFAD_CHAT, timeout=TIMEOUT_ZUSAMMENFASSUNG,
                                     headers=self._kopf(anbieter), json=koerper))
         auswahl = antwort.get('choices')
         if not (isinstance(auswahl, list) and auswahl and isinstance(auswahl[0], dict)):

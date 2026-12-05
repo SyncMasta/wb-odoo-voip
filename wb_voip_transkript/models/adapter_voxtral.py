@@ -22,6 +22,9 @@ TIMEOUT = (5, 30)
 # Spur bis 60 Minuten braucht länger als 30 s; ein Abbruch würde das Audio erneut senden und abrechnen.
 # Mistral nennt keine Verarbeitungszeit, 600 s sind eine großzügige Obergrenze.
 TIMEOUT_TRANSKRIPTION = (5, 600)
+# Zusammenfassung (Claude, Mistral): nicht gestreamt, die Antwort kommt erst nach der ganzen Ausgabe
+# (bei Claude samt Denken). Lange Gespräche brauchen mehr als 30 s; ein Abbruch würde neu abrechnen.
+TIMEOUT_ZUSAMMENFASSUNG = (5, 120)
 STANDARD_MODELL = 'voxtral-mini-transcribe-3'
 # Die Dokumentation nennt 60 Minuten und 3 Stunden; es gilt die niedrigere Angabe
 MAX_DAUER_MIN = 60
