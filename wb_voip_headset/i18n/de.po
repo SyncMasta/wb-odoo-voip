@@ -209,8 +209,8 @@ msgstr "Das Telefon läuft in einem anderen Odoo-Tab; dort wird das Headset genu
 #: code:addons/wb_voip_headset/static/src/headset_einstellung.xml:0
 msgid ""
 "The self-test shows button presses in the Odoo tab that runs the phone. Open"
-" My Profile there."
-msgstr "Der Selbsttest zeigt Tastendrücke im Odoo-Tab, in dem das Telefon läuft. Öffnen Sie dort „Mein Profil“."
+" My Preferences there."
+msgstr "Der Selbsttest zeigt Tastendrücke im Odoo-Tab, in dem das Telefon läuft. Öffnen Sie dort „Meine Präferenzen“."
 
 #. module: wb_voip_headset
 #. odoo-javascript

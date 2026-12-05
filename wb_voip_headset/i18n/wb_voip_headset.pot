@@ -208,7 +208,7 @@ msgstr ""
 #: code:addons/wb_voip_headset/static/src/headset_einstellung.xml:0
 msgid ""
 "The self-test shows button presses in the Odoo tab that runs the phone. Open"
-" My Profile there."
+" My Preferences there."
 msgstr ""
 
 #. module: wb_voip_headset

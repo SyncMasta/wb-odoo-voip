@@ -15,7 +15,7 @@ Einrichtung
    simuliert die Gegenstelle ohne echte Anlage, „prod“ meldet sich an der Anlage an. „ICE-Server“ ist
    optional (eine URL je Zeile, nur ``stun:``); leer fragt der Browser keinen
    fremden STUN-Server (keine Daten an Dritte). TURN-Server (``turn:``/``turns:``) mit zeitlich begrenzten
-   Zugangsdaten stehen in eigenen Feldern; Einrichtung siehe ``docs/einrichtung.md``.
+   Zugangsdaten stehen in eigenen Feldern; Einrichtung siehe ``docs/de/module/wb_voip/03-turn.md``.
 2. **Nebenstelle**: Im Benutzerformular (Reiter „Telefonie“; Anlage und Nebenstelle nur durch Administratoren) Anlage und Nebenstelle
    (SIP-Benutzer) wählen; jede Nebenstelle gehört genau einem Benutzer. Das SIP-Passwort setzt der
    Benutzer selbst (Meine Präferenzen) oder der Administrator; es ist nur schreibbar, nie lesbar.
@@ -335,7 +335,7 @@ Favoriten
 
 Favoriten sind Kontakte, Kollegen oder Rufnummern, die das Softphone zum schnellen Anrufen und Übergeben anbietet.
 
-* **Eigene Favoriten und Gruppen** pflegt jeder Benutzer unter „Mein Profil“ › Telefonie › „Meine Favoriten“ bzw.
+* **Eigene Favoriten und Gruppen** pflegt jeder Benutzer unter „Meine Präferenzen“ › Telefonie › „Meine Favoriten“ bzw.
   „Meine Favoriten-Gruppen“ (Reihenfolge per Ziehen). Höchstens 100 eigene Favoriten und 20 eigene Gruppen je
   Benutzer; eigene Gruppen sind immer manuell. Andere Benutzer sehen sie nie, auch Administratoren nicht.
 * **Globale Favoriten und Gruppen** pflegen VoIP-Administratoren unter Einstellungen › Technisch › WB VoIP ›
@@ -352,7 +352,7 @@ Favoriten sind Kontakte, Kollegen oder Rufnummern, die das Softphone zum schnell
 * Ist ein Ziel weg (Kontakt gelöscht oder archiviert, Kollege deaktiviert oder ohne Nebenstelle, kein Leserecht),
   bleibt der Favorit stehen und ist mit Hinweis als ungültig markiert. Von Kollegen erscheinen nur Name und
   Nebenstelle.
-* „Übergabe“ (Mein Profil › Telefonie): Ob ein Klick auf einen Favoriten im Gespräch direkt oder mit Rückfrage
+* „Übergabe“ (Meine Präferenzen › Telefonie): Ob ein Klick auf einen Favoriten im Gespräch direkt oder mit Rückfrage
   übergibt; Standard direkt. Auch im Favoriten-Fenster (Menü) umschaltbar, die Rückfrage nur, wenn die Anlage sie
   erlaubt.
 * **Favoriten-Fenster:** Der Stern im Kopf des Softphones öffnet es (Standard geschlossen). Es dockt rechts, links,

@@ -22,7 +22,7 @@ am richtigen Datensatz.
 > Tests abgesichert. **Gegen eine echte Anlage geprüft** (Asterisk 22.10.1 in einer Asterisk-22-Testinstallation,
 > Chromium, 28.11.2026): Anmelden, Anruf mit Ton in beide Richtungen, DTMF, blindes Übergeben, Übergeben mit
 > Rückfrage, Protokoll, Rufgruppe mit „anderswo angenommen“ und der Selbsttest; Ergebnis und Einstellungen in
-> [docs/kompatibilitaet.md](docs/kompatibilitaet.md). **Noch nicht gegen eine echte Anlage geprüft:** TURN, Heranholen,
+> [Kompatibilität](docs/de/hilfe/02-compatibility.md). **Noch nicht gegen eine echte Anlage geprüft:** TURN, Heranholen,
 > Konferenz, zweite Leitung, andere Anlagen und Browser; die Ansitel-Anbindung nur mit simulierter Anlage, der Adapter
 > „Kennziffern“ nur gegen die Asterisk-Testanlage (Vorlagen für Auerswald und FRITZ!Box nach Herstellerdoku, nicht an einer
 > echten Anlage). Die
@@ -51,7 +51,7 @@ am richtigen Datensatz.
 > `wb_voip_ansitel.ausland_erlaubt` → `wb_voip_anlagen.ausland_erlaubt`. Die alten Feldnamen (Anlage, Benutzer und `wb_voip_cdr_linkedid` am Anruf) **entfallen
 > mit `wb_voip_ansitel` 19.0.4.0.0**: gespeicherte Filter, Exporte, Fensteraktionen und Datensatzregeln werden beim Update
 > auf die neuen Namen umgestellt, Kundenansichten (ohne XML-ID) mitumgestellt, Serveraktionen mit Code nur im Log genannt; ebenso Standardwerte (`ir.default`), Aktionen „Datensatz aktualisieren“ samt Pfad, Auslösefelder und Filterdomänen von Automationen und `related`/`depends` manueller Felder; **nicht** umgeschrieben werden Python-Code (Serveraktionen, `compute`) sie stehen mit ihren IDs im Log; eigene Skripte vorher umstellen. Beim Update den Odoo-Server und die Crons anhalten und den
-> Server sofort danach neu starten; `wb_voip` ab 19.0.9.2.0 ist nötig (Details: [Einrichtung, Abschnitt 10](docs/einrichtung.md)).
+> Server sofort danach neu starten; `wb_voip` ab 19.0.9.2.0 ist nötig (Details: [Update-Hinweise](docs/de/hilfe/03-update-notes.md)).
 
 > **Update 19.0.6.0.0:** Anrufe, die in einer Rufgruppe ein Kollege angenommen hat, erscheinen jetzt als „anderswo
 > angenommen“ statt als „verpasst“ (Schalter „Erkennung ‚anderswo angenommen‘“ je Anlage). Mit dem Zusatzmodul
@@ -107,7 +107,7 @@ am richtigen Datensatz.
 
 **Tastenkürzel (je Benutzer)**
 - Annehmen, Auflegen/Ablehnen, Halten, Stumm, Übergabe, Softphone öffnen und Favorit 1 bis 9 per Tastatur, auch aus
-  jeder Odoo-Seite; Belegung je Benutzer unter „Mein Profil“ › Telefonie › Tastenkürzel (aufnehmen, zurücksetzen)
+  jeder Odoo-Seite; Belegung je Benutzer unter „Meine Präferenzen“ › Telefonie › Tastenkürzel (aufnehmen, zurücksetzen)
 - Standard: Annehmen `Alt+Umschalt+Y`, Auflegen `Alt+Umschalt+E`, Halten `Alt+Umschalt+H`, Stumm `Alt+Umschalt+S`,
   Übergabe `Alt+Umschalt+R`, Softphone `Alt+Umschalt+P`, Favoriten `Strg+Umschalt+1` bis `9`
 - In Eingabefeldern wirken nur Annehmen und Auflegen (alle anderen Kürzel bleiben beim Tippen unberührt); in einem
@@ -123,7 +123,7 @@ am richtigen Datensatz.
 - Über WebHID, nur in Chrome und Edge (nicht Firefox, nicht Safari), Odoo über HTTPS; Bluetooth-Headsets brauchen ihren
   USB-Dongle; Geräte der HID-Klasse „Telephony“ (allgemeines Profil, dazu ein Profil für Yealink; die
   Hersteller-Kennung des Yealink-Profils ist noch nicht an einem Gerät bestätigt)
-- Einmal unter „Mein Profil“ › Telefonie › Headset verbinden (Browser-Dialog), danach verbindet sich das Telefon selbst;
+- Einmal unter „Meine Präferenzen“ › Telefonie › Headset verbinden (Browser-Dialog), danach verbindet sich das Telefon selbst;
   die Auswahl merkt sich nur der Browser, an Odoo gehen keine Gerätedaten. Der Selbsttest zeigt jeden erkannten
   Tastendruck
 - Nur im Tab, der das Telefon hält; geteilte HID-Geräte werden zusammengefasst, Stumm als Taster oder Schalter erkannt.
@@ -147,7 +147,7 @@ am richtigen Datensatz.
   Mikrofon; ein dritter Anruf wird mit 480 abgewiesen und zählt als verpasst (bisher 486)
 - Übergeben direkt (blind), mit Rückfrage (attended, REFER mit Replaces) oder „bei Annahme“ (siehe unten); bestätigt die Anlage nicht binnen
   15 s, bleibt der Kunde gehalten und ein Hinweis erscheint (Verbinden erneut oder Zurück)
-- Übergabe „bei Annahme“ (je Benutzer unter „Mein Profil“ › Telefonie, Wartezeit 5 bis 120 s, Standard 20 s): Der
+- Übergabe „bei Annahme“ (je Benutzer unter „Meine Präferenzen“ › Telefonie, Wartezeit 5 bis 120 s, Standard 20 s): Der
   Anrufer wird erst verbunden, wenn der Dritte angenommen hat; nimmt er nicht an (Zeit, besetzt, abgelehnt), bleibt der
   Anrufer beim Übergebenden. Eine Mailbox zählt als angenommen; ein dritter eingehender Anruf während des Wartens wird
   besetzt abgewiesen. „Direkt“ lässt der Anlage die Wahl: Was geschieht, wenn niemand annimmt, hängt vom Wählplan der
@@ -161,7 +161,7 @@ am richtigen Datensatz.
 - Je Anlage einstellbar: Wählformat (`+` als `00`, E.164 mit `+` oder national mit Amtsholung; interne Nebenstellen
   bleiben ohne Amtsholung), Abweisen-Code 603 oder 486, Erkennung „anderswo angenommen“ über den Reason-Header
   (RFC 3326), Übergabe mit Rückfrage an/aus, DTMF über RTP (RFC 4733) oder SIP INFO mit Rückfall. Die Werte gelten,
-  sobald das Telefon neu verbindet. Geprüfte Anlagen: [docs/kompatibilitaet.md](docs/kompatibilitaet.md)
+  sobald das Telefon neu verbindet. Geprüfte Anlagen: [Kompatibilität](docs/de/hilfe/02-compatibility.md)
 - TURN-Server (z. B. coturn mit `use-auth-secret`): Odoo gibt je Benutzer Zugangsdaten mit 12 Stunden Gültigkeit aus,
   das Geheimnis verlässt den Server nie, der TURN-Server sieht nur eine pseudonyme Kennung
 - Selbsttest „Anlage prüfen“: Registrierung, Prüfanruf, Ton und DTMF in etwa 15 Sekunden; das Ergebnis wird an der
@@ -261,8 +261,8 @@ am richtigen Datensatz.
   Liste von AMI-Aktionen und liest die Datenbank nur
 - TLS für AMI und CDR-Datenbank ist Standard; ohne TLS warnt das Formular
 - Im Labor geprüft gegen reines Asterisk 22.10.1 und FreePBX 17 (Asterisk 22.12.0); nicht geprüft: PostgreSQL mit TLS
-  (siehe [`docs/kompatibilitaet.md`](docs/kompatibilitaet.md)). Einrichtung, Rechte des AMI-Benutzers, Restrisiko und
-  Grenzen in [`docs/einrichtung.md`](docs/einrichtung.md), Abschnitt 10
+  (siehe [Kompatibilität](docs/de/hilfe/02-compatibility.md)). Einrichtung, Rechte des AMI-Benutzers, Restrisiko und
+  Grenzen in [Adapter Asterisk/FreePBX](docs/de/module/wb_voip_asterisk/01-overview.md)
 
 **Rufnummer zuordnen**
 - Unbekannte Nummer einem Kontakt zuordnen und auf Wunsch in dessen Telefonfeld speichern; danach erkennt
@@ -338,7 +338,7 @@ Server kann sie nicht gegen die Telefonanlage prüfen, solange kein Abgleich mit
 
 1. **Telefonanlage** (Einstellungen › Technisch › WB VoIP › Telefonanlagen): WebSocket-URL (`wss://…`), SIP-Domain,
    Land. Modus „test“ simuliert Anrufe ohne Anlage, „prod“ meldet sich an der Anlage an. Optional TURN, Wählformat,
-   Verhalten der Anlage und Prüfnummer; danach mit „Anlage prüfen“ testen (Einrichtungsanleitung, Abschnitt 5).
+   Verhalten der Anlage und Prüfnummer; danach mit „Anlage prüfen“ testen ([Anlage anlegen](docs/de/module/wb_voip/02-create-pbx.md)).
 2. **Nebenstellen** (Benutzerformular, Reiter „Telefonie“): Anlage und SIP-Benutzer je Benutzer; jede Nebenstelle
    gehört genau einem Benutzer. Das SIP-Passwort setzt der Benutzer unter „Meine Präferenzen“ oder der Administrator.
 3. **Rechte**: „WB VoIP: Benutzer“ für alle, die telefonieren; „WB VoIP: Administrator“ für die Pflege von Anlagen
@@ -359,11 +359,13 @@ Details stehen in [`wb_voip/README.rst`](wb_voip/README.rst) und [`wb_voip_crm/R
 
 ## Dokumentation
 
-- [Einrichtungsanleitung](docs/einrichtung.md) (Deutsch): Installation, Lizenz, Server-Schlüssel, Anlage, Benutzer, Rechte,
-  Datenschutz, Tastenkürzel, Headset, Anlagen-Anbindung (Kennziffern, Ansitel, Asterisk/FreePBX, Update), Fehlersuche
-- [Setup guide](docs/setup.md) (English): same content
-- Gesprächsskripte und Einwände (`wb_voip_skript`): [Anleitung](docs/anleitung-skripte.md) (Deutsch), [Script guide](docs/script-guide.md) (English); der Knopf **?** im Skript-Formular und im Ablauf-Editor öffnet sie online unter https://docs.wissen-beratung.de/wb-voip/19/scripts/ (ab `wb_voip_skript` 19.0.1.2.0)
-- [Kompatibilität](docs/kompatibilitaet.md): geprüfte Telefonanlagen mit Version, Selbsttest, Einstellungen und Hinweisen
+- [Inhaltsverzeichnis der Anleitungen](docs/README.md) (Deutsch und Englisch), online unter https://docs.wissen-beratung.de/wb-voip/19/
+- [Erste Schritte](docs/de/erste-schritte/01-overview.md) (Deutsch): Installation, Lizenz, Server-Schlüssel; je Modul ein
+  eigener Abschnitt unter `docs/de/module/` (Anlage, Benutzer, Rechte, Datenschutz, Tastenkürzel, Headset, Anlagen-Anbindung
+  mit Kennziffern, Ansitel, Asterisk/FreePBX); Fehlersuche, Kompatibilität und Update-Hinweise unter `docs/de/hilfe/`
+- [Getting started](docs/en/erste-schritte/01-overview.md) (English): same content, modules under `docs/en/module/`
+- Gesprächsskripte und Einwände (`wb_voip_skript`): [Anleitung](docs/de/module/wb_voip_skript/01-overview.md) (Deutsch), [Script guide](docs/en/module/wb_voip_skript/01-overview.md) (English); der Knopf **?** im Skript-Formular und im Ablauf-Editor öffnet sie online unter https://docs.wissen-beratung.de/wb-voip/19/scripts/ (ab `wb_voip_skript` 19.0.1.2.0)
+- [Kompatibilität](docs/de/hilfe/02-compatibility.md): geprüfte Telefonanlagen mit Version, Selbsttest, Einstellungen und Hinweisen
 
 ## Module
 

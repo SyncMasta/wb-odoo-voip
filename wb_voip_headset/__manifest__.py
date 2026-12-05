@@ -1,6 +1,6 @@
 {
     'name': 'WB VoIP Headset',
-    'version': '19.0.1.0.1',
+    'version': '19.0.1.0.2',
     'category': 'Productivity/VoIP',
     'summary': 'USB headset buttons (hook, mute, flash) for the WB VoIP softphone via WebHID',
     'description': """

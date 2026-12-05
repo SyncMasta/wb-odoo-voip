@@ -16,7 +16,7 @@ import {
 const NUR_MODIFIKATOR = ["Alt", "AltGraph", "Control", "Shift", "Meta", "OS", "CapsLock"];
 
 /**
- * Editor der Tastenkürzel in „Mein Profil › Telefonie“: eine Zeile je Befehl, „Belegen“ nimmt die
+ * Editor der Tastenkürzel in „Meine Präferenzen › Telefonie“: eine Zeile je Befehl, „Belegen“ nimmt die
  * nächste Tastenkombination auf (Escape bricht ab), „Zurücksetzen“ je Zeile und gesamt.
  * Alles ist mit der Tastatur bedienbar; Aufnahme und Ergebnis meldet ein Live-Bereich.
  */
