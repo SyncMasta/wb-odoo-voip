@@ -1906,3 +1906,9 @@ msgstr ""
 #: code:addons/wb_voip_transkript/models/auftrag.py:0
 msgid "stopped by the user"
 msgstr ""
+
+#. module: wb_voip_transkript
+#. odoo-python
+#: code:addons/wb_voip_transkript/models/adapter_voxtral.py:0
+msgid "The connection to Mistral works."
+msgstr ""

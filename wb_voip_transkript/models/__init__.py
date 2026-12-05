@@ -19,6 +19,7 @@ FENSTER_S = 60  # … in diesem Zeitfenster (Sekunden)
 from . import adapter  # noqa: E402
 from . import zusammenfasser  # noqa: E402
 from . import anbieter  # noqa: E402
+from . import adapter_voxtral  # noqa: E402
 from . import einwilligung  # noqa: E402
 from . import auftrag  # noqa: E402
 from . import auftrag_ablauf  # noqa: E402

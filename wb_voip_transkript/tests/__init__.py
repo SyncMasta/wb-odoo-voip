@@ -6,3 +6,4 @@ from . import test_stueck
 from . import test_js
 from . import test_ablauf
 from . import test_hook
+from . import test_adapter_voxtral

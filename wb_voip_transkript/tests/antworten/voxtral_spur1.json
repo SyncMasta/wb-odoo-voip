@@ -1,0 +1,9 @@
+{
+  "model": "voxtral-mini-transcribe-3",
+  "text": "Ich habe eine Frage zur Police",
+  "language": "de",
+  "segments": [
+    {"type": "transcription_segment", "text": "Ich habe eine Frage zur Police", "start": 2.6, "end": 4.8, "speaker_id": null}
+  ],
+  "usage": {"prompt_audio_seconds": 7, "prompt_tokens": 10, "total_tokens": 20}
+}
