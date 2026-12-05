@@ -584,3 +584,56 @@ class TestErgebnis(ErgebnisCase):
         self.assertEqual(eintrag.zustand, 'offen')
         self.assertFalse(lead.user_id)
         self.assertFalse(lead.wb_voip_erstkontakt_id)
+
+    # ------------------------------------------------------------------ Rückruf-Aktivität (Fix-Welle)
+
+    def _wiedervorlage_gebucht(self, liste):
+        eintrag = self._geholt(liste)
+        termin = (fields.Datetime.now() + datetime.timedelta(days=2)).replace(microsecond=0)
+        self._buchen(eintrag, 'wiedervorlage', wiedervorlage_am=termin.isoformat())
+        aktivitaet = eintrag.wiedervorlage_aktivitaet_id
+        self.assertTrue(aktivitaet)
+        self.assertEqual(aktivitaet.user_id, self.agent1)
+        self.assertTrue(aktivitaet.active)
+        return eintrag, aktivitaet, termin
+
+    def test_rueckruf_gebucht_erledigt_aktivitaet(self):
+        liste = self._liste()
+        eintrag, aktivitaet, termin = self._wiedervorlage_gebucht(liste)
+        with _jetzt_patch(termin + STUNDE):
+            self.assertEqual(self._holen(liste, self.agent1)['eintrag_id'], eintrag.id)
+            self._buchen(eintrag, 'nicht_erreicht')
+        # Erledigt (Odoo 19 archiviert erledigte Aktivitäten), nicht mehr am Eintrag
+        self.assertFalse(aktivitaet.active)
+        self.assertTrue(aktivitaet.date_done)
+        self.assertFalse(eintrag.wiedervorlage_aktivitaet_id)
+        self.assertFalse(eintrag.lead_id.activity_ids.filtered(lambda a: a.user_id == self.agent1))
+
+    def test_rueckruf_erneut_vereinbart_neue_aktivitaet(self):
+        liste = self._liste()
+        eintrag, alt, termin = self._wiedervorlage_gebucht(liste)
+        with _jetzt_patch(termin + STUNDE):
+            self._holen(liste, self.agent1)
+            neu_termin = (termin + datetime.timedelta(days=3)).isoformat()
+            self._buchen(eintrag, 'wiedervorlage', wiedervorlage_am=neu_termin)
+        self.assertFalse(alt.active)
+        self.assertTrue(eintrag.wiedervorlage_aktivitaet_id.active)
+        self.assertNotEqual(eintrag.wiedervorlage_aktivitaet_id, alt)
+        self.assertEqual(len(eintrag.lead_id.activity_ids.filtered(lambda a: a.user_id == self.agent1)), 1)
+
+    def test_rueckruf_ueberfaellig_loescht_aktivitaet(self):
+        liste = self._liste()
+        eintrag, aktivitaet, termin = self._wiedervorlage_gebucht(liste)
+        # Lange nach dem Termin: zurück in den Topf, die Aktivität des Agenten verschwindet
+        with _jetzt_patch(termin + datetime.timedelta(days=10)):
+            self.env[EINTRAG]._cron_wiedervorlagen_zurueck()
+        self.assertEqual(eintrag.zustand, 'offen')
+        self.assertFalse(aktivitaet.exists())
+        self.assertFalse(eintrag.wiedervorlage_aktivitaet_id)
+
+    def test_rueckruf_entfernt_loescht_aktivitaet(self):
+        liste = self._liste()
+        eintrag, aktivitaet, _termin = self._wiedervorlage_gebucht(liste)
+        eintrag.with_user(self.manager).action_entfernen()
+        self.assertFalse(aktivitaet.exists())
+        self.assertEqual(eintrag.zustand, 'entfernt')

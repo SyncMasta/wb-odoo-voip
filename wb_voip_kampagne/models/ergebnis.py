@@ -191,10 +191,23 @@ class WbVoipKampagneEintragErgebnis(models.Model):
                               agent=eintrag.zustaendig_id.name or '', liste=eintrag.liste_id.name)
             eintrag.lead_id.message_post(
                 body=Markup('<p>%s</p>') % text, message_type='comment', subtype_xmlid='mail.mt_note')
+        # Die Rückruf-Aktivität des Agenten löschen statt erledigen: der Rückruf fand nicht statt, und der
+        # Agent könnte den Vorgang ohne Zuständigkeit nicht mehr öffnen (tote Aktivität in seiner Liste)
+        faellig._wiedervorlage_aktivitaet_loeschen()
         # Notiz ging an den zuständigen Agenten; zurück im Topf wird sie nicht weitergegeben (K18)
         faellig.write({'zustand': 'offen', 'zustaendig_id': False, 'wiedervorlage_am': False, 'letzte_notiz': False})
         if faellig:
             _logger.info("Wiedervorlagen überfällig: %s Einträge zurück in den Topf", len(faellig))
+
+    def _wiedervorlage_aktivitaet(self):
+        """Return the still open callback activity of the entries (sudo; done ones are archived)."""
+        # sudo: Aktivitäten der Agenten pflegt der Server; geprüft ist der Zugriff auf den Eintrag
+        return self.sudo().wiedervorlage_aktivitaet_id.filtered('active')
+
+    def _wiedervorlage_aktivitaet_loeschen(self):
+        """Delete the open callback activities of the entries and forget them."""
+        self._wiedervorlage_aktivitaet().unlink()
+        self.sudo().filtered('wiedervorlage_aktivitaet_id').write({'wiedervorlage_aktivitaet_id': False})
 
     @api.model
     def _sperrfrist_listen(self, nummer, firmen, ab, ausser_liste=None):
@@ -330,12 +343,15 @@ class WbVoipKampagneEintragErgebnis(models.Model):
             # Kontext: der Protokoll-Hook setzt für Listenbuchungen keine eigene Sperrfrist (unten)
             protokoll.with_context(**{BUCHUNG_KONTEXT: BUCHUNG}).write(werte)
         ende = protokoll.anruf_id.ende or jetzt
+        # Rückruf der Wiedervorlage gebucht: ihre Aktivität ist erledigt (eine neue Wiedervorlage legt unten
+        # eine neue an)
+        rueckruf = self._wiedervorlage_aktivitaet()
 
         versuche = self.versuche + 1
         werte = {
             'versuche': versuche, 'letzter_versuch': jetzt, 'letztes_ergebnis': abschluss.ergebnis,
             'letzter_abschluss_id': abschluss.id, 'sperre_user_id': False, 'sperre_bis': False,
-            'zustaendig_id': False, 'wiedervorlage_am': False,
+            'zustaendig_id': False, 'wiedervorlage_am': False, 'wiedervorlage_aktivitaet_id': False,
         }
         if protokoll:
             # Die Notiz steht im Protokoll; eine ältere am Eintrag hat sich erledigt
@@ -350,13 +366,13 @@ class WbVoipKampagneEintragErgebnis(models.Model):
             werte['zustand'] = 'erschoepft' if versuche >= liste.versuche_max else 'offen'
         elif folge == 'wiedervorlage':
             werte.update(zustand='wiedervorlage', zustaendig_id=agent.id, wiedervorlage_am=termin)
-            lead.activity_schedule(
+            werte['wiedervorlage_aktivitaet_id'] = lead.activity_schedule(
                 AKTIVITAET_ANRUF, date_deadline=_lokal(termin, _zeitzone(liste.company_id)).date(),
                 summary=self.env._("Callback (%s)", liste.name),
                 note=Markup('<p>%s</p>') % self.env._(
                     "Callback agreed in call list %(liste)s (%(abschluss)s).",
                     liste=liste.name, abschluss=abschluss.name),
-                user_id=agent.id)
+                user_id=agent.id).id
         elif folge == 'weiter':
             werte['zustand'] = 'zugeordnet'
             self._weiter(abschluss, agent)
@@ -382,6 +398,10 @@ class WbVoipKampagneEintragErgebnis(models.Model):
             # Standardfrist ab (die eigene Wiedervorlage holt der Agent trotzdem, siehe _anrufbar_sql)
             self._sperrfrist_listen(self.nummer_e164, liste.company_id, ende, ausser_liste=liste)
         self.write(werte)
+        if rueckruf:
+            # sudo (rueckruf): die Aktivität gehört dem Agenten der Wiedervorlage; erledigt wird sie mit
+            # der Buchung des Rückrufs, auch wenn ein Kollege ihn nach Ablauf bucht
+            rueckruf.action_done()
         # Buchung verwendet die Einwilligung: Nachweise der Nummer bleiben 5 Jahre ab jetzt (§ 7a UWG, K52)
         self.env['wb.voip.kampagne.einwilligung_nachweis']._verwendung(self.nummer_e164, liste.company_id, jetzt)
         # Quelle der Auswertung: jeder Versuch mit Tag, Code, Protokoll und Agent (self ist sudo, s. oben;

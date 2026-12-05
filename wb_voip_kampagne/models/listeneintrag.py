@@ -46,6 +46,10 @@ class WbVoipKampagneEintrag(models.Model):
     # enthalten). Lesen: Verwalter; Bearbeiter nur über die Karte, solange er den Eintrag hält. Geleert bei
     # Rückgabe in den Topf ohne Buchung, Entfernen, gewonnenem/verlorenem Vorgang und Buchung mit Protokoll
     letzte_notiz = fields.Text(string='Last note', groups='wb_voip_kampagne.group_manager')
+    # Rückruf-Aktivität des Agenten zur Wiedervorlage: erledigt mit der Buchung des Rückrufs, gelöscht,
+    # wenn die Wiedervorlage ohne Rückruf zurück in den Topf geht oder der Eintrag entfernt wird
+    wiedervorlage_aktivitaet_id = fields.Many2one(
+        'mail.activity', string='Callback activity', readonly=True, ondelete='set null')
     herkunft = fields.Selection(HERKUENFTE, string='Source', required=True, default='manuell')
     erstellt_am = fields.Datetime(string='Added on', default=fields.Datetime.now, readonly=True)
 
@@ -58,6 +62,7 @@ class WbVoipKampagneEintrag(models.Model):
         if not self.env.user.has_group(GRUPPE_MANAGER):
             raise AccessError(self.env._("For call list managers only."))
         self.check_access('write')
+        self._wiedervorlage_aktivitaet_loeschen()
         # Notiz wird mit dem Entfernen nicht mehr gebraucht (K18, Datensparsamkeit)
         self.write({'zustand': 'entfernt', 'sperre_user_id': False, 'sperre_bis': False, 'letzte_notiz': False})
         return True
