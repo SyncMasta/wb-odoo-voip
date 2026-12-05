@@ -469,18 +469,36 @@ class TestSallyWebhook(SallyBasis, HttpCase):
         self.assertFalse(self.env['ir.config_parameter'].sudo().get_param(parameter))
 
     def test_sally_webhook_einrichten_fehler(self):
-        # Anmeldung scheitert: Senden gelingt trotzdem, kein Token gespeichert, nächstes Senden versucht es neu
+        # Anmeldung scheitert: Senden gelingt trotzdem; Token bleibt (gleiche Adresse beim nächsten Versuch),
+        # der Merker nicht, das nächste Senden versucht es genau einmal neu
         self.antworten[('POST', WEBHOOKS)] = FakeAntwort(403, {})
         self.assertEqual(self.adapter._senden(self.auftrag, SPUREN, 'audio/webm'), REC)
-        self.assertFalse(self.anbieter._webhook_token())
+        token = self.anbieter._webhook_token()
+        self.assertTrue(token)
+        self.assertFalse(self.anbieter._webhook_angemeldet())
         self._standard()
         self.adapter._senden(self.auftrag, SPUREN, 'audio/webm')
-        self.assertTrue(self.anbieter._webhook_token())
+        self.assertTrue(self.anbieter._webhook_angemeldet())
+        self.assertEqual(self.anbieter._webhook_token(), token)
+        anmeldungen = self._aufrufe('POST', WEBHOOKS)
+        self.assertEqual(len(anmeldungen), 2)
+        self.assertEqual(anmeldungen[0]['json']['url'], anmeldungen[1]['json']['url'])
+        self.adapter._senden(self.auftrag, SPUREN, 'audio/webm')
+        self.assertEqual(len(self._aufrufe('POST', WEBHOOKS)), 2)
         # ohne Haken kein Webhook
         self.anbieter.nutzt_webhook = False
         self.aufrufe.clear()
         self.adapter._senden(self.auftrag, SPUREN, 'audio/webm')
         self.assertFalse(self._aufrufe('POST', WEBHOOKS))
+
+    def test_sally_webhook_einrichten_ohne_koerper(self):
+        # 201 ohne JSON-Körper gilt als angemeldet; zweites Senden meldet nicht noch einmal an
+        self.antworten[('POST', WEBHOOKS)] = FakeAntwort(201, None)
+        self.adapter._senden(self.auftrag, SPUREN, 'audio/webm')
+        self.assertTrue(self.anbieter._webhook_token())
+        self.assertTrue(self.anbieter._webhook_angemeldet())
+        self.adapter._senden(self.auftrag, SPUREN, 'audio/webm')
+        self.assertEqual(len(self._aufrufe('POST', WEBHOOKS)), 1)
 
     def test_sally_webhook_pruefen(self):
         pfad = self._einrichten()
@@ -569,6 +587,11 @@ class TestSallyWebhook(SallyBasis, HttpCase):
             antwort = senden(pfad, {'recordingSummaryId': ZUS_ID, 'x': 'y' * (70 * 1024)})
         self.assertEqual(antwort.status_code, 200)
         self.assertEqual(self.aufrufe, [])
+        # über der Grenze der Route (1 MiB) antwortet Odoo selbst mit 413, das Abfragen holt ab
+        with self._ausloeser() as ausloeser:
+            antwort = senden(pfad, {'x': 'y' * (1024 * 1024 + 10)})
+        self.assertEqual(antwort.status_code, 413)
+        ausloeser.assert_not_called()
         # ohne offene Aufträge des Anbieters: 200, kein Auslöser
         self.auftrag.write({'zustand': 'transkribiert'})
         with self._ausloeser() as ausloeser:

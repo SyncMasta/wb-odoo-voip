@@ -14,6 +14,8 @@ from .res_partner import GRUPPE_MANAGER
 SCHLUESSEL_PARAMETER = 'wb_voip_transkript.anbieter_%s.api_key'
 # Webhook-Token je Anbieter (Anbieter, deren Webhook für das ganze Konto gilt), ebenfalls nur als Chiffrat
 WEBHOOK_PARAMETER = 'wb_voip_transkript.anbieter_%s.webhook_token'
+# Merker: Webhook mit diesem Token beim Anbieter angemeldet ('1')
+WEBHOOK_ANGEMELDET_PARAMETER = 'wb_voip_transkript.anbieter_%s.webhook_angemeldet'
 
 _logger = logging.getLogger(__name__)
 
@@ -149,9 +151,22 @@ class WbVoipTranskriptAnbieter(models.Model):
         # sudo: Systemparameter; Aufrufer sind Adapter auf dem Server (Cron)
         self.env['ir.config_parameter'].sudo().set_param(self._webhook_parameter(), chiffrat)
 
+    def _webhook_angemeldet(self):
+        """Return True if the webhook with the stored token is registered at the provider."""
+        self.ensure_one()
+        # sudo: Systemparameter, nur ein Merker ohne Geheimnis
+        return self.env['ir.config_parameter'].sudo().get_param(WEBHOOK_ANGEMELDET_PARAMETER % self.id) == '1'
+
+    def _webhook_angemeldet_setzen(self, angemeldet=True):
+        self.ensure_one()
+        # sudo: Systemparameter; Aufrufer sind Adapter auf dem Server (Cron)
+        self.env['ir.config_parameter'].sudo().set_param(
+            WEBHOOK_ANGEMELDET_PARAMETER % self.id, '1' if angemeldet else False)
+
     def unlink(self):
         schluessel = [anbieter._api_key_parameter() for anbieter in self]
         schluessel += [anbieter._webhook_parameter() for anbieter in self]
+        schluessel += [WEBHOOK_ANGEMELDET_PARAMETER % anbieter.id for anbieter in self]
         ergebnis = super().unlink()
         # sudo: Systemparameter der gelöschten Anbieter mitlöschen; das Löschrecht prüfte super()
         self.env['ir.config_parameter'].sudo().search([('key', 'in', schluessel)]).unlink()

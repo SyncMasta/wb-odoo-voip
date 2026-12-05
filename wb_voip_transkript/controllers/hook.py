@@ -34,6 +34,10 @@ TOKEN_MUSTER = re.compile(r'[A-Za-z0-9_-]{32,128}')
 CODE_MUSTER = re.compile(r'[a-z0-9_]{1,32}')
 # Obergrenze gemerkter Schlüssel je Worker; darüber wird der Speicher geleert
 MAX_SPEICHER = 10000
+# Grenze der Route: Odoo liest und parst Formulardaten vor dem Controller (vor Ratenbegrenzung und
+# Tokenprüfung) und antwortet darüber selbst 413. Größer als WEBHOOK_MAX_BYTES, damit ein
+# Anbieter-Token zwischen beiden Grenzen noch 200 bekommt (_koerper); darüber holt das Abfragen ab.
+ROUTE_MAX_BYTES = 1024 * 1024
 # Pfad mit Token im Access-Log von werkzeug
 GEHEIMNIS_IM_PFAD = re.compile(re.escape(WEBHOOK_ROUTE) + r'[^\s?#"]+')
 MASKE = WEBHOOK_ROUTE + '***'
@@ -114,8 +118,9 @@ def _koerper():
     """Return the body (cached for the adapter), or ``None`` if it is larger than
     ``WEBHOOK_MAX_BYTES`` or of unknown length; then nothing of it is read.
 
-    The limit is checked here and not by the route (``max_content_length``): there Odoo would
-    answer 413 before the controller, but a provider token must always get 200."""
+    ``WEBHOOK_MAX_BYTES`` is checked here; the route only bounds what Odoo reads before the
+    controller (``ROUTE_MAX_BYTES``, Odoo answers 413 above it). Between both limits a provider
+    token still gets 200."""
     laenge = request.httprequest.content_length
     if laenge is None or laenge > WEBHOOK_MAX_BYTES:
         return None
@@ -130,7 +135,7 @@ def _koerper():
 class TranskriptHook(http.Controller):
 
     @http.route(WEBHOOK_ROUTE + '<string:code>/<string:token>', type='http', auth='none', methods=['POST'],
-                csrf=False, save_session=False, readonly=False)
+                csrf=False, save_session=False, readonly=False, max_content_length=ROUTE_MAX_BYTES)
     def hook(self, code, token, **_formular):
         # Begrenzung vor jeder Datenbanksuche: auch Raten von Tokens kostet
         if not _BEGRENZER.erlaubt(_ip_hash(request.httprequest.remote_addr), WEBHOOK_GRENZE_IP):
