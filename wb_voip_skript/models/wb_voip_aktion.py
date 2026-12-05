@@ -3,6 +3,8 @@ import logging
 from odoo import api, fields, models
 from odoo.exceptions import AccessError, UserError, ValidationError
 
+from odoo.addons.wb_voip.tools.lizenz import lizenz_meldung
+
 from . import PRODUKT_CODE
 
 _logger = logging.getLogger(__name__)
@@ -49,9 +51,9 @@ class WbVoipAktion(models.Model):
         return fassung
 
     def _wb_voip_skript_lizenz_gueltig(self):
-        """Return whether the script license is valid, without raising (like ``wb_voip_status``)."""
+        """Return whether the script license is valid and large enough, never raising."""
         try:
-            return bool(self.env['wb.license.client'].check_license(PRODUKT_CODE).is_valid)
+            return not lizenz_meldung(self.env, PRODUKT_CODE)
         except Exception:  # noqa: BLE001 - die Button-Auswahl darf nie werfen
             _logger.exception("[wb_voip_skript] Lizenzprüfung für den Skript-Button fehlgeschlagen")
             return False

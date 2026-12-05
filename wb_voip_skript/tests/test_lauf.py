@@ -364,6 +364,30 @@ class TestLauf(LaufCase):
                 lauf.wb_voip_skript_weiter({'raucher': False}, False)
         self.assertEqual(lauf.aktueller_schritt_id, self.start)
 
+    def test_skript_paket_zu_klein(self):
+        lauf, _zustand = self._starten(self._anruf())
+        # VoIP-Paket reicht, das Skript-Paket nicht: Skript gesperrt mit eigener Meldung
+        self._pakete({'VOIP': 10, 'VSKR': 5}, anzahl=6)
+        with self.assertRaises(UserError) as fehler:
+            self._starten(self._anruf())
+        self.assertEqual(
+            str(fehler.exception),
+            'Your package “WB VoIP Call Scripts” allows 5 users, this database has 6 active users. '
+            'Please upgrade your licence.')
+        with self.assertRaisesRegex(UserError, 'WB VoIP Call Scripts'):
+            lauf.wb_voip_skript_weiter({'raucher': False}, False)
+        self.assertEqual(lauf.aktueller_schritt_id, self.start)
+
+    def test_skript_paket_passt(self):
+        self._pakete({'VOIP': 5, 'VSKR': 5}, anzahl=5)
+        lauf, _zustand = self._starten(self._anruf())
+        self.assertTrue(lauf)
+
+    def test_voip_paket_zu_klein_sperrt_skript(self):
+        self._pakete({'VOIP': 5, 'VSKR': 0}, anzahl=6)
+        with self.assertRaisesRegex(UserError, '“WB VoIP” allows 5 users'):
+            self._starten(self._anruf())
+
     def test_knopf_mit_falscher_bedingung_abgelehnt(self):
         bedingt = self._knopf_fassung({'frage': 'raucher', 'op': 'gleich', 'wert': True})
         lauf, _zustand = self._starten(self._anruf(), fassung=bedingt)

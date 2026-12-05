@@ -98,6 +98,14 @@ class TestAktion(LaufCase):
                 self.assertLogs('odoo.addons.wb_voip_skript.models.wb_voip_aktion', 'ERROR'):
             self.assertNotIn(button.id, [a['id'] for a in anruf.wb_voip_kontext()['aktionen']])
 
+    def test_skript_paket_zu_klein_kein_button(self):
+        button = self._button()
+        anruf = self._eigener_anruf()
+        self._pakete({'VSKR': 5}, anzahl=5)
+        self.assertIn(button.id, [a['id'] for a in anruf.wb_voip_kontext()['aktionen']])
+        self._pakete({'VSKR': 5}, anzahl=6)
+        self.assertNotIn(button.id, [a['id'] for a in anruf.wb_voip_kontext()['aktionen']])
+
     def test_vorgang_ohne_leserecht_nicht_uebergeben(self):
         self.user_a.group_ids = [
             (3, self.env.ref('sales_team.group_sale_salesman_all_leads').id),

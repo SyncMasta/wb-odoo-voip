@@ -367,12 +367,6 @@ msgid "Last Updated on"
 msgstr "Zuletzt aktualisiert am"
 
 #. module: wb_voip_anlagen
-#. odoo-python
-#: code:addons/wb_voip_anlagen/models/res_users_tasten.py:0
-msgid "License missing or expired"
-msgstr "Lizenz fehlt oder abgelaufen"
-
-#. module: wb_voip_anlagen
 #: model:ir.model.fields,help:wb_voip_anlagen.field_wb_voip_kennziffern_vorlage__quelle
 msgid "Manufacturer documentation the codes come from."
 msgstr "Herstellerdokumentation, aus der die Codes stammen."

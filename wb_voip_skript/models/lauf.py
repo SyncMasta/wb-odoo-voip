@@ -9,7 +9,7 @@ from odoo import api, fields, models
 from odoo.exceptions import AccessError, UserError
 from odoo.tools import SQL
 
-from odoo.addons.wb_license_client.models.wb_license_client import license_required
+from odoo.addons.wb_voip.tools.lizenz import lizenz_erforderlich
 from odoo.addons.wb_voip.models import PRODUKT_CODE as VOIP_CODE
 from odoo.addons.wb_voip.models.wb_voip_anruf import FINALE_ZUSTAENDE
 from odoo.addons.wb_voip.tools.rechte import nur_voip_benutzer
@@ -481,8 +481,8 @@ class WbVoipSkriptLauf(models.Model):
 
     @api.model
     @nur_voip_benutzer
-    @license_required(VOIP_CODE)
-    @license_required(PRODUKT_CODE)
+    @lizenz_erforderlich(VOIP_CODE)
+    @lizenz_erforderlich(PRODUKT_CODE)
     def wb_voip_skript_starten(self, fassung_id, anruf_id, lead_id, partner_id):
         """Start a run of a published version (or return the existing run of the call).
 
@@ -549,8 +549,8 @@ class WbVoipSkriptLauf(models.Model):
         return lauf.sudo(False)._zustand()
 
     @nur_voip_benutzer
-    @license_required(VOIP_CODE)
-    @license_required(PRODUKT_CODE)
+    @lizenz_erforderlich(VOIP_CODE)
+    @lizenz_erforderlich(PRODUKT_CODE)
     def wb_voip_skript_weiter(self, antworten, knopf_uebergang_id, schritt_id=False):
         """Save the answers of the current step and go to the next step.
 
@@ -638,8 +638,8 @@ class WbVoipSkriptLauf(models.Model):
         return schritt.standard_nachfolger_id
 
     @nur_voip_benutzer
-    @license_required(VOIP_CODE)
-    @license_required(PRODUKT_CODE)
+    @lizenz_erforderlich(VOIP_CODE)
+    @lizenz_erforderlich(PRODUKT_CODE)
     def wb_voip_skript_zurueck(self, bestaetigt):
         """Go back one step on the path.
 
@@ -668,8 +668,8 @@ class WbVoipSkriptLauf(models.Model):
         return self._zustand()
 
     @nur_voip_benutzer
-    @license_required(VOIP_CODE)
-    @license_required(PRODUKT_CODE)
+    @lizenz_erforderlich(VOIP_CODE)
+    @lizenz_erforderlich(PRODUKT_CODE)
     def wb_voip_skript_einwand(self, einwand_id):
         """Count an objection of the script; jump to its step if it has one."""
         lauf = self._eigener_gesperrt()

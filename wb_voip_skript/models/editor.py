@@ -5,7 +5,7 @@ from odoo import models
 from odoo.exceptions import AccessError, UserError, ValidationError
 from odoo.tools import SQL
 
-from odoo.addons.wb_license_client.models.wb_license_client import license_required
+from odoo.addons.wb_voip.tools.lizenz import lizenz_erforderlich
 from odoo.addons.wb_voip.models import PRODUKT_CODE as VOIP_CODE
 from odoo.addons.wb_voip.tools.rechte import nur_voip_benutzer
 
@@ -227,8 +227,8 @@ class WbVoipSkriptFassungEditor(models.Model):
         return felder
 
     @nur_voip_benutzer
-    @license_required(VOIP_CODE)
-    @license_required(PRODUKT_CODE)
+    @lizenz_erforderlich(VOIP_CODE)
+    @lizenz_erforderlich(PRODUKT_CODE)
     def wb_voip_skript_editor_laden(self):
         """Return the version for the flow editor (editors only), see ``_editor_daten``."""
         self._editor_pruefen()
@@ -237,8 +237,8 @@ class WbVoipSkriptFassungEditor(models.Model):
     # --- Speichern ------------------------------------------------------------------------------
 
     @nur_voip_benutzer
-    @license_required(VOIP_CODE)
-    @license_required(PRODUKT_CODE)
+    @lizenz_erforderlich(VOIP_CODE)
+    @lizenz_erforderlich(PRODUKT_CODE)
     def wb_voip_skript_editor_speichern(self, aenderungen):
         """Save the complete content of a draft as edited in the flow editor.
 
@@ -480,8 +480,8 @@ class WbVoipSkriptFassungEditor(models.Model):
     # --- Vorschau -------------------------------------------------------------------------------
 
     @nur_voip_benutzer
-    @license_required(VOIP_CODE)
-    @license_required(PRODUKT_CODE)
+    @lizenz_erforderlich(VOIP_CODE)
+    @lizenz_erforderlich(PRODUKT_CODE)
     def wb_voip_skript_vorschau(self, schritt_id, antworten, knopf_uebergang_id=False,
                                 weiter=False):
         """Compute a step of a test run without storing anything (no run, no answers, no fields).
@@ -579,8 +579,8 @@ class WbVoipSkriptEditor(models.Model):
     _inherit = 'wb.voip.skript'
 
     @nur_voip_benutzer
-    @license_required(VOIP_CODE)
-    @license_required(PRODUKT_CODE)
+    @lizenz_erforderlich(VOIP_CODE)
+    @lizenz_erforderlich(PRODUKT_CODE)
     def action_ablauf_bearbeiten(self):
         """Open the flow editor on the draft of this script (created from the published version)."""
         self.ensure_one()

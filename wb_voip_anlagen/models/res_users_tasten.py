@@ -3,7 +3,7 @@ import logging
 from odoo import api, models
 from odoo.exceptions import UserError, ValidationError
 
-from odoo.addons.wb_license_client.models.wb_license_client import license_required
+from odoo.addons.wb_voip.tools.lizenz import lizenz_erforderlich, lizenz_meldung
 from odoo.addons.wb_voip.models import PRODUKT_CODE
 from odoo.addons.wb_voip.tools.rechte import nur_voip_benutzer
 
@@ -309,12 +309,9 @@ class ResUsers(models.Model):
 
     @api.model
     def _wb_voip_lizenz_meldung(self):
-        """Return False with a valid licence, else the message for the grey bar."""
+        """Return False with a usable licence, else the message for the grey bar."""
         try:
-            info = self.env['wb.license.client'].check_license(PRODUKT_CODE)
-            if info.is_valid:
-                return False
-            return info.user_message or self.env._("License missing or expired")
+            return lizenz_meldung(self.env, PRODUKT_CODE)
         except Exception:  # noqa: BLE001 - Lesen darf nie werfen
             _logger.exception("[wb_voip_anlagen] Lizenzprüfung für die Schnelltasten fehlgeschlagen")
             return self.env._("The license could not be checked.")
@@ -526,7 +523,7 @@ class ResUsers(models.Model):
 
     @api.model
     @nur_voip_benutzer
-    @license_required(PRODUKT_CODE)
+    @lizenz_erforderlich(PRODUKT_CODE)
     def wb_voip_waehlauftrag_ergebnis(self, auftrag, gewaehlt):
         """Report how many feature codes of the order ``auftrag`` connected; return the new state.
 
@@ -558,7 +555,7 @@ class ResUsers(models.Model):
 
     @api.model
     @nur_voip_benutzer
-    @license_required(PRODUKT_CODE)
+    @lizenz_erforderlich(PRODUKT_CODE)
     def wb_voip_taste_schalten(self, taste_id, an=None):
         """Switch a key of the current user; return the new state.
 
@@ -569,7 +566,7 @@ class ResUsers(models.Model):
 
     @api.model
     @nur_voip_benutzer
-    @license_required(PRODUKT_CODE)
+    @lizenz_erforderlich(PRODUKT_CODE)
     def wb_voip_weiterleitung_aus(self):
         """Switch off a forwarding that matches no key; return the new state."""
         return self._wb_voip_tasten_nach_aktion('_wb_voip_weiterleitung_aus')

@@ -1,7 +1,7 @@
 from odoo import api, fields, models
 from odoo.exceptions import AccessError, UserError
 
-from odoo.addons.wb_license_client.models.wb_license_client import license_required
+from odoo.addons.wb_voip.tools.lizenz import lizenz_erforderlich
 from odoo.addons.wb_voip.models import PRODUKT_CODE
 from odoo.addons.wb_voip.models.wb_voip_anruf import WbVoipAnruf as KernAnruf
 from odoo.addons.wb_voip.tools.rechte import nur_voip_benutzer
@@ -85,7 +85,7 @@ class WbVoipAnruf(models.Model):
         return eigene or None
 
     @nur_voip_benutzer
-    @license_required(PRODUKT_CODE)
+    @lizenz_erforderlich(PRODUKT_CODE)
     def wb_voip_vorgang_setzen(self, lead_id):
         """Assign the caller's own call (and its log) to a lead; ``False`` detaches it.
 
