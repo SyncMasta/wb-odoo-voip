@@ -27,7 +27,11 @@ Einrichtung
 4. **Schlüssel**: ``WB_VOIP_FERNET_KEY`` setzen (siehe nächster Abschnitt).
 5. **Lizenz**: Das Modul braucht eine gültige Lizenz für den Produktcode ``VOIP`` (Modul
    ``wb_license_client``). Ohne Lizenz zeigt das Softphone „Lizenz fehlt oder abgelaufen“; Anrufen und
-   Anmelden sind gesperrt, Protokolle bleiben les- und bearbeitbar.
+   Anmelden sind gesperrt, Protokolle bleiben les- und bearbeitbar. Lizenziert werden alle aktiven internen
+   Odoo-Benutzer (ohne Portal-, öffentliche und archivierte Benutzer und ohne ``__system__``). Hat die Datenbank
+   mehr, als das Paket erlaubt, ist WB VoIP ebenso gesperrt („Lizenzpaket zu klein“, mit Benutzerzahl und Grenze);
+   Benutzer anlegen bleibt möglich. Die Regel steht zentral in ``tools/lizenz.py`` (``lizenz_erforderlich``,
+   ``lizenz_meldung``) und gilt auch für ``VSKR`` und ``VKMP``. Stand: Einstellungen › WB VoIP › Lizenzierte Benutzer.
 6. **Löschfrist**: Einstellungen › „WB VoIP“ › Löschfrist für Anrufdaten (Administrator), Systemparameter
    ``wb_voip.aufbewahrung_monate``, Standard 12, ``0`` = nie löschen. Ein täglicher Lauf entfernt beendete
    Anrufe, die älter sind; die Protokolle bleiben erhalten.

@@ -20,7 +20,7 @@ Example addresses in this guide (`pbx.example.com`, numbers in the range `030 23
 | Network | Every user's browser can reach the PBX `wss://` address and its media ports. |
 | ICE | Optional: your own STUN servers (`stun:`) and your own TURN server with time-limited credentials (section 5, "TURN"). With no entry the browser does not query a third-party STUN or TURN server. |
 | Browser | current Chrome, Edge or Firefox |
-| License | a valid license key for product code `VOIP` |
+| License | a valid license key for product code `VOIP`, package for all active internal Odoo users |
 
 ## 2. Installation
 
@@ -56,6 +56,13 @@ request the switch under **Request migration**. License questions: support@wisse
 
 Without a valid license the softphone shows "License missing or expired". Calling and registering with the PBX are then
 blocked; lists, forms and existing call logs stay readable and editable.
+
+**User limit.** Every active internal Odoo user needs a licence, also users without a phone. Portal and public users,
+archived users and the system user (`__system__`/OdooBot) do not count. With more active internal users than the package
+allows, WB VoIP is blocked as without a licence; the softphone shows "License package too small" and "Your package
+“WB VoIP” allows 5 users, this database has 6 active users. Please upgrade your licence." The same applies to the add-on
+licences `VSKR` (call scripts) and `VKMP` (call lists). Creating users is never blocked. Settings › WB VoIP › **Licensed
+users** shows the figures. Remedy: upgrade the licence or archive users that are no longer needed.
 
 ## 4. Server key `WB_VOIP_FERNET_KEY`
 
@@ -366,7 +373,8 @@ Call lists with a power and a preview dialer: leads from a CRM filter or a webho
 needs `wb_voip_skript` (call scripts, which in turn needs `wb_voip_crm`), the licence products `VOIP`, `VSKR` and `VKMP`,
 and is not installed automatically. There is **no predictive dialer**: an agent only ever has one call. **Without a
 valid licence no lead is lost:** the webhook and the filter sync keep running; only fetching, dialling, booking and the
-workplace are blocked ("License expired.").
+workplace are blocked ("License expired."). The same applies if the package allows too few users (section 3, user
+limit).
 
 **Rights.** Group "WB VoIP Campaigns: Agent" fetches and dials leads (and implies the VoIP user group and "Sales › User:
 Own Documents Only"). Group "WB VoIP Campaigns: Manager" maintains lists, assignment groups, closing codes and the
@@ -817,6 +825,7 @@ FreePBX 17 with Asterisk 22.12.0 (MariaDB), see [kompatibilitaet.md](kompatibili
 | Outside numbers are dialled wrongly | Check dial format and trunk prefix at the PBX (section 5); settings take effect after reconnecting. |
 | Certificate error on `wss://` | The browser checks the PBX TLS certificate like any website: valid, not expired, name matches the URL host, complete chain. Self-signed certificates are rejected. Renew the certificate on the PBX; to test, open the `https://` address of the same host in the browser. |
 | No microphone prompt, or "browser does not support the softphone" | Odoo is not served over HTTPS (no secure context) or the browser is too old. |
+| "License package too small" | The database has more active internal users than the package allows (section 3, user limit). Upgrade the licence or archive users. |
 | "License missing or expired" | License not activated, expired, or the database does not match the licensed instance (section 3). Calling and registering are blocked, call logs stay readable and editable. quick keys stay grey. License status under Settings › WB Lizenzen shows the license server's message. |
 | Feature codes: key reports that the call did not connect | The PBX did not accept the code: check the code against the PBX manual, that the extension may dial it (permission for external targets), that the softphone is connected and idle (otherwise 480). Keys marked "Not confirmed by the PBX" show the state last switched through Odoo, which can differ from the real one; check on the desk phone when in doubt. |
 | Feature codes: a key is missing | A key needs both an on and an off code; the template has no code for that key (e.g. voicemail). |

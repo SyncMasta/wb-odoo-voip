@@ -20,7 +20,7 @@ Beispieladressen in dieser Anleitung (`pbx.example.com`, Nummern im Bereich `030
 | Netzwerk | Der Browser jedes Benutzers erreicht die `wss://`-Adresse der Anlage und deren Medienports. |
 | ICE | Optional: eigene STUN-Server (`stun:`) und ein eigener TURN-Server mit zeitlich begrenzten Zugangsdaten (Abschnitt 5, „TURN“). Ohne Eintrag fragt der Browser keinen fremden STUN- oder TURN-Server. |
 | Browser | aktueller Chrome, Edge oder Firefox |
-| Lizenz | gültiger Lizenzschlüssel für den Produktcode `VOIP` |
+| Lizenz | gültiger Lizenzschlüssel für den Produktcode `VOIP`, Paket für alle aktiven internen Odoo-Benutzer |
 
 ## 2. Installation
 
@@ -58,6 +58,14 @@ support@wissen-beratung.de.
 
 Ohne gültige Lizenz zeigt das Softphone „Lizenz fehlt oder abgelaufen“. Anrufen und Anmelden an der Anlage sind dann
 gesperrt; Listen, Formulare und bereits erfasste Protokolle bleiben les- und bearbeitbar.
+
+**Benutzergrenze.** Lizenziert werden alle aktiven internen Odoo-Benutzer, auch solche ohne Telefon. Nicht mit zählen
+Portal- und öffentliche Benutzer, archivierte Benutzer und der Systembenutzer (`__system__`/OdooBot). Hat die Datenbank
+mehr aktive interne Benutzer, als das Paket erlaubt, ist WB VoIP gesperrt wie ohne Lizenz; das Softphone zeigt
+„Lizenzpaket zu klein“ und „Ihr Paket „WB VoIP“ erlaubt 5 Benutzer, diese Datenbank hat 6 aktive Benutzer. Bitte Lizenz
+erweitern.“ Dasselbe gilt für die Zusatzlizenzen `VSKR` (Gesprächsskripte) und `VKMP` (Anruflisten). Das Anlegen von
+Benutzern bleibt immer möglich. Den Stand zeigt Einstellungen › WB VoIP › **Lizenzierte Benutzer**. Abhilfe: Lizenz
+erweitern oder nicht mehr benötigte Benutzer archivieren.
 
 ## 4. Server-Schlüssel `WB_VOIP_FERNET_KEY`
 
@@ -382,7 +390,8 @@ Anruflisten mit Power- und Preview-Dialer: Leads aus einem CRM-Filter oder einem
 abtelefoniert. Das Modul braucht `wb_voip_skript` (Gesprächsskripte, das wiederum `wb_voip_crm` braucht), die
 Lizenzprodukte `VOIP`, `VSKR` und `VKMP` und ist nicht automatisch installiert. Es gibt **keinen Predictive Dialer**: Ein
 Agent hat immer nur einen Anruf. **Ohne gültige Lizenz geht kein Lead verloren:** Webhook und Filterabgleich laufen
-weiter, gesperrt sind nur Holen, Wählen, Buchen und der Arbeitsplatz („License expired.“).
+weiter, gesperrt sind nur Holen, Wählen, Buchen und der Arbeitsplatz („License expired.“). Das gilt auch, wenn das Paket
+zu wenige Benutzer erlaubt (Abschnitt 3, Benutzergrenze).
 
 **Rechte.** Gruppe „WB VoIP Campaigns: Agent“ holt und wählt Leads (und schließt die VoIP-Benutzergruppe und „Verkauf ›
 Benutzer: Nur eigene Dokumente“ ein). Gruppe „WB VoIP Campaigns: Manager“ pflegt Listen, Zuordnungsgruppen, Abschlusscodes und die
@@ -863,6 +872,7 @@ FreePBX 17 mit Asterisk 22.12.0 (MariaDB), siehe [kompatibilitaet.md](kompatibil
 | Externe Nummern werden falsch gewählt | Wählformat und Amtsholung an der Anlage prüfen (Abschnitt 5); Einstellungen wirken nach dem Neuverbinden. |
 | Zertifikatsfehler bei `wss://` | Der Browser prüft das TLS-Zertifikat der Anlage wie bei jeder Webseite: gültig, nicht abgelaufen, Name passt zum Host der URL, vollständige Kette. Selbstsignierte Zertifikate lehnt der Browser ab. Zertifikat auf der Anlage erneuern; zum Prüfen die `https://`-Adresse desselben Hosts im Browser öffnen. |
 | Mikrofon wird nicht gefragt oder „Browser unterstützt das Softphone nicht“ | Odoo läuft nicht über HTTPS (kein sicherer Kontext) oder der Browser ist zu alt. |
+| „Lizenzpaket zu klein“ | Die Datenbank hat mehr aktive interne Benutzer, als das Paket erlaubt (Abschnitt 3, Benutzergrenze). Lizenz erweitern oder Benutzer archivieren. |
 | „Lizenz fehlt oder abgelaufen“ | Lizenz nicht aktiviert, abgelaufen oder die Datenbank passt nicht zur lizenzierten Instanz (Abschnitt 3). Anrufen und Anmelden sind gesperrt, Protokolle bleiben les- und bearbeitbar. Schalter der Schnelltasten bleiben grau. Der Lizenz-Status unter Einstellungen › WB Lizenzen zeigt die Meldung des Lizenzservers. |
 | Kennziffern: Taste meldet, dass der Anruf nicht zustande kam | Die Anlage hat den Code nicht angenommen: Code gegen die Anleitung der Anlage prüfen, Nebenstelle darf den Code wählen (Berechtigung für externe Ziele), das Softphone ist verbunden und gerade frei (sonst 480). Tasten zeigen „Nicht von der Anlage bestätigt“: Der Zustand ist der zuletzt über Odoo geschaltete und kann vom echten abweichen; bei Zweifel am Tischtelefon prüfen. |
 | Kennziffern: Eine Taste fehlt | Es braucht Ein- und Ausschaltcode; die Vorlage hat für diese Taste keinen Code (z. B. Anrufbeantworter). |
