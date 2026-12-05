@@ -1,9 +1,9 @@
-"""Network targets of the Asterisk adapter (AMI and CDR database).
+"""Check of network targets that adapters connect to (e.g. PBX, CDR database, Whisper server).
 
-Only the system administration enters targets, but the check keeps the adapter away from
+Only the system administration enters targets, but the check keeps adapters away from
 services of the Odoo host itself (database, cache, cloud metadata): loopback, link-local,
 multicast, unspecified and reserved addresses are blocked, also as IPv4-mapped IPv6. Private
-networks (RFC 1918, ULA) stay allowed, because a PBX usually sits in the LAN or a VPN.
+networks (RFC 1918, ULA) stay allowed, because such services usually sit in the LAN or a VPN.
 """
 import ipaddress
 import re
