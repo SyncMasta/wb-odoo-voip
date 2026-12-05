@@ -1,0 +1,262 @@
+import os
+from unittest.mock import patch
+
+from cryptography.fernet import Fernet
+
+from odoo import fields
+from odoo.exceptions import AccessError, UserError, ValidationError
+from odoo.tests import tagged
+
+from odoo.addons.wb_voip.tools import geheimnis
+
+from .common import TranskriptCase
+
+PARAM = 'wb_voip_transkript.anbieter_%s.api_key'
+
+
+@tagged('wb_voip_transkript', 'post_install', '-at_install')
+class TestEinstellungen(TranskriptCase):
+    """Company settings, mandatory declarations, announcement version and provider API keys."""
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.firma = cls.env.company
+        cls.anbieter = cls.env['wb.voip.transkript.anbieter'].create({
+            'name': 'Test Anbieter', 'art': 'transkription', 'company_id': cls.firma.id})
+
+    def _param(self, anbieter=None):
+        anbieter = anbieter or self.anbieter
+        return self.env['ir.config_parameter'].sudo().get_param(PARAM % anbieter.id)
+
+    def _alles_setzen(self, firma=None):
+        (firma or self.firma).write({
+            'wb_voip_transkript_avv_bestaetigt': True,
+            'wb_voip_transkript_dsfa_bestaetigt': True,
+            'wb_voip_transkript_betriebsrat': 'keiner',
+            'wb_voip_transkript_datenschutz_url': 'https://firma.example/datenschutz',
+            'wb_voip_transkript_ansage_text': '<p>Ansage</p>',
+        })
+
+    # --- Pflichtangaben ---
+
+    def test_bereit_nennt_fehlendes(self):
+        self._alles_setzen()
+        self.assertFalse(self.firma._wb_voip_transkript_bereit())
+        self.firma.wb_voip_transkript_avv_bestaetigt = False
+        grund = self.firma.with_context(lang='en_US')._wb_voip_transkript_bereit()
+        self.assertIn('data processing agreement', grund)
+        self._alles_setzen()
+        for feld, wert, text in (
+                ('wb_voip_transkript_dsfa_bestaetigt', False, 'impact assessment'),
+                ('wb_voip_transkript_betriebsrat', False, 'works council'),
+                ('wb_voip_transkript_datenschutz_url', False, 'privacy notice'),
+                ('wb_voip_transkript_ansage_text', False, 'announcement')):
+            with self.subTest(feld=feld):
+                self.firma.write({feld: wert})
+                self.assertIn(text, self.firma.with_context(lang='en_US')._wb_voip_transkript_bereit())
+                self._alles_setzen()
+        self.assertFalse(self.firma._wb_voip_transkript_bereit())
+
+    def test_haken_setzt_datum_und_benutzer(self):
+        firma = self.firma.with_user(self.user_tm)
+        firma.write({'wb_voip_transkript_avv_bestaetigt': False, 'wb_voip_transkript_betriebsrat': False})
+        firma.write({'wb_voip_transkript_avv_bestaetigt': True,
+                     'wb_voip_transkript_betriebsrat': 'vereinbarung'})
+        self.assertEqual(self.firma.wb_voip_transkript_avv_am, fields.Date.context_today(self.firma))
+        self.assertEqual(self.firma.wb_voip_transkript_avv_user_id, self.user_tm)
+        self.assertEqual(self.firma.wb_voip_transkript_betriebsrat_user_id, self.user_tm)
+        self.assertTrue(self.firma.wb_voip_transkript_betriebsrat_am)
+        # erneut gesetzt (Einstellungen speichern alles mit): Datum und Benutzer bleiben
+        self.firma.write({'wb_voip_transkript_avv_bestaetigt': True})
+        self.assertEqual(self.firma.wb_voip_transkript_avv_user_id, self.user_tm)
+        firma.write({'wb_voip_transkript_avv_bestaetigt': False, 'wb_voip_transkript_betriebsrat': False})
+        self.assertFalse(self.firma.wb_voip_transkript_avv_am)
+        self.assertFalse(self.firma.wb_voip_transkript_avv_user_id)
+        self.assertFalse(self.firma.wb_voip_transkript_betriebsrat_am)
+        self.assertFalse(self.firma.wb_voip_transkript_betriebsrat_user_id)
+
+    def test_nachweisfelder_nur_server(self):
+        for werte in ({'wb_voip_transkript_avv_am': '2026-01-01'},
+                      {'wb_voip_transkript_dsfa_user_id': self.user_t.id},
+                      {'wb_voip_transkript_ansage_fassung': 99}):
+            with self.subTest(werte=werte), self.assertRaises(AccessError):
+                self.firma.with_user(self.user_tm).write(werte)
+
+    def test_einstellungen_nur_transkript_manager(self):
+        firma_tm = self.firma.with_user(self.user_tm)
+        firma_tm.write({'wb_voip_transkript_ton_frist_h': 12,
+                        'wb_voip_transkript_datenschutz_url': 'https://firma.example/ds'})
+        self.assertEqual(self.firma.wb_voip_transkript_ton_frist_h, 12)
+        # Der Transkript-Manager ändert sonst nichts an der Firma
+        with self.assertRaises(AccessError):
+            firma_tm.write({'name': 'Anders'})
+        with self.assertRaises(AccessError):
+            firma_tm.write({'wb_voip_transkript_ton_frist_h': 6, 'email': 'x@example.com'})
+        for benutzer in (self.user_t, self.user_manager, self.user_a):
+            with self.subTest(benutzer=benutzer.login):
+                with self.assertRaises(AccessError):
+                    self.firma.with_user(benutzer).write({'wb_voip_transkript_ton_frist_h': 6})
+                with self.assertRaises(AccessError):
+                    self.firma.with_user(benutzer).write({'wb_voip_transkript_avv_bestaetigt': True})
+                with self.assertRaises(AccessError):
+                    self.firma.with_user(benutzer).read(['wb_voip_transkript_ansage_text'])
+        self.assertEqual(self.firma.wb_voip_transkript_ton_frist_h, 12)
+        # wer Firmen schon anderweitig ändern darf (Administrator), bleibt unbeschränkt
+        admin = self.env.ref('base.user_admin')
+        self.firma.with_user(admin).write({'email': 'firma@example.com',
+                                           'wb_voip_transkript_ton_frist_h': 8})
+        self.assertEqual(self.firma.email, 'firma@example.com')
+        with self.assertRaises(AccessError):
+            self.firma.with_user(admin).write({'wb_voip_transkript_ansage_fassung': 50})
+
+    def test_fremde_firma_nicht(self):
+        firma_b = self.env['res.company'].create({'name': 'Transkript Firma Fremd'})
+        with self.assertRaises(AccessError):
+            firma_b.with_user(self.user_tm).write({'wb_voip_transkript_ton_frist_h': 6})
+
+    def test_einstellungen_menue(self):
+        menue = self.env.ref('wb_voip_transkript.menu_root')
+        self.assertFalse(menue.parent_id)
+        self.assertIn(self.env.ref('wb_voip_transkript.group_wb_voip_transkript_manager'),
+                      menue.group_ids)
+        aktion = self.env['res.company'].with_user(self.user_tm)._wb_voip_transkript_einstellungen_oeffnen()
+        self.assertEqual(aktion['res_model'], 'res.company')
+        self.assertEqual(aktion['res_id'], self.user_tm.company_id.id)
+        with self.assertRaises(AccessError):
+            self.env['res.company'].with_user(self.user_t)._wb_voip_transkript_einstellungen_oeffnen()
+
+    def test_standardwerte(self):
+        firma = self.env['res.company'].create({'name': 'Transkript Firma Neu'})
+        self.assertEqual(firma.wb_voip_transkript_ton_frist_h, 24)
+        self.assertEqual(firma.wb_voip_transkript_max_dauer_min, 90)
+        self.assertFalse(firma.wb_voip_transkript_aufgaben_automatisch)
+        self.assertEqual(firma.wb_voip_transkript_ansage_fassung, 1)
+        self.assertIn('AI-assisted transcription',
+                      firma.with_context(lang='en_US').wb_voip_transkript_ansage_text)
+        self.assertIn('KI-gestützte',
+                      firma.with_context(lang='de_DE').wb_voip_transkript_ansage_text)
+        self.assertTrue(firma._wb_voip_transkript_bereit())
+
+    def test_ansage_fassung_steigt(self):
+        fassung = self.firma.wb_voip_transkript_ansage_fassung
+        self.firma.with_user(self.user_tm).wb_voip_transkript_ansage_text = '<p>Neue Ansage</p>'
+        self.assertEqual(self.firma.wb_voip_transkript_ansage_fassung, fassung + 1)
+        # unveränderter Text (Einstellungen speichern alles mit) zählt nicht
+        self.firma.wb_voip_transkript_ansage_text = '<p>Neue Ansage</p>'
+        self.assertEqual(self.firma.wb_voip_transkript_ansage_fassung, fassung + 1)
+        self.env['res.lang']._activate_lang('de_DE')
+        self.firma.with_context(lang='de_DE').wb_voip_transkript_ansage_text = '<p>Deutsche Ansage</p>'
+        self.assertEqual(self.firma.wb_voip_transkript_ansage_fassung, fassung + 2)
+        self.firma.write({'wb_voip_transkript_ton_frist_h': 10})
+        self.assertEqual(self.firma.wb_voip_transkript_ansage_fassung, fassung + 2)
+
+    def test_ton_frist_max(self):
+        with self.assertRaises(ValidationError):
+            self.firma.write({'wb_voip_transkript_ton_frist_h': 73})
+        with self.assertRaises(ValidationError):
+            self.firma.write({'wb_voip_transkript_ton_frist_h': 0})
+        self.firma.write({'wb_voip_transkript_ton_frist_h': 72})
+        for werte in ({'wb_voip_transkript_max_dauer_min': 0},
+                      {'wb_voip_transkript_aufbewahrung_monate': -1},
+                      {'wb_voip_transkript_datenschutz_url': 'http://firma.example/ds'},
+                      {'wb_voip_transkript_datenschutz_url': 'javascript:alert(1)'}):
+            with self.subTest(werte=werte), self.assertRaises(ValidationError):
+                self.firma.write(werte)
+
+    def test_standardanbieter_passend(self):
+        zusammenfasser = self.env['wb.voip.transkript.anbieter'].create({
+            'name': 'Zusammenfasser', 'art': 'zusammenfassung', 'company_id': self.firma.id})
+        self.firma.write({'wb_voip_transkript_anbieter_id': self.anbieter.id,
+                          'wb_voip_transkript_zusammenfasser_id': zusammenfasser.id})
+        with self.assertRaises(ValidationError):
+            self.firma.write({'wb_voip_transkript_anbieter_id': zusammenfasser.id})
+        firma_b = self.env['res.company'].create({'name': 'Transkript Firma C'})
+        with self.assertRaises(ValidationError):
+            firma_b.write({'wb_voip_transkript_anbieter_id': self.anbieter.id})
+
+    def test_einstellungen_verknuepft(self):
+        Settings = self.env['res.config.settings']
+        for name in ('wb_voip_transkript_avv_bestaetigt', 'wb_voip_transkript_ansage_text',
+                     'wb_voip_transkript_ton_frist_h', 'wb_voip_transkript_anbieter_id'):
+            with self.subTest(feld=name):
+                self.assertEqual(Settings._fields[name].related, 'company_id.' + name)
+
+    # --- API-Schlüssel ---
+
+    def test_api_key_nur_schreiben(self):
+        self.anbieter.api_key = 'sk-test-123'
+        self.assertFalse(self.anbieter.api_key)
+        self.assertTrue(self.anbieter.api_key_gesetzt)
+        self.assertTrue(self._param())
+        self.assertNotEqual(self._param(), 'sk-test-123')
+        self.assertNotIn('sk-test-123', self._param())
+        self.assertEqual(self.anbieter._api_key(), 'sk-test-123')
+        self.assertFalse(self.anbieter.read(['api_key'])[0]['api_key'])
+        self.assertFalse(self.anbieter.search_read([('id', '=', self.anbieter.id)], ['api_key'])[0]['api_key'])
+        self.assertNotIn('sk-test-123', str(self.anbieter.export_data(['api_key'])))
+        self.assertTrue(self.anbieter.with_user(self.user_tm).api_key_gesetzt)
+        # leeren löscht den Parameter
+        self.anbieter.api_key = False
+        self.assertFalse(self._param())
+        self.assertFalse(self.anbieter.api_key_gesetzt)
+        with self.assertRaises(UserError):
+            self.anbieter._api_key()
+
+    def test_api_key_nur_system(self):
+        for benutzer in (self.user_manager, self.user_tm):
+            with self.subTest(benutzer=benutzer.login):
+                with self.assertRaises(AccessError):
+                    self.anbieter.with_user(benutzer).write({'api_key': 'sk-fremd'})
+        with self.assertRaises(AccessError):
+            self.anbieter.with_user(self.user_tm).read(['api_key'])
+        self.assertFalse(self._param())
+
+    def test_api_key_ohne_fernet(self):
+        umgebung = {k: v for k, v in os.environ.items() if k != 'WB_VOIP_FERNET_KEY'}
+        with patch.dict(os.environ, umgebung, clear=True):
+            with self.assertRaises(UserError) as fehler:
+                self.anbieter.write({'api_key': 'sk-test-123'})
+            self.assertEqual(str(fehler.exception), geheimnis.schluessel_meldung(self.env))
+        self.assertNotIn('sk-test-123', str(fehler.exception))
+        self.assertFalse(self._param())
+
+    def test_schluessel_unlesbar(self):
+        fremd = Fernet(Fernet.generate_key()).encrypt(b'sk-alt').decode()
+        self.env['ir.config_parameter'].sudo().set_param(PARAM % self.anbieter.id, fremd)
+        self.assertTrue(self.anbieter.api_key_gesetzt)
+        with self.assertRaises(UserError) as fehler:
+            self.anbieter.with_context(lang='en_US')._api_key()
+        self.assertIn('API key unreadable', str(fehler.exception))
+        self.assertNotIn('SIP', str(fehler.exception))
+        self.assertIsNone(fehler.exception.__cause__)
+
+    def test_anbieter_loeschen_loescht_schluessel(self):
+        anbieter = self.env['wb.voip.transkript.anbieter'].create({'name': 'Weg', 'art': 'transkription'})
+        anbieter.api_key = 'sk-weg'
+        schluessel = PARAM % anbieter.id
+        anbieter.unlink()
+        self.assertFalse(self.env['ir.config_parameter'].sudo().get_param(schluessel))
+
+    def test_kopie_ohne_schluessel(self):
+        self.anbieter.api_key = 'sk-test-123'
+        kopie = self.anbieter.copy()
+        self.assertFalse(kopie.api_key_gesetzt)
+
+    def test_verbindung_testen(self):
+        self._lizenz_vtrs()
+        anbieter = self.anbieter.with_user(self.user_tm).with_context(lang='en_US')
+        ergebnis = anbieter.action_verbindung_testen()
+        self.assertEqual(ergebnis['params']['type'], 'danger')
+        self.assertNotIn('sk-', ergebnis['params']['message'])
+        self.anbieter.api_key = 'sk-test-123'
+        ergebnis = anbieter.action_verbindung_testen()
+        self.assertEqual(ergebnis['params']['message'], 'No adapter installed for this provider.')
+        self.assertNotIn('sk-test-123', str(ergebnis))
+        with self.assertRaises(AccessError):
+            self.anbieter.with_user(self.user_t).action_verbindung_testen()
+
+    def test_verbindung_testen_ohne_lizenz(self):
+        self._lizenz_vtrs(gueltig=False)
+        with self.assertRaises(UserError):
+            self.anbieter.with_user(self.user_tm).action_verbindung_testen()

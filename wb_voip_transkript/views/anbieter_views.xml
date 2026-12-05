@@ -22,6 +22,10 @@
         <field name="model">wb.voip.transkript.anbieter</field>
         <field name="arch" type="xml">
             <form>
+                <header>
+                    <button name="action_verbindung_testen" type="object" string="Test connection"
+                            invisible="not api_key_gesetzt"/>
+                </header>
                 <sheet>
                     <group>
                         <group>
@@ -39,6 +43,12 @@
                             <field name="nutzt_webhook"/>
                             <field name="company_id" groups="base.group_multi_company"/>
                         </group>
+                    </group>
+                    <!-- Schlüssel nur schreiben (Systemadministratoren), angezeigt wird nur, ob einer da ist -->
+                    <group string="Access">
+                        <field name="api_key_gesetzt"/>
+                        <field name="api_key" password="True" groups="base.group_system"
+                               placeholder="Enter a new key to replace the saved one"/>
                     </group>
                 </sheet>
             </form>

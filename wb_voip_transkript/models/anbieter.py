@@ -1,5 +1,15 @@
 from odoo import api, fields, models
-from odoo.exceptions import ValidationError
+from odoo.exceptions import AccessError, UserError, ValidationError
+
+from odoo.addons.wb_voip.tools import geheimnis
+from odoo.addons.wb_voip.tools.lizenz import lizenz_erforderlich
+from odoo.addons.wb_voip.tools.rechte import nur_voip_benutzer
+
+from . import PRODUKT_CODE
+from .res_partner import GRUPPE_MANAGER
+
+# Systemparameter je Anbieter; Inhalt nur das Fernet-Chiffrat (Spec 8.4)
+SCHLUESSEL_PARAMETER = 'wb_voip_transkript.anbieter_%s.api_key'
 
 
 class WbVoipTranskriptAnbieter(models.Model):
@@ -26,6 +36,12 @@ class WbVoipTranskriptAnbieter(models.Model):
         'res.company', string='Company', required=True, index=True,
         default=lambda self: self.env.company)
     standard = fields.Boolean(string='Default')
+    # Nur schreibbar: liefert beim Lesen immer leer; gespeichert wird das Chiffrat im Systemparameter
+    api_key = fields.Char(
+        string='API key', compute='_compute_api_key', inverse='_inverse_api_key', store=False,
+        copy=False, groups='base.group_system',
+        help='Stored encrypted. It is never shown again; enter a new one to replace it, empty to delete it.')
+    api_key_gesetzt = fields.Boolean(string='API key saved', compute='_compute_api_key_gesetzt')
 
     @api.constrains('standard', 'art', 'company_id')
     def _check_standard_eindeutig(self):
@@ -36,3 +52,102 @@ class WbVoipTranskriptAnbieter(models.Model):
                                   ('company_id', '=', anbieter.company_id.id)], limit=1):
                 raise ValidationError(self.env._(
                     "There is already a default provider of this type for the company."))
+
+    # --- API-Schlüssel ---
+
+    def _api_key_parameter(self):
+        """Return the name of the system parameter holding the encrypted key."""
+        self.ensure_one()
+        return SCHLUESSEL_PARAMETER % self.id
+
+    def _compute_api_key(self):
+        for anbieter in self:
+            anbieter.api_key = False
+
+    def _inverse_api_key(self):
+        # Zusätzlich zur Feldgruppe: auch interner Code ohne Superuser setzt keinen Schlüssel
+        if not (self.env.su or self.env.user._is_system()):
+            raise AccessError(self.env._("Only system administrators may set API keys."))
+        # sudo: Systemparameter; Systemrecht oben geprüft
+        Parameter = self.env['ir.config_parameter'].sudo()
+        for anbieter in self:
+            klartext = anbieter.api_key
+            # Ohne WB_VOIP_FERNET_KEY wirft verschluesseln, bevor etwas gespeichert ist
+            chiffrat = geheimnis.verschluesseln(self.env, klartext) if klartext else False
+            Parameter.set_param(anbieter._api_key_parameter(), chiffrat)
+        # Klartext nicht im Cache lassen: nächstes Lesen rechnet neu (leer)
+        self.invalidate_recordset(['api_key', 'api_key_gesetzt'])
+
+    def _compute_api_key_gesetzt(self):
+        # sudo: nur ob ein Schlüssel hinterlegt ist, nie der Wert
+        Parameter = self.env['ir.config_parameter'].sudo()
+        for anbieter in self:
+            anbieter.api_key_gesetzt = bool(
+                anbieter.id and Parameter.get_param(SCHLUESSEL_PARAMETER % anbieter.id))
+
+    def _api_key(self):
+        """Return the plain API key of this provider, for the adapters on the server only.
+
+        Never put the result into a log, bus message, error text or return value of an RPC method.
+        Raises ``UserError`` if no key is saved, if ``WB_VOIP_FERNET_KEY`` is missing, or with
+        "API key unreadable, please enter it again." if the stored value cannot be decrypted.
+        """
+        self.ensure_one()
+        # sudo: der Systemparameter ist nur für Administratoren lesbar; der Schlüssel bleibt auf
+        # dem Server (Aufrufer sind Adapter und Verbindungstest)
+        chiffrat = self.env['ir.config_parameter'].sudo().get_param(self._api_key_parameter())
+        if not chiffrat:
+            raise UserError(self.env._("No API key is saved for this provider."))
+        # Fehlt der Fernet-Schlüssel ganz, ist dessen Meldung die richtige
+        geheimnis.pruefen(self.env)
+        try:
+            return geheimnis.entschluesseln(self.env, chiffrat)
+        except UserError:
+            # eigene Meldung, nie den Originaltext anhängen
+            raise UserError(self.env._("API key unreadable, please enter it again.")) from None
+
+    def unlink(self):
+        schluessel = [anbieter._api_key_parameter() for anbieter in self]
+        ergebnis = super().unlink()
+        # sudo: Systemparameter der gelöschten Anbieter mitlöschen; das Löschrecht prüfte super()
+        self.env['ir.config_parameter'].sudo().search([('key', 'in', schluessel)]).unlink()
+        return ergebnis
+
+    # --- Verbindungstest ---
+
+    def _adapter_modell(self):
+        """Return ``{code: adapter model name}``; adapter modules extend it."""
+        return {}
+
+    def _adapter(self):
+        """Return the adapter model for this provider, or ``None`` if none is installed."""
+        self.ensure_one()
+        name = self._adapter_modell().get(self.code)
+        return self.env[name] if name and name in self.env else None
+
+    @nur_voip_benutzer
+    @lizenz_erforderlich('VOIP')
+    @lizenz_erforderlich(PRODUKT_CODE)
+    def action_verbindung_testen(self):
+        """Check that the key is readable and let the adapter test the connection.
+
+        Transcript managers only. Returns a notification; the key never appears in it.
+        """
+        self.ensure_one()
+        if not self.env.user.has_group(GRUPPE_MANAGER):
+            raise AccessError(self.env._("For transcript managers only."))
+        self.check_access('read')
+        try:
+            self._api_key()
+            adapter = self._adapter()
+            if adapter is None:
+                art, text = 'warning', self.env._("No adapter installed for this provider.")
+            else:
+                art, text = 'success', adapter._verbindung_testen(self)
+        except UserError as fehler:
+            art, text = 'danger', str(fehler)
+        return {
+            'type': 'ir.actions.client',
+            'tag': 'display_notification',
+            'params': {'title': self.name, 'message': text, 'type': art, 'sticky': False},
+        }
