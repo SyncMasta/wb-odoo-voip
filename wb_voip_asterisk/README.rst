@@ -38,7 +38,7 @@ Einrichtung
 -----------
 
 Ausführlich mit Beispielen für ``manager.conf``/``manager_custom.conf``, die Rechte des CDR-Benutzers und allen
-Grenzen: ``docs/einrichtung.md`` (Deutsch) bzw. ``docs/setup.md`` (Englisch), Abschnitt 10 „Adapter Asterisk/FreePBX“.
+Grenzen: ``docs/de/module/wb_voip_asterisk/`` (Deutsch) bzw. ``docs/en/module/wb_voip_asterisk/`` (Englisch).
 
 1. Modul ``wb_voip_asterisk`` installieren (installiert sich nicht von selbst). Für MySQL/MariaDB das Python-Paket
    PyMySQL auf dem Odoo-Server installieren (``pip install PyMySQL`` bzw. ``python3-pymysql``).

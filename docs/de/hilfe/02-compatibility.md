@@ -1,14 +1,22 @@
+---
+id: "compatibility"
+slug: "/compatibility"
+title: "Kompatibilität mit Telefonanlagen"
+sidebar_label: "Kompatibilität"
+sidebar_position: 2
+---
+
 # Kompatibilität mit Telefonanlagen
 
 Welche Telefonanlagen mit dem Browser-Softphone von WB VoIP geprüft sind, mit welchen Einstellungen an der Anlage in
 Odoo (Einstellungen › Technisch › WB VoIP › Telefonanlagen) und was dabei auffiel. Die Felder sind in
-[einrichtung.md](einrichtung.md), Abschnitt 5, beschrieben (englisch: [setup.md](setup.md)).
+[Anlage anlegen](../module/wb_voip/02-create-pbx.md) beschrieben (englisch: [Create the PBX](../../en/module/wb_voip/02-create-pbx.md)).
 
 *English: list of PBXs tested with the WB VoIP browser softphone, the PBX settings used in Odoo and notes. Field
-descriptions: [setup.md](setup.md), section 5.*
+descriptions: [Create the PBX](../../en/module/wb_voip/02-create-pbx.md).*
 
 Die Softphone-Anbindung (Registrierung, Anrufe, Übergabe) gilt für jede Anlage mit WebRTC über WSS. **Schnelltasten und
-Anrufabgleich** hängen zusätzlich vom Adapter ab (Einrichtung: [einrichtung.md](einrichtung.md), Abschnitt 10):
+Anrufabgleich** hängen zusätzlich vom Adapter ab (Einrichtung: [Anlagen-Anbindung](../module/wb_voip_anlagen/01-overview.md)):
 
 | Anlage | Adapter (Modul) | Schnelltasten | Zustand lesen | Anrufabgleich | Stand der Prüfung |
 |---|---|---|---|---|---|
@@ -31,7 +39,7 @@ database, forwarding and Do not disturb with readable state, no voicemail, call 
 the lab with plain Asterisk 22.10.1 and FreePBX 17 (Asterisk 22.12.0); "Feature codes" (no interface, state
 not readable, shown as "Not confirmed by the PBX") via `wb_voip_anlagen` with templates for Asterisk / FreePBX, Auerswald
 COMpact and AVM FRITZ!Box (forwarding only), taken from manufacturer documentation and not tried on real Auerswald or
-FRITZ!Box PBXs. Details: [setup.md](setup.md), section 10.*
+FRITZ!Box PBXs. Details: [PBX integration](../../en/module/wb_voip_anlagen/01-overview.md).*
 
 Eine Anlage, die hier nicht steht, kann trotzdem funktionieren, wenn sie SIP über WebSocket mit TLS (`wss://`,
 RFC 7118) und WebRTC-Nebenstellen (DTLS-SRTP, ICE) anbietet. Vor dem Produktiveinsatz „Anlage prüfen“ laufen lassen
@@ -104,7 +112,7 @@ Firefox und Edge.
 
 Schnelltasten über AMI (AstDB-Schlüssel `DND/<Nebenstelle>` und `CF/<Nebenstelle>`), Geräte über
 `PJSIPShowEndpoints` und Abgleich mit der Anrufliste aus der CDR-Datenbank. Einrichtung und Grenzen:
-[einrichtung.md](einrichtung.md), Abschnitt 10 „Adapter Asterisk/FreePBX“ (englisch: [setup.md](setup.md)).
+[Adapter Asterisk/FreePBX](../module/wb_voip_asterisk/01-overview.md) (englisch: [Asterisk/FreePBX adapter](../../en/module/wb_voip_asterisk/01-overview.md)).
 
 | Anlage | Version | geprüft am | CDR-Datenbank | Ergebnis |
 |---|---|---|---|---|
@@ -120,4 +128,4 @@ package, CDR in MariaDB 11.4 and PostgreSQL 17) and FreePBX 17.0 with Asterisk 2
 source modules only, CDR in MariaDB with TLS): AMI with TLS, device loading, Do not disturb and forwarding by key and by
 feature code, lamps (FreePBX), and the call-list sync for ring group, ringing with mailbox and queue. Not tested: trunks
 created under FreePBX Connectivity › Trunks, FreePBX "Device and User" mode, forwarding on busy/unavailable, MySQL
-instead of MariaDB, PostgreSQL with TLS, older versions. Setup and limits: [setup.md](setup.md), section 10.*
+instead of MariaDB, PostgreSQL with TLS, older versions. Setup and limits: [Asterisk/FreePBX adapter](../../en/module/wb_voip_asterisk/01-overview.md).*

@@ -15,7 +15,7 @@ Einrichtung
    simuliert die Gegenstelle ohne echte Anlage, „prod“ meldet sich an der Anlage an. „ICE-Server“ ist
    optional (eine URL je Zeile, nur ``stun:``); leer fragt der Browser keinen
    fremden STUN-Server (keine Daten an Dritte). TURN-Server (``turn:``/``turns:``) mit zeitlich begrenzten
-   Zugangsdaten stehen in eigenen Feldern; Einrichtung siehe ``docs/einrichtung.md``.
+   Zugangsdaten stehen in eigenen Feldern; Einrichtung siehe ``docs/de/module/wb_voip/03-turn.md``.
 2. **Nebenstelle**: Im Benutzerformular (Reiter „Telefonie“; Anlage und Nebenstelle nur durch Administratoren) Anlage und Nebenstelle
    (SIP-Benutzer) wählen; jede Nebenstelle gehört genau einem Benutzer. Das SIP-Passwort setzt der
    Benutzer selbst (Meine Präferenzen) oder der Administrator; es ist nur schreibbar, nie lesbar.
