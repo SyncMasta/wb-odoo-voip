@@ -68,7 +68,7 @@ class WbVoipZuordnen(models.TransientModel):
     # --- Aktion ---
 
     @nur_voip_benutzer
-    @lizenz_erforderlich(PRODUKT_CODE)
+    @lizenz_erforderlich(PRODUKT_CODE, begonnenes=True)
     def action_zuordnen(self):
         """Assign the call (and its log) to the contact; optionally save the number there.
 

@@ -540,7 +540,7 @@ class WbVoipAnruf(models.Model):
 
     @api.model
     @nur_voip_benutzer
-    @lizenz_erforderlich(PRODUKT_CODE)
+    @lizenz_erforderlich(PRODUKT_CODE, begonnenes=True)
     def wb_voip_abgewiesen_melden(self, nummer, sip_call_id):
         """Record an incoming call the phone rejected itself (third call, 480) as missed.
 

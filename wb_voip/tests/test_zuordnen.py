@@ -124,6 +124,14 @@ class TestZuordnen(WbVoipCase):
         with self.assertRaises(UserError):
             assistent.action_zuordnen()
 
+    def test_zuordnen_paket_zu_klein_erlaubt(self):
+        # Zuordnen schließt einen schon geführten Anruf ab: bei zu kleinem Paket erlaubt
+        self._pakete({'VOIP': 1}, anzahl=2)
+        anruf = self._anruf()
+        ergebnis = self._assistent(anruf, self.kontakt).action_zuordnen()
+        self.assertEqual(ergebnis, {'type': 'ir.actions.act_window_close'})
+        self.assertEqual(anruf.partner_id, self.kontakt)
+
     # --- Zuordnung und Nummer ---
 
     def test_leeres_feld_wird_gespeichert_wie_eingegeben(self):

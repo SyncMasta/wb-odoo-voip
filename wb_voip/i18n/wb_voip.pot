@@ -4,10 +4,10 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: Odoo Server 19.0-20261112\n"
+"Project-Id-Version: Odoo Server 19.0-20261123\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-29 12:17+0000\n"
-"PO-Revision-Date: 2026-11-29 12:17+0000\n"
+"POT-Creation-Date: 2026-12-05 13:59+0000\n"
+"PO-Revision-Date: 2026-12-05 13:59+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "MIME-Version: 1.0\n"
@@ -38,8 +38,63 @@ msgstr ""
 
 #. module: wb_voip
 #. odoo-javascript
+#: code:addons/wb_voip/static/src/tasten/tasten_editor.js:0
+msgid "%(befehl)s: %(kuerzel)s saved."
+msgstr ""
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/tasten/tasten_editor.js:0
+msgid "%(befehl)s: back to the default %(kuerzel)s."
+msgstr ""
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/tasten/tastenkuerzel.js:0
+msgid "%(kuerzel)s is already used for %(befehl)s."
+msgstr ""
+
+#. module: wb_voip
+#. odoo-python
+#: code:addons/wb_voip/models/res_users.py:0
+msgid ""
+"%(kuerzel)s is not a valid shortcut for %(befehl)s. Write it like "
+"Alt+Shift+A (Ctrl, Alt, Shift, Meta, then a letter, digit or F1 to F12; "
+"letters and digits need Ctrl, Alt or Meta)."
+msgstr ""
+
+#. module: wb_voip
+#. odoo-javascript
+#. odoo-python
+#: code:addons/wb_voip/models/res_users.py:0
+#: code:addons/wb_voip/static/src/tasten/tastenkuerzel.js:0
+msgid ""
+"%(kuerzel)s is reserved by the browser or by Odoo and cannot be used for "
+"%(befehl)s."
+msgstr ""
+
+#. module: wb_voip
+#. odoo-python
+#: code:addons/wb_voip/models/res_users.py:0
+msgid "%(kuerzel)s is used for %(erst)s and for %(zweit)s."
+msgstr ""
+
+#. module: wb_voip
+#. odoo-javascript
 #: code:addons/wb_voip/static/src/dienste/telefon_dienst.js:0
 msgid "%s did not answer, the call is back with you."
+msgstr ""
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/favoriten/favoriten_dienst.js:0
+msgid "%s is already one of your favourites."
+msgstr ""
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/tasten/tastenkuerzel.js:0
+msgid "%s needs Ctrl, Alt or Meta together with a letter or digit."
 msgstr ""
 
 #. module: wb_voip
@@ -52,6 +107,12 @@ msgstr ""
 #. odoo-javascript
 #: code:addons/wb_voip/static/src/verpasst/verpasst_liste.js:0
 msgid "(%s calls)"
+msgstr ""
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/tasten/tasten_editor.xml:0
+msgid "(custom)"
 msgstr ""
 
 #. module: wb_voip
@@ -166,6 +227,12 @@ msgstr ""
 
 #. module: wb_voip
 #. odoo-javascript
+#: code:addons/wb_voip/static/src/tasten/tasten_editor.xml:0
+msgid "Actions"
+msgstr ""
+
+#. module: wb_voip
+#. odoo-javascript
 #: code:addons/wb_voip/static/src/softphone/softphone.xml:0
 msgid "Activate license"
 msgstr ""
@@ -179,8 +246,29 @@ msgid "Active"
 msgstr ""
 
 #. module: wb_voip
-#: model_terms:ir.ui.view,arch_db:wb_voip.wb_voip_res_config_settings_view_form
-msgid "All active internal Odoo users need a licence, compared to the user limit of the WB VoIP licence. With more users than the package allows, WB VoIP is blocked."
+#. odoo-python
+#: code:addons/wb_voip/models/res_config_settings.py:0
+msgid "Active users: %(anzahl)s of %(grenze)s"
+msgstr ""
+
+#. module: wb_voip
+#. odoo-python
+#: code:addons/wb_voip/models/res_config_settings.py:0
+msgid ""
+"Active users: %(anzahl)s of %(grenze)s – package too small, WB VoIP is "
+"blocked"
+msgstr ""
+
+#. module: wb_voip
+#. odoo-python
+#: code:addons/wb_voip/models/res_config_settings.py:0
+msgid "Active users: %s (no valid licence)"
+msgstr ""
+
+#. module: wb_voip
+#. odoo-python
+#: code:addons/wb_voip/models/res_config_settings.py:0
+msgid "Active users: %s (unlimited)"
 msgstr ""
 
 #. module: wb_voip
@@ -216,6 +304,27 @@ msgstr ""
 
 #. module: wb_voip
 #. odoo-javascript
+#: code:addons/wb_voip/static/src/kontaktkarte/kontaktkarte.js:0
+#: code:addons/wb_voip/static/src/softphone/anrufliste.xml:0
+#: code:addons/wb_voip/static/src/softphone/kontaktliste.xml:0
+#: code:addons/wb_voip/static/src/team/team_liste.xml:0
+msgid "Add to favourites"
+msgstr ""
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/favoriten/favoriten_fenster.js:0
+msgid "Add to my favourites: %s"
+msgstr ""
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/favoriten/favoriten_dienst.js:0
+msgid "Added to your favourites."
+msgstr ""
+
+#. module: wb_voip
+#. odoo-javascript
 #: code:addons/wb_voip/static/src/softphone/softphone.xml:0
 msgid ""
 "Administrator: set the environment variable WB_VOIP_FERNET_KEY on the Odoo server and\n"
@@ -229,10 +338,24 @@ msgid "After the call"
 msgstr ""
 
 #. module: wb_voip
+#: model_terms:ir.ui.view,arch_db:wb_voip.wb_voip_res_config_settings_view_form
+msgid ""
+"All active internal Odoo users need a licence, compared to the user limit of"
+" the WB VoIP licence. With more users than the package allows, WB VoIP is "
+"blocked."
+msgstr ""
+
+#. module: wb_voip
 #. odoo-javascript
 #: code:addons/wb_voip/static/src/designer/designer.js:0
 #: model_terms:ir.ui.view,arch_db:wb_voip.wb_voip_layout_view_form
 msgid "All blocks will be reset to the delivered state. Continue?"
+msgstr ""
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/tasten/tasten_editor.js:0
+msgid "All shortcuts are back to the defaults."
 msgstr ""
 
 #. module: wb_voip
@@ -260,6 +383,10 @@ msgid "Always"
 msgstr ""
 
 #. module: wb_voip
+#. odoo-javascript
+#. odoo-python
+#: code:addons/wb_voip/models/res_users.py:0
+#: code:addons/wb_voip/static/src/tasten/tastenkuerzel.js:0
 #: model:ir.model.fields,field_description:wb_voip.field_wb_voip_anruf__annahme
 msgid "Answer"
 msgstr ""
@@ -312,6 +439,7 @@ msgstr ""
 #. module: wb_voip
 #. odoo-javascript
 #: code:addons/wb_voip/static/src/anrufer_fenster/anrufer_fenster.xml:0
+#: code:addons/wb_voip/static/src/tasten/tasten_editor.xml:0
 #: model_terms:ir.ui.view,arch_db:wb_voip.wb_voip_zuordnen_view_form
 msgid "Assign"
 msgstr ""
@@ -320,6 +448,12 @@ msgstr ""
 #. odoo-python
 #: code:addons/wb_voip/models/wb_voip_anruf.py:0
 msgid "Assign phone number"
+msgstr ""
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/tasten/tasten_editor.js:0
+msgid "Assign shortcut for %s"
 msgstr ""
 
 #. module: wb_voip
@@ -350,6 +484,12 @@ msgstr ""
 #. odoo-python
 #: code:addons/wb_voip/models/wb_voip_favorit.py:0
 msgid "At most %s personal favourites per user."
+msgstr ""
+
+#. module: wb_voip
+#. odoo-python
+#: code:addons/wb_voip/models/res_users.py:0
+msgid "At most %s shortcuts can be set."
 msgstr ""
 
 #. module: wb_voip
@@ -438,6 +578,11 @@ msgid "Both"
 msgstr ""
 
 #. module: wb_voip
+#: model:ir.model.fields.selection,name:wb_voip.selection__res_users__wb_voip_favoriten_andock__unten
+msgid "Bottom"
+msgstr ""
+
+#. module: wb_voip
 #. odoo-javascript
 #: code:addons/wb_voip/static/src/softphone/softphone.js:0
 #: model:ir.model.fields.selection,name:wb_voip.selection__res_users__wb_voip_fenster_ecke__unten_links
@@ -494,9 +639,21 @@ msgid "Call"
 msgstr ""
 
 #. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/kontaktkarte/kontaktkarte.js:0
+msgid "Call %(nummer)s (%(label)s)"
+msgstr ""
+
+#. module: wb_voip
 #. odoo-python
 #: code:addons/wb_voip/models/wb_voip_protokoll.py:0
 msgid "Call %(richtung)s · %(ergebnis)s · %(dauer)s"
+msgstr ""
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/kontaktkarte/kontaktkarte.js:0
+msgid "Call %s"
 msgstr ""
 
 #. module: wb_voip
@@ -574,6 +731,7 @@ msgstr ""
 
 #. module: wb_voip
 #. odoo-javascript
+#: code:addons/wb_voip/static/src/favoriten/favoriten_fenster.js:0
 #: code:addons/wb_voip/static/src/team/team_liste.js:0
 msgid "Call: %s"
 msgstr ""
@@ -599,43 +757,6 @@ msgstr ""
 #. odoo-python
 #: code:addons/wb_voip/models/wb_voip_anruf.py:0
 msgid "Called back by %s"
-msgstr ""
-
-#. module: wb_voip
-#. odoo-python
-#: code:addons/wb_voip/models/wb_voip_anruf.py:0
-msgid "Reopened: the call lasted only %(sekunden)s s (duration without server timestamps)"
-msgstr ""
-
-#. module: wb_voip
-#. odoo-python
-#: code:addons/wb_voip/models/wb_voip_anruf.py:0
-msgid "Reopened: the call lasted only %(sekunden)s s"
-msgstr ""
-
-#. module: wb_voip
-#. odoo-python
-#: code:addons/wb_voip/models/wb_voip_anruf.py:0
-msgid "Reopened by %(name)s: the result of the call log changed"
-msgstr ""
-
-#. module: wb_voip
-#. odoo-python
-#: code:addons/wb_voip/models/wb_voip_anruf.py:0
-#: model:ir.model.fields,field_description:wb_voip.field_wb_voip_anruf__uebergeben
-msgid "Transferred"
-msgstr ""
-
-#. module: wb_voip
-#. odoo-python
-#: code:addons/wb_voip/models/wb_voip_anruf.py:0
-msgid "Closed: %(text)s (call %(zeit)s)"
-msgstr ""
-
-#. module: wb_voip
-#. odoo-python
-#: code:addons/wb_voip/models/wb_voip_anruf.py:0
-msgid "Closed by %(name)s (call %(zeit)s)"
 msgstr ""
 
 #. module: wb_voip
@@ -746,8 +867,26 @@ msgstr ""
 
 #. module: wb_voip
 #. odoo-javascript
+#: code:addons/wb_voip/static/src/favoriten/favoriten_fenster.xml:0
+msgid "Close favourites"
+msgstr ""
+
+#. module: wb_voip
+#. odoo-javascript
 #: code:addons/wb_voip/static/src/softphone/softphone.xml:0
 msgid "Close softphone"
+msgstr ""
+
+#. module: wb_voip
+#. odoo-python
+#: code:addons/wb_voip/models/wb_voip_anruf.py:0
+msgid "Closed by %(name)s (call %(zeit)s)"
+msgstr ""
+
+#. module: wb_voip
+#. odoo-python
+#: code:addons/wb_voip/models/wb_voip_anruf.py:0
+msgid "Closed: %(text)s (call %(zeit)s)"
 msgstr ""
 
 #. module: wb_voip
@@ -808,6 +947,12 @@ msgstr ""
 #: code:addons/wb_voip/static/src/designer/designer.xml:0
 #: model:ir.model.fields.selection,name:wb_voip.selection__wb_voip_layout_block__spalte__2
 msgid "Column 2"
+msgstr ""
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/tasten/tasten_editor.xml:0
+msgid "Command"
 msgstr ""
 
 #. module: wb_voip
@@ -942,8 +1087,8 @@ msgstr ""
 
 #. module: wb_voip
 #. odoo-javascript
-#: code:addons/wb_voip/static/src/softphone/anrufansicht.js:0
 #: code:addons/wb_voip/static/src/dienste/telefon_dienst.js:0
+#: code:addons/wb_voip/static/src/softphone/anrufansicht.js:0
 msgid "Consult call not possible."
 msgstr ""
 
@@ -961,6 +1106,22 @@ msgstr ""
 #: model:ir.model.fields,field_description:wb_voip.field_wb_voip_zuordnen__partner_id
 #: model:ir.model.fields.selection,name:wb_voip.selection__wb_voip_favorit__art__kontakt
 msgid "Contact"
+msgstr ""
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/kontaktkarte/kontaktkarte.js:0
+#: code:addons/wb_voip/static/src/softphone/anrufliste.xml:0
+#: code:addons/wb_voip/static/src/softphone/kontaktliste.xml:0
+#: code:addons/wb_voip/static/src/verpasst/verpasst_liste.xml:0
+#: model:ir.model.fields.selection,name:wb_voip.selection__wb_voip_layout__ort__kontaktkarte
+msgid "Contact card"
+msgstr ""
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/favoriten/favoriten_fenster.js:0
+msgid "Contact card: %s"
 msgstr ""
 
 #. module: wb_voip
@@ -1122,6 +1283,11 @@ msgid "Default caller window"
 msgstr ""
 
 #. module: wb_voip
+#: model:wb.voip.layout,name:wb_voip.wb_voip_layout_kontaktkarte_standard
+msgid "Default contact card"
+msgstr ""
+
+#. module: wb_voip
 #: model:ir.model.fields,field_description:wb_voip.field_wb_voip_layout__ist_standard
 msgid "Default layout"
 msgstr ""
@@ -1244,6 +1410,30 @@ msgid "Do not save"
 msgstr ""
 
 #. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/favoriten/favoriten_fenster.js:0
+msgid "Dock bottom"
+msgstr ""
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/favoriten/favoriten_fenster.js:0
+msgid "Dock left"
+msgstr ""
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/favoriten/favoriten_fenster.js:0
+msgid "Dock right"
+msgstr ""
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/favoriten/favoriten_fenster.js:0
+msgid "Dock top"
+msgstr ""
+
+#. module: wb_voip
 #: model:ir.model.fields,help:wb_voip.field_wb_voip_aktion__partner_domain
 msgid ""
 "Domain on contacts, e.g. [('is_company', '=', True)]. Empty = always; "
@@ -1260,13 +1450,13 @@ msgid "Done"
 msgstr ""
 
 #. module: wb_voip
-#: model:ir.model.fields,field_description:wb_voip.field_wb_voip_anruf__erledigt_durch_protokoll_id
-msgid "Done by call log"
+#: model:ir.model.fields,field_description:wb_voip.field_wb_voip_anruf__erledigt_durch_anruf_id
+msgid "Done by call"
 msgstr ""
 
 #. module: wb_voip
-#: model:ir.model.fields,field_description:wb_voip.field_wb_voip_anruf__erledigt_durch_anruf_id
-msgid "Done by call"
+#: model:ir.model.fields,field_description:wb_voip.field_wb_voip_anruf__erledigt_durch_protokoll_id
+msgid "Done by call log"
 msgstr ""
 
 #. module: wb_voip
@@ -1311,6 +1501,12 @@ msgstr ""
 #. odoo-python
 #: code:addons/wb_voip/models/wb_voip_aktion.py:0
 msgid "Edit button with wizard"
+msgstr ""
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/favoriten/favoriten_fenster.js:0
+msgid "Edit favourite: %s"
 msgstr ""
 
 #. module: wb_voip
@@ -1420,12 +1616,24 @@ msgid "Failed"
 msgstr ""
 
 #. module: wb_voip
+#. odoo-javascript
+#. odoo-python
+#: code:addons/wb_voip/models/res_users.py:0
+#: code:addons/wb_voip/static/src/tasten/tastenkuerzel.js:0
+msgid "Favourite %s"
+msgstr ""
+
+#. module: wb_voip
 #: model:ir.actions.act_window,name:wb_voip.wb_voip_favorit_gruppe_global_action
 #: model:ir.ui.menu,name:wb_voip.wb_voip_menu_favorit_gruppe
 msgid "Favourite groups"
 msgstr ""
 
 #. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/favoriten/favoriten_fenster.xml:0
+#: code:addons/wb_voip/static/src/softphone/softphone.js:0
+#: code:addons/wb_voip/static/src/softphone/softphone.xml:0
 #: model:ir.actions.act_window,name:wb_voip.wb_voip_favorit_global_action
 #: model:ir.ui.menu,name:wb_voip.wb_voip_menu_favorit
 #: model_terms:ir.ui.view,arch_db:wb_voip.wb_voip_res_users_view_form_simple
@@ -1439,8 +1647,56 @@ msgid "Favourites can only be put into manual groups."
 msgstr ""
 
 #. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/favoriten/favoriten_dienst.js:0
+msgid "Favourites could not be loaded."
+msgstr ""
+
+#. module: wb_voip
+#. odoo-python
+#: code:addons/wb_voip/models/res_users.py:0
+msgid "Favourites window values must be between 0 and %s."
+msgstr ""
+
+#. module: wb_voip
+#: model:ir.model.fields,field_description:wb_voip.field_res_users__wb_voip_favoriten_x
+msgid "Favourites window: X"
+msgstr ""
+
+#. module: wb_voip
+#: model:ir.model.fields,field_description:wb_voip.field_res_users__wb_voip_favoriten_y
+msgid "Favourites window: Y"
+msgstr ""
+
+#. module: wb_voip
+#: model:ir.model.fields,field_description:wb_voip.field_res_users__wb_voip_favoriten_andock
+msgid "Favourites window: docking"
+msgstr ""
+
+#. module: wb_voip
+#: model:ir.model.fields,field_description:wb_voip.field_res_users__wb_voip_favoriten_hoehe
+msgid "Favourites window: height"
+msgstr ""
+
+#. module: wb_voip
+#: model:ir.model.fields,field_description:wb_voip.field_res_users__wb_voip_favoriten_offen
+msgid "Favourites window: open"
+msgstr ""
+
+#. module: wb_voip
+#: model:ir.model.fields,field_description:wb_voip.field_res_users__wb_voip_favoriten_breite
+msgid "Favourites window: width"
+msgstr ""
+
+#. module: wb_voip
 #: model:ir.model.fields,field_description:wb_voip.field_res_users__wb_voip_favorit_uebergabe
 msgid "Favourites: transfer"
+msgstr ""
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/softphone/anrufansicht.xml:0
+msgid "Favourites: transfer or consult call"
 msgstr ""
 
 #. module: wb_voip
@@ -1474,6 +1730,13 @@ msgstr ""
 #. module: wb_voip
 #: model:ir.model.fields,field_description:wb_voip.field_wb_voip_favorit_gruppe__filter_modell
 msgid "Filter on"
+msgstr ""
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/favoriten/favoriten_fenster.js:0
+#: model:ir.model.fields.selection,name:wb_voip.selection__res_users__wb_voip_favoriten_andock__frei
+msgid "Floating"
 msgstr ""
 
 #. module: wb_voip
@@ -1557,6 +1820,7 @@ msgstr ""
 
 #. module: wb_voip
 #. odoo-javascript
+#: code:addons/wb_voip/static/src/favoriten/favoriten_fenster.js:0
 #: code:addons/wb_voip/static/src/team/team_liste.js:0
 #: model:ir.model.fields.selection,name:wb_voip.selection__res_users__wb_voip_fenster_ecke__frei
 msgid "Free"
@@ -1572,6 +1836,12 @@ msgstr ""
 #: model:ir.model.fields,field_description:wb_voip.field_wb_voip_favorit__global_
 #: model:ir.model.fields,field_description:wb_voip.field_wb_voip_favorit_gruppe__global_
 msgid "Global"
+msgstr ""
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/favoriten/favoriten_fenster.xml:0
+msgid "Global group"
 msgstr ""
 
 #. module: wb_voip
@@ -1606,8 +1876,11 @@ msgstr ""
 
 #. module: wb_voip
 #. odoo-javascript
+#. odoo-python
+#: code:addons/wb_voip/models/res_users.py:0
 #: code:addons/wb_voip/static/src/anrufer_fenster/anrufer_fenster.xml:0
 #: code:addons/wb_voip/static/src/softphone/anrufansicht.xml:0
+#: code:addons/wb_voip/static/src/tasten/tastenkuerzel.js:0
 msgid "Hang up"
 msgstr ""
 
@@ -1630,7 +1903,10 @@ msgstr ""
 
 #. module: wb_voip
 #. odoo-javascript
+#. odoo-python
+#: code:addons/wb_voip/models/res_users.py:0
 #: code:addons/wb_voip/static/src/softphone/anrufansicht.xml:0
+#: code:addons/wb_voip/static/src/tasten/tastenkuerzel.js:0
 msgid "Hold"
 msgstr ""
 
@@ -1789,6 +2065,12 @@ msgstr ""
 
 #. module: wb_voip
 #. odoo-python
+#: code:addons/wb_voip/models/res_partner.py:0
+msgid "Invalid contact."
+msgstr ""
+
+#. module: wb_voip
+#. odoo-python
 #: code:addons/wb_voip/models/wb_voip_anruf.py:0
 msgid "Invalid direction."
 msgstr ""
@@ -1817,6 +2099,11 @@ msgstr ""
 #. module: wb_voip
 #: model:ir.model.fields,field_description:wb_voip.field_wb_voip_protokoll__message_is_follower
 msgid "Is Follower"
+msgstr ""
+
+#. module: wb_voip
+#: model_terms:ir.ui.view,arch_db:wb_voip.wb_voip_res_users_view_form_simple
+msgid "Keyboard shortcuts"
 msgstr ""
 
 #. module: wb_voip
@@ -1905,6 +2192,11 @@ msgid "Layout saved."
 msgstr ""
 
 #. module: wb_voip
+#: model:ir.model.fields.selection,name:wb_voip.selection__res_users__wb_voip_favoriten_andock__links
+msgid "Left"
+msgstr ""
+
+#. module: wb_voip
 #. odoo-javascript
 #. odoo-python
 #: code:addons/wb_voip/models/res_users.py:0
@@ -1912,6 +2204,12 @@ msgstr ""
 #: code:addons/wb_voip/static/src/softphone/status.js:0
 #: code:addons/wb_voip/tools/lizenz.py:0
 msgid "License missing or expired"
+msgstr ""
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/softphone/status.js:0
+msgid "License package too small"
 msgstr ""
 
 #. module: wb_voip
@@ -2055,8 +2353,11 @@ msgstr ""
 
 #. module: wb_voip
 #. odoo-javascript
+#. odoo-python
+#: code:addons/wb_voip/models/res_users.py:0
 #: code:addons/wb_voip/static/src/anrufer_fenster/anrufer_fenster.xml:0
 #: code:addons/wb_voip/static/src/softphone/anrufansicht.xml:0
+#: code:addons/wb_voip/static/src/tasten/tastenkuerzel.js:0
 msgid "Mute"
 msgstr ""
 
@@ -2162,6 +2463,18 @@ msgstr ""
 
 #. module: wb_voip
 #. odoo-javascript
+#: code:addons/wb_voip/static/src/kontaktkarte/kontaktkarte.js:0
+msgid "No access"
+msgstr ""
+
+#. module: wb_voip
+#. odoo-python
+#: code:addons/wb_voip/models/res_partner.py:0
+msgid "No access to this contact."
+msgstr ""
+
+#. module: wb_voip
+#. odoo-javascript
 #: code:addons/wb_voip/static/src/pruefung/pruefung.js:0
 msgid "No audio received within 5 s."
 msgstr ""
@@ -2188,6 +2501,20 @@ msgstr ""
 #. odoo-javascript
 #: code:addons/wb_voip/static/src/designer/designer.xml:0
 msgid "No example contact chosen, the preview shows placeholders."
+msgstr ""
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/favoriten/favoriten_fenster.xml:0
+msgid "No favourite found."
+msgstr ""
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/favoriten/favoriten_fenster.xml:0
+msgid ""
+"No favourites yet. Add them with the star in the contact, team and call "
+"lists."
 msgstr ""
 
 #. module: wb_voip
@@ -2241,6 +2568,19 @@ msgstr ""
 #. odoo-javascript
 #: code:addons/wb_voip/static/src/softphone/status.js:0
 msgid "Not connected"
+msgstr ""
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/favoriten/favoriten_dienst.js:0
+msgid "Not possible during this call."
+msgstr ""
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/dienste/telefon_befehle.js:0
+#: code:addons/wb_voip/static/src/favoriten/favoriten_dienst.js:0
+msgid "Not possible while connecting or in a conference."
 msgstr ""
 
 #. module: wb_voip
@@ -2328,12 +2668,14 @@ msgstr ""
 
 #. module: wb_voip
 #. odoo-javascript
+#: code:addons/wb_voip/static/src/favoriten/favoriten_fenster.js:0
 #: code:addons/wb_voip/static/src/team/team_liste.js:0
 msgid "On a call"
 msgstr ""
 
 #. module: wb_voip
 #. odoo-javascript
+#: code:addons/wb_voip/static/src/favoriten/favoriten_fenster.js:0
 #: code:addons/wb_voip/static/src/team/team_liste.js:0
 msgid "On a call %s"
 msgstr ""
@@ -2563,6 +2905,7 @@ msgstr ""
 
 #. module: wb_voip
 #. odoo-javascript
+#: code:addons/wb_voip/static/src/favoriten/favoriten_fenster.js:0
 #: code:addons/wb_voip/static/src/team/team_liste.js:0
 msgid "Pick up: %s"
 msgstr ""
@@ -2743,6 +3086,18 @@ msgstr ""
 
 #. module: wb_voip
 #. odoo-javascript
+#: code:addons/wb_voip/static/src/tasten/tasten_editor.xml:0
+msgid "Press a key…"
+msgstr ""
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/tasten/tasten_editor.js:0
+msgid "Press the new shortcut for %s, or Escape to cancel."
+msgstr ""
+
+#. module: wb_voip
+#. odoo-javascript
 #: code:addons/wb_voip/static/src/designer/designer.xml:0
 msgid "Preview"
 msgstr ""
@@ -2774,6 +3129,11 @@ msgstr ""
 #. module: wb_voip
 #: model:ir.model.fields.selection,name:wb_voip.selection__wb_voip_anlage__dtmf_modus__rfc4733
 msgid "RTP (RFC 4733) first"
+msgstr ""
+
+#. module: wb_voip
+#: model:ir.model.fields,field_description:wb_voip.field_wb_voip_protokoll__rating_ids
+msgid "Ratings"
 msgstr ""
 
 #. module: wb_voip
@@ -2822,6 +3182,18 @@ msgstr ""
 #: model:ir.model.fields,field_description:wb_voip.field_wb_voip_anruf__res_model
 #: model:ir.model.fields,field_description:wb_voip.field_wb_voip_protokoll__res_model
 msgid "Record model"
+msgstr ""
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/tasten/tasten_editor.js:0
+msgid "Recording cancelled."
+msgstr ""
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/tasten/tasten_editor.js:0
+msgid "Recording, press the new shortcut"
 msgstr ""
 
 #. module: wb_voip
@@ -2903,14 +3275,52 @@ msgid "Remove: %s"
 msgstr ""
 
 #. module: wb_voip
+#. odoo-python
+#: code:addons/wb_voip/models/wb_voip_anruf.py:0
+msgid "Reopened by %(name)s: the result of the call log changed"
+msgstr ""
+
+#. module: wb_voip
+#. odoo-python
+#: code:addons/wb_voip/models/wb_voip_anruf.py:0
+msgid "Reopened: the call lasted only %(sekunden)s s"
+msgstr ""
+
+#. module: wb_voip
+#. odoo-python
+#: code:addons/wb_voip/models/wb_voip_anruf.py:0
+msgid ""
+"Reopened: the call lasted only %(sekunden)s s (duration without server "
+"timestamps)"
+msgstr ""
+
+#. module: wb_voip
 #: model:ir.model.fields,field_description:wb_voip.field_wb_voip_zuordnen__ersetzen
 msgid "Replace"
 msgstr ""
 
 #. module: wb_voip
 #. odoo-javascript
+#: code:addons/wb_voip/static/src/tasten/tasten_editor.xml:0
+msgid "Reset"
+msgstr ""
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/tasten/tasten_editor.xml:0
+msgid "Reset all"
+msgstr ""
+
+#. module: wb_voip
+#. odoo-javascript
 #: code:addons/wb_voip/static/src/softphone/softphone.xml:0
 msgid "Reset position"
+msgstr ""
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/tasten/tasten_editor.js:0
+msgid "Reset shortcut for %s"
 msgstr ""
 
 #. module: wb_voip
@@ -2923,20 +3333,35 @@ msgstr ""
 
 #. module: wb_voip
 #. odoo-javascript
+#: code:addons/wb_voip/static/src/favoriten/favoriten_fenster.xml:0
 #: code:addons/wb_voip/static/src/softphone/softphone.xml:0
 msgid "Resize window (arrow keys)"
 msgstr ""
 
 #. module: wb_voip
 #. odoo-javascript
+#: code:addons/wb_voip/static/src/favoriten/favoriten_fenster.js:0
+msgid "Resize window, bottom edge"
+msgstr ""
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/favoriten/favoriten_fenster.js:0
 #: code:addons/wb_voip/static/src/softphone/softphone.xml:0
 msgid "Resize window, left edge"
 msgstr ""
 
 #. module: wb_voip
 #. odoo-javascript
+#: code:addons/wb_voip/static/src/favoriten/favoriten_fenster.js:0
 #: code:addons/wb_voip/static/src/softphone/softphone.xml:0
 msgid "Resize window, right edge"
+msgstr ""
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/favoriten/favoriten_fenster.js:0
+msgid "Resize window, top edge"
 msgstr ""
 
 #. module: wb_voip
@@ -2969,7 +3394,13 @@ msgid "Retention period for call data"
 msgstr ""
 
 #. module: wb_voip
+#: model:ir.model.fields.selection,name:wb_voip.selection__res_users__wb_voip_favoriten_andock__rechts
+msgid "Right"
+msgstr ""
+
+#. module: wb_voip
 #. odoo-javascript
+#: code:addons/wb_voip/static/src/favoriten/favoriten_fenster.js:0
 #: code:addons/wb_voip/static/src/softphone/anrufliste.js:0
 #: code:addons/wb_voip/static/src/team/team_liste.js:0
 #: model:ir.model.fields.selection,name:wb_voip.selection__wb_voip_anruf__zustand__klingelt
@@ -3097,6 +3528,12 @@ msgstr ""
 
 #. module: wb_voip
 #. odoo-javascript
+#: code:addons/wb_voip/static/src/favoriten/favoriten_fenster.xml:0
+msgid "Search favourites"
+msgstr ""
+
+#. module: wb_voip
+#. odoo-javascript
 #: code:addons/wb_voip/static/src/designer/designer.xml:0
 msgid "Search field …"
 msgstr ""
@@ -3181,8 +3618,29 @@ msgid ""
 msgstr ""
 
 #. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/tasten/tasten_editor.xml:0
+msgid "Shortcut"
+msgstr ""
+
+#. module: wb_voip
+#: model_terms:ir.ui.view,arch_db:wb_voip.wb_voip_res_users_view_form_simple
+msgid ""
+"Shortcuts work in every Odoo tab while the phone is set up. In text fields "
+"only Answer and Hang up react. Letters and digits need Ctrl, Alt or Meta."
+msgstr ""
+
+#. module: wb_voip
 #: model_terms:ir.ui.view,arch_db:wb_voip.wb_voip_res_config_settings_view_form
 msgid "Show call duration in the team"
+msgstr ""
+
+#. module: wb_voip
+#. odoo-javascript
+#. odoo-python
+#: code:addons/wb_voip/models/res_users.py:0
+#: code:addons/wb_voip/static/src/tasten/tastenkuerzel.js:0
+msgid "Show or hide the softphone"
 msgstr ""
 
 #. module: wb_voip
@@ -3203,6 +3661,7 @@ msgstr ""
 
 #. module: wb_voip
 #. odoo-javascript
+#: code:addons/wb_voip/static/src/favoriten/favoriten_fenster.js:0
 #: code:addons/wb_voip/static/src/team/team_liste.js:0
 msgid "Signed out"
 msgstr ""
@@ -3211,6 +3670,11 @@ msgstr ""
 #. odoo-javascript
 #: code:addons/wb_voip/static/src/softphone/softphone.xml:0
 msgid "Softphone"
+msgstr ""
+
+#. module: wb_voip
+#: model:ir.model.fields,field_description:wb_voip.field_res_users__wb_voip_tasten
+msgid "Softphone shortcuts"
 msgstr ""
 
 #. module: wb_voip
@@ -3309,18 +3773,6 @@ msgstr ""
 #. odoo-javascript
 #: code:addons/wb_voip/static/src/designer/designer.xml:0
 msgid "Structure"
-msgstr ""
-
-#. module: wb_voip
-#. odoo-javascript
-#: code:addons/wb_voip/static/src/dienste/telefon_dienst.js:0
-msgid "The call is not logged."
-msgstr ""
-
-#. module: wb_voip
-#. odoo-python
-#: code:addons/wb_voip/models/wb_voip_anruf.py:0
-msgid "Too many calls in a short time. Please wait a moment."
 msgstr ""
 
 #. module: wb_voip
@@ -3521,8 +3973,10 @@ msgstr ""
 
 #. module: wb_voip
 #. odoo-javascript
-#: code:addons/wb_voip/static/src/team/team_liste.js:0
+#: code:addons/wb_voip/static/src/dienste/telefon_befehle.js:0
 #: code:addons/wb_voip/static/src/favoriten/favoriten_dienst.js:0
+#: code:addons/wb_voip/static/src/tasten/tastenkuerzel.js:0
+#: code:addons/wb_voip/static/src/team/team_liste.js:0
 msgid "The action could not be executed."
 msgstr ""
 
@@ -3574,6 +4028,12 @@ msgstr ""
 #. module: wb_voip
 #. odoo-javascript
 #: code:addons/wb_voip/static/src/dienste/telefon_dienst.js:0
+msgid "The call is not logged."
+msgstr ""
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/dienste/telefon_dienst.js:0
 msgid "The caller has hung up, the transfer was cancelled."
 msgstr ""
 
@@ -3609,6 +4069,12 @@ msgstr ""
 msgid ""
 "The conference could not be set up – please press \"Conference\" during the "
 "call."
+msgstr ""
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/kontaktkarte/kontaktkarte.js:0
+msgid "The contact card could not be loaded."
 msgstr ""
 
 #. module: wb_voip
@@ -3664,6 +4130,12 @@ msgstr ""
 #: code:addons/wb_voip/models/res_users.py:0
 #: model:ir.model.constraint,message:wb_voip.constraint_res_users_wb_voip_nebenstelle_eindeutig
 msgid "The extension is already assigned to another user."
+msgstr ""
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/favoriten/favoriten_dienst.js:0
+msgid "The favourite could not be saved."
 msgstr ""
 
 #. module: wb_voip
@@ -3725,6 +4197,7 @@ msgstr ""
 #. module: wb_voip
 #. odoo-python
 #: code:addons/wb_voip/models/res_users.py:0
+#: code:addons/wb_voip/tools/lizenz.py:0
 msgid "The license could not be checked."
 msgstr ""
 
@@ -3754,6 +4227,13 @@ msgstr ""
 
 #. module: wb_voip
 #. odoo-javascript
+#: code:addons/wb_voip/static/src/dienste/telefon_befehle.js:0
+#: code:addons/wb_voip/static/src/dienste/telefon_dienst.js:0
+msgid "The phone is not running in any Odoo tab."
+msgstr ""
+
+#. module: wb_voip
+#. odoo-javascript
 #: code:addons/wb_voip/static/src/dienste/telefon_dienst.js:0
 msgid "The phone is not set up for this user."
 msgstr ""
@@ -3763,6 +4243,12 @@ msgstr ""
 #: code:addons/wb_voip/static/src/dienste/telefon_dienst.js:0
 #: code:addons/wb_voip/static/src/pruefung/pruefung.js:0
 msgid "The phone runs in another Odoo tab. Start the check there."
+msgstr ""
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/dienste/telefon_dienst.js:0
+msgid "The phone tab did not answer."
 msgstr ""
 
 #. module: wb_voip
@@ -3781,6 +4267,18 @@ msgstr ""
 #. odoo-python
 #: code:addons/wb_voip/models/wb_voip_anruf.py:0
 msgid "The server action of the button is faulty."
+msgstr ""
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/tasten/tasten_editor.js:0
+msgid "The shortcuts could not be saved."
+msgstr ""
+
+#. module: wb_voip
+#. odoo-python
+#: code:addons/wb_voip/models/res_users.py:0
+msgid "The shortcuts must be a list of commands with keys."
 msgstr ""
 
 #. module: wb_voip
@@ -3828,7 +4326,9 @@ msgstr ""
 #. module: wb_voip
 #. odoo-python
 #: code:addons/wb_voip/models/res_users.py:0
-msgid "The wait for a transfer on answer must be between %(min)s and %(max)s seconds."
+msgid ""
+"The wait for a transfer on answer must be between %(min)s and %(max)s "
+"seconds."
 msgstr ""
 
 #. module: wb_voip
@@ -3865,6 +4365,30 @@ msgid "There is exactly one default layout per window."
 msgstr ""
 
 #. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/dienste/telefon_befehle.js:0
+msgid "There is no active call."
+msgstr ""
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/dienste/telefon_befehle.js:0
+msgid "There is no call."
+msgstr ""
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/dienste/telefon_befehle.js:0
+msgid "There is no favourite at position %s."
+msgstr ""
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/dienste/telefon_befehle.js:0
+msgid "There is no incoming call."
+msgstr ""
+
+#. module: wb_voip
 #: model:ir.model.constraint,message:wb_voip.constraint_wb_voip_anruf_sip_call_id_je_benutzer
 msgid "This SIP call ID already exists for the user."
 msgstr ""
@@ -3890,6 +4414,18 @@ msgid "This button was not created with the wizard."
 msgstr ""
 
 #. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/favoriten/favoriten_dienst.js:0
+msgid "This entry"
+msgstr ""
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/dienste/telefon_befehle.js:0
+msgid "This favourite cannot be called."
+msgstr ""
+
+#. module: wb_voip
 #. odoo-python
 #: code:addons/wb_voip/models/wb_voip_favorit.py:0
 msgid "This group could not be loaded."
@@ -3911,6 +4447,12 @@ msgstr ""
 #. odoo-python
 #: code:addons/wb_voip/models/wb_voip_anruf.py:0
 msgid "This is not your call."
+msgstr ""
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/tasten/tastenkuerzel.js:0
+msgid "This key cannot be used. Use a letter, a digit or F1 to F12."
 msgstr ""
 
 #. module: wb_voip
@@ -3962,9 +4504,20 @@ msgid "Title too long."
 msgstr ""
 
 #. module: wb_voip
+#. odoo-python
+#: code:addons/wb_voip/models/wb_voip_anruf.py:0
+msgid "Too many calls in a short time. Please wait a moment."
+msgstr ""
+
+#. module: wb_voip
 #. odoo-javascript
 #: code:addons/wb_voip/static/src/designer/designer.js:0
 msgid "Too many fields."
+msgstr ""
+
+#. module: wb_voip
+#: model:ir.model.fields.selection,name:wb_voip.selection__res_users__wb_voip_favoriten_andock__oben
+msgid "Top"
 msgstr ""
 
 #. module: wb_voip
@@ -3983,6 +4536,9 @@ msgstr ""
 
 #. module: wb_voip
 #. odoo-javascript
+#. odoo-python
+#: code:addons/wb_voip/models/res_users.py:0
+#: code:addons/wb_voip/static/src/tasten/tastenkuerzel.js:0
 #: code:addons/wb_voip/static/src/team/team_liste.xml:0
 msgid "Transfer"
 msgstr ""
@@ -4007,15 +4563,16 @@ msgstr ""
 
 #. module: wb_voip
 #. odoo-javascript
-#: model:ir.model.fields.selection,name:wb_voip.selection__res_users__wb_voip_favorit_uebergabe__bei_annahme
 #: code:addons/wb_voip/static/src/favoriten/favoriten_fenster.xml:0
+#: model:ir.model.fields.selection,name:wb_voip.selection__res_users__wb_voip_favorit_uebergabe__bei_annahme
 msgid "Transfer on answer"
 msgstr ""
 
 #. module: wb_voip
 #. odoo-javascript
 #: code:addons/wb_voip/static/src/favoriten/favoriten_dienst.js:0
-msgid "Transfer on answer is not available for this PBX, transferred directly."
+msgid ""
+"Transfer on answer is not available for this PBX, transferred directly."
 msgstr ""
 
 #. module: wb_voip
@@ -4037,8 +4594,21 @@ msgstr ""
 
 #. module: wb_voip
 #. odoo-javascript
+#: code:addons/wb_voip/static/src/favoriten/favoriten_fenster.xml:0
+msgid "Transfer with consultation"
+msgstr ""
+
+#. module: wb_voip
+#. odoo-javascript
 #: code:addons/wb_voip/static/src/team/team_liste.js:0
 msgid "Transfer: %s"
+msgstr ""
+
+#. module: wb_voip
+#. odoo-python
+#: code:addons/wb_voip/models/wb_voip_anruf.py:0
+#: model:ir.model.fields,field_description:wb_voip.field_wb_voip_anruf__uebergeben
+msgid "Transferred"
 msgstr ""
 
 #. module: wb_voip
@@ -4097,6 +4667,12 @@ msgstr ""
 #: code:addons/wb_voip/static/src/softphone/anrufliste.js:0
 #: code:addons/wb_voip/static/src/verpasst/verpasst_liste.js:0
 msgid "Unknown"
+msgstr ""
+
+#. module: wb_voip
+#. odoo-python
+#: code:addons/wb_voip/models/res_users.py:0
+msgid "Unknown command: %s."
 msgstr ""
 
 #. module: wb_voip
@@ -4163,24 +4739,6 @@ msgid "VoIP colleagues"
 msgstr ""
 
 #. module: wb_voip
-#. odoo-python
-#: code:addons/wb_voip/models/res_config_settings.py:0
-msgid "Active users: %(anzahl)s of %(grenze)s"
-msgstr ""
-
-#. module: wb_voip
-#. odoo-python
-#: code:addons/wb_voip/models/res_config_settings.py:0
-msgid "Active users: %s (no valid licence)"
-msgstr ""
-
-#. module: wb_voip
-#. odoo-python
-#: code:addons/wb_voip/models/res_config_settings.py:0
-msgid "Active users: %s (unlimited)"
-msgstr ""
-
-#. module: wb_voip
 #: model:ir.model.fields,field_description:wb_voip.field_res_users__wb_voip_lebenszeichen
 msgid "VoIP: last heartbeat"
 msgstr ""
@@ -4209,6 +4767,12 @@ msgstr ""
 #. module: wb_voip
 #: model:ir.model,name:wb_voip.model_wb_voip_favorit_gruppe
 msgid "WB VoIP favourite group"
+msgstr ""
+
+#. module: wb_voip
+#. odoo-python
+#: code:addons/wb_voip/models/res_users.py:0
+msgid "WB VoIP licence"
 msgstr ""
 
 #. module: wb_voip
@@ -4385,6 +4949,7 @@ msgstr ""
 
 #. module: wb_voip
 #. odoo-javascript
+#: code:addons/wb_voip/static/src/favoriten/favoriten_fenster.xml:0
 #: code:addons/wb_voip/static/src/softphone/softphone.xml:0
 msgid "Window position"
 msgstr ""
@@ -4481,7 +5046,16 @@ msgstr ""
 #. module: wb_voip
 #. odoo-python
 #: code:addons/wb_voip/tools/lizenz.py:0
-msgid "Your package “%(paket)s” allows %(grenze)s users, this database has %(anzahl)s active users. Please upgrade your licence."
+msgid ""
+"Your WB VoIP licence package is too small. Please inform your administrator."
+msgstr ""
+
+#. module: wb_voip
+#. odoo-python
+#: code:addons/wb_voip/tools/lizenz.py:0
+msgid ""
+"Your package “%(paket)s” allows %(grenze)s users, this database has "
+"%(anzahl)s active users. Please upgrade your licence."
 msgstr ""
 
 #. module: wb_voip
@@ -4573,514 +5147,4 @@ msgstr ""
 #. odoo-javascript
 #: code:addons/wb_voip/static/src/verpasst/verpasst_liste.js:0
 msgid "↪ answered by %s (%s)"
-msgstr ""
-
-#. module: wb_voip
-#. odoo-javascript
-#: code:addons/wb_voip/static/src/favoriten/favoriten_fenster.js:0
-msgid "Dock right"
-msgstr ""
-
-#. module: wb_voip
-#. odoo-javascript
-#: code:addons/wb_voip/static/src/favoriten/favoriten_fenster.js:0
-msgid "Dock left"
-msgstr ""
-
-#. module: wb_voip
-#. odoo-javascript
-#: code:addons/wb_voip/static/src/favoriten/favoriten_fenster.js:0
-msgid "Dock top"
-msgstr ""
-
-#. module: wb_voip
-#. odoo-javascript
-#: code:addons/wb_voip/static/src/favoriten/favoriten_fenster.js:0
-msgid "Dock bottom"
-msgstr ""
-
-#. module: wb_voip
-#. odoo-javascript
-#: code:addons/wb_voip/static/src/favoriten/favoriten_fenster.js:0
-msgid "Floating"
-msgstr ""
-
-#. module: wb_voip
-#. odoo-javascript
-#: code:addons/wb_voip/static/src/favoriten/favoriten_fenster.js:0
-msgid "Resize window, top edge"
-msgstr ""
-
-#. module: wb_voip
-#. odoo-javascript
-#: code:addons/wb_voip/static/src/favoriten/favoriten_fenster.js:0
-msgid "Resize window, bottom edge"
-msgstr ""
-
-#. module: wb_voip
-#. odoo-javascript
-#: code:addons/wb_voip/static/src/favoriten/favoriten_fenster.js:0
-msgid "Edit favourite: %s"
-msgstr ""
-
-#. module: wb_voip
-#. odoo-javascript
-#: code:addons/wb_voip/static/src/favoriten/favoriten_fenster.js:0
-msgid "Add to my favourites: %s"
-msgstr ""
-
-#. module: wb_voip
-#. odoo-javascript
-#: code:addons/wb_voip/static/src/favoriten/favoriten_dienst.js:0
-msgid "Favourites could not be loaded."
-msgstr ""
-
-#. module: wb_voip
-#. odoo-javascript
-#: code:addons/wb_voip/static/src/favoriten/favoriten_dienst.js:0
-msgid "Not possible while connecting or in a conference."
-msgstr ""
-
-#. module: wb_voip
-#. odoo-javascript
-#: code:addons/wb_voip/static/src/favoriten/favoriten_dienst.js:0
-msgid "Not possible during this call."
-msgstr ""
-
-#. module: wb_voip
-#. odoo-javascript
-#: code:addons/wb_voip/static/src/favoriten/favoriten_dienst.js:0
-msgid "%s is already one of your favourites."
-msgstr ""
-
-#. module: wb_voip
-#. odoo-javascript
-#: code:addons/wb_voip/static/src/favoriten/favoriten_dienst.js:0
-msgid "This entry"
-msgstr ""
-
-#. module: wb_voip
-#. odoo-javascript
-#: code:addons/wb_voip/static/src/favoriten/favoriten_dienst.js:0
-msgid "The favourite could not be saved."
-msgstr ""
-
-#. module: wb_voip
-#. odoo-javascript
-#: code:addons/wb_voip/static/src/favoriten/favoriten_dienst.js:0
-msgid "Added to your favourites."
-msgstr ""
-
-#. module: wb_voip
-#. odoo-javascript
-#: code:addons/wb_voip/static/src/favoriten/favoriten_fenster.xml:0
-msgid "Search favourites"
-msgstr ""
-
-#. module: wb_voip
-#. odoo-javascript
-#: code:addons/wb_voip/static/src/favoriten/favoriten_fenster.xml:0
-msgid "No favourite found."
-msgstr ""
-
-#. module: wb_voip
-#. odoo-javascript
-#: code:addons/wb_voip/static/src/favoriten/favoriten_fenster.xml:0
-msgid "No favourites yet. Add them with the star in the contact, team and call lists."
-msgstr ""
-
-#. module: wb_voip
-#. odoo-javascript
-#: code:addons/wb_voip/static/src/favoriten/favoriten_fenster.xml:0
-msgid "Global group"
-msgstr ""
-
-#. module: wb_voip
-#. odoo-javascript
-#: code:addons/wb_voip/static/src/favoriten/favoriten_fenster.xml:0
-msgid "Transfer with consultation"
-msgstr ""
-
-#. module: wb_voip
-#. odoo-javascript
-#: code:addons/wb_voip/static/src/favoriten/favoriten_fenster.xml:0
-msgid "Close favourites"
-msgstr ""
-
-#. module: wb_voip
-#. odoo-javascript
-#: code:addons/wb_voip/static/src/kontaktkarte/kontaktkarte.js:0
-#: code:addons/wb_voip/static/src/softphone/kontaktliste.xml:0
-msgid "Add to favourites"
-msgstr ""
-
-#. module: wb_voip
-#. odoo-javascript
-#: code:addons/wb_voip/static/src/softphone/anrufansicht.xml:0
-msgid "Favourites: transfer or consult call"
-msgstr ""
-
-#. module: wb_voip
-#. odoo-python
-#: code:addons/wb_voip/models/res_users.py:0
-msgid "Favourites window: open"
-msgstr ""
-
-#. module: wb_voip
-#. odoo-python
-#: code:addons/wb_voip/models/res_users.py:0
-msgid "Favourites window: docking"
-msgstr ""
-
-#. module: wb_voip
-#. odoo-python
-#: code:addons/wb_voip/models/res_users.py:0
-msgid "Favourites window: X"
-msgstr ""
-
-#. module: wb_voip
-#. odoo-python
-#: code:addons/wb_voip/models/res_users.py:0
-msgid "Favourites window: Y"
-msgstr ""
-
-#. module: wb_voip
-#. odoo-python
-#: code:addons/wb_voip/models/res_users.py:0
-msgid "Favourites window: width"
-msgstr ""
-
-#. module: wb_voip
-#. odoo-python
-#: code:addons/wb_voip/models/res_users.py:0
-msgid "Favourites window: height"
-msgstr ""
-
-#. module: wb_voip
-#. odoo-python
-#: code:addons/wb_voip/models/res_users.py:0
-msgid "Right"
-msgstr ""
-
-#. module: wb_voip
-#. odoo-python
-#: code:addons/wb_voip/models/res_users.py:0
-msgid "Left"
-msgstr ""
-
-#. module: wb_voip
-#. odoo-python
-#: code:addons/wb_voip/models/res_users.py:0
-msgid "Top"
-msgstr ""
-
-#. module: wb_voip
-#. odoo-python
-#: code:addons/wb_voip/models/res_users.py:0
-msgid "Bottom"
-msgstr ""
-
-#. module: wb_voip
-#. odoo-python
-#: code:addons/wb_voip/models/res_users.py:0
-msgid "Favourites window values must be between 0 and %s."
-msgstr ""
-
-#. module: wb_voip
-#. odoo-javascript
-#: code:addons/wb_voip/static/src/kontaktkarte/kontaktkarte.js:0
-#: code:addons/wb_voip/static/src/softphone/anrufliste.xml:0
-#: code:addons/wb_voip/static/src/softphone/kontaktliste.xml:0
-#: code:addons/wb_voip/static/src/verpasst/verpasst_liste.xml:0
-#: model:ir.model.fields.selection,name:wb_voip.selection__wb_voip_layout__ort__kontaktkarte
-msgid "Contact card"
-msgstr ""
-
-#. module: wb_voip
-#: model:wb.voip.layout,name:wb_voip.wb_voip_layout_kontaktkarte_standard
-msgid "Default contact card"
-msgstr ""
-
-#. module: wb_voip
-#. odoo-python
-#: code:addons/wb_voip/models/res_partner.py:0
-msgid "Invalid contact."
-msgstr ""
-
-#. module: wb_voip
-#. odoo-python
-#: code:addons/wb_voip/models/res_partner.py:0
-msgid "No access to this contact."
-msgstr ""
-
-#. module: wb_voip
-#. odoo-javascript
-#: code:addons/wb_voip/static/src/kontaktkarte/kontaktkarte.js:0
-msgid "No access"
-msgstr ""
-
-#. module: wb_voip
-#. odoo-javascript
-#: code:addons/wb_voip/static/src/kontaktkarte/kontaktkarte.js:0
-msgid "The contact card could not be loaded."
-msgstr ""
-
-#. module: wb_voip
-#. odoo-javascript
-#: code:addons/wb_voip/static/src/kontaktkarte/kontaktkarte.js:0
-msgid "Call %s"
-msgstr ""
-
-#. module: wb_voip
-#. odoo-javascript
-#: code:addons/wb_voip/static/src/kontaktkarte/kontaktkarte.js:0
-msgid "Call %(nummer)s (%(label)s)"
-msgstr ""
-
-#. module: wb_voip
-#. odoo-javascript
-#: code:addons/wb_voip/static/src/favoriten/favoriten_fenster.js:0
-msgid "Contact card: %s"
-msgstr ""
-
-#. module: wb_voip
-#. odoo-javascript
-#: code:addons/wb_voip/static/src/dienste/telefon_dienst.js:0
-msgid "The phone is not running in any Odoo tab."
-msgstr ""
-
-#. module: wb_voip
-#. odoo-javascript
-#: code:addons/wb_voip/static/src/dienste/telefon_dienst.js:0
-msgid "The phone tab did not answer."
-msgstr ""
-
-#. module: wb_voip
-#. odoo-javascript
-#: code:addons/wb_voip/static/src/dienste/telefon_befehle.js:0
-msgid "There is no incoming call."
-msgstr ""
-
-#. module: wb_voip
-#. odoo-javascript
-#: code:addons/wb_voip/static/src/dienste/telefon_befehle.js:0
-msgid "There is no call."
-msgstr ""
-
-#. module: wb_voip
-#. odoo-javascript
-#: code:addons/wb_voip/static/src/dienste/telefon_befehle.js:0
-msgid "There is no active call."
-msgstr ""
-
-#. module: wb_voip
-#. odoo-javascript
-#: code:addons/wb_voip/static/src/dienste/telefon_befehle.js:0
-msgid "There is no favourite at position %s."
-msgstr ""
-
-#. module: wb_voip
-#. odoo-javascript
-#: code:addons/wb_voip/static/src/dienste/telefon_befehle.js:0
-msgid "This favourite cannot be called."
-msgstr ""
-
-#. module: wb_voip
-#. odoo-javascript
-#: code:addons/wb_voip/static/src/tasten/tasten_editor.js:0
-msgid "%(befehl)s: %(kuerzel)s saved."
-msgstr ""
-
-#. module: wb_voip
-#. odoo-javascript
-#: code:addons/wb_voip/static/src/tasten/tasten_editor.js:0
-msgid "%(befehl)s: back to the default %(kuerzel)s."
-msgstr ""
-
-#. module: wb_voip
-#. odoo-javascript
-#: code:addons/wb_voip/static/src/tasten/tastenkuerzel.js:0
-msgid "%(kuerzel)s is already used for %(befehl)s."
-msgstr ""
-
-#. module: wb_voip
-#. odoo-python
-#: code:addons/wb_voip/models/res_users.py:0
-msgid ""
-"%(kuerzel)s is not a valid shortcut for %(befehl)s. Write it like "
-"Alt+Shift+A (Ctrl, Alt, Shift, Meta, then a letter, digit or F1 to F12; "
-"letters and digits need Ctrl, Alt or Meta)."
-msgstr ""
-
-#. module: wb_voip
-#. odoo-javascript
-#. odoo-python
-#: code:addons/wb_voip/models/res_users.py:0
-#: code:addons/wb_voip/static/src/tasten/tastenkuerzel.js:0
-msgid ""
-"%(kuerzel)s is reserved by the browser or by Odoo and cannot be used for "
-"%(befehl)s."
-msgstr ""
-
-#. module: wb_voip
-#. odoo-python
-#: code:addons/wb_voip/models/res_users.py:0
-msgid "%(kuerzel)s is used for %(erst)s and for %(zweit)s."
-msgstr ""
-
-#. module: wb_voip
-#. odoo-javascript
-#: code:addons/wb_voip/static/src/tasten/tastenkuerzel.js:0
-msgid "%s needs Ctrl, Alt or Meta together with a letter or digit."
-msgstr ""
-
-#. module: wb_voip
-#. odoo-javascript
-#: code:addons/wb_voip/static/src/tasten/tasten_editor.xml:0
-msgid "(custom)"
-msgstr ""
-
-#. module: wb_voip
-#. odoo-javascript
-#: code:addons/wb_voip/static/src/tasten/tasten_editor.xml:0
-msgid "Actions"
-msgstr ""
-
-#. module: wb_voip
-#. odoo-python
-#: code:addons/wb_voip/models/res_config_settings.py:0
-msgid "Active users: %(anzahl)s of %(grenze)s – package too small, WB VoIP is blocked"
-msgstr ""
-
-#. module: wb_voip
-#. odoo-javascript
-#: code:addons/wb_voip/static/src/tasten/tasten_editor.js:0
-msgid "All shortcuts are back to the defaults."
-msgstr ""
-
-#. module: wb_voip
-#. odoo-javascript
-#: code:addons/wb_voip/static/src/tasten/tasten_editor.js:0
-msgid "Assign shortcut for %s"
-msgstr ""
-
-#. module: wb_voip
-#. odoo-python
-#: code:addons/wb_voip/models/res_users.py:0
-msgid "At most %s shortcuts can be set."
-msgstr ""
-
-#. module: wb_voip
-#. odoo-javascript
-#: code:addons/wb_voip/static/src/tasten/tasten_editor.xml:0
-msgid "Command"
-msgstr ""
-
-#. module: wb_voip
-#. odoo-javascript
-#. odoo-python
-#: code:addons/wb_voip/models/res_users.py:0
-#: code:addons/wb_voip/static/src/tasten/tastenkuerzel.js:0
-msgid "Favourite %s"
-msgstr ""
-
-#. module: wb_voip
-#: model_terms:ir.ui.view,arch_db:wb_voip.wb_voip_res_users_view_form_simple
-msgid "Keyboard shortcuts"
-msgstr ""
-
-#. module: wb_voip
-#. odoo-javascript
-#: code:addons/wb_voip/static/src/softphone/status.js:0
-msgid "License package too small"
-msgstr ""
-
-#. module: wb_voip
-#. odoo-javascript
-#: code:addons/wb_voip/static/src/tasten/tasten_editor.xml:0
-msgid "Press a key…"
-msgstr ""
-
-#. module: wb_voip
-#. odoo-javascript
-#: code:addons/wb_voip/static/src/tasten/tasten_editor.js:0
-msgid "Press the new shortcut for %s, or Escape to cancel."
-msgstr ""
-
-#. module: wb_voip
-#. odoo-javascript
-#: code:addons/wb_voip/static/src/tasten/tasten_editor.js:0
-msgid "Recording cancelled."
-msgstr ""
-
-#. module: wb_voip
-#. odoo-javascript
-#: code:addons/wb_voip/static/src/tasten/tasten_editor.js:0
-msgid "Recording, press the new shortcut"
-msgstr ""
-
-#. module: wb_voip
-#. odoo-javascript
-#: code:addons/wb_voip/static/src/tasten/tasten_editor.xml:0
-msgid "Reset"
-msgstr ""
-
-#. module: wb_voip
-#. odoo-javascript
-#: code:addons/wb_voip/static/src/tasten/tasten_editor.xml:0
-msgid "Reset all"
-msgstr ""
-
-#. module: wb_voip
-#. odoo-javascript
-#: code:addons/wb_voip/static/src/tasten/tasten_editor.js:0
-msgid "Reset shortcut for %s"
-msgstr ""
-
-#. module: wb_voip
-#. odoo-javascript
-#: code:addons/wb_voip/static/src/tasten/tasten_editor.xml:0
-msgid "Shortcut"
-msgstr ""
-
-#. module: wb_voip
-#: model_terms:ir.ui.view,arch_db:wb_voip.wb_voip_res_users_view_form_simple
-msgid "Shortcuts work in every Odoo tab while the phone is set up. In text fields only Answer and Hang up react. Letters and digits need Ctrl, Alt or Meta."
-msgstr ""
-
-#. module: wb_voip
-#. odoo-javascript
-#. odoo-python
-#: code:addons/wb_voip/models/res_users.py:0
-#: code:addons/wb_voip/static/src/tasten/tastenkuerzel.js:0
-msgid "Show or hide the softphone"
-msgstr ""
-
-#. module: wb_voip
-#: model:ir.model.fields,field_description:wb_voip.field_res_users__wb_voip_tasten
-msgid "Softphone shortcuts"
-msgstr ""
-
-#. module: wb_voip
-#. odoo-javascript
-#: code:addons/wb_voip/static/src/tasten/tasten_editor.js:0
-msgid "The shortcuts could not be saved."
-msgstr ""
-
-#. module: wb_voip
-#. odoo-python
-#: code:addons/wb_voip/models/res_users.py:0
-msgid "The shortcuts must be a list of commands with keys."
-msgstr ""
-
-#. module: wb_voip
-#. odoo-javascript
-#: code:addons/wb_voip/static/src/tasten/tastenkuerzel.js:0
-msgid "This key cannot be used. Use a letter, a digit or F1 to F12."
-msgstr ""
-
-#. module: wb_voip
-#. odoo-python
-#: code:addons/wb_voip/models/res_users.py:0
-msgid "Unknown command: %s."
 msgstr ""

@@ -263,6 +263,8 @@ export class TelefonDienst {
         this._konferenz = null; // {aktiv, gehalten, handle} ab dem Aufbau der Konferenz
         this._pruefanruf = null; // Sitzung des Selbsttests „Anlage prüfen“ (ohne Server-Anruf)
         this._abgewiesenIds = new Set(); // Call-IDs schon gemeldeter 480-Anrufe
+        // Paket zu klein während eines Gesprächs: Meldung, abmelden sobald alle Leitungen frei
+        this._abmeldenNachGespraech = null;
         this._abgewiesenZeiten = []; // Meldezeiten im laufenden Minutenfenster
         this._popupWarten = []; // Protokoll-Popups, bis keine Leitung mehr läuft
         // Befehle (Tastenkürzel, Headset) aus Neben-Tabs: Ausführer setzt der Befehls-Dienst
@@ -437,6 +439,8 @@ export class TelefonDienst {
         this._agentBeenden();
         this.state.status = "verbinde";
         this.state.fehler = null;
+        this.state.paketZuKlein = false;
+        this._abmeldenNachGespraech = null;
 
         let status;
         try {
@@ -646,10 +650,28 @@ export class TelefonDienst {
 
     /**
      * Ohne nutzbare Lizenz abmelden und laufende Anrufe beenden.
+     *
+     * Ist nur das Paket zu klein, endet Begonnenes nicht: angenommene Gespräche laufen weiter,
+     * nur Neues (klingelnd, gerade gewählt) wird beendet; abgemeldet wird, sobald alle Leitungen
+     * frei sind. Bis dahin sind Wählen und neue Anrufe gesperrt.
      * @param {string} [meldung] Grund vom Server
      * @param {boolean} [paketZuKlein] Lizenz gültig, aber zu wenige Benutzer im Paket
      */
     _ohneLizenz(meldung, paketZuKlein = false) {
+        if (paketZuKlein) {
+            for (const kontext of this._leitungen()) {
+                if (!kontext.angenommen) {
+                    this._anrufAbbrechen(kontext);
+                }
+            }
+            if (!this._alleFrei()) {
+                this._abmeldenNachGespraech = meldung || "";
+                this.state.paketZuKlein = true;
+                this.state.fehler = meldung || _t("License missing or expired");
+                return;
+            }
+        }
+        this._abmeldenNachGespraech = null;
         this._lauf++; // laufende Verbindungsversuche verwerfen
         this._wiederholungStoppen();
         this._alleBeenden((kontext) => this._anrufAbbrechen(kontext));
@@ -957,6 +979,11 @@ export class TelefonDienst {
             this.state.fehler = _t("The phone is not connected.");
             return false;
         }
+        if (this._abmeldenNachGespraech !== null) {
+            // Paket zu klein: nur das laufende Gespräch darf noch zu Ende gehen
+            this.state.fehler = this._abmeldenNachGespraech || _t("License missing or expired");
+            return false;
+        }
         if (this._leitungen().length || this._verbindet || this._pruefanruf) {
             this.state.fehler = _t("A call is already in progress.");
             return false;
@@ -985,11 +1012,14 @@ export class TelefonDienst {
         // Kennung kommt von außen (SIP-Header): kürzen und Steuerzeichen entfernen
         const kennung = anruferKennung(sitzung.remoteNummer);
         let platz = "aktiv";
-        if (this._aktiv || this._gehalten || this._verbindet || this._pruefanruf) {
+        // Paket zu klein, Gespräch läuft noch: neue Anrufe abweisen (als verpasst gemeldet)
+        const gesperrt = this._abmeldenNachGespraech !== null;
+        if (gesperrt || this._aktiv || this._gehalten || this._verbindet || this._pruefanruf) {
             // Während des Selbsttests ist keine Leitung aktiv: dann ebenfalls 480.
             // Zweite Leitung nur neben einem laufenden Gespräch; sonst (oder als dritter
             // Anruf) 480 wie bisher, auf dem Server als verpasst gemeldet
             if (
+                gesperrt ||
                 !this._laufend() ||
                 this._gehalten ||
                 this._klopfend ||
@@ -1365,6 +1395,10 @@ export class TelefonDienst {
     _popupsFreigeben() {
         if (!this._alleFrei()) {
             return;
+        }
+        // Paket zu klein: nach dem letzten begonnenen Gespräch abmelden
+        if (this._abmeldenNachGespraech !== null) {
+            this._ohneLizenz(this._abmeldenNachGespraech, true);
         }
         const warten = this._popupWarten;
         this._popupWarten = [];

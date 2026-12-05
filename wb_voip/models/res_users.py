@@ -281,7 +281,37 @@ class ResUsers(models.Model):
         if not self._wb_voip_ist_manager() and any(
                 self._wb_voip_wert(vals.get(feld)) for vals in vals_list for feld in _NUR_MANAGER):
             raise self._wb_voip_manager_fehler()
-        return super().create(vals_list)
+        benutzer = super().create(vals_list)
+        lizenz.zaehlung_vergessen(self.env)
+        if benutzer.filtered(lambda neu: neu.active and not neu.share):
+            self._wb_voip_grenze_hinweis()
+        return benutzer
+
+    def _wb_voip_grenze_hinweis(self):
+        """Tell the acting user (not blocking) if a WB VoIP package is now too small."""
+        if self.env.context.get('install_mode'):
+            return  # Moduldaten laden: niemand sieht den Hinweis
+        try:
+            meldungen = lizenz.grenze_ueberschritten(self.env)
+            if meldungen:
+                self.env.user._bus_send('simple_notification', {
+                    'type': 'warning', 'sticky': True,
+                    'title': self.env._("WB VoIP licence"),
+                    'message': '\n'.join(meldungen),
+                })
+        except Exception:  # noqa: BLE001 - ein Hinweis darf das Speichern von Benutzern nie stören
+            _logger.warning("[wb_voip] Hinweis zur Benutzergrenze nicht gesendet", exc_info=True)
+
+    @api.depends('all_group_ids')
+    def _compute_share(self):
+        # intern/Portal ändert sich auch über die Gruppenseite: gezählte Benutzer neu ermitteln
+        super()._compute_share()
+        lizenz.zaehlung_vergessen(self.env)
+
+    def unlink(self):
+        ergebnis = super().unlink()
+        lizenz.zaehlung_vergessen(self.env)
+        return ergebnis
 
     def write(self, vals):
         # Nur echte Änderungen zählen: das Formular schickt unveränderte Werte nicht,
@@ -300,7 +330,18 @@ class ResUsers(models.Model):
                 and not self.env.user.has_group(GRUPPE_MANAGER):
             raise AccessError(self.env._(
                 "Only VoIP administrators may set the SIP password of other users."))
-        return super().write(vals)
+        # Hinweis nur, wenn ein Benutzer neu zählt (reaktiviert oder Portal → intern)
+        # sudo: nur active/share der eben bearbeiteten Benutzer lesen, auch wenn der Bearbeiter sie nicht lesen darf
+        zaehlt_vorher = None
+        if {'active', 'group_ids', 'share'} & set(vals):
+            zaehlt_vorher = set(self.sudo().filtered(lambda alt: alt.active and not alt.share).ids)
+        ergebnis = super().write(vals)
+        if zaehlt_vorher is not None:
+            lizenz.zaehlung_vergessen(self.env)
+            if self.sudo().filtered(
+                    lambda neu: neu.active and not neu.share and neu.id not in zaehlt_vorher):
+                self._wb_voip_grenze_hinweis()
+        return ergebnis
 
     @api.constrains('wb_voip_anlage_id', 'wb_voip_sip_benutzer')
     def _check_wb_voip_nebenstelle(self):
@@ -428,7 +469,7 @@ class ResUsers(models.Model):
                 info.user_message or self.env._("License missing or expired"))
             if gueltig:
                 # Mehr aktive interne Benutzer als im Paket: wie ohne gültige Lizenz
-                meldung = lizenz.paket_meldung(self.env, PRODUKT_CODE) or ''
+                meldung = lizenz.paket_meldung(self.env, PRODUKT_CODE, info) or ''
                 paket_zu_klein = bool(meldung)
                 gueltig = not paket_zu_klein
         except Exception:  # noqa: BLE001 - Status darf nie werfen
