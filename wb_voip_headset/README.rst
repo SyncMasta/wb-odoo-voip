@@ -29,12 +29,19 @@ Funktion
   zurück. Der Hook ist ein Zustand: Headset und Odoo-Knöpfe ergeben immer denselben Zustand, Meldungen ohne
   Änderung bewirken nichts. Headsets, die die Taste nur als Impuls melden, nehmen beim Klingeln an und legen
   bei belegter Leitung auf.
+* Auflegen nach Off-Hook-LED: Hat Odoo die Off-Hook-LED eingeschaltet, gilt das Headset als abgehoben, auch
+  wenn es das nie mit „abgehoben“ bestätigt. Ein danach gemeldetes „aufgelegt“ legt auf, wenn sich das
+  Hook-Bit gegenüber dem letzten Report geändert hat oder wenn es als erster Report seit der LED-Ausgabe ohne
+  andere Taste kommt. Kommt das Hook-Bit nur zusammen mit einer anderen Taste (z. B. Stumm an einem
+  aufgelegten Headset mit Hook-Schalter), legt das nicht auf.
 * Stumm-Taste (Phone Mute) schaltet Stumm um, Flash hält bzw. holt zurück.
 * LEDs: Ring beim Klingeln, Off-Hook bei belegter Leitung (siehe oben; ein Klick auf eine Nummer schaltet sie
   sofort an, damit Funk-Headsets die Audioverbindung schon für das Freizeichen öffnen), Mute bei Stumm. Meldet das Headset innerhalb von 300 ms nach
   einer eigenen Ausgabe den Hook- oder Stumm-Zustand zurück, gilt das als Echo und bewirkt nichts.
 * Ist eine Taste im aktuellen Zustand ohne Wirkung, erscheint der Hinweis als Benachrichtigung.
-* Selbsttest: zeigt im Telefon-Tab jedes erkannte Ereignis; unbekannte Reports nur mit Report-ID und Länge.
+* Selbsttest: zeigt im Telefon-Tab jedes erkannte Ereignis und bei jeder Änderung, welche LEDs Odoo setzt;
+  Reports ohne Telefonie-Funktion (z. B. Lautstärke) und unbekannte Reports nur mit Report-ID und Länge. Hat
+  das Headset keine Off-Hook-LED, sagt der Selbsttest das beim Verbinden.
 * Lage der Tasten und LEDs aus den Report-Deskriptoren des Geräts; Yealink-Profil über die Hersteller-ID,
   sonst das allgemeine HID-Telephony-Profil.
 
@@ -53,6 +60,11 @@ Grenzen
 * Nur Chrome und Edge (WebHID); Firefox und Safari zeigen einen Hinweis, Telefonieren bleibt unverändert.
 * Die Tasten wirken nur im Telefon-Tab; der Selbsttest läuft deshalb auch nur dort.
 * Ein Headset ohne Off-Hook-LED legt über die Hörer-Taste erst nach einem erkannten Abheben auf.
+* Ein Headset, das die Off-Hook-LED nicht mit „abgehoben“ bestätigt und nach der LED-Ausgabe schon zusammen
+  mit einer anderen Taste „aufgelegt“ gemeldet hat, legt mit einem weiteren gleichen „aufgelegt“ nicht auf:
+  Das ist von einer Wiederholung nicht zu unterscheiden. Dann in Odoo auflegen.
+* Manche Headsets schalten Stumm nur im Gerät und melden es nicht an Odoo (z. B. Yealink BH74). Odoo zeigt
+  dann nicht stumm, die Mute-LED bleibt aus.
 * Chrome teilt ein Headset oft in mehrere HID-Objekte (z. B. Tasten und LEDs); sie werden über Hersteller-,
   Produkt-ID und Namen zusammengefasst. Zwei Headsets desselben Modells lassen sich daran nicht unterscheiden:
   Genutzt wird je Sammlungsart nur ein Objekt, das zweite Headset bleibt ungenutzt (bei geteilten Geräten
