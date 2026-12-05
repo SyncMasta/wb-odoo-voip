@@ -20,6 +20,10 @@ class TestFeldrechte(WbVoipCase):
             'group_ids': [(6, 0, [cls.env.ref('base.group_user').id])],
         })
 
+    def test_favoriten_uebergabe_standard_rueckfrage(self):
+        # Auch Benutzer ohne VoIP-Gruppe bekommen den Standard, falls sie später VoIP erhalten.
+        self.assertEqual(self.user_ohne.sudo().wb_voip_favorit_uebergabe, 'rueckfrage')
+
     def test_systemadmin_ohne_voip_liest_nebenstelle_fremder(self):
         # R4: Einstellungen-Administrator ohne VoIP-Gruppe sieht Nebenstelle/PBX (Feldgruppe system).
         # Schreiben bleibt wie bisher dem VoIP-Administrator vorbehalten (_wb_voip_write, nicht die Feldgruppe).
