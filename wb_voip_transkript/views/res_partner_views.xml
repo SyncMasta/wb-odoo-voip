@@ -22,6 +22,17 @@
                             <field name="wb_voip_aufnahme_widerruf_am" readonly="1"/>
                         </group>
                     </group>
+                    <!-- Betroffenenrechte (Art. 15/17 DSGVO): nur Manager; der Nachweis bleibt -->
+                    <div class="d-flex flex-wrap gap-2" invisible="not id"
+                         groups="wb_voip_transkript.group_wb_voip_transkript_manager">
+                        <button name="action_wb_voip_transkript_auftraege" type="object"
+                                string="Transcripts" class="btn-secondary"/>
+                        <button name="action_wb_voip_transkript_export" type="object"
+                                string="Export transcripts" class="btn-secondary"/>
+                        <button name="action_wb_voip_transkript_loeschen" type="object"
+                                string="Delete call recordings" class="btn-danger"
+                                confirm="Delete all transcripts, summaries and recordings of this contact, also at the provider? The consent records are kept as proof."/>
+                    </div>
                 </page>
             </xpath>
         </field>

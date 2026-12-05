@@ -12,3 +12,4 @@ from . import test_adapter_sally
 from . import test_zusammenfasser
 from . import test_anwenden
 from . import test_diktat
+from . import test_betroffene

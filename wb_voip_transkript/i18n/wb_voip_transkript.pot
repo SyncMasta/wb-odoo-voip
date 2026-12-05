@@ -611,6 +611,7 @@ msgstr ""
 #: code:addons/wb_voip_transkript/models/auftrag_ablauf.py:0
 #: code:addons/wb_voip_transkript/models/res_users.py:0
 #: code:addons/wb_voip_transkript/wizards/einstellungen_assistent.py:0
+#: code:addons/wb_voip_transkript/models/res_partner_rechte.py:0
 msgid "For transcript managers only."
 msgstr ""
 
@@ -1578,6 +1579,7 @@ msgstr ""
 #. module: wb_voip_transkript
 #: model:ir.ui.menu,name:wb_voip_transkript.menu_root
 #: model_terms:ir.ui.view,arch_db:wb_voip_transkript.res_config_settings_view_form_transkript
+#: model_terms:ir.ui.view,arch_db:wb_voip_transkript.res_partner_view_form_wb_voip_transkript
 msgid "Transcripts"
 msgstr ""
 
@@ -2329,4 +2331,70 @@ msgstr ""
 #: code:addons/wb_voip_transkript/static/src/ergebnis/ergebnis.xml:0
 #: code:addons/wb_voip_transkript/static/src/ergebnis/ergebnis.js:0
 msgid "Discard dictation"
+msgstr ""
+
+#. module: wb_voip_transkript
+#: model:ir.actions.server,name:wb_voip_transkript.cron_aufbewahrung_ir_actions_server
+msgid "WB VoIP Transcripts: delete transcripts and consent records after the retention period"
+msgstr ""
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__inhalt_geloescht_am
+msgid "Content deleted on"
+msgstr ""
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__notiz_message_ids
+msgid "Result notes"
+msgstr ""
+
+#. module: wb_voip_transkript
+#. odoo-python
+#: code:addons/wb_voip_transkript/models/aufbewahrung.py:0
+msgid "Transcript, summary and audio deleted."
+msgstr ""
+
+#. module: wb_voip_transkript
+#. odoo-python
+#: code:addons/wb_voip_transkript/models/res_partner_rechte.py:0
+msgid "Recording stopped and discarded: the contact refused call recording."
+msgstr ""
+
+#. module: wb_voip_transkript
+#. odoo-python
+#: code:addons/wb_voip_transkript/models/res_partner_rechte.py:0
+msgid "Call transcripts"
+msgstr ""
+
+#. module: wb_voip_transkript
+#. odoo-python
+#: code:addons/wb_voip_transkript/models/res_partner_rechte.py:0
+msgid "Deleted at the contact's request by %s."
+msgstr ""
+
+#. module: wb_voip_transkript
+#. odoo-python
+#: code:addons/wb_voip_transkript/models/res_partner_rechte.py:0
+msgid "Call recordings deleted: %s. The consent records are kept as proof."
+msgstr ""
+
+#. module: wb_voip_transkript
+#: model_terms:ir.ui.view,arch_db:wb_voip_transkript.res_partner_view_form_wb_voip_transkript
+msgid "Export transcripts"
+msgstr ""
+
+#. module: wb_voip_transkript
+#: model_terms:ir.ui.view,arch_db:wb_voip_transkript.res_partner_view_form_wb_voip_transkript
+msgid "Delete call recordings"
+msgstr ""
+
+#. module: wb_voip_transkript
+#: model_terms:ir.ui.view,arch_db:wb_voip_transkript.res_partner_view_form_wb_voip_transkript
+msgid "Delete all transcripts, summaries and recordings of this contact, also at the provider? The consent records are kept as proof."
+msgstr ""
+
+#. module: wb_voip_transkript
+#. odoo-javascript
+#: code:addons/wb_voip_transkript/static/src/aufnahme_dienst.js:0
+msgid "The recording was stopped and discarded."
 msgstr ""

@@ -35,3 +35,5 @@ from . import res_config_settings  # noqa: E402
 from . import aufnahme  # noqa: E402
 from . import ir_http  # noqa: E402
 from . import diktat  # noqa: E402
+from . import aufbewahrung  # noqa: E402
+from . import res_partner_rechte  # noqa: E402

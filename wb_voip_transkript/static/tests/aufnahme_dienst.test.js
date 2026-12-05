@@ -273,6 +273,23 @@ test("widerruf: fachlicher Fehler wird dauerhaft gemeldet, nicht wiederholt", as
     w.telefon.stop();
 });
 
+test("ablehnung am kontakt: bus-meldung widerrufen stoppt und verwirft", async () => {
+    const w = await aufnahmeLaeuft();
+    // Meldung zu einem anderen Anruf ändert nichts
+    w.bus(BUS_STATUS, { anruf_id: w.anrufId + 1, zustand: "widerrufen" });
+    await w.uhr.vorspulen(0);
+    expect(w.aufnahme.state.laeuft).toBe(true);
+    w.bus(BUS_STATUS, { anruf_id: w.anrufId, zustand: "widerrufen" });
+    await w.uhr.vorspulen(0);
+    expect(w.aufnahme.state.laeuft).toBe(false);
+    expect(w.aufnahme.state.hinweis).toBe("The recording was stopped and discarded.");
+    // die beim Stopp gelieferten letzten Stücke gehen nicht mehr hinaus, kein Ende, kein Widerruf
+    await w.uhr.vorspulen(20_000);
+    expect(w.uploads.length).toBe(0);
+    expect(w.log.some((e) => e.startsWith("server:"))).toBe(false);
+    w.telefon.stop();
+});
+
 test("kein localStorage", async () => {
     const vorher = [localStorage.length, sessionStorage.length];
     let idb = 0;

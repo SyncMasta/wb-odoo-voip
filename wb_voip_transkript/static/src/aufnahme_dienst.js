@@ -327,6 +327,14 @@ export class AufnahmeDienst {
         if (!Number.isInteger(anrufId) || typeof zustand !== "string") {
             return;
         }
+        const lauf = this._lauf;
+        if (zustand === "widerrufen" && lauf?.handle && lauf.anrufId === anrufId) {
+            // Server hat die Aufnahme widerrufen (z. B. Kontakt lehnt ab): sofort anhalten, offene
+            // Stücke verwerfen; der Server nimmt ohnehin keine mehr an
+            lauf.verworfen = true;
+            this._lokalBeenden(lauf);
+            this.state.hinweis = _t("The recording was stopped and discarded.");
+        }
         // im Telefon-Tab gilt der eigene Zustand
         this.state.fremd = !this.telefonTab && zustand === "aufnahme" ? { anrufId, zustand } : null;
     }

@@ -163,10 +163,18 @@ export async function aufnahmeWelt({ upload = true, format = "kanaele", maxDauer
             }
         },
     };
+    // Bus-Ersatz: ``bus(typ, nutzlast)`` stellt eine Server-Meldung zu
+    const busRueckrufe = {};
+    const bus = (typ, nutzlast) => busRueckrufe[typ]?.(nutzlast);
     const aufnahme = new AufnahmeDienst({
         orm,
         telefon,
         uhr,
+        busService: {
+            subscribe(typ, rueckruf) {
+                busRueckrufe[typ] = rueckruf;
+            },
+        },
         Recorder,
         audioKontext: () => {
             const ctx = new FakeAnsageKontext();
@@ -203,7 +211,7 @@ export async function aufnahmeWelt({ upload = true, format = "kanaele", maxDauer
         };
         return sitzung;
     };
-    return { uhr, orm, telefon, aufnahme, agent, log, kontexte, Recorder, uploads, meldungen, fenster };
+    return { uhr, orm, telefon, aufnahme, agent, log, kontexte, Recorder, uploads, meldungen, fenster, bus };
 }
 
 /** Kunde anrufen und annehmen lassen; liefert Sitzung und Anruf-ID. */

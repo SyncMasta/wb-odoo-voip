@@ -64,6 +64,18 @@
         <field name="active" eval="True"/>
     </record>
 
+    <!-- Aufbewahrung (Spec 13): Transkripte nach der Firmenfrist, Nachweise nach loeschen_ab;
+         unabhängig von der Lizenz -->
+    <record id="cron_aufbewahrung" model="ir.cron">
+        <field name="name">WB VoIP Transcripts: delete transcripts and consent records after the retention period</field>
+        <field name="model_id" ref="model_wb_voip_transkript_auftrag"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_aufbewahrung()</field>
+        <field name="interval_number">1</field>
+        <field name="interval_type">days</field>
+        <field name="active" eval="True"/>
+    </record>
+
     <record id="cron_anbieter_loeschen" model="ir.cron">
         <field name="name">WB VoIP Transcripts: delete data at the provider</field>
         <field name="model_id" ref="model_wb_voip_transkript_auftrag"/>

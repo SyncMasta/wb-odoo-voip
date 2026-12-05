@@ -391,12 +391,13 @@ class WbVoipTranskriptAuftrag(models.Model):
         }
         return texte[grund]
 
-    def _widerrufen(self):
+    def _widerrufen(self, nachweis_markieren=True):
         """Revoke the consent of this job: delete audio and results, mark the consent record.
 
         The consent record itself stays (proof, Art. 17(3)(e) GDPR). Audio already sent is deleted
         at the provider (cron) or, if the provider cannot delete, the transcript managers are asked
-        to do it by hand.
+        to do it by hand. ``nachweis_markieren=False``: same deletion without a revocation (erasure
+        request, retention period); the consent record then keeps no revocation date.
         """
         self.ensure_one()
         # wie die übrigen Servermethoden: Zeile sperren, damit kein Cron parallel sendet
@@ -419,6 +420,6 @@ class WbVoipTranskriptAuftrag(models.Model):
         })
         if auftrag.extern_id:
             auftrag._anbieter_daten_entfernen()
-        if auftrag.einwilligung_id and not auftrag.einwilligung_id.widerrufen_am:
+        if nachweis_markieren and auftrag.einwilligung_id and not auftrag.einwilligung_id.widerrufen_am:
             auftrag.einwilligung_id.write({'widerrufen_am': jetzt})
         auftrag._status_melden()

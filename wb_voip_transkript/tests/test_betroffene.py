@@ -1,0 +1,270 @@
+import csv
+import io
+import zipfile
+from datetime import timedelta
+from unittest.mock import patch
+
+from dateutil.relativedelta import relativedelta
+
+from odoo import fields
+from odoo.exceptions import AccessError
+from odoo.tests import tagged
+from odoo.tools import SQL, mute_logger
+
+from odoo.addons.wb_voip_transkript.models import NACHWEIS_JAHRE
+
+from .fake_adapter import CODE_ZUSAMMENFASSER
+from .test_ablauf import AUFTRAG, LOGGER, AblaufBasis
+
+PROTOKOLL = 'wb.voip.protokoll'
+EINWILLIGUNG = 'wb.voip.transkript.einwilligung'
+BUS_STATUS = 'wb_voip_transkript/status'
+
+
+@tagged('wb_voip_transkript', 'post_install', '-at_install')
+class TestBetroffene(AblaufBasis):
+    """Data subject rights and retention (spec 13): export, erasure per contact, refusal stops
+    running recordings, retention of transcripts and of consent records."""
+
+    def setUp(self):
+        super().setUp()
+        # Notizen am Kontakt und Ändern der Einwilligung verlangen Schreibrecht am Kontakt
+        partner_manager = self.env.ref('base.group_partner_manager')
+        (self.user_t | self.user_tm).write({'group_ids': [(4, partner_manager.id)]})
+        zusammenfasser = self.env['wb.voip.transkript.anbieter'].create({
+            'name': 'Test Zusammenfasser', 'art': 'zusammenfassung', 'company_id': self.firma.id,
+            'code': CODE_ZUSAMMENFASSER})
+        self.firma.wb_voip_transkript_zusammenfasser_id = zusammenfasser
+        self.protokoll = self._protokoll(self.anruf, self.kunde)
+        # zweiter Kontakt mit eigenem Gespräch: darf von Export und Löschung nie berührt werden
+        self.andere = self.env['res.partner'].create({'name': 'Andere Kundin', 'phone': '+49 170 7654321'})
+
+    def _protokoll(self, anruf, partner):
+        protokoll = self.env[PROTOKOLL].sudo().create({
+            'anruf_id': anruf.id, 'user_id': self.user_t.id, 'partner_id': partner.id,
+            'richtung': 'ausgehend', 'beschreibung': '<p>Notiz vom Benutzer</p>'})
+        anruf.sudo().protokoll_id = protokoll
+        return protokoll
+
+    def _angewendet(self, partner=None):
+        """Record, transcribe and apply one call with ``partner`` (default: ``kunde``)."""
+        if partner and partner != self.kunde:
+            self.anruf = self._anruf(self.user_t, partner=partner)
+            self.protokoll = self._protokoll(self.anruf, partner)
+        auftrag = self._aufnehmen()
+        self._crons()
+        self.Auftrag._cron_anbieter_loeschen()
+        self.assertEqual(auftrag.zustand, 'angewendet')
+        self.assertTrue(auftrag.transkript_attachment_id)
+        return auftrag
+
+    def _zurueck(self, auftrag, **zeit):
+        """Move the creation date of ``auftrag`` into the past by ``zeit`` (relativedelta)."""
+        alt = fields.Datetime.now() - relativedelta(**zeit)
+        self.env.cr.execute(SQL("UPDATE wb_voip_transkript_auftrag SET create_date = %s WHERE id = %s",
+                                alt, auftrag.id))
+        auftrag.invalidate_recordset()
+
+    def _texte(self, datensatz):
+        return ' '.join(str(nachricht.body) for nachricht in datensatz.message_ids)
+
+    def _inhalt_weg(self, auftrag, protokoll):
+        auftrag.invalidate_recordset()
+        self.assertFalse(auftrag.transkript_attachment_id)
+        self.assertFalse(auftrag.zusammenfassung)
+        self.assertFalse(auftrag.aufgaben_json)
+        self.assertFalse(auftrag.ergebnis_roh)
+        self.assertTrue(auftrag.inhalt_geloescht_am)
+        self.assertNotIn('wb_voip_transkript_%d' % auftrag.id, str(protokoll.beschreibung or ''))
+        for datensatz in (protokoll, self.kunde, auftrag):
+            self.assertNotIn('Kurz besprochen', self._texte(datensatz), datensatz._name)
+
+    # --- Löschung je Kontakt (Art. 17) ---
+
+    def test_loeschen_je_kontakt(self):
+        auftrag = self._angewendet()
+        anhang = auftrag.transkript_attachment_id
+        nachweis = auftrag.einwilligung_id
+        self.assertIn('Kurz besprochen', str(self.protokoll.beschreibung))
+        self.assertIn('Kurz besprochen', self._texte(self.protokoll))
+        protokoll_kunde = self.protokoll
+        fremd = self._angewendet(self.andere)
+        fremd_protokoll = self.protokoll
+        # Benutzer ohne Manager-Rolle dürfen nicht löschen
+        with self.assertRaises(AccessError):
+            self.kunde.with_user(self.user_t).action_wb_voip_transkript_loeschen()
+        self.kunde.with_user(self.user_tm).action_wb_voip_transkript_loeschen()
+        # Anhang, Block, Zusammenfassung und Notizen mit Inhalt weg; Text des Benutzers bleibt
+        self.assertFalse(anhang.exists())
+        self._inhalt_weg(auftrag, protokoll_kunde)
+        self.assertIn('Notiz vom Benutzer', str(protokoll_kunde.beschreibung))
+        # der Block kommt beim Speichern eines alten Formularstands nicht wieder
+        protokoll_kunde.with_user(self.user_t).write({'beschreibung': '<p>Notiz vom Benutzer</p><p>neu</p>'})
+        self.assertNotIn('Kurz besprochen', str(protokoll_kunde.beschreibung))
+        # Nachweis bleibt (Art. 17 Abs. 3 lit. e), Frist ab der letzten Nutzung (dem Löschen)
+        self.assertTrue(nachweis.exists())
+        self.assertGreaterEqual(nachweis.loeschen_ab,
+                                fields.Date.today() + relativedelta(years=NACHWEIS_JAHRE))
+        # der andere Kontakt ist unberührt
+        self.assertTrue(fremd.transkript_attachment_id)
+        self.assertIn('Kurz besprochen', str(fremd_protokoll.beschreibung))
+        self.assertFalse(fremd.inhalt_geloescht_am)
+        # zweiter Aufruf harmlos
+        self.kunde.with_user(self.user_tm).action_wb_voip_transkript_loeschen()
+        self.assertTrue(nachweis.exists())
+
+    def test_loeschen_stoppt_laufende_verarbeitung(self):
+        auftrag = self._aufnehmen()
+        self.Auftrag._cron_senden()
+        self.assertEqual(auftrag.zustand, 'gesendet')
+        self.kunde.with_user(self.user_tm).action_wb_voip_transkript_loeschen()
+        self.assertEqual(auftrag.zustand, 'widerrufen')
+        self.assertFalse(self._stuecke(auftrag))
+        self.assertTrue(auftrag.inhalt_geloescht_am)
+        # Löschung ist kein Widerruf: der Nachweis bleibt unverändert gültig
+        self.assertFalse(auftrag.einwilligung_id.widerrufen_am)
+        # beim Anbieter gelöscht, danach entsteht nichts mehr
+        self.Auftrag._cron_anbieter_loeschen()
+        self.assertEqual(self.fake.aufrufe['loeschen'], ['fake-%d' % auftrag.id])
+        self._crons()
+        self.assertEqual(auftrag.zustand, 'widerrufen')
+        self.assertFalse(auftrag.transkript_attachment_id)
+
+    def test_loeschen_ohne_protokoll(self):
+        """Without call log the result sits at the job (block in its chatter): deleted as well."""
+        self.anruf.sudo().protokoll_id = False
+        self.protokoll.sudo().unlink()
+        auftrag = self._aufnehmen()
+        self._crons()
+        self.assertEqual(auftrag.zustand, 'angewendet')
+        self.assertIn('Kurz besprochen', self._texte(auftrag))
+        self.kunde.with_user(self.user_tm).action_wb_voip_transkript_loeschen()
+        self.assertNotIn('Kurz besprochen', self._texte(auftrag))
+        self.assertFalse(auftrag.transkript_attachment_id)
+
+    # --- Auskunft (Art. 15) ---
+
+    def test_export_nur_manager(self):
+        auftrag = self._angewendet()
+        fremd = self._angewendet(self.andere)
+        with self.assertRaises(AccessError):
+            self.kunde.with_user(self.user_t).action_wb_voip_transkript_export()
+        with self.assertRaises(AccessError):
+            self.kunde.with_user(self.user_t)._wb_voip_transkript_export_daten()
+        aktion = self.kunde.with_user(self.user_tm).action_wb_voip_transkript_export()
+        self.assertEqual(aktion['type'], 'ir.actions.act_url')
+        self.assertEqual(aktion['url'], '/wb_voip_transkript/export/%d' % self.kunde.id)
+        name, daten = self.kunde.with_user(self.user_tm)._wb_voip_transkript_export_daten()
+        # Dateiname ohne Namen des Kontakts, nur Kennung und Datum
+        self.assertRegex(name, r'^transkripte-kontakt-%d-\d{4}-\d{2}-\d{2}\.zip$' % self.kunde.id)
+        archiv = zipfile.ZipFile(io.BytesIO(daten))
+        namen = archiv.namelist()
+        self.assertIn('transkripte.csv', namen)
+        self.assertIn('einwilligungen.csv', namen)
+        transkript = 'transkripte/%s' % auftrag.transkript_attachment_id.name
+        self.assertIn(transkript, namen)
+        self.assertIn('Guten Tag', archiv.read(transkript).decode())
+        self.assertNotIn('transkripte/%s' % fremd.transkript_attachment_id.name, namen)
+        zeilen = list(csv.DictReader(io.StringIO(archiv.read('transkripte.csv').decode('utf-8-sig'))))
+        self.assertEqual([zeile['id'] for zeile in zeilen], [str(auftrag.id)])
+        self.assertIn('Kurz besprochen', zeilen[0]['summary'])
+        self.assertEqual(zeilen[0]['transcript_file'], transkript)
+        nachweise = list(csv.DictReader(io.StringIO(archiv.read('einwilligungen.csv').decode('utf-8-sig'))))
+        self.assertEqual([zeile['id'] for zeile in nachweise], [str(auftrag.einwilligung_id.id)])
+        self.assertNotIn('1234567', archiv.read('einwilligungen.csv').decode())
+
+    # --- Ablehnung am Kontakt ---
+
+    def test_ablehnen_stoppt_laufende(self):
+        start = self.anruf.with_user(self.user_t).wb_voip_transkript_starten('zugestimmt')
+        auftrag = self.Auftrag.browse(start['auftrag_id'])
+        self.assertEqual(self.Auftrag.with_user(self.user_t)._stueck_annehmen(
+            auftrag.id, start['token'], 0, '0', b'ton'), 200)
+        with patch.object(type(self.env['res.users']), '_bus_send', autospec=True) as senden:
+            self.kunde.with_user(self.user_tm).write({'wb_voip_aufnahme_einwilligung': 'abgelehnt'})
+        self.assertEqual(auftrag.zustand, 'widerrufen')
+        self.assertFalse(self._stuecke(auftrag))
+        self.assertTrue(auftrag.einwilligung_id.widerrufen_am)
+        # Telefon-Tab des Besitzers: nur Kennungen und Zustand, kein Inhalt
+        status = [aufruf.args for aufruf in senden.call_args_list if aufruf.args[1] == BUS_STATUS]
+        self.assertEqual(status, [(self.user_t, BUS_STATUS, {'anruf_id': self.anruf.id, 'zustand': 'widerrufen'})])
+        # weitere Stücke verwirft der Server
+        self.assertEqual(self.Auftrag.with_user(self.user_t)._stueck_annehmen(
+            auftrag.id, start['token'], 1, '0', b'ton'), 409)
+        self.assertFalse(self._stuecke(auftrag))
+        # fertige Aufnahmen bleiben (Löschen nur über den Knopf), andere Kontakte unberührt
+        self.andere.with_user(self.user_tm).write({'wb_voip_aufnahme_einwilligung': 'abgelehnt'})
+
+    def test_ablehnen_laesst_fertige(self):
+        auftrag = self._angewendet()
+        self.kunde.with_user(self.user_tm).write({'wb_voip_aufnahme_einwilligung': 'abgelehnt'})
+        self.assertEqual(auftrag.zustand, 'angewendet')
+        self.assertTrue(auftrag.transkript_attachment_id)
+
+    # --- Fristen ---
+
+    def test_aufbewahrung_frist(self):
+        alt = self._angewendet()
+        neu = self._angewendet(self.andere)
+        protokoll_alt = alt.protokoll_id
+        self.firma.wb_voip_transkript_aufbewahrung_monate = 6
+        self._zurueck(alt, months=7)
+        self._zurueck(neu, months=5)
+        with mute_logger(LOGGER):
+            self.Auftrag._cron_aufbewahrung()
+        self._inhalt_weg(alt, protokoll_alt)
+        self.assertTrue(alt.einwilligung_id.exists())
+        self.assertTrue(neu.transkript_attachment_id)
+        self.assertFalse(neu.inhalt_geloescht_am)
+        # 0 = nie löschen
+        self.firma.wb_voip_transkript_aufbewahrung_monate = 0
+        self._zurueck(neu, months=120)
+        self.Auftrag._cron_aufbewahrung()
+        self.assertTrue(neu.transkript_attachment_id)
+
+    def test_aufbewahrung_diktat_unbestaetigt(self):
+        """A dictation never confirmed keeps its encrypted result; the retention cron discards it."""
+        self.fake.ergebnis = {
+            'sprache': 'de', 'text': 'Kunde will ein Angebot',
+            'segmente': [{'spur': 'm', 'start': 0.0, 'ende': 3.0, 'text': 'Kunde will ein Angebot'}]}
+        start = self.protokoll.with_user(self.user_t).wb_voip_transkript_diktat_starten()
+        self.assertEqual(self.Auftrag.with_user(self.user_t)._stueck_annehmen(
+            start['auftrag_id'], start['token'], 0, 'm', b'ton-m-0'), 200)
+        self.env['wb.voip.anruf'].with_user(self.user_t).wb_voip_transkript_ende(start['auftrag_id'], 'stopp')
+        self._crons()
+        diktat = self.Auftrag.browse(start['auftrag_id'])
+        self.assertEqual(diktat.zustand, 'zusammengefasst')
+        self.assertTrue(diktat.ergebnis_roh)
+        self.firma.wb_voip_transkript_aufbewahrung_monate = 6
+        self._zurueck(diktat, months=5)
+        self.Auftrag._cron_aufbewahrung()
+        self.assertEqual(diktat.zustand, 'zusammengefasst')
+        self._zurueck(diktat, months=7)
+        self.Auftrag._cron_aufbewahrung()
+        diktat.invalidate_recordset()
+        self.assertEqual(diktat.zustand, 'widerrufen')
+        self.assertFalse(diktat.ergebnis_roh)
+        self.assertFalse(diktat.zusammenfassung)
+        self.assertNotIn('Kunde will', str(self.protokoll.beschreibung))
+
+    def test_nachweis_frist(self):
+        Einwilligung = self.env[EINWILLIGUNG].sudo()
+        abgelaufen = self._angewendet()
+        mit_inhalt = self._angewendet(self.andere)
+        frisch = self._angewendet(self.kunde.copy({'name': 'Dritter Kunde'}))
+        # Inhalt des ersten gelöscht (Frist), Nachweisfrist dann abgelaufen
+        abgelaufen.sudo()._inhalt_loeschen()
+        gestern = fields.Date.today() - timedelta(days=1)
+        (abgelaufen.einwilligung_id | mit_inhalt.einwilligung_id).sudo().write({'loeschen_ab': gestern})
+        nachweise = {auftrag: auftrag.einwilligung_id for auftrag in (abgelaufen, mit_inhalt, frisch)}
+        self.Auftrag._cron_aufbewahrung()
+        # abgelaufen und ohne Inhalt: Nachweis und (leerer) Auftrag weg
+        self.assertFalse(nachweise[abgelaufen].exists())
+        self.assertFalse(abgelaufen.exists())
+        # Transkript besteht noch: der Nachweis bleibt, solange es Daten dazu gibt
+        self.assertTrue(nachweise[mit_inhalt].exists())
+        # Frist noch nicht erreicht
+        self.assertTrue(nachweise[frisch].exists())
+        self.assertGreater(nachweise[frisch].loeschen_ab, fields.Date.today())
+        self.assertEqual(Einwilligung.search_count([('id', '=', nachweise[abgelaufen].id)]), 0)
+        self.assertTrue(self.env[AUFTRAG].search_count([('id', '=', mit_inhalt.id)]))

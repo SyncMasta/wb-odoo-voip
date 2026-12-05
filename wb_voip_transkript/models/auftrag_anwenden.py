@@ -82,6 +82,23 @@ def block_einsetzen(alt, block_id, block):
     return Markup(''.join(teile))
 
 
+def block_entfernen(alt, block_id):
+    """Return the HTML ``alt`` without the section(s) with ``id`` ``block_id`` (text around them
+    stays), or ``None`` if there is no such section."""
+    if not str(alt or '').strip():
+        return None
+    wurzel = html.fragment_fromstring(str(alt), create_parent='div')
+    treffer = wurzel.xpath('//*[@id=$kennung]', kennung=block_id)
+    if not treffer:
+        return None
+    for element in treffer:
+        # drop_tree behält den Text nach dem Element (tail)
+        element.drop_tree()
+    teile = [str(escape(wurzel.text or ''))]
+    teile += [etree.tostring(kind, encoding='unicode', method='html') for kind in wurzel]
+    return Markup(''.join(teile))
+
+
 def _bloecke(wert):
     """Return ``{id: element}`` of the result sections in the HTML ``wert``, in document order."""
     if not str(wert or '').strip():
@@ -110,6 +127,15 @@ def bloecke_behalten(alt, neu):
 
 class WbVoipTranskriptAuftragAnwenden(models.Model):
     _inherit = 'wb.voip.transkript.auftrag'
+
+    # Notizen mit Inhalt, die das Anwenden gepostet hat: beim Löschen (Art. 17, Frist) gehen sie mit
+    notiz_message_ids = fields.Many2many(
+        'mail.message', 'wb_voip_transkript_auftrag_notiz_rel', 'auftrag_id', 'message_id',
+        string='Result notes', groups='base.group_system', copy=False)
+
+    @api.model
+    def _wb_voip_nur_server(self):
+        return super()._wb_voip_nur_server() + ('notiz_message_ids',)
 
     # --- Orte ---
 
@@ -342,12 +368,12 @@ class WbVoipTranskriptAuftragAnwenden(models.Model):
         zusammenfassung = self.zusammenfassung if sprache else False
         if ort._name != 'wb.voip.protokoll':
             # ohne Protokoll: der Anruf hat keinen Chatter, das Ergebnis steht am Auftrag
-            self.message_post(body=block, subtype_xmlid='mail.mt_note')
+            self._notiz_merken(self.message_post(body=block, subtype_xmlid='mail.mt_note'))
             return
         herunterladen = Markup('<a href="/web/content/%d?download=true">%s</a>') % (
             anhang.id, anhang.name) if anhang else ''
-        ort.message_post(body=self._notiz_text(zusammenfassung, sprache, herunterladen),
-                         author_id=autor, subtype_xmlid='mail.mt_note')
+        self._notiz_merken(ort.message_post(body=self._notiz_text(zusammenfassung, sprache, herunterladen),
+                                            author_id=autor, subtype_xmlid='mail.mt_note'))
         verweis = ort._get_html_link(title=self.env._("Call log"))
         kontakt = self._kontakt()
         datensatz = self._datensatz()
@@ -369,10 +395,17 @@ class WbVoipTranskriptAuftragAnwenden(models.Model):
         is logged)."""
         try:
             with self.env.cr.savepoint():
-                datensatz.sudo().message_post(body=body, author_id=autor, subtype_xmlid='mail.mt_note')
+                self._notiz_merken(datensatz.sudo().message_post(
+                    body=body, author_id=autor, subtype_xmlid='mail.mt_note'))
         except Exception as fehler:  # noqa: BLE001 - Notiz fehlt, das Ergebnis steht trotzdem am Protokoll
             _logger.warning("[wb_voip_transkript] Auftrag %s: Notiz an %s fehlgeschlagen (%s)",
                             self.id, datensatz._name, type(fehler).__name__)
+
+    def _notiz_merken(self, nachricht):
+        """Remember ``nachricht`` (posted with result content) for deletion (Art. 17, retention)."""
+        if nachricht:
+            # sudo: Serverfeld nur für Administratoren; läuft im geprüften Anwenden
+            self.sudo().write({'notiz_message_ids': [(4, nachricht.id)]})
 
     # --- Aufgaben ---
 
