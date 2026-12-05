@@ -26,6 +26,14 @@ summarised by a configurable provider and stores the result at the call log.
         'data/ansage_data.xml',
         'data/ir_cron.xml',
     ],
+    'assets': {
+        'web.assets_backend': [
+            'wb_voip_transkript/static/src/**/*',
+        ],
+        'web.assets_unit_tests': [
+            'wb_voip_transkript/static/tests/**/*',
+        ],
+    },
     'installable': True,
     'application': False,
     'auto_install': False,

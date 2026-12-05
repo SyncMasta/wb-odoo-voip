@@ -341,6 +341,17 @@ class WbVoipTranskriptAuftrag(models.Model):
         if zustand == 'hochgeladen':
             # Nach dem Commit wacht der Cron auf (ir.cron.trigger, Benachrichtigung erst beim Commit)
             self.env.ref('wb_voip_transkript.cron_senden').sudo()._trigger()
+        self._status_melden()
+
+    def _status_melden(self):
+        """Tell the recording user's browser tabs the state of this job (bus
+        ``wb_voip_transkript/status``): only call id and state, never audio, text or numbers."""
+        self.ensure_one()
+        # sudo: Besitzer des Auftrags lesen, um seine Tabs zu benachrichtigen
+        auftrag = self.sudo()
+        if auftrag.user_id and auftrag.anruf_id:
+            auftrag.user_id._bus_send('wb_voip_transkript/status', {
+                'anruf_id': auftrag.anruf_id.id, 'zustand': auftrag.zustand})
 
     def _ende_text(self, grund):
         """Return the translated text for the end reason ``grund`` (one of ``ENDE_GRUENDE``)."""
@@ -378,6 +389,7 @@ class WbVoipTranskriptAuftrag(models.Model):
         })
         if auftrag.einwilligung_id and not auftrag.einwilligung_id.widerrufen_am:
             auftrag.einwilligung_id.write({'widerrufen_am': jetzt})
+        auftrag._status_melden()
 
     # --- Crons ---
 

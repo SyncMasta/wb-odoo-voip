@@ -194,6 +194,8 @@ class WbVoipAnruf(models.Model):
         auftrag = anruf._wb_voip_transkript_laufend()
         if not auftrag:
             auftrag = anruf._wb_voip_transkript_auftrag_anlegen(art, firma, anbieter, ansage_automatisch)
+        # andere Tabs des Benutzers zeigen den roten Punkt
+        auftrag._status_melden()
         Auftrag = self.env['wb.voip.transkript.auftrag']
         return {
             'auftrag_id': auftrag.id,

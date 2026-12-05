@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 19.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-05 16:38+0000\n"
-"PO-Revision-Date: 2026-12-05 16:38+0000\n"
+"POT-Creation-Date: 2026-12-05 18:21+0000\n"
+"PO-Revision-Date: 2026-12-05 18:21+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "Language: de\n"
@@ -39,6 +39,12 @@ msgid ""
 "A data protection impact assessment (Art. 35 GDPR) for call recording has "
 "been carried out."
 msgstr "Für die Gesprächsaufnahme wurde eine Datenschutz-Folgenabschätzung (Art. 35 DSGVO) durchgeführt."
+
+#. module: wb_voip_transkript
+#. odoo-javascript
+#: code:addons/wb_voip_transkript/static/src/aufnahme_dienst.js:0
+msgid "A recording is already running."
+msgstr "Es läuft bereits eine Aufnahme."
 
 #. module: wb_voip_transkript
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_anbieter__api_key
@@ -102,6 +108,24 @@ msgid "Announcement audio"
 msgstr "Ansage als Audiodatei"
 
 #. module: wb_voip_transkript
+#. odoo-javascript
+#: code:addons/wb_voip_transkript/static/src/einwilligung_dialog.xml:0
+msgid "Announcement done – start recording"
+msgstr "Ansage erfolgt – Aufnahme starten"
+
+#. module: wb_voip_transkript
+#. odoo-javascript
+#: code:addons/wb_voip_transkript/static/src/einwilligung_dialog.xml:0
+msgid "Announcement is playing …"
+msgstr "Ansage läuft …"
+
+#. module: wb_voip_transkript
+#. odoo-javascript
+#: code:addons/wb_voip_transkript/static/src/einwilligung_dialog.xml:0
+msgid "Announcement played."
+msgstr "Ansage abgespielt."
+
+#. module: wb_voip_transkript
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_res_company__wb_voip_transkript_ansage_text
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_res_config_settings__wb_voip_transkript_ansage_text
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_einstellungen_assistent__wb_voip_transkript_ansage_text
@@ -157,6 +181,12 @@ msgid "Audio deleted on"
 msgstr "Ton gelöscht am"
 
 #. module: wb_voip_transkript
+#. odoo-javascript
+#: code:addons/wb_voip_transkript/static/src/recorder.js:0
+msgid "Audio is not available – please click again."
+msgstr "Ton ist nicht verfügbar – bitte erneut klicken."
+
+#. module: wb_voip_transkript
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_einwilligung__ansage_automatisch
 msgid "Automatic announcement"
 msgstr "Automatische Ansage"
@@ -188,6 +218,18 @@ msgstr "Browser"
 #: model:ir.model.fields.selection,name:wb_voip_transkript.selection__wb_voip_transkript_auftrag__art__gespraech
 msgid "Call"
 msgstr "Anruf"
+
+#. module: wb_voip_transkript
+#. odoo-javascript
+#: code:addons/wb_voip_transkript/static/src/aufnahme_anzeige.js:0
+msgid "Call is being recorded (in the phone tab)"
+msgstr "Gespräch wird aufgenommen (im Telefon-Tab)"
+
+#. module: wb_voip_transkript
+#. odoo-javascript
+#: code:addons/wb_voip_transkript/static/src/aufnahme_anzeige.js:0
+msgid "Call is being recorded, %s"
+msgstr "Gespräch wird aufgenommen, %s"
 
 #. module: wb_voip_transkript
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__protokoll_id
@@ -226,6 +268,8 @@ msgid "Calls may contain special categories of data"
 msgstr "Gespräche können besondere Kategorien enthalten"
 
 #. module: wb_voip_transkript
+#. odoo-javascript
+#: code:addons/wb_voip_transkript/static/src/einwilligung_dialog.xml:0
 #: model_terms:ir.ui.view,arch_db:wb_voip_transkript.einstellungen_assistent_view_form
 #: model_terms:ir.ui.view,arch_db:wb_voip_transkript.freigabe_assistent_view_form
 msgid "Cancel"
@@ -240,6 +284,12 @@ msgstr "Abgebrochen"
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__kanaele
 msgid "Channels"
 msgstr "Kanäle"
+
+#. module: wb_voip_transkript
+#. odoo-javascript
+#: code:addons/wb_voip_transkript/static/src/anrufansicht_patch.js:0
+msgid "Checking whether the call can be recorded …"
+msgstr "Prüfe, ob das Gespräch aufgenommen werden kann …"
 
 #. module: wb_voip_transkript
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__stuecke
@@ -303,6 +353,18 @@ msgstr "Einwilligungsnachweise lassen sich nicht ändern."
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_res_users__wb_voip_aufnahme_widerruf_am
 msgid "Consent revoked on"
 msgstr "Einwilligung widerrufen am"
+
+#. module: wb_voip_transkript
+#. odoo-javascript
+#: code:addons/wb_voip_transkript/static/src/aufnahme_anzeige.js:0
+msgid "Consent revoked, the recording was deleted."
+msgstr "Einwilligung widerrufen, die Aufnahme wurde gelöscht."
+
+#. module: wb_voip_transkript
+#. odoo-javascript
+#: code:addons/wb_voip_transkript/static/src/aufnahme_anzeige.xml:0
+msgid "Consent revoked: stop and delete the recording"
+msgstr "Einwilligung widerrufen: Aufnahme stoppen und löschen"
 
 #. module: wb_voip_transkript
 #: model:ir.model,name:wb_voip_transkript.model_res_partner
@@ -424,6 +486,7 @@ msgid "Dictation"
 msgstr "Diktat"
 
 #. module: wb_voip_transkript
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_ir_http__display_name
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_res_company__display_name
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_res_config_settings__display_name
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_res_partner__display_name
@@ -493,11 +556,17 @@ msgid "For transcript managers only."
 msgstr "Nur für Transkript-Manager."
 
 #. module: wb_voip_transkript
+#: model:ir.model,name:wb_voip_transkript.model_ir_http
+msgid "HTTP Routing"
+msgstr "HTTP-Routing"
+
+#. module: wb_voip_transkript
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__has_message
 msgid "Has Message"
 msgstr "Hat eine Nachricht"
 
 #. module: wb_voip_transkript
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_ir_http__id
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_res_company__id
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_res_config_settings__id
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_res_partner__id
@@ -733,6 +802,12 @@ msgid ""
 msgstr "Aus: Aufgaben aus dem Gespräch werden nur vorgeschlagen, der Benutzer wählt sie aus."
 
 #. module: wb_voip_transkript
+#. odoo-javascript
+#: code:addons/wb_voip_transkript/static/src/einwilligung_dialog.xml:0
+msgid "On refusal: remember permanently for this contact"
+msgstr "Bei Ablehnung: dauerhaft für diesen Kontakt merken"
+
+#. module: wb_voip_transkript
 #: model_terms:ir.ui.view,arch_db:wb_voip_transkript.einstellungen_assistent_view_form
 msgid "One term per line"
 msgstr "Ein Begriff je Zeile"
@@ -772,6 +847,44 @@ msgid ""
 msgstr "Optionale Aufnahme der Ansage, wird vor der Aufnahme ins Gespräch eingespielt."
 
 #. module: wb_voip_transkript
+#. odoo-javascript
+#: code:addons/wb_voip_transkript/static/src/einwilligung_dialog.xml:0
+msgid "Other party agrees"
+msgstr "Gesprächspartner stimmt zu"
+
+#. module: wb_voip_transkript
+#. odoo-javascript
+#: code:addons/wb_voip_transkript/static/src/einwilligung_dialog.xml:0
+msgid "Other party refuses"
+msgstr "Gesprächspartner lehnt ab"
+
+#. module: wb_voip_transkript
+#. odoo-javascript
+#: code:addons/wb_voip_transkript/static/src/einwilligung_dialog.xml:0
+msgid "Play announcement into the call"
+msgstr "Ansage ins Gespräch einspielen"
+
+#. module: wb_voip_transkript
+#. odoo-javascript
+#: code:addons/wb_voip_transkript/static/src/einwilligung_dialog.xml:0
+msgid ""
+"Play the announcement into the call or read it out, then record the answer "
+"of the other party."
+msgstr "Spielen Sie die Ansage ins Gespräch ein oder lesen Sie sie vor und erfassen Sie dann die Antwort des Gesprächspartners."
+
+#. module: wb_voip_transkript
+#. odoo-javascript
+#: code:addons/wb_voip_transkript/static/src/einwilligung_dialog.xml:0
+msgid "Please read the announcement out."
+msgstr "Bitte lesen Sie die Ansage vor."
+
+#. module: wb_voip_transkript
+#. odoo-javascript
+#: code:addons/wb_voip_transkript/static/src/einwilligung_dialog.xml:0
+msgid "Privacy notice"
+msgstr "Datenschutzhinweis"
+
+#. module: wb_voip_transkript
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_res_company__wb_voip_transkript_datenschutz_url
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_res_config_settings__wb_voip_transkript_datenschutz_url
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_einstellungen_assistent__wb_voip_transkript_datenschutz_url
@@ -808,11 +921,25 @@ msgid "Record"
 msgstr "Datensatz"
 
 #. module: wb_voip_transkript
+#. odoo-javascript
+#: code:addons/wb_voip_transkript/static/src/einwilligung_dialog.xml:0
+msgid "Record call"
+msgstr "Gespräch aufnehmen"
+
+#. module: wb_voip_transkript
+#. odoo-javascript
+#: code:addons/wb_voip_transkript/static/src/anrufansicht_patch.js:0
+msgid "Record call (with consent)"
+msgstr "Gespräch aufnehmen (mit Einwilligung)"
+
+#. module: wb_voip_transkript
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__res_model
 msgid "Record model"
 msgstr "Datensatz-Modell"
 
 #. module: wb_voip_transkript
+#. odoo-javascript
+#: code:addons/wb_voip_transkript/static/src/aufnahme_anzeige.xml:0
 #: model:ir.model.fields.selection,name:wb_voip_transkript.selection__wb_voip_transkript_auftrag__zustand__aufnahme
 msgid "Recording"
 msgstr "Aufnahme"
@@ -835,10 +962,52 @@ msgid "Recording format"
 msgstr "Aufnahmeformat"
 
 #. module: wb_voip_transkript
+#. odoo-javascript
+#: code:addons/wb_voip_transkript/static/src/anrufansicht_patch.js:0
+msgid "Recording is not possible."
+msgstr "Eine Aufnahme ist nicht möglich."
+
+#. module: wb_voip_transkript
 #. odoo-python
 #: code:addons/wb_voip_transkript/models/aufnahme.py:0
 msgid "Recording is only possible during a connected call."
 msgstr "Aufnehmen ist nur während eines verbundenen Gesprächs möglich."
+
+#. module: wb_voip_transkript
+#. odoo-javascript
+#: code:addons/wb_voip_transkript/static/src/aufnahme_dienst.js:0
+msgid "Recording is only possible in the browser tab that holds the phone."
+msgstr "Aufnehmen ist nur im Browser-Tab möglich, in dem das Telefon läuft."
+
+#. module: wb_voip_transkript
+#. odoo-javascript
+#: code:addons/wb_voip_transkript/static/src/aufnahme_dienst.js:0
+msgid "Recording is only possible with exactly one connected call."
+msgstr "Aufnehmen ist nur bei genau einem verbundenen Gespräch möglich."
+
+#. module: wb_voip_transkript
+#. odoo-javascript
+#: code:addons/wb_voip_transkript/static/src/aufnahme_anzeige.xml:0
+msgid "Recording paused"
+msgstr "Aufnahme pausiert"
+
+#. module: wb_voip_transkript
+#. odoo-javascript
+#: code:addons/wb_voip_transkript/static/src/aufnahme_anzeige.js:0
+msgid "Recording paused (call on hold), %s"
+msgstr "Aufnahme pausiert (Gespräch gehalten), %s"
+
+#. module: wb_voip_transkript
+#. odoo-javascript
+#: code:addons/wb_voip_transkript/static/src/recorder.js:0
+msgid "Recording: the audio of the call is missing."
+msgstr "Aufnahme: Der Ton des Gesprächs fehlt."
+
+#. module: wb_voip_transkript
+#. odoo-javascript
+#: code:addons/wb_voip_transkript/static/src/recorder.js:0
+msgid "Recording: unknown format."
+msgstr "Aufnahme: unbekanntes Format."
 
 #. module: wb_voip_transkript
 #: model:ir.model.fields.selection,name:wb_voip_transkript.selection__res_partner__wb_voip_aufnahme_einwilligung__abgelehnt
@@ -856,6 +1025,18 @@ msgstr "Region"
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_einstellungen_assistent__wb_voip_transkript_aufbewahrung_monate
 msgid "Retain transcripts (months)"
 msgstr "Transkripte aufbewahren (Monate)"
+
+#. module: wb_voip_transkript
+#. odoo-javascript
+#: code:addons/wb_voip_transkript/static/src/aufnahme_anzeige.js:0
+msgid "Revocation failed."
+msgstr "Widerruf fehlgeschlagen."
+
+#. module: wb_voip_transkript
+#. odoo-javascript
+#: code:addons/wb_voip_transkript/static/src/aufnahme_anzeige.xml:0
+msgid "Revoke"
+msgstr "Widerrufen"
 
 #. module: wb_voip_transkript
 #: model:ir.model.fields.selection,name:wb_voip_transkript.selection__wb_voip_transkript_auftrag__zustand__widerrufen
@@ -914,6 +1095,24 @@ msgid "State"
 msgstr "Zustand"
 
 #. module: wb_voip_transkript
+#. odoo-javascript
+#: code:addons/wb_voip_transkript/static/src/anrufansicht_patch.js:0
+msgid "Status not available."
+msgstr "Status nicht verfügbar."
+
+#. module: wb_voip_transkript
+#. odoo-javascript
+#: code:addons/wb_voip_transkript/static/src/aufnahme_anzeige.xml:0
+msgid "Stop"
+msgstr "Stopp"
+
+#. module: wb_voip_transkript
+#. odoo-javascript
+#: code:addons/wb_voip_transkript/static/src/aufnahme_anzeige.xml:0
+msgid "Stop recording"
+msgstr "Aufnahme stoppen"
+
+#. module: wb_voip_transkript
 #: model:ir.model.fields,help:wb_voip_transkript.field_wb_voip_transkript_anbieter__api_key
 msgid ""
 "Stored encrypted. It is never shown again; enter a new one to replace it, "
@@ -961,6 +1160,25 @@ msgid "Test connection"
 msgstr "Verbindung testen"
 
 #. module: wb_voip_transkript
+#. odoo-javascript
+#: code:addons/wb_voip_transkript/static/src/aufnahme_dienst.js:0
+msgid "The announcement audio could not be loaded."
+msgstr "Die Ansage konnte nicht geladen werden."
+
+#. module: wb_voip_transkript
+#. odoo-javascript
+#: code:addons/wb_voip_transkript/static/src/aufnahme_dienst.js:0
+#: code:addons/wb_voip_transkript/static/src/recorder.js:0
+msgid "The announcement cannot be played in this call."
+msgstr "Die Ansage kann in diesem Gespräch nicht abgespielt werden."
+
+#. module: wb_voip_transkript
+#. odoo-javascript
+#: code:addons/wb_voip_transkript/static/src/einwilligung_dialog.js:0
+msgid "The announcement could not be played."
+msgstr "Die Ansage konnte nicht abgespielt werden."
+
+#. module: wb_voip_transkript
 #. odoo-python
 #: code:addons/wb_voip_transkript/models/res_company.py:0
 msgid "The announcement text is missing in the transcript settings."
@@ -987,6 +1205,12 @@ msgid "The briefing date cannot be in the future."
 msgstr "Das Datum der Einweisung darf nicht in der Zukunft liegen."
 
 #. module: wb_voip_transkript
+#. odoo-javascript
+#: code:addons/wb_voip_transkript/static/src/aufnahme_dienst.js:0
+msgid "The call changed before the recording could start."
+msgstr "Das Gespräch hat sich vor dem Start der Aufnahme geändert."
+
+#. module: wb_voip_transkript
 #. odoo-python
 #: code:addons/wb_voip_transkript/models/aufnahme.py:0
 msgid ""
@@ -1001,8 +1225,10 @@ msgid "The connection test failed. Please check the provider settings."
 msgstr "Der Verbindungstest ist fehlgeschlagen. Bitte die Einstellungen des Anbieters prüfen."
 
 #. module: wb_voip_transkript
+#. odoo-javascript
 #. odoo-python
 #: code:addons/wb_voip_transkript/models/aufnahme.py:0
+#: code:addons/wb_voip_transkript/static/src/einwilligung_dialog.xml:0
 msgid "The contact has refused call recording."
 msgstr "Der Kontakt hat die Gesprächsaufnahme abgelehnt."
 
@@ -1050,6 +1276,12 @@ msgid ""
 msgstr "Die Adresse der Datenschutzhinweise muss mit https:// beginnen und einen Host enthalten, z. B. https://example.com/datenschutz."
 
 #. module: wb_voip_transkript
+#. odoo-javascript
+#: code:addons/wb_voip_transkript/static/src/einwilligung_dialog.js:0
+msgid "The recording could not be started."
+msgstr "Die Aufnahme konnte nicht gestartet werden."
+
+#. module: wb_voip_transkript
 #. odoo-python
 #: code:addons/wb_voip_transkript/models/res_users.py:0
 msgid ""
@@ -1069,6 +1301,14 @@ msgstr "Das Ergebnis wurde bereits übernommen. Bitte lassen Sie es von einem Tr
 #: code:addons/wb_voip_transkript/models/res_company.py:0
 msgid "The retention period cannot be negative."
 msgstr "Die Aufbewahrungsfrist kann nicht negativ sein."
+
+#. module: wb_voip_transkript
+#. odoo-javascript
+#: code:addons/wb_voip_transkript/static/src/aufnahme_dienst.js:0
+msgid ""
+"The revocation could not be sent. Please ask a transcript manager to delete "
+"the recording."
+msgstr "Der Widerruf konnte nicht gesendet werden. Bitte lassen Sie die Aufnahme von einem Transkript-Manager löschen."
 
 #. module: wb_voip_transkript
 #: model:ir.model.fields,help:wb_voip_transkript.field_res_users__wb_voip_transkript_freigabe
@@ -1168,9 +1408,21 @@ msgid "Type"
 msgstr "Art"
 
 #. module: wb_voip_transkript
+#. odoo-javascript
+#: code:addons/wb_voip_transkript/static/src/aufnahme_dienst.js:0
+msgid "Unknown error"
+msgstr "Unbekannter Fehler"
+
+#. module: wb_voip_transkript
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__upload_bis
 msgid "Upload allowed until"
 msgstr "Upload erlaubt bis"
+
+#. module: wb_voip_transkript
+#. odoo-javascript
+#: code:addons/wb_voip_transkript/static/src/aufnahme_dienst.js:0
+msgid "Upload failed – the recording was stopped."
+msgstr "Upload fehlgeschlagen – die Aufnahme wurde gestoppt."
 
 #. module: wb_voip_transkript
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__upload_token_hash
@@ -1329,6 +1581,13 @@ msgstr "Betriebsrat bestätigt am"
 #: model:ir.model.fields.selection,name:wb_voip_transkript.selection__res_partner__wb_voip_aufnahme_einwilligung__schriftlich
 msgid "Written"
 msgstr "Schriftlich"
+
+#. module: wb_voip_transkript
+#. odoo-javascript
+#: code:addons/wb_voip_transkript/static/src/einwilligung_dialog.js:0
+msgid ""
+"Written consent on file since %s. Please still give the short announcement."
+msgstr "Schriftliche Einwilligung liegt seit %s vor. Bitte trotzdem die kurze Ansage machen."
 
 #. module: wb_voip_transkript
 #: model:ir.model.fields.selection,name:wb_voip_transkript.selection__wb_voip_transkript_einwilligung__art__schriftlich_dauerhaft

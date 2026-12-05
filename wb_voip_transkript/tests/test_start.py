@@ -5,7 +5,7 @@ from dateutil.relativedelta import relativedelta
 from psycopg2 import IntegrityError
 
 from odoo.exceptions import AccessError, UserError
-from odoo.tests import tagged
+from odoo.tests import HttpCase, tagged
 from odoo.tools import mute_logger
 
 from odoo.addons.wb_voip_transkript.models import MAX_DAUER_MIN_STANDARD, NACHWEIS_JAHRE, STUECK_S
@@ -255,6 +255,23 @@ class TestStart(TranskriptCase):
         self.assertEqual(self._auftraege().zustand, 'abgebrochen')
         trigger.assert_not_called()
 
+    def test_bus_status(self):
+        """Start, end and revocation tell the user's tabs only call id and state."""
+        Users = type(self.env['res.users'])
+        with patch.object(Users, '_bus_send', autospec=True) as bus, \
+                patch.object(type(self.env['ir.cron']), '_trigger', autospec=True):
+            ergebnis = self._starten()
+            self.assertEqual(self._stueck(ergebnis), 200)
+            self.env['wb.voip.anruf'].with_user(self.user_t).wb_voip_transkript_ende(
+                ergebnis['auftrag_id'], 'aufgelegt')
+            self.env['wb.voip.anruf'].with_user(self.user_t).wb_voip_transkript_widerruf(
+                ergebnis['auftrag_id'])
+        meldungen = [(aufruf.args[0], aufruf.args[1], aufruf.args[2]) for aufruf in bus.call_args_list
+                     if aufruf.args[1] == 'wb_voip_transkript/status']
+        self.assertEqual(meldungen, [
+            (self.user_t, 'wb_voip_transkript/status', {'anruf_id': self.anruf.id, 'zustand': zustand})
+            for zustand in ('aufnahme', 'hochgeladen', 'widerrufen')])
+
     def test_ende_pruefungen(self):
         ergebnis = self._starten()
         Anruf = self.env['wb.voip.anruf']
@@ -266,3 +283,23 @@ class TestStart(TranskriptCase):
             with self.subTest(user=user.login), self.assertRaises(AccessError):
                 Anruf.with_user(user).wb_voip_transkript_widerruf(ergebnis['auftrag_id'])
         self.assertEqual(self._auftraege().zustand, 'aufnahme')
+
+
+@tagged('wb_voip_transkript', 'post_install', '-at_install')
+class TestSessionInfo(HttpCase):
+    """``session_info`` shows the record button only to transcript users with an active phone."""
+
+    def test_session_info_aufnahmeknopf(self):
+        benutzer = self.env['res.users'].with_context(no_reset_password=True).create({
+            'name': 'Session Test', 'login': 'wb_voip_transkript_session',
+            'password': 'transkript-test-pw', 'group_ids': [(6, 0, [self.env.ref('base.group_user').id])],
+        })
+        gruppe = self.env.ref('wb_voip_transkript.group_wb_voip_transkript_user')
+        Users = type(self.env['res.users'])
+        with patch.object(Users, '_wb_voip_session_aktiv', return_value=True):
+            self.authenticate('wb_voip_transkript_session', 'transkript-test-pw')
+            info = self.make_jsonrpc_request('/web/session/get_session_info', {})
+            self.assertIs(info['wb_voip_transkript_benutzer'], False)
+            benutzer.write({'group_ids': [(4, gruppe.id)]})
+            info = self.make_jsonrpc_request('/web/session/get_session_info', {})
+            self.assertIs(info['wb_voip_transkript_benutzer'], True)

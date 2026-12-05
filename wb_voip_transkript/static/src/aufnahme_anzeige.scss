@@ -1,0 +1,33 @@
+.o_wb_voip_transkript_punkt {
+    display: inline-block;
+    width: 0.7rem;
+    height: 0.7rem;
+    border-radius: 50%;
+    background-color: $danger;
+    animation: o_wb_voip_transkript_puls 1.5s ease-in-out infinite;
+
+    &.o_pausiert {
+        animation: none;
+        opacity: 0.5;
+    }
+}
+
+.o_wb_voip_systray .o_wb_voip_transkript_anzeige_kompakt {
+    margin-left: 0.25rem;
+}
+
+@keyframes o_wb_voip_transkript_puls {
+    0%,
+    100% {
+        opacity: 1;
+    }
+    50% {
+        opacity: 0.35;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .o_wb_voip_transkript_punkt {
+        animation: none;
+    }
+}

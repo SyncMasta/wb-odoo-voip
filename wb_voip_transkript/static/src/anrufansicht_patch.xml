@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-inherit="wb_voip.Anrufansicht" t-inherit-mode="extension">
+        <!-- Anzeige über dem Namen: während der ganzen Aufnahme sichtbar, ohne Schließen-Knopf -->
+        <xpath expr="//div[hasclass('o_wb_voip_name')]/.." position="before">
+            <AufnahmeAnzeige/>
+        </xpath>
+        <xpath expr="//div[hasclass('o_wb_voip_bedienung')]" position="inside">
+            <button t-if="aufnahmeKnopfSichtbar" type="button"
+                    class="o_wb_voip_transkript_aufnehmen btn btn-outline-danger"
+                    t-att-class="{'opacity-50': aufnahmeGrund}"
+                    t-att-aria-disabled="aufnahmeGrund ? 'true' : 'false'"
+                    t-att-title="aufnahmeTitel" t-att-aria-label="aufnahmeTitel"
+                    t-on-click="aufnahmeStarten">
+                <i class="fa fa-circle" aria-hidden="true"/>
+            </button>
+        </xpath>
+    </t>
+</templates>
