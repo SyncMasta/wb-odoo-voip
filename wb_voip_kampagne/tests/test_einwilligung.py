@@ -218,11 +218,16 @@ class TestEinwilligung(KampagneCase):
                      'wb_voip_einwilligung_quelle'):
             self.assertTrue(Lead._fields[feld].tracking, feld)
         lead = self._lead('+49 170 1110040', 'ausdruecklich', wb_voip_einwilligung_text='Alt')
+        # Im Anlage-Vorgang verfolgt Odoo keine Änderungen: Anlage wie in einer eigenen Transaktion abschließen
+        self.env.flush_all()
+        self.env.cr.precommit.run()
         lead.write({'wb_voip_einwilligung_text': 'Neu', 'wb_voip_einwilligung_quelle': 'Telefon'})
         # Verlaufswerte entstehen erst im Precommit
         self.env.flush_all()
         self.env.cr.precommit.run()
-        geaendert = lead.message_ids.tracking_value_ids.field_id.mapped('name')
+        geaendert = self.env['mail.tracking.value'].search([
+            ('mail_message_id.model', '=', 'crm.lead'), ('mail_message_id.res_id', '=', lead.id),
+        ]).field_id.mapped('name')
         self.assertIn('wb_voip_einwilligung_text', geaendert)
         self.assertIn('wb_voip_einwilligung_quelle', geaendert)
 
