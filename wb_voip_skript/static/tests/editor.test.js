@@ -51,7 +51,7 @@ function daten(extra = {}) {
         einwaende: [],
         befunde: [],
         felder: { "crm.lead": [], "res.partner": [] },
-        hilfe_url: "https://docs.wissen-beratung.de/wb-voip/19/skripte/",
+        hilfe_url: "https://docs.wissen-beratung.de/wb-voip/19/scripts/",
         ...extra,
     };
 }
@@ -124,7 +124,7 @@ test("hilfe_oeffnet_anleitung_in_neuem_tab", async () => {
     await click(".o_wb_voip_skript_editor_hilfe");
     await animationFrame();
     expect.verifySteps([
-        "open https://docs.wissen-beratung.de/wb-voip/19/skripte/ _blank noopener,noreferrer",
+        "open https://docs.wissen-beratung.de/wb-voip/19/scripts/ _blank noopener,noreferrer",
     ]);
 });
 

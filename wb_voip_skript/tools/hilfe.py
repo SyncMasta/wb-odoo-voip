@@ -1,7 +1,7 @@
 """Online user guide of the call scripts (help button in the editor and the script form)."""
 
 # Einzige Stelle für die Adressen der Anleitung; öffentlich, ohne Benutzerdaten
-ANLEITUNG_DE = 'https://docs.wissen-beratung.de/wb-voip/19/skripte/'
+ANLEITUNG_DE = 'https://docs.wissen-beratung.de/wb-voip/19/scripts/'
 ANLEITUNG_EN = 'https://docs.wissen-beratung.de/en/wb-voip/19/scripts/'
 
 
