@@ -180,9 +180,7 @@ msgstr ""
 
 #. module: wb_voip
 #: model_terms:ir.ui.view,arch_db:wb_voip.wb_voip_res_config_settings_view_form
-msgid ""
-"Active internal users in the WB VoIP group with an SIP user, compared to the"
-" user limit of the licence."
+msgid "All active internal Odoo users need a licence, compared to the user limit of the WB VoIP licence. With more users than the package allows, WB VoIP is blocked."
 msgstr ""
 
 #. module: wb_voip
@@ -1912,10 +1910,12 @@ msgstr ""
 #: code:addons/wb_voip/models/res_users.py:0
 #: code:addons/wb_voip/static/src/dienste/telefon_dienst.js:0
 #: code:addons/wb_voip/static/src/softphone/status.js:0
+#: code:addons/wb_voip/tools/lizenz.py:0
 msgid "License missing or expired"
 msgstr ""
 
 #. module: wb_voip
+#: model:ir.model.fields,field_description:wb_voip.field_res_config_settings__wb_voip_benutzer_info
 #: model_terms:ir.ui.view,arch_db:wb_voip.wb_voip_res_config_settings_view_form
 msgid "Licensed users"
 msgstr ""
@@ -4163,26 +4163,21 @@ msgid "VoIP colleagues"
 msgstr ""
 
 #. module: wb_voip
-#: model:ir.model.fields,field_description:wb_voip.field_res_config_settings__wb_voip_benutzer_info
-msgid "VoIP users"
+#. odoo-python
+#: code:addons/wb_voip/models/res_config_settings.py:0
+msgid "Active users: %(anzahl)s of %(grenze)s"
 msgstr ""
 
 #. module: wb_voip
 #. odoo-python
 #: code:addons/wb_voip/models/res_config_settings.py:0
-msgid "VoIP users: %(anzahl)s of %(grenze)s"
+msgid "Active users: %s (no valid licence)"
 msgstr ""
 
 #. module: wb_voip
 #. odoo-python
 #: code:addons/wb_voip/models/res_config_settings.py:0
-msgid "VoIP users: %s (no valid licence)"
-msgstr ""
-
-#. module: wb_voip
-#. odoo-python
-#: code:addons/wb_voip/models/res_config_settings.py:0
-msgid "VoIP users: %s (unlimited)"
+msgid "Active users: %s (unlimited)"
 msgstr ""
 
 #. module: wb_voip
@@ -4485,8 +4480,8 @@ msgstr ""
 
 #. module: wb_voip
 #. odoo-python
-#: code:addons/wb_voip/models/res_users.py:0
-msgid "Your WB VoIP package allows %s users. Please upgrade your licence."
+#: code:addons/wb_voip/tools/lizenz.py:0
+msgid "Your package “%(paket)s” allows %(grenze)s users, this database has %(anzahl)s active users. Please upgrade your licence."
 msgstr ""
 
 #. module: wb_voip
@@ -4952,6 +4947,12 @@ msgid "Actions"
 msgstr ""
 
 #. module: wb_voip
+#. odoo-python
+#: code:addons/wb_voip/models/res_config_settings.py:0
+msgid "Active users: %(anzahl)s of %(grenze)s – package too small, WB VoIP is blocked"
+msgstr ""
+
+#. module: wb_voip
 #. odoo-javascript
 #: code:addons/wb_voip/static/src/tasten/tasten_editor.js:0
 msgid "All shortcuts are back to the defaults."
@@ -4986,6 +4987,12 @@ msgstr ""
 #. module: wb_voip
 #: model_terms:ir.ui.view,arch_db:wb_voip.wb_voip_res_users_view_form_simple
 msgid "Keyboard shortcuts"
+msgstr ""
+
+#. module: wb_voip
+#. odoo-javascript
+#: code:addons/wb_voip/static/src/softphone/status.js:0
+msgid "License package too small"
 msgstr ""
 
 #. module: wb_voip

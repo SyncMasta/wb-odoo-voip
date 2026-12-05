@@ -17,11 +17,11 @@ from odoo.fields import Domain
 from odoo.tools import clean_context, html2plaintext, plaintext2html
 from odoo.tools.misc import format_datetime
 
-from odoo.addons.wb_license_client.models.wb_license_client import license_required
 from odoo.addons.web.controllers.utils import clean_action
 
 from ..tools import serverfelder
 from ..tools.eingaben import limit_pruefen
+from ..tools.lizenz import lizenz_erforderlich
 from ..tools.rechte import nur_voip_benutzer
 from ..tools.nummer import e164
 from . import PRODUKT_CODE
@@ -486,7 +486,7 @@ class WbVoipAnruf(models.Model):
 
     @api.model
     @nur_voip_benutzer
-    @license_required(PRODUKT_CODE)
+    @lizenz_erforderlich(PRODUKT_CODE)
     def wb_voip_beginnen(self, richtung, nummer, sip_call_id, res_model, res_id):
         """Start (or fetch) the call of the current user for a SIP call id.
 
@@ -540,7 +540,7 @@ class WbVoipAnruf(models.Model):
 
     @api.model
     @nur_voip_benutzer
-    @license_required(PRODUKT_CODE)
+    @lizenz_erforderlich(PRODUKT_CODE)
     def wb_voip_abgewiesen_melden(self, nummer, sip_call_id):
         """Record an incoming call the phone rejected itself (third call, 480) as missed.
 
@@ -1592,7 +1592,7 @@ class WbVoipAnruf(models.Model):
         return anruf.with_user(self.env.user)._wb_voip_aktionen(ort=ort)
 
     @nur_voip_benutzer
-    @license_required(PRODUKT_CODE)
+    @lizenz_erforderlich(PRODUKT_CODE)
     def wb_voip_aktion_ausfuehren(self, aktion_id):
         """Run the call button ``aktion_id`` on the caller's own call, as the caller.
 

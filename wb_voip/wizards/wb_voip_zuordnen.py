@@ -1,9 +1,8 @@
 from odoo import api, fields, models
 from odoo.exceptions import AccessError, UserError
 
-from odoo.addons.wb_license_client.models.wb_license_client import license_required
-
 from ..models import PRODUKT_CODE
+from ..tools.lizenz import lizenz_erforderlich
 from ..tools.rechte import nur_voip_benutzer
 
 NICHT_SPEICHERN = 'nicht_speichern'
@@ -69,7 +68,7 @@ class WbVoipZuordnen(models.TransientModel):
     # --- Aktion ---
 
     @nur_voip_benutzer
-    @license_required(PRODUKT_CODE)
+    @lizenz_erforderlich(PRODUKT_CODE)
     def action_zuordnen(self):
         """Assign the call (and its log) to the contact; optionally save the number there.
 

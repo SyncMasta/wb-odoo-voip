@@ -66,10 +66,10 @@ class WbVoipCase(TransactionCase):
         else:
             os.environ['WB_SUBSCRIPTION_FERNET_KEY'] = cls._fernet_env_backup
 
-    def _lizenz_stellen(self, gueltig):
-        """Patch check_license so that license_required sees (in)valid info."""
+    def _lizenz_stellen(self, gueltig, max_users=0):
+        """Patch check_license so that the licence checks see (in)valid info with ``max_users``."""
         info = SimpleNamespace(
-            is_valid=gueltig, max_users=0,
+            is_valid=gueltig, max_users=max_users,
             user_message='' if gueltig else 'Lizenz fehlt oder abgelaufen',
         )
         patcher = patch.object(
@@ -82,6 +82,21 @@ class WbVoipCase(TransactionCase):
     def _lizenz_gueltig(self):
         """Make license checks succeed."""
         self._lizenz_stellen(True)
+
+    def _lizenz_paket(self, max_users):
+        """Make license checks succeed with a package of ``max_users`` users (0 = unlimited)."""
+        self._lizenz_stellen(True, max_users=max_users)
+
+    def _pakete(self, grenzen, anzahl):
+        """Valid licences with user limits ``grenzen`` ({code: max_users}, others unlimited) and
+        ``anzahl`` active internal users in the database."""
+        def info(code, **_kw):
+            return SimpleNamespace(is_valid=True, max_users=grenzen.get(code, 0), user_message='')
+        for patcher in (
+                patch.object(type(self.env['wb.license.client']), 'check_license', side_effect=info),
+                patch('odoo.addons.wb_voip.tools.lizenz.benutzer_zaehlen', return_value=anzahl)):
+            patcher.start()
+            self.addCleanup(patcher.stop)
 
     def _lizenz_fehlt(self):
         """Make license checks fail (license_required raises UserError)."""

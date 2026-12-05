@@ -15,6 +15,7 @@ class TestStatus(WbVoipCase):
         self.assertEqual(status, {
             'aktiv': True,
             'lizenz_gueltig': False,
+            'paket_zu_klein': False,
             'meldung': 'Lizenz fehlt oder abgelaufen',
             'eingerichtet': True,
             'konfiguriert': True,

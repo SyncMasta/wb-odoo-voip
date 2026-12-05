@@ -10,7 +10,7 @@
                      groups="wb_voip.group_wb_voip_manager">
                     <block title="WB VoIP" name="wb_voip_block">
                         <setting string="Licensed users"
-                                 help="Active internal users in the WB VoIP group with an SIP user, compared to the user limit of the licence.">
+                                 help="All active internal Odoo users need a licence, compared to the user limit of the WB VoIP licence. With more users than the package allows, WB VoIP is blocked.">
                             <field name="wb_voip_benutzer_info"/>
                         </setting>
                         <setting string="Retention period for call data"
