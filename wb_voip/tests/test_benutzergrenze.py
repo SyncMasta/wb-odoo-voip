@@ -65,7 +65,6 @@ class TestBenutzergrenze(WbVoipCase):
         # Auch wenn jemand ihn reaktiviert, belegt er keinen Platz
         self.env.cr.execute("UPDATE res_users SET active = TRUE WHERE id = %s", [root.id])
         self.env.invalidate_all()
-        lizenz.zaehlung_vergessen(self.env)
         self.assertEqual(lizenz.benutzer_zaehlen(self.env), self.basis)
 
     def test_zaehlung_ignoriert_kontext(self):
@@ -73,12 +72,14 @@ class TestBenutzergrenze(WbVoipCase):
         env = self.env(context=dict(self.env.context, active_test=False))
         self.assertEqual(lizenz.benutzer_zaehlen(env), self.basis)
 
-    def test_zaehlung_einmal_je_cursor(self):
-        lizenz.benutzer_zaehlen(self.env)
-        with patch.object(type(self.env['res.users']), 'search_count') as zaehlen:
-            self.assertEqual(lizenz.benutzer_zaehlen(self.env), self.basis)
-            zaehlen.assert_not_called()
-        # Neue, geänderte oder gelöschte Benutzer: neu zählen
+    def test_zaehlung_immer_frisch(self):
+        # Kein Zwischenspeicher: auch nach dem Rücksetzen eines Savepoints stimmt die Zahl
+        with self.assertRaises(RuntimeError), self.env.cr.savepoint():
+            self._neu('wb_voip_zurueckgerollt')
+            self.assertEqual(lizenz.benutzer_zaehlen(self.env), self.basis + 1)
+            raise RuntimeError('zurück')
+        self.assertEqual(lizenz.benutzer_zaehlen(self.env), self.basis)
+        # Neue, geänderte oder gelöschte Benutzer zählen sofort
         neu = self._neu('wb_voip_gezaehlt')
         self.assertEqual(lizenz.benutzer_zaehlen(self.env), self.basis + 1)
         neu.group_ids = [(6, 0, [self.portal.id])]
@@ -145,6 +146,13 @@ class TestBenutzergrenze(WbVoipCase):
                 self.assertLogs('odoo.addons.wb_voip.tools.lizenz', level='ERROR'), \
                 self.assertRaisesRegex(UserError, 'could not be checked'):
             self._zugang()
+
+    def test_zahlen_nicht_wegen_sudo(self):
+        # Eine Methode, die intern sudo nutzt, zeigt einem Nicht-Administrator keine Zahlen
+        self._lizenz_paket(5)
+        self._anzahl(6)
+        self.assertEqual(lizenz.paket_meldung(self.env(user=self.user_a, su=True), 'VOIP'), ALLGEMEIN)
+        self.assertIn('allows 5 users', lizenz.paket_meldung(self.env, 'VOIP'))
 
     def test_echte_zaehlung_an_der_grenze(self):
         self._admin()
@@ -217,6 +225,20 @@ class TestBenutzergrenze(WbVoipCase):
 
     # --- Hinweis beim Anlegen und Reaktivieren ---
 
+    def _gespeichert(self, grenzen, state='active'):
+        """Stored licence status (wb.license.info) for all WB VoIP products; the hint reads only this.
+
+        ``grenzen``: {code: max_users}, other products unlimited.
+        """
+        Info = self.env['wb.license.info'].sudo()
+        for code in lizenz.MODULE:
+            werte = {'state': state, 'max_users': grenzen.get(code, 0), 'last_server_check': False}
+            info = Info.search([('product_code', '=', code), ('company_id', '=', self.env.company.id)])
+            if info:
+                info.write(werte)
+            else:
+                Info.create({'product_code': code, 'company_id': self.env.company.id, **werte})
+
     def _hinweise(self):
         patcher = patch.object(type(self.env['res.users']), '_bus_send')
         bus = patcher.start()
@@ -228,13 +250,16 @@ class TestBenutzergrenze(WbVoipCase):
                 if aufruf.args[0] == 'simple_notification']
 
     def test_hinweis_beim_anlegen_ueber_der_grenze(self):
-        self._lizenz_paket(self.basis + 1)
+        self._gespeichert({'VOIP': self.basis + 1})
         bus = self._hinweise()
-        self._neu('wb_voip_h1')  # genau an der Grenze: kein Hinweis
-        self.assertEqual(self._hinweis_texte(bus), [])
-        self._neu('wb_voip_h_portal', self.portal)  # Portal zählt nicht
-        self.assertEqual(self._hinweis_texte(bus), [])
-        self._neu('wb_voip_h2')  # einer zu viel: Hinweis, Benutzer trotzdem angelegt
+        with patch.object(type(self.env['wb.license.client']), 'check_license') as abfrage:
+            self._neu('wb_voip_h1')  # genau an der Grenze: kein Hinweis
+            self.assertEqual(self._hinweis_texte(bus), [])
+            self._neu('wb_voip_h_portal', self.portal)  # Portal zählt nicht
+            self.assertEqual(self._hinweis_texte(bus), [])
+            self._neu('wb_voip_h2')  # einer zu viel: Hinweis, Benutzer trotzdem angelegt
+        # nur der gespeicherte Lizenzstand: keine Lizenzabfrage (kein Ping an den Server)
+        abfrage.assert_not_called()
         texte = self._hinweis_texte(bus)
         self.assertEqual(len(texte), 1)
         self.assertIn('“WB VoIP” allows', texte[0])
@@ -243,7 +268,7 @@ class TestBenutzergrenze(WbVoipCase):
     def test_hinweis_beim_reaktivieren_und_portal_zu_intern(self):
         archiviert = self._neu('wb_voip_h_arch', active=False)
         portal = self._neu('wb_voip_h_port', self.portal)
-        self._lizenz_paket(self.basis)
+        self._gespeichert({'VOIP': self.basis})
         bus = self._hinweise()
         self.user_b.name = 'Umbenannt'  # keine Änderung der Zahl: kein Hinweis
         self.user_b.write({'group_ids': [(4, self.env.ref('base.group_partner_manager').id)]})
@@ -253,16 +278,50 @@ class TestBenutzergrenze(WbVoipCase):
         portal.write({'group_ids': [(6, 0, [self.intern.id])]})
         self.assertEqual(len(self._hinweis_texte(bus)), 2)
 
+    def test_hinweis_gruppenformular(self):
+        # Portal → intern über die Gruppen statt über das Benutzerformular
+        portal = self._neu('wb_voip_h_gruppe', self.portal)
+        self._gespeichert({'VOIP': self.basis})
+        bus = self._hinweise()
+        self.portal.write({'user_ids': [(3, portal.id)]})
+        self.assertEqual(self._hinweis_texte(bus), [])
+        self.intern.write({'user_ids': [(4, portal.id)]})
+        self.assertFalse(portal.share)
+        self.assertEqual(len(self._hinweis_texte(bus)), 1)
+
+    def test_hinweis_zaehlt_neuen_benutzer_nach_frueherer_zaehlung(self):
+        # Vorher gezählt (früher: Zwischenspeicher je Cursor), der neue Benutzer zählt trotzdem
+        self.assertEqual(lizenz.benutzer_zaehlen(self.env), self.basis)
+        self._gespeichert({'VOIP': self.basis})
+        bus = self._hinweise()
+        self._neu('wb_voip_h_nach_zaehlung')
+        self.assertEqual(len(self._hinweis_texte(bus)), 1)
+
+    def test_hinweis_db_fehler_bricht_anlegen_nicht_ab(self):
+        self._gespeichert({'VOIP': 1})
+
+        def kaputt(env):
+            # bricht die Transaktion ohne Savepoint ab (ohne ERROR-Log von sql_db)
+            env.cr.execute("SELECT 1 / 0", log_exceptions=False)
+        with patch(ZAEHLEN, side_effect=kaputt), \
+                self.assertLogs('odoo.addons.wb_voip.tools.lizenz', level='WARNING'):
+            self._neu('wb_voip_h_dbfehler')
+        # Transaktion intakt: weiter lesen und schreiben geht
+        neu = self.env['res.users'].search([('login', '=', 'wb_voip_h_dbfehler')])
+        self.assertTrue(neu)
+        neu.name = 'Weiter nutzbar'
+        self.env.flush_all()
+
     def test_hinweis_unbegrenzt_und_ohne_lizenz_still(self):
         bus = self._hinweise()
-        self._lizenz_paket(0)
+        self._gespeichert({})
         self._neu('wb_voip_h_frei')
-        self._lizenz_fehlt()
+        self._gespeichert({'VOIP': 1}, state='expired')
         self._neu('wb_voip_h_ohne')
         self.assertEqual(self._hinweis_texte(bus), [])
 
     def test_hinweis_fehler_stoert_nicht(self):
-        self._lizenz_paket(1)
+        self._gespeichert({'VOIP': 1})
         Users = type(self.env['res.users'])
         original = Users._bus_send
 

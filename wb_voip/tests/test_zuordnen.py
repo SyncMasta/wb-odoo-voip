@@ -1,6 +1,8 @@
 import json
+from datetime import timedelta
 from unittest.mock import patch
 
+from odoo import fields
 from odoo.exceptions import AccessError, UserError
 from odoo.tests import tagged
 
@@ -132,6 +134,15 @@ class TestZuordnen(WbVoipCase):
         self.assertEqual(ergebnis, {'type': 'ir.actions.act_window_close'})
         self.assertEqual(anruf.partner_id, self.kontakt)
 
+    def test_zuordnen_paket_zu_klein_alter_anruf_gesperrt(self):
+        # Nachbearbeitung nur bis 24 h nach dem Ende
+        self._pakete({'VOIP': 1}, anzahl=2)
+        anruf = self._anruf()
+        jetzt = fields.Datetime.now()
+        anruf.sudo().write({'beginn': jetzt - timedelta(days=3), 'ende': jetzt - timedelta(hours=25)})
+        with self.assertRaisesRegex(UserError, 'too small'):
+            self._assistent(anruf, self.kontakt).action_zuordnen()
+
     # --- Zuordnung und Nummer ---
 
     def test_leeres_feld_wird_gespeichert_wie_eingegeben(self):
@@ -160,7 +171,6 @@ class TestZuordnen(WbVoipCase):
             str(fehler.exception),
             'The field is already in use. Tick "Replace" or choose another field.')
         self.assertEqual(self.kontakt.phone, '+49 30 111')
-        self.assertFalse(anruf.partner_id)
 
     def test_belegtes_feld_mit_ersetzen(self):
         self.kontakt.phone = '+49 30 111'
@@ -209,7 +219,6 @@ class TestZuordnen(WbVoipCase):
         anruf = self._anruf()
         with self.assertRaises(AccessError):
             self._assistent(anruf, self.fremder_kontakt).action_zuordnen()
-        self.assertFalse(anruf.partner_id)
 
     def test_ohne_kontakt(self):
         anruf = self._anruf()

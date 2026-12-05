@@ -419,7 +419,8 @@ export class TelefonDienst {
 
     /** Neuer Verbindungsversuch sofort; setzt die Wartezeiten zurück. */
     async neuVerbinden() {
-        if (this._leitungen().length || this._pruefanruf) {
+        // Paket zu klein: das laufende Gespräch darf nicht durch Neuverbinden enden
+        if (this._abmeldenNachGespraech !== null || this._leitungen().length || this._pruefanruf) {
             // Ein neuer Agent würde den laufenden Anruf abbrechen
             this.state.fehler = _t("Please hang up first.");
             return;
@@ -661,6 +662,10 @@ export class TelefonDienst {
         if (paketZuKlein) {
             for (const kontext of this._leitungen()) {
                 if (!kontext.angenommen) {
+                    // Eingehend ohne Anruf-Datensatz (wb_voip_beginnen abgelehnt): als verpasst melden
+                    if (kontext.anruf.richtung === "eingehend" && !kontext.anruf.id) {
+                        this._abgewiesenMelden(kontext.sitzung, kontext.anruf.nummer);
+                    }
                     this._anrufAbbrechen(kontext);
                 }
             }

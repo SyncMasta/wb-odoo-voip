@@ -547,6 +547,10 @@ class WbVoipAnruf(models.Model):
         Created directly in a final state, so the team never sees a short ``klingelt``; log
         entry, callback activity and missed-list message as for any missed call (``anderswo``
         if a colleague already answered it). Idempotent per (user, sip_call_id).
+
+        Deliberate licence exception (``begonnenes=True``): with a package that is too small this
+        only records a call that really came in and was rejected, so the caller is not lost; it
+        starts nothing new. Volume is limited by ``_wb_voip_menge_pruefen``.
         """
         _nummer_pruefen(self.env, nummer)
         _text_pruefen(self.env, sip_call_id, self.env._("SIP call ID"), MAX_SIP_CALL_ID,

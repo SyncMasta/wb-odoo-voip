@@ -400,10 +400,19 @@ test("Paket zu klein im Gespräch: Begonnenes läuft weiter, Neues gesperrt, dan
     expect(dienst.state.paketZuKlein).toBe(true);
     expect(dienst.state.fehler).toBe("Paket zu klein");
     expect(agent.abmeldungen).toBe(0);
+    // der abgelehnte Anrufer gilt als verpasst
+    expect(welt.orm.letzter("wb_voip_abgewiesen_melden").args).toEqual(["0170 7654321", neu.callId]);
+    // Neu verbinden würde das Gespräch beenden: gesperrt
+    await dienst.neuVerbinden();
+    await welt.uhr.vorspulen(0);
+    expect(laufend.hat("bye").length).toBe(0);
+    expect(dienst.state.anruf.zustand).toBe("laeuft");
+    expect(dienst.state.paketZuKlein).toBe(true);
     // Neues bleibt gesperrt: kein Wählen, weitere Anrufe gleich abgewiesen
     const zweiter = agent.eingehend("0170 1112223");
     await welt.uhr.vorspulen(0);
     expect(zweiter.hat("reject")).toEqual([["reject", { statusCode: 480 }]]);
+    expect(welt.orm.letzter("wb_voip_abgewiesen_melden").args).toEqual(["0170 1112223", zweiter.callId]);
     // Ende des Gesprächs: jetzt abmelden
     laufend.gegenstelleLegtAuf("bye");
     await welt.uhr.vorspulen(0);

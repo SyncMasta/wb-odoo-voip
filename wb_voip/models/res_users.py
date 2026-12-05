@@ -282,7 +282,6 @@ class ResUsers(models.Model):
                 self._wb_voip_wert(vals.get(feld)) for vals in vals_list for feld in _NUR_MANAGER):
             raise self._wb_voip_manager_fehler()
         benutzer = super().create(vals_list)
-        lizenz.zaehlung_vergessen(self.env)
         if benutzer.filtered(lambda neu: neu.active and not neu.share):
             self._wb_voip_grenze_hinweis()
         return benutzer
@@ -301,17 +300,6 @@ class ResUsers(models.Model):
                 })
         except Exception:  # noqa: BLE001 - ein Hinweis darf das Speichern von Benutzern nie stören
             _logger.warning("[wb_voip] Hinweis zur Benutzergrenze nicht gesendet", exc_info=True)
-
-    @api.depends('all_group_ids')
-    def _compute_share(self):
-        # intern/Portal ändert sich auch über die Gruppenseite: gezählte Benutzer neu ermitteln
-        super()._compute_share()
-        lizenz.zaehlung_vergessen(self.env)
-
-    def unlink(self):
-        ergebnis = super().unlink()
-        lizenz.zaehlung_vergessen(self.env)
-        return ergebnis
 
     def write(self, vals):
         # Nur echte Änderungen zählen: das Formular schickt unveränderte Werte nicht,
@@ -337,7 +325,6 @@ class ResUsers(models.Model):
             zaehlt_vorher = set(self.sudo().filtered(lambda alt: alt.active and not alt.share).ids)
         ergebnis = super().write(vals)
         if zaehlt_vorher is not None:
-            lizenz.zaehlung_vergessen(self.env)
             if self.sudo().filtered(
                     lambda neu: neu.active and not neu.share and neu.id not in zaehlt_vorher):
                 self._wb_voip_grenze_hinweis()
