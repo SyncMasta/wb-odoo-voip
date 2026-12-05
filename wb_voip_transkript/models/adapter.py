@@ -116,7 +116,12 @@ class WbVoipTranskriptAdapter(models.AbstractModel):
     def _webhook_pruefen(self, anbieter, anfrage):
         """Check a webhook call (``anfrage`` = ``odoo.http.request``, body at most
         ``WEBHOOK_MAX_BYTES``): return the ``extern_id`` it reports, or ``None`` if the call is
-        not genuine. Never take results from the body: the webhook only triggers fetching."""
+        not genuine. Never take results from the body: the webhook only triggers fetching.
+
+        Providers with one webhook for the whole account register
+        ``auftrag._webhook_url_anbieter(anbieter, token)`` and keep the token with
+        ``anbieter._webhook_token_speichern``; the controller then finds the job by the returned
+        ``extern_id`` within this provider (unknown → 404)."""
         return None
 
     # --- Hilfen für die Adapter ---

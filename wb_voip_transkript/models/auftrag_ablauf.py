@@ -614,6 +614,34 @@ class WbVoipTranskriptAuftragAblauf(models.Model):
             return self.browse()
         return auftrag
 
+    @api.model
+    def _webhook_url_anbieter(self, anbieter, token):
+        """Return the webhook URL of ``anbieter`` for providers whose webhook covers the whole
+        account (one URL for all jobs); ``token`` is the plain provider token."""
+        return '%s%s%s/%s' % (anbieter.get_base_url(), WEBHOOK_ROUTE, anbieter.code, token)
+
+    @api.model
+    def _webhook_anbieter(self, code, token):
+        """Return the provider (as superuser) whose webhook token is ``token`` for adapter
+        ``code``, else an empty set."""
+        # sudo: öffentlicher Aufruf ohne Benutzer; nur die Anbieter dieses Codes, Vergleich in
+        # konstanter Zeit. Danach schreibt der technische Superuser (write_uid statt leer).
+        Anbieter = self.env['wb.voip.transkript.anbieter'].with_user(api.SUPERUSER_ID)
+        for anbieter in Anbieter.search([('code', '=', code)]):
+            gespeichert = anbieter._webhook_token()
+            if gespeichert and hmac.compare_digest(gespeichert.encode(), token.encode()):
+                return anbieter
+        return Anbieter.browse()
+
+    @api.model
+    def _webhook_auftrag_extern(self, anbieter, extern_id):
+        """Return the job (as superuser) of ``anbieter`` with ``extern_id``, else an empty set."""
+        if not (anbieter and extern_id and isinstance(extern_id, str)):
+            return self.browse()
+        # sudo: wie _webhook_auftrag; Anbieter ist über sein Token geprüft
+        return self.with_user(api.SUPERUSER_ID).search(
+            [('anbieter_id', '=', anbieter.id), ('extern_id', '=', extern_id)], limit=1)
+
     def _webhook_eingang(self, extern_id):
         """Wake fetching if the provider reported this job's ``extern_id``; return True if so.
 

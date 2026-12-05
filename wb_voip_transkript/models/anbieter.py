@@ -12,6 +12,8 @@ from .res_partner import GRUPPE_MANAGER
 
 # Systemparameter je Anbieter; Inhalt nur das Fernet-Chiffrat (Spec 8.4)
 SCHLUESSEL_PARAMETER = 'wb_voip_transkript.anbieter_%s.api_key'
+# Webhook-Token je Anbieter (Anbieter, deren Webhook für das ganze Konto gilt), ebenfalls nur als Chiffrat
+WEBHOOK_PARAMETER = 'wb_voip_transkript.anbieter_%s.webhook_token'
 
 _logger = logging.getLogger(__name__)
 
@@ -117,8 +119,39 @@ class WbVoipTranskriptAnbieter(models.Model):
             # eigene Meldung, nie den Originaltext anhängen
             raise UserError(self.env._("API key unreadable, please enter it again.")) from None
 
+    # --- Webhook-Token des Anbieters ---
+
+    def _webhook_parameter(self):
+        """Return the name of the system parameter holding the encrypted webhook token."""
+        self.ensure_one()
+        return WEBHOOK_PARAMETER % self.id
+
+    def _webhook_token(self):
+        """Return the plain webhook token of this provider, or ``None`` if there is none or it
+        cannot be read. Server only: never put it into a log, message or RPC result."""
+        self.ensure_one()
+        # sudo: Systemparameter nur für Administratoren; das Token verlässt den Server nur in der
+        # beim Anbieter angemeldeten Webhook-Adresse
+        chiffrat = self.env['ir.config_parameter'].sudo().get_param(self._webhook_parameter())
+        if not chiffrat:
+            return None
+        try:
+            return geheimnis.entschluesseln(self.env, chiffrat)
+        except UserError:
+            # Fernet-Schlüssel fehlt oder gewechselt: Token gilt als nicht vorhanden
+            return None
+
+    def _webhook_token_speichern(self, token):
+        """Store ``token`` encrypted (``False`` removes it); raises ``UserError`` without
+        ``WB_VOIP_FERNET_KEY`` before anything is stored."""
+        self.ensure_one()
+        chiffrat = geheimnis.verschluesseln(self.env, token) if token else False
+        # sudo: Systemparameter; Aufrufer sind Adapter auf dem Server (Cron)
+        self.env['ir.config_parameter'].sudo().set_param(self._webhook_parameter(), chiffrat)
+
     def unlink(self):
         schluessel = [anbieter._api_key_parameter() for anbieter in self]
+        schluessel += [anbieter._webhook_parameter() for anbieter in self]
         ergebnis = super().unlink()
         # sudo: Systemparameter der gelöschten Anbieter mitlöschen; das Löschrecht prüfte super()
         self.env['ir.config_parameter'].sudo().search([('key', 'in', schluessel)]).unlink()

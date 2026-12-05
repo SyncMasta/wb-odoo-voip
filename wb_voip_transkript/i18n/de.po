@@ -1936,3 +1936,36 @@ msgstr "Whisper-Server %(adresse)s: %(fehler)s"
 #: code:addons/wb_voip_transkript/models/adapter_whisper.py:0
 msgid "The Whisper server %(adresse)s answers."
 msgstr "Der Whisper-Server %(adresse)s antwortet."
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields,help:wb_voip_transkript.field_wb_voip_transkript_anbieter__sally_verzeichnis
+msgid "Only needed if the API key has access to several Sally company accounts."
+msgstr "Nur nötig, wenn der API-Schlüssel Zugriff auf mehrere Sally-Firmenkonten hat."
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_anbieter__sally_verzeichnis
+msgid "Sally directory ID"
+msgstr "Sally-Verzeichnis-ID"
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields.selection,name:wb_voip_transkript.selection__wb_voip_transkript_anbieter__code__sally
+msgid "Sally.io"
+msgstr "Sally.io"
+
+#. module: wb_voip_transkript
+#. odoo-python
+#: code:addons/wb_voip_transkript/models/adapter_sally.py:0
+msgid "The Sally directory ID is not valid."
+msgstr "Die Sally-Verzeichnis-ID ist ungültig."
+
+#. module: wb_voip_transkript
+#. odoo-python
+#: code:addons/wb_voip_transkript/models/adapter_sally.py:0
+msgid "The connection to Sally failed: %s"
+msgstr "Die Verbindung zu Sally ist fehlgeschlagen: %s"
+
+#. module: wb_voip_transkript
+#. odoo-python
+#: code:addons/wb_voip_transkript/models/adapter_sally.py:0
+msgid "The connection to Sally works."
+msgstr "Die Verbindung zu Sally funktioniert."

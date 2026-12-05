@@ -1,8 +1,13 @@
 """Webhook of the transcription providers: ``POST /wb_voip_transkript/hook/<code>/<token>``.
 
-Answers only ``{}``: 200 for a valid token (whether or not the call is genuine), 404 for anything
-else, 413 if the body is too large, 429 above the rate limit. The webhook only wakes the cron that
-fetches results; nothing from the body is stored. The log never contains the token, the IP or any
+The token is either the job's own token (``auftrag._webhook_url()``) or, for providers with one
+webhook for the whole account, the provider's token (``anbieter._webhook_token()``); then the
+adapter names the job by its ID at the provider.
+
+Answers only ``{}``: 200 for a valid job token (whether or not the call is genuine) and for a
+provider token that names a job of this provider, 404 for anything else, 413 if the body is too
+large, 429 above the rate limit. The webhook only wakes the cron that fetches results; nothing
+from the body is stored. The log never contains the token, the IP or any
 content; werkzeug's access log shows the path masked (``_GeheimnisFilter``).
 """
 import hashlib
@@ -114,9 +119,14 @@ class TranskriptHook(http.Controller):
             return _antwort(429)
         if not (CODE_MUSTER.fullmatch(code) and TOKEN_MUSTER.fullmatch(token)):
             return _antwort(404)
-        auftrag = request.env['wb.voip.transkript.auftrag']._webhook_auftrag(code, token)
-        if not auftrag:
+        Auftrag = request.env['wb.voip.transkript.auftrag']
+        # Token je Auftrag; sonst Token des Anbieters (ein Webhook für das ganze Konto)
+        auftrag = Auftrag._webhook_auftrag(code, token)
+        anbieter = auftrag.anbieter_id if auftrag else Auftrag._webhook_anbieter(code, token)
+        if not anbieter:
             return _antwort(404)
+        # Anbieter-Token ohne passenden Auftrag: wie ein unbekanntes Token, nichts wird verraten
+        unbekannt = 200 if auftrag else 404
         try:
             # cache: der Adapter liest den Körper danach selbst
             koerper = request.httprequest.get_data(cache=True)
@@ -124,15 +134,19 @@ class TranskriptHook(http.Controller):
             return _antwort(413)
         if len(koerper) > WEBHOOK_MAX_BYTES:
             return _antwort(413)
-        adapter = auftrag.anbieter_id._adapter()
+        adapter = anbieter._adapter()
         if adapter is None:
-            return _antwort(200)
+            return _antwort(unbekannt)
         try:
-            extern_id = adapter._webhook_pruefen(auftrag.anbieter_id, request)
+            extern_id = adapter._webhook_pruefen(anbieter, request)
         except Exception as fehler:  # noqa: BLE001 - nie Details nach außen; der Cron fragt ohnehin nach
-            _logger.warning("[wb_voip_transkript] Webhook Auftrag %s: Prüfung fehlgeschlagen (%s)",
-                            auftrag.id, type(fehler).__name__)
-            return _antwort(200)
+            _logger.warning("[wb_voip_transkript] Webhook Auftrag %s, Anbieter %s: Prüfung fehlgeschlagen (%s)",
+                            auftrag.id or '-', code, type(fehler).__name__)
+            return _antwort(unbekannt)
+        if not auftrag:
+            auftrag = Auftrag._webhook_auftrag_extern(anbieter, extern_id)
+            if not auftrag:
+                return _antwort(404)
         if auftrag._webhook_eingang(extern_id):
             _logger.info("[wb_voip_transkript] Webhook Auftrag %s: Abholen angestoßen", auftrag.id)
         return _antwort(200)

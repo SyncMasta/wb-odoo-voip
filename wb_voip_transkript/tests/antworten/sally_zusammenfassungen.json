@@ -1,0 +1,50 @@
+[
+  {
+    "recordingSummaryId": "a1000000-0000-4000-8000-000000000005",
+    "recordingId": "a1000000-0000-4000-8000-000000000004",
+    "appointmentId": null,
+    "languageCode": "en-US",
+    "summary": "English summary.",
+    "isSummarizationCompleted": true,
+    "isSummarizationSucceeded": true,
+    "summarizationCompletionReason": "succeeded",
+    "createdOn": "2026-12-05T10:05:00Z",
+    "sectionItems": [],
+    "agendaResults": null,
+    "isAgendaEvaluationOutdated": false
+  },
+  {
+    "recordingSummaryId": "a1000000-0000-4000-8000-000000000006",
+    "recordingId": "a1000000-0000-4000-8000-000000000004",
+    "appointmentId": null,
+    "languageCode": "de-DE",
+    "summary": "Kunde fragt nach einem Angebot.\n\nRückruf vereinbart. <script>alert(1)</script>",
+    "isSummarizationCompleted": true,
+    "isSummarizationSucceeded": true,
+    "summarizationCompletionReason": "succeeded",
+    "createdOn": "2026-12-05T10:05:00Z",
+    "sectionItems": [
+      {"sectionItemId": "a1000000-0000-4000-8000-0000000000d3", "meetingTemplateSectionId": null, "title": "Themen",
+       "sectionType": "topics", "outputFormat": "markdown", "sortOrder": 3, "content": "Police\nBeitrag",
+       "subject": null, "description": null, "responsibleUserName": null, "responsibleUserEmail": null, "dueDate": null},
+      {"sectionItemId": "a1000000-0000-4000-8000-0000000000d1", "meetingTemplateSectionId": null, "title": "Ergebnis",
+       "sectionType": "summary", "outputFormat": "html", "sortOrder": 1,
+       "content": "<p>Angebot bis Freitag.</p><script>alert(2)</script><img src=x onerror=alert(3)>",
+       "subject": null, "description": null, "responsibleUserName": null, "responsibleUserEmail": null, "dueDate": null},
+      {"sectionItemId": "a1000000-0000-4000-8000-0000000000d4", "meetingTemplateSectionId": null, "title": "Angebot senden",
+       "sectionType": "tasks", "outputFormat": "markdown", "sortOrder": 4, "content": "",
+       "subject": "Angebot senden", "description": "Mit Staffelpreisen", "responsibleUserName": "Sprecher A",
+       "responsibleUserEmail": null, "dueDate": "FAELLIG_IN_3_TAGEN"},
+      {"sectionItemId": "a1000000-0000-4000-8000-0000000000d5", "meetingTemplateSectionId": null, "title": "Rückruf",
+       "sectionType": "tasks", "outputFormat": "markdown", "sortOrder": 5, "content": null,
+       "subject": null, "description": null, "responsibleUserName": null,
+       "responsibleUserEmail": null, "dueDate": null},
+      {"sectionItemId": "a1000000-0000-4000-8000-0000000000d6", "meetingTemplateSectionId": null, "title": "",
+       "sectionType": "tasks", "outputFormat": "markdown", "sortOrder": 6, "content": null,
+       "subject": "  ", "description": "ohne Titel", "responsibleUserName": null,
+       "responsibleUserEmail": null, "dueDate": "2020-01-01T00:00:00Z"}
+    ],
+    "agendaResults": null,
+    "isAgendaEvaluationOutdated": false
+  }
+]

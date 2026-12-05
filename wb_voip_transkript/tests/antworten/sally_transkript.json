@@ -1,0 +1,13 @@
+{
+  "recordingId": "a1000000-0000-4000-8000-000000000004",
+  "speakers": [
+    {"speakerId": "a1000000-0000-4000-8000-0000000000c1", "speakerNumber": 1, "name": "Sprecher A", "emailAddress": null},
+    {"speakerId": "a1000000-0000-4000-8000-0000000000c2", "speakerNumber": 2, "name": "Sprecher B", "emailAddress": null}
+  ],
+  "segments": [
+    {"speakerId": "a1000000-0000-4000-8000-0000000000c2", "startTime": 2.6, "endTime": 4.8, "text": " Eine Frage zur Police. "},
+    {"speakerId": "a1000000-0000-4000-8000-0000000000c1", "startTime": 0.0, "endTime": 2.4, "text": "Guten Tag."},
+    {"speakerId": "a1000000-0000-4000-8000-0000000000c1", "startTime": 4.9, "endTime": 5.0, "text": null},
+    {"speakerId": "a1000000-0000-4000-8000-0000000000c1", "startTime": 5.0, "endTime": 6.5, "text": "Wie kann ich <b>helfen</b>?"}
+  ]
+}

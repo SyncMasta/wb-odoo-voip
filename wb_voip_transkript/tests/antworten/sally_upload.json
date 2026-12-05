@@ -1,0 +1,7 @@
+{
+  "uploadId": "a1000000-0000-4000-8000-000000000003",
+  "uploadUrl": "https://beispielkonto.blob.core.windows.net/uploads/a1000000-0000-4000-8000-000000000003?sv=2026-01-01&sig=beispiel",
+  "storageMode": "azure-blob",
+  "requiredHeaders": {"x-ms-blob-type": "BlockBlob"},
+  "maxBytes": 5368709120
+}
