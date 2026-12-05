@@ -988,6 +988,14 @@ msgstr "Das Datum der Einweisung darf nicht in der Zukunft liegen."
 
 #. module: wb_voip_transkript
 #. odoo-python
+#: code:addons/wb_voip_transkript/models/aufnahme.py:0
+msgid ""
+"The call may contain special categories of personal data (e.g. health data)."
+" Do you explicitly consent to these data being processed as well?"
+msgstr "Das Gespräch kann besondere Kategorien personenbezogener Daten enthalten (z. B. Gesundheitsdaten). Willigen Sie ausdrücklich ein, dass auch diese Daten verarbeitet werden?"
+
+#. module: wb_voip_transkript
+#. odoo-python
 #: code:addons/wb_voip_transkript/models/anbieter.py:0
 msgid "The connection test failed. Please check the provider settings."
 msgstr "Der Verbindungstest ist fehlgeschlagen. Bitte die Einstellungen des Anbieters prüfen."
@@ -1073,6 +1081,11 @@ msgstr "Der Benutzer darf Gespräche aufnehmen und transkribieren lassen. Setzt 
 #: code:addons/wb_voip_transkript/models/anbieter.py:0
 msgid "There is already a default provider of this type for the company."
 msgstr "Für diese Firma gibt es schon einen Standard-Anbieter dieser Art."
+
+#. module: wb_voip_transkript
+#: model:ir.model.constraint,message:wb_voip_transkript.constraint_wb_voip_transkript_auftrag_offene_aufnahme_eindeutig
+msgid "There is already a running recording for this call."
+msgstr "Für diesen Anruf läuft bereits eine Aufnahme."
 
 #. module: wb_voip_transkript
 #. odoo-python

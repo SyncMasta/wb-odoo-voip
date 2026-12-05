@@ -44,7 +44,8 @@ class TranskriptStueck(http.Controller):
     def ansage(self, anruf_id):
         """Play the announcement audio of the company of the caller's own call ``anruf_id``."""
         firma = request.env['wb.voip.anruf']._wb_voip_transkript_ansage_firma(anruf_id)
-        if not firma:
+        # ohne hinterlegtes Audio gar nicht erst streamen
+        if not firma or not firma.with_context(bin_size=True).wb_voip_transkript_ansage_audio:
             raise request.not_found()
         stream = request.env['ir.binary']._get_stream_from(firma, 'wb_voip_transkript_ansage_audio')
         # nur Audio ausliefern: eine hochgeladene HTML-Datei liefe sonst im Odoo-Ursprung

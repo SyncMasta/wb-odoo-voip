@@ -1,10 +1,14 @@
 import hashlib
 from unittest.mock import patch
 
+from dateutil.relativedelta import relativedelta
+from psycopg2 import IntegrityError
+
 from odoo.exceptions import AccessError, UserError
 from odoo.tests import tagged
+from odoo.tools import mute_logger
 
-from odoo.addons.wb_voip_transkript.models import MAX_DAUER_MIN_STANDARD, STUECK_S
+from odoo.addons.wb_voip_transkript.models import MAX_DAUER_MIN_STANDARD, NACHWEIS_JAHRE, STUECK_S
 from odoo.addons.wb_voip_transkript.models.einwilligung import nummer_hash
 
 from .common import TranskriptCase
@@ -139,6 +143,45 @@ class TestStart(TranskriptCase):
         # altes Token gilt nicht mehr, neues schon
         self.assertEqual(self._stueck(erst), 403)
         self.assertEqual(self._stueck(zweit), 200)
+
+    def test_start_ansage_automatisch_und_loeschfrist(self):
+        self._abgewiesen(ansage_automatisch='ja')
+        self._starten(ansage_automatisch=True)
+        nachweis = self._nachweise()
+        self.assertIs(nachweis.ansage_automatisch, True)
+        self.assertEqual(nachweis.loeschen_ab, nachweis.zeit.date() + relativedelta(years=NACHWEIS_JAHRE))
+        anruf = self._anruf(self.user_t, partner=self.kunde)
+        self._starten(anruf=anruf)
+        self.assertIs(self._nachweise(anruf).ansage_automatisch, False)
+
+    def test_ansage_besondere_kategorien_und_fassung(self):
+        anruf = self.anruf.with_user(self.user_t)
+        text = anruf._wb_voip_transkript_ansage(self.firma)
+        fassung = anruf._wb_voip_transkript_fassung(self.firma)
+        self.assertNotIn('special categories', text)
+        self.firma.wb_voip_transkript_besondere_kategorien = True
+        mit_satz = anruf._wb_voip_transkript_ansage(self.firma)
+        self.assertIn('special categories of personal data', mit_satz)
+        self.assertIn('special categories', anruf.wb_voip_transkript_status()['ansage_text'])
+        fassung_satz = anruf._wb_voip_transkript_fassung(self.firma)
+        self.assertNotEqual(fassung_satz, fassung)
+        # gleiche Fassungsnummer, aber gezeigter Text (URL) anders → anderer Hash
+        self.firma.wb_voip_transkript_datenschutz_url = 'https://firma.example/datenschutz-neu'
+        fassung_url = anruf._wb_voip_transkript_fassung(self.firma)
+        self.assertNotEqual(fassung_url, fassung_satz)
+        self.assertEqual(fassung_url.split(':')[0], fassung_satz.split(':')[0])
+        # der Nachweis speichert die Fassung des gezeigten Texts
+        self._starten()
+        self.assertEqual(self._nachweise().ansage_fassung, fassung_url)
+
+    def test_offene_aufnahme_eindeutig(self):
+        werte = {'anruf_id': self.anruf.id, 'user_id': self.user_t.id, 'art': 'gespraech',
+                 'company_id': self.firma.id, 'zustand': 'aufnahme'}
+        self.Auftrag.create(werte)
+        with self.assertRaises(IntegrityError), mute_logger('odoo.sql_db'):
+            self.Auftrag.create(dict(werte, zustand='einwilligung'))
+        # abgeschlossene Aufträge desselben Anrufs sind erlaubt
+        self.Auftrag.create(dict(werte, zustand='hochgeladen'))
 
     def test_abgelehnt_dauerhaft(self):
         self.assertEqual(self._starten('abgelehnt', dauerhaft_ablehnen=True), {'abgelehnt': True})

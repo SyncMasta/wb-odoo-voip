@@ -1,6 +1,8 @@
 import hashlib
 import logging
 
+from dateutil.relativedelta import relativedelta
+
 from markupsafe import escape
 
 from odoo import api, fields, models
@@ -11,7 +13,7 @@ from odoo.addons.wb_voip.tools.lizenz import lizenz_erforderlich
 from odoo.addons.wb_voip.tools.nummer import e164
 from odoo.addons.wb_voip.tools.rechte import nur_voip_benutzer
 
-from . import PRODUKT_CODE, STUECK_S
+from . import NACHWEIS_JAHRE, PRODUKT_CODE, STUECK_S
 from .auftrag import ENDE_GRUENDE, ist_ganzzahl
 from .einwilligung import nummer_hash
 
@@ -73,20 +75,27 @@ class WbVoipAnruf(models.Model):
         return False
 
     def _wb_voip_transkript_ansage(self, firma):
-        """Return the announcement of ``firma`` (context language) with placeholders filled in."""
-        # sudo: Ansage und Datenschutz-URL (Feldgruppe Manager) zeigt der Einwilligungsdialog an
+        """Return the announcement of ``firma`` as shown (context language): placeholders filled
+        in, plus the sentence on special categories of data if the company switched it on."""
+        # sudo: Ansage, Datenschutz-URL und Schalter (Feldgruppe Manager) zeigt der Dialog an
         firma = firma.sudo()
         text = str(firma.wb_voip_transkript_ansage_text or '')
         url = firma.wb_voip_transkript_datenschutz_url or ''
-        return (text.replace('{company}', str(escape(firma.name or '')))
+        text = (text.replace('{company}', str(escape(firma.name or '')))
                 .replace('{privacy_url}', str(escape(url))))
+        if firma.wb_voip_transkript_besondere_kategorien:
+            # Spec 6.9 (Art. 9 DSGVO): ausdrückliche Einwilligung, fester Satz, Teil des Hashs
+            text += '<p>%s</p>' % escape(self.env._(
+                "The call may contain special categories of personal data (e.g. health data). "
+                "Do you explicitly consent to these data being processed as well?"))
+        return text
 
     def _wb_voip_transkript_fassung(self, firma):
-        """Return the announcement version for the consent record: ``<version>:<text hash>``."""
-        # sudo: Fassung und Text der Ansage (Feldgruppe Manager)
-        firma = firma.sudo()
-        text = str(firma.wb_voip_transkript_ansage_text or '')
-        return '%d:%s' % (firma.wb_voip_transkript_ansage_fassung,
+        """Return the announcement version for the consent record: ``<version>:<hash>`` over the
+        announcement exactly as shown (``_wb_voip_transkript_ansage``)."""
+        # sudo: Fassung der Ansage (Feldgruppe Manager)
+        text = self._wb_voip_transkript_ansage(firma)
+        return '%d:%s' % (firma.sudo().wb_voip_transkript_ansage_fassung,
                           hashlib.sha256(text.encode()).hexdigest()[:FASSUNG_HASH_LAENGE])
 
     def _wb_voip_transkript_laufend(self):
@@ -150,18 +159,20 @@ class WbVoipAnruf(models.Model):
     @nur_voip_benutzer
     @lizenz_erforderlich('VOIP')
     @lizenz_erforderlich(PRODUKT_CODE)
-    def wb_voip_transkript_starten(self, art, dauerhaft_ablehnen=False):
+    def wb_voip_transkript_starten(self, art, dauerhaft_ablehnen=False, ansage_automatisch=False):
         """Record the answer of the consent dialog and start the recording.
 
         ``art``: ``'zugestimmt'`` (verbal consent for this call), ``'schriftlich'`` (written consent
         stored at the contact) or ``'abgelehnt'``. With ``abgelehnt`` and ``dauerhaft_ablehnen``
-        the contact is marked as refused. A second start for the same call returns the running job
+        the contact is marked as refused. ``ansage_automatisch``: the announcement was played into
+        the call (stored on the consent record), else it was read out. A second start for the same call returns the running job
         with a new token (the old one stops working).
 
         :return: ``{'auftrag_id', 'token', 'format', 'stueck_s', 'max_dauer_s'}`` or
             ``{'abgelehnt': True}``
         """
-        if art not in ARTEN or not isinstance(dauerhaft_ablehnen, bool):
+        if (art not in ARTEN or not isinstance(dauerhaft_ablehnen, bool)
+                or not isinstance(ansage_automatisch, bool)):
             raise UserError(self.env._("Invalid answer of the consent dialog."))
         if not self.env.user.has_group(GRUPPE_BENUTZER):
             raise AccessError(self.env._("Call recording is not enabled for you."))
@@ -169,8 +180,11 @@ class WbVoipAnruf(models.Model):
         if art == 'abgelehnt':
             anruf._wb_voip_transkript_ablehnen(dauerhaft_ablehnen)
             return {'abgelehnt': True}
-        # zwei Tabs starten gleichzeitig: nur einer legt den Auftrag an
-        self.env.cr.execute(SQL("SELECT id FROM wb_voip_anruf WHERE id = %s FOR UPDATE", anruf.id))
+        # Zwei Tabs starten gleichzeitig: nur einer legt den Auftrag an. Ein SELECT … FOR UPDATE
+        # reicht unter REPEATABLE READ nicht (der Wartende sucht danach mit altem Snapshot und
+        # findet den neuen Auftrag nicht); ein echtes UPDATE der Zeile lässt den zweiten Start mit
+        # einem Serialisierungsfehler scheitern, Odoo wiederholt ihn und er sieht den Auftrag.
+        self.env.cr.execute(SQL("UPDATE wb_voip_anruf SET write_date = write_date WHERE id = %s", anruf.id))
         anruf.invalidate_recordset(['zustand'])
         grund = anruf._wb_voip_transkript_hindernis(art)
         if grund:
@@ -179,7 +193,7 @@ class WbVoipAnruf(models.Model):
         anbieter = anruf._wb_voip_transkript_anbieter(firma)
         auftrag = anruf._wb_voip_transkript_laufend()
         if not auftrag:
-            auftrag = anruf._wb_voip_transkript_auftrag_anlegen(art, firma, anbieter)
+            auftrag = anruf._wb_voip_transkript_auftrag_anlegen(art, firma, anbieter, ansage_automatisch)
         Auftrag = self.env['wb.voip.transkript.auftrag']
         return {
             'auftrag_id': auftrag.id,
@@ -203,11 +217,12 @@ class WbVoipAnruf(models.Model):
         # stammt aus dem eigenen Anruf (_wb_voip_eigener)
         partner.sudo().write(werte)
 
-    def _wb_voip_transkript_auftrag_anlegen(self, art, firma, anbieter):
+    def _wb_voip_transkript_auftrag_anlegen(self, art, firma, anbieter, ansage_automatisch=False):
         """Create the consent record and the recording job for this (checked, sudo) call."""
         self.ensure_one()
         land = firma.country_id.code or 'DE'
         nummer = self.nummer_e164 or e164(self.nummer, land)
+        zeit = fields.Datetime.now()
         # sudo: Nachweis und Auftrag legt nur der Server an; alle Bedingungen sind geprüft
         nachweis = self.env['wb.voip.transkript.einwilligung'].sudo().create({
             'anruf_id': self.id,
@@ -215,9 +230,11 @@ class WbVoipAnruf(models.Model):
             'nummer_hash': nummer_hash(self.env, nummer),
             'user_id': self.env.uid,
             'company_id': firma.id,
+            'zeit': zeit,
+            'loeschen_ab': fields.Date.to_date(zeit) + relativedelta(years=NACHWEIS_JAHRE),
             'art': NACHWEIS_ART[art],
             'ansage_fassung': self._wb_voip_transkript_fassung(firma),
-            'ansage_automatisch': False,
+            'ansage_automatisch': ansage_automatisch,
         })
         Auftrag = self.env['wb.voip.transkript.auftrag'].sudo()
         format_ = Auftrag._format_fuer(anbieter)

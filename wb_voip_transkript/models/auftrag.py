@@ -146,6 +146,10 @@ class WbVoipTranskriptAuftrag(models.Model):
 
     _anbieter_extern_eindeutig = models.UniqueIndex(
         '(anbieter_id, extern_id)', "This external ID already exists for the provider.")
+    # Rückhalt zur Zeilensperre beim Start: je Anruf und Benutzer höchstens eine offene Aufnahme
+    _offene_aufnahme_eindeutig = models.UniqueIndex(
+        "(anruf_id, user_id) WHERE art = 'gespraech' AND zustand IN ('einwilligung', 'aufnahme')",
+        "There is already a running recording for this call.")
 
     # --- Schutz der Serverfelder ---
 
@@ -224,7 +228,11 @@ class WbVoipTranskriptAuftrag(models.Model):
     def _sperren(self):
         """Lock the job row until the end of the transaction and reload it."""
         self.ensure_one()
-        self.env.cr.execute(SQL("SELECT id FROM wb_voip_transkript_auftrag WHERE id = %s FOR UPDATE", self.id))
+        # Echtes UPDATE statt SELECT … FOR UPDATE: unter REPEATABLE READ sähe ein wartender
+        # paralleler Aufruf (gleiches Stück doppelt) sonst den alten Snapshot; so scheitert er mit
+        # einem Serialisierungsfehler und Odoo wiederholt ihn mit frischem Stand.
+        self.env.cr.execute(SQL(
+            "UPDATE wb_voip_transkript_auftrag SET write_date = write_date WHERE id = %s", self.id))
         self.invalidate_recordset()
 
     @api.model

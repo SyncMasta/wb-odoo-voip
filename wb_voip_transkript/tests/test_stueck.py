@@ -203,6 +203,9 @@ class TestStueckRoute(StueckBasis, HttpCase):
     def test_ansage_audio(self):
         wav = (b'RIFF' + struct.pack('<I', 36) + b'WAVEfmt '
                + struct.pack('<IHHIIHH', 16, 1, 1, 8000, 16000, 2, 16) + b'data' + struct.pack('<I', 0))
+        # ohne Audio: 404
+        self.authenticate(self.user_t.login, self.PASSWORT)
+        self.assertEqual(self.url_open('/wb_voip_transkript/ansage/%d' % self.anruf.id).status_code, 404)
         self.firma.wb_voip_transkript_ansage_audio = base64.b64encode(wav)
         url = self.anruf.with_user(self.user_t).wb_voip_transkript_status()['ansage_audio_url']
         self.assertTrue(url)
