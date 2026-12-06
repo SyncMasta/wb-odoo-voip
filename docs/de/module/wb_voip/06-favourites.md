@@ -37,7 +37,7 @@ sidebar_position: 6
   Layout-Designer); mit `wb_voip_crm` gibt es zusätzlich den Block „Vorgänge“. Wer den Kontakt nicht lesen darf, sieht
   „Kein Zugriff“. Pflegbare Serverbuttons gibt es auf der Kontaktkarte nicht, sie gehören zu einem Anruf.
 
-![Anrufer-Fenster mit Kontakt, Aktionen und Verlauf](img/wb_voip-anrufer-fenster.png)
+![Anrufer-Fenster mit Kontakt, Aktionen, offenen Vorgängen und Verlauf](img/wb_voip-anrufer-fenster.png)
 
 ![Anrufliste im Softphone](img/wb_voip-anrufliste.png)
 

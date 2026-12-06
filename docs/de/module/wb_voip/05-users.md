@@ -13,7 +13,7 @@ sidebar_position: 5
    Benutzergruppe ein. **Systemadministratoren (Gruppe „Administration: Einstellungen“) bekommen die VoIP-Gruppen nicht
    automatisch:** Für die VoIP-Menüs und -Einstellungen brauchen auch sie die Gruppe „WB VoIP / Administrator“.
 
-   ![Zugriffsrechte eines Benutzers mit WB-VoIP-Gruppen](img/wb_voip-rechte.png)
+   ![Zugriffsrechte eines Benutzers, Kategorie Produktivität mit den WB-VoIP-Gruppen](img/wb_voip-rechte.png)
 
 2. **Nebenstelle:** Benutzerformular, Reiter „Telefonie“ (ändern dürfen nur VoIP-Administratoren, alle anderen sehen die Felder nur schreibgeschützt): Telefonanlage und SIP-Benutzer (die Nebenstelle auf
    der Anlage) wählen. Jede Nebenstelle gehört genau einem Benutzer und einer Anlage.
