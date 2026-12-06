@@ -399,6 +399,72 @@ test("ablehnung am kontakt: bus-meldung widerrufen stoppt und verwirft", async (
     w.telefon.stop();
 });
 
+// Firefox im Labor (06.12.2026): Strom der Gegenstelle ohne Tonspur, createMediaStreamSource warf
+// eine englische Browsermeldung. Jetzt: vorher prüfen, kein Auftrag, keine Einwilligung, klare Meldung.
+const OHNE_GEGENSTELLE =
+    "No audio from the other party – recording not possible. Please use another browser or inform your administrator.";
+const OHNE_MIKROFON =
+    "No audio from your microphone – recording not possible. Please check the microphone or inform your administrator.";
+
+/** Startversuch ohne Ton: nichts beim Server, kein Recorder, kein AudioContext, danach startbar. */
+async function startOhneTon(welt, kunde, meldung) {
+    await expect(welt.aufnahme.starten(kunde.anrufId, "zugestimmt")).rejects.toThrow(meldung);
+    await welt.uhr.vorspulen(20_000);
+    expect(welt.orm.zaehle("wb_voip_transkript_starten")).toBe(0);
+    expect(welt.orm.zaehle("wb_voip_transkript_ende")).toBe(0);
+    expect(welt.Recorder.alle.length).toBe(0);
+    expect(welt.kontexte.some((k) => k.aufnahme)).toBe(false);
+    expect(welt.uploads.length).toBe(0);
+    expect(welt.aufnahme.state.laeuft).toBe(false);
+    // kein hängender Lauf: das Hindernis „läuft schon“ bleibt aus
+    expect(welt.aufnahme.hindernis(kunde.anrufId)).toBe(null);
+}
+
+test("ohne tonspur der gegenstelle: kein start, klare meldung", async () => {
+    const w = await aufnahmeWelt();
+    const kunde = await kundeVerbunden(w);
+    kunde.sitzung.medien.empfang.spuren = [];
+    await startOhneTon(w, kunde, OHNE_GEGENSTELLE);
+    w.telefon.stop();
+});
+
+test("beendete tonspur der gegenstelle zählt wie keine", async () => {
+    const w = await aufnahmeWelt();
+    const kunde = await kundeVerbunden(w);
+    kunde.sitzung.medien.empfang.spuren[0].readyState = "ended";
+    await startOhneTon(w, kunde, OHNE_GEGENSTELLE);
+    w.telefon.stop();
+});
+
+test("ohne tonspur des mikrofons: kein start, klare meldung", async () => {
+    const w = await aufnahmeWelt();
+    const kunde = await kundeVerbunden(w);
+    kunde.sitzung.medien.mikrofon.spuren = [];
+    await startOhneTon(w, kunde, OHNE_MIKROFON);
+    w.telefon.stop();
+});
+
+test("tonspur endet während der serverantwort: auftrag endet ohne stück (stopp)", async () => {
+    const w = await aufnahmeWelt();
+    const kunde = await kundeVerbunden(w);
+    const starten = w.orm.antworten["wb.voip.anruf.wb_voip_transkript_starten"];
+    w.orm.antworten["wb.voip.anruf.wb_voip_transkript_starten"] = (args, kwargs) => {
+        kunde.sitzung.medien.empfang.spuren[0].readyState = "ended";
+        return starten(args, kwargs);
+    };
+    await expect(w.aufnahme.starten(kunde.anrufId, "zugestimmt")).rejects.toThrow(OHNE_GEGENSTELLE);
+    await w.uhr.vorspulen(20_000);
+    // derselbe Weg wie andere Startfehler: Ende „stopp“, ohne Stück setzt der Server „abgebrochen“
+    expect(w.orm.letzter("wb_voip_transkript_ende").args).toEqual([501, "stopp"]);
+    expect(w.Recorder.alle.length).toBe(0);
+    expect(w.uploads.length).toBe(0);
+    expect(w.kontexte.find((k) => k.aufnahme).geschlossen).toBe(true);
+    expect(w.aufnahme.state.laeuft).toBe(false);
+    expect(w.aufnahme.state.beendet).toBe(null);
+    expect(w.aufnahme.hindernis(kunde.anrufId)).toBe(null);
+    w.telefon.stop();
+});
+
 test("kein localStorage", async () => {
     const vorher = [localStorage.length, sessionStorage.length];
     let idb = 0;

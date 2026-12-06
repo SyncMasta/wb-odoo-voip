@@ -1219,6 +1219,22 @@ msgid "No adapter installed for this provider."
 msgstr ""
 
 #. module: wb_voip_transkript
+#. odoo-javascript
+#: code:addons/wb_voip_transkript/static/src/recorder.js:0
+msgid ""
+"No audio from the other party – recording not possible. Please use another "
+"browser or inform your administrator."
+msgstr ""
+
+#. module: wb_voip_transkript
+#. odoo-javascript
+#: code:addons/wb_voip_transkript/static/src/recorder.js:0
+msgid ""
+"No audio from your microphone – recording not possible. Please check the "
+"microphone or inform your administrator."
+msgstr ""
+
+#. module: wb_voip_transkript
 #: model:ir.model.fields.selection,name:wb_voip_transkript.selection__wb_voip_transkript_auftrag__ende_grund__abbruch
 msgid "No audio received (browser closed)"
 msgstr ""

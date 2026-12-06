@@ -67,6 +67,34 @@ function recorderStoppen(rec) {
     });
 }
 
+/** Der Strom hat mindestens eine laufende Tonspur (``readyState`` „live“). */
+function hatTonspur(strom) {
+    const spuren = strom?.getAudioTracks?.() || [];
+    return spuren.some((spur) => spur.readyState === "live");
+}
+
+/**
+ * Checks that microphone and other party each deliver a live audio track. Without one,
+ * ``createMediaStreamSource`` throws a raw browser message (Firefox: "No audio tracks in
+ * MediaStream") or the recording stays silent.
+ *
+ * @param {{mikrofon?: MediaStream, empfang?: MediaStream}|null} medien
+ * @returns {string|null}  translated reason, or null if both sides have audio
+ */
+export function tonFehlt(medien) {
+    if (!hatTonspur(medien?.mikrofon)) {
+        return _t(
+            "No audio from your microphone – recording not possible. Please check the microphone or inform your administrator."
+        );
+    }
+    if (!hatTonspur(medien?.empfang)) {
+        return _t(
+            "No audio from the other party – recording not possible. Please use another browser or inform your administrator."
+        );
+    }
+    return null;
+}
+
 /**
  * Builds the recording graph and starts the recorder(s).
  *

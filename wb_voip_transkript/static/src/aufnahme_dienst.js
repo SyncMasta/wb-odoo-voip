@@ -9,7 +9,7 @@ import { _t } from "@web/core/l10n/translation";
 import { registry } from "@web/core/registry";
 import { effect } from "@web/core/utils/reactive";
 
-import { aufnahmeAufbauen, ansageAbspielen } from "./recorder";
+import { aufnahmeAufbauen, ansageAbspielen, tonFehlt } from "./recorder";
 
 export const BUS_STATUS = "wb_voip_transkript/status";
 export const STUECK_URL = "/wb_voip_transkript/stueck";
@@ -219,6 +219,11 @@ export class AufnahmeDienst {
         if (grund) {
             throw new Error(grund);
         }
+        // vor dem Server prüfen: ohne Ton auf beiden Seiten weder Auftrag noch Einwilligungsnachweis
+        const ohneTon = tonFehlt(this.telefon.laufendeMedien(anrufId));
+        if (ohneTon) {
+            throw new Error(ohneTon);
+        }
         // AudioContext noch im Klick anlegen (Autoplay-Regeln), erst danach zum Server
         const ctx = this._audioKontext();
         Promise.resolve(ctx.resume?.()).catch(() => {});
@@ -250,6 +255,11 @@ export class AufnahmeDienst {
             throw new Error(_t("The call changed before the recording could start."));
         }
         try {
+            // Spur kann während der Server-Antwort geendet haben: gleicher Weg wie andere Startfehler
+            const ohneTonJetzt = tonFehlt(medien);
+            if (ohneTonJetzt) {
+                throw new Error(ohneTonJetzt);
+            }
             lauf.handle = aufnahmeAufbauen({
                 ctx,
                 mikrofon: medien.mikrofon,

@@ -9,6 +9,7 @@ import {
     FakeKlaenge,
     FakeOrm,
     FakeSperren,
+    FakeSpur,
     FakeUhr,
 } from "@wb_voip/../tests/sip_fake";
 
@@ -214,6 +215,14 @@ export async function aufnahmeWelt({
                 log.push(`${name}:${ziel}`);
                 return original(...a);
             };
+        }
+        // wie ein echter MediaStream: je eine laufende Tonspur (Tests leeren ``spuren`` oder setzen
+        // ``readyState`` auf „ended“, um einen Strom ohne Ton nachzustellen)
+        for (const strom of [sitzung.medien.mikrofon, sitzung.medien.empfang]) {
+            const spur = new FakeSpur(`${strom.name}-spur`);
+            spur.readyState = "live";
+            strom.spuren = [spur];
+            strom.getAudioTracks = () => strom.spuren;
         }
         const sender = sitzung.medien.sender;
         const ersetzen = sender.replaceTrack.bind(sender);
