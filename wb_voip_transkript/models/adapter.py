@@ -21,6 +21,9 @@ from odoo.exceptions import UserError
 FAEHIGKEITEN = frozenset({'kanaele', 'mix', 'webhook', 'zusammenfassung', 'aufgaben', 'loeschen',
                           'woerterbuch', 'eu'})
 FEHLER_ARTEN = ('voruebergehend', 'dauerhaft')
+# Geschätzte Dauer eines Cron-Schritts mit Anbieteraufrufen (Sekunden), wenn der Adapter nichts
+# Genaueres meldet: wenige kurze Anfragen mit timeout=(5, 30)
+LAUFZEIT_STANDARD_S = 60
 
 
 def schluessel(anbieter, pflicht=True):
@@ -76,6 +79,12 @@ class WbVoipTranskriptAdapter(models.AbstractModel):
         """Return the longest recording (minutes) the provider accepts, or ``None`` for no limit
         of its own (the company setting applies)."""
         return None
+
+    def _laufzeit_s(self, auftrag, schritt):
+        """Return the longest time in seconds that step ``schritt`` (``'senden'`` or
+        ``'abholen'``) of ``auftrag`` may take with all its provider requests. The crons call the
+        provider only if the remaining cron time allows it (``limit_time_real_cron``)."""
+        return LAUFZEIT_STANDARD_S
 
     def _schluessel_pflicht(self, anbieter):
         """Return False if ``anbieter`` works without an API key (own Whisper server)."""

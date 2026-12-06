@@ -168,6 +168,19 @@ class TestDiktat(AblaufBasis):
         self.assertEqual(self._uebernehmen(auftrag), {'zustand': 'angewendet'})
         self.assertEqual(str(self.protokoll.beschreibung).count('id="wb_voip_transkript_%d"' % auftrag.id), 1)
 
+    def test_diktat_uebernehmen_ohne_lizenz(self):
+        # Entscheidung 06.12.2026: ein fertiges Diktat lässt sich auch nach Ablauf der VTRS-Lizenz
+        # bestätigen; ein neues Diktat bleibt gesperrt
+        auftrag = self._diktieren()
+        self._lizenz_vtrs(gueltig=False)
+        ansicht, = self._ansicht()
+        self.assertTrue(ansicht['darf_uebernehmen'])
+        self.assertEqual(self._uebernehmen(auftrag), {'zustand': 'angewendet'})
+        self.assertIn(TITEL, str(self.protokoll.beschreibung))
+        self.assertEqual(auftrag.with_user(self.user_t).wb_voip_transkript_aufgaben_anlegen([0]), 1)
+        with self.assertRaises(UserError):
+            self._starten()
+
     def test_diktat_aufgaben_als_vorschlag(self):
         auftrag = self._diktieren()
         self._uebernehmen(auftrag)

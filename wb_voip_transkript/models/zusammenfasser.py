@@ -62,6 +62,9 @@ SCHEMA = {
 KONTEXT_FELDER = ('firma', 'kontakt', 'richtung', 'datum')
 # Eine ungültige Antwort wird genau einmal neu angefragt
 VERSUCHE = 2
+# Längste Dauer einer Anfrage (Sekunden): Verbindungs- plus Lesezeit von TIMEOUT_ZUSAMMENFASSUNG der
+# Adapter (adapter_voxtral.py; dort nicht importiert, das Modul lädt vor den Adaptern)
+LAUFZEIT_ANFRAGE_S = 5 + 120
 # Obergrenze der Antwort in Tokens; bei Claude zählt das Denken mit, daher großzügig. Mehr als nicht
 # gestreamt sinnvoll ist, wird nicht verlangt.
 MAX_AUSGABE_TOKENS = 16000
@@ -143,6 +146,11 @@ class WbVoipZusammenfassungAdapter(models.AbstractModel):
             _logger.warning("[wb_voip_transkript] Anbieter %s (%s): ungültige Zusammenfassung, Versuch %d",
                             anbieter.id, anbieter.code, versuch)
         raise _ungueltig()
+
+    def _laufzeit_s(self, anbieter):
+        """Return the longest time in seconds a summary may take: ``VERSUCHE`` requests with the
+        read timeout of the summary (see ``_zusammenfassen``)."""
+        return VERSUCHE * LAUFZEIT_ANFRAGE_S
 
     def _lesen(self, roh):
         """Return the checked summary from the answer text ``roh``, or ``None`` if it is not

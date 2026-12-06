@@ -101,6 +101,12 @@ class WbVoipTranskriptAdapterVoxtral(models.AbstractModel):
     def _max_dauer_min(self, anbieter):
         return MAX_DAUER_MIN
 
+    def _laufzeit_s(self, auftrag, schritt):
+        if schritt != 'abholen':
+            return super()._laufzeit_s(auftrag, schritt)
+        # je Spur eine synchrone Transkription mit langem Lese-Timeout
+        return sum(TIMEOUT_TRANSKRIPTION) * max(auftrag.kanaele or 1, 1)
+
     def _basis(self, anbieter):
         """Return the base URL: the EU endpoint if the region of the provider is ``EU``."""
         return BASIS_URL_EU if (anbieter.region or '').strip().lower() == REGION_EU else BASIS_URL

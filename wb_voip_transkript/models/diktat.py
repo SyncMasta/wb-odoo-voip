@@ -151,9 +151,10 @@ class WbVoipTranskriptAuftragDiktat(models.Model):
 
     # --- Übernahme ---
 
+    # Begonnenes läuft ohne gültige VTRS-Lizenz zu Ende (Entscheidung 06.12.2026, Spec 11/12): der
+    # Auftrag entstand nur mit Lizenz; neue Aufnahmen und Diktate sperrt der Start weiter
     @nur_voip_benutzer
     @lizenz_erforderlich('VOIP', begonnenes=True)
-    @lizenz_erforderlich(PRODUKT_CODE, begonnenes=True)
     def wb_voip_transkript_diktat_uebernehmen(self):
         """Apply the result of this dictation to its call log after the user reviewed it.
 

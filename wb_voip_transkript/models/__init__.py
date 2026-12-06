@@ -10,6 +10,9 @@ TON_FRIST_H_MAX = 72  # höchste einstellbare Tonfrist (Stunden)
 ABBRUCH_OHNE_STUECK_MIN = 5  # Aufnahme ohne neues Stück so lange → abgebrochen
 BACKOFF_MIN = (1, 5, 15, 60, 120, 240)  # Wartezeiten zwischen Versuchen (Minuten)
 MAX_FEHLERZEIT_H = 24  # nach so vielen Stunden Fehlern endgültig „fehler“
+# Anbieteraufrufe, die der Cron-Lauf nicht überlebt hat (Zeitlimit, Neustart): danach endgültig „fehler“,
+# damit ein abgebrochener Lauf einen bezahlten Aufruf nie jede Minute wiederholt (Global Constraints)
+MAX_ABBRUECHE = 3
 UPLOAD_TOKEN_MIN = 120  # Gültigkeit des Upload-Tokens (Minuten)
 NACHWEIS_JAHRE = 3  # Aufbewahrung des Einwilligungsnachweises (Jahre)
 WEBHOOK_MAX_BYTES = 64 * 1024  # größter angenommener Webhook-Body

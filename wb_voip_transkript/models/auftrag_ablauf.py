@@ -11,6 +11,7 @@ import json
 import logging
 import math
 import secrets
+import time
 from datetime import timedelta
 
 import psycopg2
@@ -19,13 +20,13 @@ from markupsafe import Markup
 
 from odoo import api, fields, models
 from odoo.exceptions import AccessError, UserError
-from odoo.tools import SQL
+from odoo.tools import SQL, config
 
 from odoo.addons.wb_voip.tools import geheimnis
 from odoo.addons.wb_voip.tools.lizenz import lizenz_erforderlich
 from odoo.addons.wb_voip.tools.rechte import nur_voip_benutzer
 
-from . import (ABBRUCH_OHNE_STUECK_MIN, BACKOFF_MIN, MAX_FEHLERZEIT_H, PRODUKT_CODE, TON_FRIST_H_MAX,
+from . import (ABBRUCH_OHNE_STUECK_MIN, BACKOFF_MIN, MAX_ABBRUECHE, MAX_FEHLERZEIT_H, TON_FRIST_H_MAX,
                TON_FRIST_H_STANDARD)
 from .adapter import TranskriptFehler
 from .auftrag import GRUND_ABBRUCH, ZUSTAENDE, token_hash
@@ -46,6 +47,28 @@ MAX_ERGEBNIS_ZEICHEN = 2 * 1024 * 1024
 MAX_SEGMENTE = 20000
 # Sperr- und Serialisierungsfehler: der Cron-Lauf endet, der nächste Lauf wiederholt
 NEBENLAEUFIG = (psycopg2.errors.SerializationFailure, psycopg2.errors.LockNotAvailable)
+# Schritte mit (bezahlten) Anbieteraufrufen: Versuch vor dem Aufruf festschreiben (I-2)
+EXTERNE_SCHRITTE = ('_schritt_senden', '_schritt_abholen', '_schritt_zusammenfassen')
+# Reserve (Sekunden) zwischen geschätzter Dauer eines Schritts und dem Zeitlimit des Cron-Laufs
+ZEIT_RESERVE_S = 15
+
+
+def cron_zeitgrenze_s():
+    """Return the hard time limit of one cron run in seconds, or ``None`` without a limit.
+
+    Prefork (``workers`` > 0): ``limit_time_real_cron``; 0 means none, -1 means
+    ``limit_time_real``. Threaded server: ``limit_time_real_cron`` if positive, else
+    ``limit_time_real`` (``odoo/service/server.py``).
+    """
+    cron = config.get('limit_time_real_cron') or 0
+    real = config.get('limit_time_real') or 0
+    if config.get('workers'):
+        if cron == -1:
+            return real or None
+        return cron if cron > 0 else None
+    if cron > 0:
+        return cron
+    return real or None
 
 
 def _ergebnis_pruefen(daten):
@@ -97,15 +120,22 @@ class WbVoipTranskriptAuftragAblauf(models.Model):
     letztes_lebenszeichen_am = fields.Datetime(string='Last keep-alive at', copy=False)
     # Suche des Webhooks über den Hash
     webhook_token_hash = fields.Char(index='btree_not_null')
+    # Anbieteraufruf begonnen um (vor dem Aufruf festgeschrieben); steht der Wert beim nächsten Lauf
+    # noch, hat der Lauf den Aufruf nicht überlebt (Zeitlimit des Crons, Neustart)
+    versuch_seit = fields.Datetime(string='Provider call started at', copy=False)
+    # so abgebrochene Anbieteraufrufe in Folge; ab MAX_ABBRUECHE endgültig „fehler“
+    abbrueche = fields.Integer(string='Interrupted provider calls', copy=False)
 
     @api.model
     def _wb_voip_nur_server(self):
         return super()._wb_voip_nur_server() + (
-            'zustand_seit', 'ergebnis_roh', 'anbieter_loeschen_ab', 'letztes_lebenszeichen_am')
+            'zustand_seit', 'ergebnis_roh', 'anbieter_loeschen_ab', 'letztes_lebenszeichen_am',
+            'versuch_seit', 'abbrueche')
 
     def write(self, vals):
-        if 'zustand' in vals and 'zustand_seit' not in vals:
-            vals = dict(vals, zustand_seit=fields.Datetime.now())
+        if 'zustand' in vals:
+            # neuer Zustand: Zeit neu, abgebrochene Anbieteraufrufe zählen je Schritt
+            vals = dict({'zustand_seit': fields.Datetime.now(), 'abbrueche': 0, 'versuch_seit': False}, **vals)
         return super().write(vals)
 
     # --- Hilfen ---
@@ -309,12 +339,17 @@ class WbVoipTranskriptAuftragAblauf(models.Model):
     @api.model
     def _verarbeiten(self, domain, zustaende, schritt):
         """Run method ``schritt`` for every job matching ``domain``, each locked and with its
-        state checked; commits after every job when running as cron."""
+        state checked; commits after every job when running as cron. Steps with provider calls
+        (``EXTERNE_SCHRITTE``) first record and commit the attempt (``_versuch_beginnen``)."""
         im_cron = bool(self.env.context.get('ir_cron_progress_id'))
+        beginn = time.monotonic()
+        extern = schritt in EXTERNE_SCHRITTE
         # sudo: Cron des Servers über alle Firmen
         ids = self.sudo().search(domain, order='id').ids
         for nummer, auftrag_id in enumerate(ids, start=1):
             auftrag = self._holen(auftrag_id, zustaende)
+            if auftrag and extern:
+                auftrag = auftrag._versuch_beginnen(zustaende, schritt, im_cron, beginn)
             if auftrag:
                 try:
                     with self.env.cr.savepoint():
@@ -324,8 +359,91 @@ class WbVoipTranskriptAuftragAblauf(models.Model):
                 except Exception as fehler:  # noqa: BLE001 - ein Auftrag hält die anderen (und die Tonfrist) nie auf
                     _logger.warning("[wb_voip_transkript] Auftrag %s: %s fehlgeschlagen (%s)",
                                     auftrag_id, schritt, type(fehler).__name__)
+                if extern:
+                    # Aufruf zu Ende gekommen (mit oder ohne Erfolg): kein Abbruch
+                    auftrag.write({'versuch_seit': False, 'abbrueche': 0})
             if im_cron and self.env['ir.cron']._commit_progress(1, remaining=len(ids) - nummer) <= 0:
                 break
+
+    # --- Bezahlte Aufrufe begrenzen (Zeitlimit des Crons) ---
+
+    def _versuch_beginnen(self, zustaende, schritt, im_cron, beginn):
+        """Record the provider call of ``schritt`` before it happens; return the job locked again,
+        or an empty set if the step must not run now.
+
+        A marker left by the previous run means that run died during the call (``limit_time_real_cron``
+        or a restart rolled everything else back): it counts as an interrupted call, with backoff,
+        and after ``MAX_ABBRUECHE`` the job fails for good, so a paid call is never repeated every
+        minute. In cron mode the marker and the next attempt are committed before the call, and the
+        call happens only if the remaining cron time allows it (``_zeit_reicht``).
+        """
+        self.ensure_one()
+        if self.versuch_seit:
+            abbrueche = (self.abbrueche or 0) + 1
+            _logger.warning("[wb_voip_transkript] Auftrag %s: Anbieteraufruf abgebrochen (%d von %d)",
+                            self.id, abbrueche, MAX_ABBRUECHE)
+            self.write({'versuch_seit': False, 'abbrueche': abbrueche})
+            if abbrueche >= MAX_ABBRUECHE:
+                if schritt == '_schritt_zusammenfassen':
+                    # ohne Zusammenfassung weiter: nur das Transkript anwenden (Spec 12)
+                    self._zusammengefasst(None)
+                    self.message_post(body=self.env._("Summary not available; only the transcript is applied."),
+                                      subtype_xmlid='mail.mt_note')
+                else:
+                    self._endgueltig('Provider call interrupted repeatedly (cron time limit)')
+                return self.browse()
+        if im_cron and not self._zeit_reicht(schritt, beginn):
+            return self.browse()
+        jetzt = fields.Datetime.now()
+        stufe = min(self.abbrueche or 0, len(BACKOFF_MIN) - 1)
+        # Der Schritt setzt naechster_versuch selbst neu; bleibt er stehen, gilt diese Wartezeit
+        self.write({'versuch_seit': jetzt, 'naechster_versuch': jetzt + timedelta(minutes=BACKOFF_MIN[stufe])})
+        if not im_cron:
+            return self
+        # festschreiben, bevor der Anbieter gerufen wird; danach die Zeile wieder sperren
+        self.env['ir.cron']._commit_progress(0)
+        return self._holen(self.id, zustaende)
+
+    def _laufzeit_s(self, schritt):
+        """Return the estimated longest duration (seconds) of ``schritt`` for this job."""
+        self.ensure_one()
+        if schritt == '_schritt_zusammenfassen':
+            zusammenfasser = self.zusammenfasser_id
+            adapter = zusammenfasser._adapter() if zusammenfasser else None
+            if adapter is None or 'zusammenfassung' in self._faehigkeiten():
+                return 0
+            return adapter._laufzeit_s(zusammenfasser)
+        adapter = self.anbieter_id._adapter() if self.anbieter_id else None
+        if adapter is None:
+            return 0
+        return adapter._laufzeit_s(self, 'senden' if schritt == '_schritt_senden' else 'abholen')
+
+    def _zeit_reicht(self, schritt, beginn):
+        """Return True if the cron run started at ``beginn`` (monotonic) has time left for
+        ``schritt`` (estimate of the adapter plus ``ZEIT_RESERVE_S``).
+
+        If even a fresh run is too short, the call still happens (the committed attempt bounds the
+        repeats to ``MAX_ABBRUECHE``) and the transcript managers get a to-do to raise the limit.
+        """
+        grenze = cron_zeitgrenze_s()
+        if not grenze:
+            return True
+        benoetigt = self._laufzeit_s(schritt) + ZEIT_RESERVE_S
+        if benoetigt <= grenze - (time.monotonic() - beginn):
+            return True
+        if benoetigt <= grenze:
+            # nur dieser Lauf ist schon zu weit: der nächste Lauf versucht es mit voller Zeit
+            return False
+        _logger.warning("[wb_voip_transkript] Auftrag %s: Zeitlimit des Crons (%s s) kürzer als %s (%s s)",
+                        self.id, grenze, schritt, benoetigt)
+        anbieter = self.zusammenfasser_id if schritt == '_schritt_zusammenfassen' else self.anbieter_id
+        self._manager_melden(self.env._("Cron time limit too short"), self.env._(
+            "Job %(auftrag)s: a call to the provider %(anbieter)s may take up to %(sekunden)s seconds, "
+            "but a cron run may only take %(grenze)s seconds. If the run is stopped, the call is repeated "
+            "at most %(versuche)s times. Please raise limit_time_real_cron in the Odoo configuration.",
+            auftrag=self.id, anbieter=anbieter.name, sekunden=benoetigt, grenze=grenze,
+            versuche=MAX_ABBRUECHE))
+        return True
 
     @api.model
     def _faellig(self, zustaende):
@@ -537,7 +655,7 @@ class WbVoipTranskriptAuftragAblauf(models.Model):
             # Rohergebnis nach dem Anwenden löschen: das Transkript steht im Anhang (Datensparsamkeit)
             self.write({'zustand': 'angewendet', 'angewendet_am': self.angewendet_am or fields.Datetime.now(),
                         'versuche': 0, 'naechster_versuch': False, 'fehler_text': False,
-                        'ergebnis_roh': False})
+                        'ergebnis_roh': False, 'widerruf_token_hash': False})
 
         _ergebnis, fehler = self._sicher(anwenden)
         if fehler:
@@ -679,9 +797,10 @@ class WbVoipTranskriptAuftragAblauf(models.Model):
 
     # --- Aktionen (Transkript-Manager) ---
 
+    # Begonnenes läuft ohne gültige VTRS-Lizenz zu Ende (Entscheidung 06.12.2026, Spec 11/12): der
+    # Auftrag entstand nur mit Lizenz; neue Aufnahmen und Diktate sperrt der Start weiter
     @nur_voip_benutzer
     @lizenz_erforderlich('VOIP', begonnenes=True)
-    @lizenz_erforderlich(PRODUKT_CODE, begonnenes=True)
     def action_erneut(self):
         """Send a failed job again (transcript managers only, only while its audio exists)."""
         self.ensure_one()
@@ -698,7 +817,8 @@ class WbVoipTranskriptAuftragAblauf(models.Model):
         if auftrag.extern_id:
             auftrag._alten_stand_loeschen()
         auftrag.write({'zustand': 'hochgeladen', 'versuche': 0, 'naechster_versuch': False,
-                       'fehler_text': False, 'extern_id': False, 'anbieter_loeschen_ab': False})
+                       'fehler_text': False, 'extern_id': False, 'anbieter_loeschen_ab': False,
+                       'versuch_seit': False, 'abbrueche': 0})
         auftrag.message_post(body=self.env._("Sent again by %s.", self.env.user.name),
                              subtype_xmlid='mail.mt_note')
         auftrag._ausloesen('cron_senden')

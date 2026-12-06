@@ -1,3 +1,4 @@
+import time
 from datetime import timedelta
 from unittest.mock import patch
 
@@ -8,14 +9,16 @@ from odoo.exceptions import AccessError, UserError
 from odoo.tests import TransactionCase, tagged
 from odoo.tools import mute_logger
 
-from odoo.addons.wb_voip_transkript.models import MAX_FEHLERZEIT_H
+from odoo.addons.wb_voip_transkript.models import MAX_ABBRUECHE, MAX_FEHLERZEIT_H
 from odoo.addons.wb_voip_transkript.models.adapter import TranskriptFehler
+from odoo.addons.wb_voip_transkript.models.auftrag_ablauf import cron_zeitgrenze_s
 
 from .common import TranskriptCase
 from .fake_adapter import CODE, CODE_ZUSAMMENFASSER, FakeTranskriptAdapter, dauerhaft, voruebergehend
 
 AUFTRAG = 'wb.voip.transkript.auftrag'
 LOGGER = 'odoo.addons.wb_voip_transkript.models.auftrag_ablauf'
+ABLAUF = LOGGER
 
 
 class AblaufBasis(TranskriptCase):
@@ -240,7 +243,8 @@ class TestAblauf(AblaufBasis):
         auftrag.letztes_stueck_am = fields.Datetime.now() - timedelta(minutes=6)
         self.Auftrag._cron_abbruch()
         self.assertEqual(auftrag.zustand, 'hochgeladen')
-        self.assertIn('partial', ' '.join(auftrag.message_ids.mapped('body')))
+        self.assertIn('Partial recording', ' '.join(auftrag.message_ids.mapped('body')))
+        self.assertEqual(auftrag.ende_grund, 'abbruch')
         self.assertTrue(auftrag.dauer_sek)
 
     def test_abbruch_ohne_jedes_stueck(self):
@@ -317,6 +321,22 @@ class TestAblauf(AblaufBasis):
         auftrag.sudo().write({'zustand': 'transkribiert'})
         with self.assertRaises(UserError):
             auftrag.with_user(self.user_tm).action_erneut()
+
+    def test_erneut_ohne_lizenz(self):
+        # Entscheidung 06.12.2026: „Erneut senden“ für schon aufgenommene Aufträge auch ohne gültige
+        # VTRS-Lizenz; neue Aufnahmen bleiben gesperrt
+        auftrag = self._aufnehmen()
+        self.fake.senden_folge = [dauerhaft()]
+        with mute_logger(LOGGER):
+            self.Auftrag._cron_senden()
+        self.assertEqual(auftrag.zustand, 'fehler')
+        self._lizenz_vtrs(gueltig=False)
+        auftrag.with_user(self.user_tm).action_erneut()
+        self.assertEqual(auftrag.zustand, 'hochgeladen')
+        self.Auftrag._cron_senden()
+        self.assertEqual(auftrag.zustand, 'gesendet')
+        with self.assertRaises(UserError):
+            self.anruf.with_user(self.user_t).wb_voip_transkript_starten('zugestimmt')
 
     def test_erneut_loescht_alten_stand_beim_anbieter(self):
         auftrag = self._aufnehmen()
@@ -512,6 +532,137 @@ class TestAblauf(AblaufBasis):
         self.assertEqual(ergebnis['max_dauer_s'], 30 * 60)
         # ohne eigene Grenze des Anbieters gilt die Firmeneinstellung
         self.assertEqual(self.Auftrag._max_dauer_min_fuer(self.anbieter), 60)
+
+    # --- Zeitlimit des Crons (I-2) ---
+
+    def test_versuch_vor_dem_aufruf_festgeschrieben(self):
+        auftrag = self._aufnehmen()
+        reihenfolge = []
+        Cron = type(self.env['ir.cron'])
+        Adapter = type(self.env['wb.voip.transkript.adapter'])
+
+        def festschreiben(cron, processed=0, **_kw):
+            auftrag.invalidate_recordset()
+            reihenfolge.append(('festschreiben', bool(auftrag.versuch_seit)))
+            return float('inf')
+
+        def senden(adapter, auftrag_, spuren, mimetype):
+            reihenfolge.append(('senden', bool(auftrag_.versuch_seit)))
+            return 'fake-%d' % auftrag_.id
+
+        with patch.object(Cron, '_commit_progress', festschreiben), patch.object(Adapter, '_senden', senden), \
+                patch(ABLAUF + '.cron_zeitgrenze_s', return_value=None):
+            self.Auftrag.with_context(ir_cron_progress_id=1)._cron_senden()
+        # erst der festgeschriebene Versuch, dann der Aufruf beim Anbieter
+        self.assertEqual(reihenfolge[:2], [('festschreiben', True), ('senden', True)])
+        self.assertEqual(auftrag.zustand, 'gesendet')
+        self.assertFalse(auftrag.versuch_seit)
+        self.assertEqual(auftrag.abbrueche, 0)
+
+    def test_abgebrochener_lauf_zaehlt_und_endet(self):
+        # Simulation: der Cron stirbt im Aufruf (limit_time_real_cron). Alles außer dem vorher
+        # festgeschriebenen Versuch rollt zurück; der Versuch zählt trotzdem.
+        auftrag = self._aufnehmen()
+        Adapter = type(self.env['wb.voip.transkript.adapter'])
+
+        class Abgebrochen(BaseException):
+            pass
+
+        aufrufe = []
+
+        def senden(adapter, auftrag_, spuren, mimetype):
+            aufrufe.append(bool(auftrag_.versuch_seit))
+            raise Abgebrochen()
+
+        with patch.object(Adapter, '_senden', senden), mute_logger(LOGGER):
+            for runde in range(1, MAX_ABBRUECHE + 1):
+                with self.subTest(runde=runde):
+                    # nicht assertRaises: Odoo rollt dort per Savepoint zurück, der Cron-Commit aber bliebe
+                    abgebrochen = False
+                    try:
+                        self.Auftrag._cron_senden()
+                    except Abgebrochen:
+                        abgebrochen = True
+                    self.assertTrue(abgebrochen)
+                    auftrag.invalidate_recordset()
+                    self.assertEqual(len(aufrufe), runde)
+                    self.assertTrue(auftrag.versuch_seit)
+                    self.assertEqual(auftrag.abbrueche, runde - 1)
+                    self.assertEqual(auftrag.zustand, 'hochgeladen')
+                    # Wartezeit statt jede Minute: vor der Zeit kein neuer bezahlter Aufruf
+                    self.assertGreater(auftrag.naechster_versuch, fields.Datetime.now())
+                    self.Auftrag._cron_senden()
+                    self.assertEqual(len(aufrufe), runde)
+                    auftrag.naechster_versuch = fields.Datetime.now() - timedelta(seconds=1)
+            # Höchstzahl erreicht: endgültig „fehler“, kein weiterer Aufruf
+            self.Auftrag._cron_senden()
+        self.assertEqual(aufrufe, [True] * MAX_ABBRUECHE)
+        self.assertEqual(auftrag.zustand, 'fehler')
+        self.assertIn('interrupted', auftrag.fehler_text)
+        self.assertFalse(auftrag.versuch_seit)
+        auftrag.naechster_versuch = fields.Datetime.now() - timedelta(seconds=1)
+        self.Auftrag._cron_senden()
+        self.assertEqual(len(aufrufe), MAX_ABBRUECHE)
+
+    def test_abgebrochene_zusammenfassung_nur_transkript(self):
+        zusammenfasser = self.env['wb.voip.transkript.anbieter'].create({
+            'name': 'Test Zusammenfasser', 'art': 'zusammenfassung', 'company_id': self.firma.id,
+            'code': CODE_ZUSAMMENFASSER})
+        self.firma.wb_voip_transkript_zusammenfasser_id = zusammenfasser
+        auftrag = self._aufnehmen()
+        self.Auftrag._cron_senden()
+        self.Auftrag._cron_abholen()
+        self.assertEqual(auftrag.zustand, 'transkribiert')
+        # der Lauf ist dreimal im Zusammenfassen gestorben
+        auftrag.write({'versuch_seit': fields.Datetime.now(), 'abbrueche': MAX_ABBRUECHE - 1})
+        with mute_logger(LOGGER):
+            self.Auftrag._cron_zusammenfassen()
+        self.assertFalse(self.fake.aufrufe['zusammenfassen'])
+        self.assertEqual(auftrag.zustand, 'zusammengefasst')
+        self.assertFalse(auftrag.zusammenfassung)
+        self.assertEqual(auftrag.abbrueche, 0)
+
+    def test_zeitlimit_reicht_nicht(self):
+        auftrag = self._aufnehmen()
+        Adapter = type(self.env['wb.voip.transkript.adapter'])
+        Cron = type(self.env['ir.cron'])
+        # Rest des Laufs zu kurz, ein neuer Lauf reicht: nicht rufen, der nächste Lauf versucht es
+        gesperrt = self.Auftrag._holen(auftrag.id, ('hochgeladen',))
+        with patch(ABLAUF + '.cron_zeitgrenze_s', return_value=100):
+            self.assertFalse(gesperrt._versuch_beginnen(('hochgeladen',), '_schritt_senden', True,
+                                                        time.monotonic() - 50))
+            self.assertTrue(gesperrt._zeit_reicht('_schritt_senden', time.monotonic()))
+        self.assertFalse(self.fake.aufrufe['senden'])
+        self.assertEqual(auftrag.zustand, 'hochgeladen')
+        self.assertFalse(auftrag.versuch_seit)
+        self.assertFalse(self._aktivitaeten(auftrag, self.user_tm))
+        # Limit grundsätzlich zu kurz: Aufruf trotzdem (höchstens MAX_ABBRUECHE Wiederholungen),
+        # die Manager bekommen eine Aufgabe ohne Inhalt
+        with patch(ABLAUF + '.cron_zeitgrenze_s', return_value=100), \
+                patch.object(Adapter, '_laufzeit_s', lambda adapter, auftrag_, schritt: 600), \
+                patch.object(Cron, '_commit_progress', return_value=float('inf')), mute_logger(LOGGER):
+            self.Auftrag.with_context(ir_cron_progress_id=1)._cron_senden()
+        self.assertEqual(len(self.fake.aufrufe['senden']), 1)
+        self.assertEqual(auftrag.zustand, 'gesendet')
+        aufgabe, = self._aktivitaeten(auftrag, self.user_tm)
+        self.assertEqual(aufgabe.summary, 'Cron time limit too short')
+        self.assertIn('limit_time_real_cron', str(aufgabe.note))
+
+    def test_cron_zeitgrenze(self):
+        for werte, erwartet in (
+                ({'workers': 2, 'limit_time_real_cron': -1, 'limit_time_real': 120}, 120),
+                ({'workers': 2, 'limit_time_real_cron': 0, 'limit_time_real': 120}, None),
+                ({'workers': 2, 'limit_time_real_cron': 1800, 'limit_time_real': 120}, 1800),
+                ({'workers': 0, 'limit_time_real_cron': -1, 'limit_time_real': 120}, 120),
+                ({'workers': 0, 'limit_time_real_cron': 900, 'limit_time_real': 120}, 900),
+                ({'workers': 0, 'limit_time_real_cron': 0, 'limit_time_real': 0}, None)):
+            with self.subTest(werte=werte), patch(ABLAUF + '.config', werte):
+                self.assertEqual(cron_zeitgrenze_s(), erwartet)
+        # Schätzung je Adapter: Voxtral und Whisper je Spur mit dem langen Lese-Timeout
+        auftrag = self._aufnehmen()
+        self.assertEqual(self.env['wb.voip.transkript.adapter.voxtral']._laufzeit_s(auftrag, 'abholen'), 2 * 605)
+        self.assertEqual(self.env['wb.voip.transkript.adapter.whisper']._laufzeit_s(auftrag, 'abholen'), 2 * 305)
+        self.assertEqual(self.env['wb.voip.zusammenfassung.adapter']._laufzeit_s(self.anbieter), 2 * 125)
 
     def test_transkript_fehler_art(self):
         with self.assertRaises(ValueError):

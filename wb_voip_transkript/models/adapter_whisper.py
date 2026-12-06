@@ -179,6 +179,12 @@ class WbVoipTranskriptAdapterWhisper(models.AbstractModel):
     def _schluessel_pflicht(self, anbieter):
         return False
 
+    def _laufzeit_s(self, auftrag, schritt):
+        if schritt != 'abholen':
+            return super()._laufzeit_s(auftrag, schritt)
+        # je Spur eine synchrone Transkription mit langem Lese-Timeout
+        return sum(TIMEOUT_TRANSKRIPTION) * max(auftrag.kanaele or 1, 1)
+
     def _kopf(self, anbieter):
         schluessel = self._schluessel(anbieter, pflicht=False)
         return {'Authorization': 'Bearer ' + schluessel} if schluessel else {}
