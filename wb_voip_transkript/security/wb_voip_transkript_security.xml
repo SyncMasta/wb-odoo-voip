@@ -1,15 +1,27 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
+    <!-- Recht „WB VoIP Transcripts“ im Benutzerformular (Kategorie Produktivität, neben „WB VoIP“):
+         Auswahl Benutzer/Manager. Ohne Recht stünden die Gruppen nur im Debug-Modus unter den Zusatzrechten. -->
+    <record id="res_groups_privilege_transkript" model="res.groups.privilege">
+        <field name="name">WB VoIP Transcripts</field>
+        <field name="sequence">43</field>
+        <field name="category_id" ref="base.module_category_productivity"/>
+    </record>
+
     <!-- Benutzer: eigene Aufträge; aufnehmen darf er erst mit Freigabe am Benutzer (Einweisung) -->
     <record id="group_wb_voip_transkript_user" model="res.groups">
-        <field name="name">WB VoIP Transcripts: User</field>
+        <field name="name">User</field>
+        <field name="sequence">10</field>
+        <field name="privilege_id" ref="res_groups_privilege_transkript"/>
         <field name="comment">May record and transcribe own calls once cleared by a manager.</field>
         <field name="implied_ids" eval="[(4, ref('wb_voip.group_wb_voip_user'))]"/>
     </record>
 
     <!-- Manager: Anbieter, alle Aufträge und Einwilligungsnachweise der erlaubten Firmen -->
     <record id="group_wb_voip_transkript_manager" model="res.groups">
-        <field name="name">WB VoIP Transcripts: Manager</field>
+        <field name="name">Manager</field>
+        <field name="sequence">20</field>
+        <field name="privilege_id" ref="res_groups_privilege_transkript"/>
         <field name="comment">Manages providers, sees all jobs and consent records of the allowed companies.</field>
         <field name="implied_ids" eval="[(4, ref('group_wb_voip_transkript_user'))]"/>
     </record>

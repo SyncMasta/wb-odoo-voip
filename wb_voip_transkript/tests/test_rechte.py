@@ -24,6 +24,27 @@ class TestRechte(TranskriptCase):
         return self.env['wb.voip.transkript.auftrag'].sudo().create(dict({
             'user_id': user.id, 'art': 'gespraech', 'company_id': user.company_id.id}, **werte))
 
+    def test_gruppen_im_benutzerformular(self):
+        """User and manager form one selection "WB VoIP Transcripts" in the category Productivity."""
+        recht = self.env.ref('wb_voip_transkript.res_groups_privilege_transkript')
+        benutzer = self.env.ref('wb_voip_transkript.group_wb_voip_transkript_user')
+        manager = self.env.ref('wb_voip_transkript.group_wb_voip_transkript_manager')
+        self.assertEqual(recht.category_id, self.env.ref('base.module_category_productivity'))
+        self.assertEqual((benutzer | manager).privilege_id, recht)
+        self.assertEqual(manager.full_name, 'WB VoIP Transcripts / Manager')
+        # das Benutzerformular zeigt das Recht als Auswahl, die niedrigere Stufe zuerst
+        hierarchie = self.env['res.groups']._get_view_group_hierarchy()
+        self.assertEqual(hierarchie['privileges'][recht.id]['group_ids'][:2], [benutzer.id, manager.id])
+        kategorien = {k['id']: k['privilege_ids'] for k in hierarchie['categories']}
+        self.assertIn(recht.id, kategorien[recht.category_id.id])
+        # Stufen unverändert: Manager schließt Benutzer ein, Benutzer den VoIP-Benutzer
+        self.assertIn(benutzer, manager.implied_ids)
+        self.assertIn(self.env.ref('wb_voip.group_wb_voip_user'), benutzer.implied_ids)
+        # deutsche Namen im Benutzerformular
+        self.assertEqual(recht.with_context(lang='de_DE').name, 'WB VoIP Transkripte')
+        self.assertEqual(benutzer.with_context(lang='de_DE').name, 'Benutzer')
+        self.assertEqual(manager.with_context(lang='de_DE').name, 'Manager')
+
     def test_auftrag_nur_server(self):
         auftrag = self._auftrag(self.user_t)
         als_t = auftrag.with_user(self.user_t)
