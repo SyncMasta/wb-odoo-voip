@@ -17,6 +17,8 @@ page; the check takes about 15 seconds and shows four items:
 3. audio received within 5 s;
 4. DTMF "1" sent.
 
+![PBX self-test with four green checks](img/wb_voip-selbsttest.png)
+
 - **Test number:** an announcement (playback) number of the PBX is recommended: it sends audio without anyone speaking.
   With an echo test, please say something once the call is answered.
 - Item 3 is a heuristic: it only measures whether the level of the received track exceeds a threshold (about −46 dBFS),
@@ -26,3 +28,5 @@ page; the check takes about 15 seconds and shows four items:
 - Incoming calls during the check are rejected (480) and appear as missed calls.
 - The result is stored at the PBX in the tab "Checks": user, time, the four items, message and the browser identifier
   (user agent, at most 200 characters). VoIP administrators can read it; only system administrators can delete it.
+
+![Stored self-test results on the PBX](img/wb_voip-anlage-pruefungen.png)

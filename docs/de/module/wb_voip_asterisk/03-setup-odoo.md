@@ -21,6 +21,9 @@ sidebar_position: 3
 4. **CDR-Datenbank:** Art (MySQL/MariaDB oder PostgreSQL), Host, Port, Datenbank, Tabelle (wahlweise mit Schema, z. B.
    `public.cdr`), Benutzer, Passwort, TLS (Standard an) mit optionalem CA-Zertifikat und die **Zeitzone der CDR-Daten**
    ([Grenzen und Hinweise](04-limits.md)).
+
+   ![Anlagen-Formular mit Asterisk-Anbindung](img/wb_voip_asterisk-anlage.png)
+
 5. **„Verbindung testen“** (auch VoIP-Administratoren): meldet sich am AMI an, zählt die Endpunkte und liest danach die
    CDR-Tabelle. Den CDR-Teil prüft Odoo auch, wenn das AMI nicht eingerichtet ist oder scheitert; die Meldung nennt dann
    beide Teile, z. B. „AMI: Asterisk lehnt die AMI-Anmeldung ab. Anrufliste lesbar.“ Ist nur die CDR-Datenbank

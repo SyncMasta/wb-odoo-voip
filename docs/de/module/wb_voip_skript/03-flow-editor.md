@@ -22,6 +22,8 @@ Der Editor hat vier Bereiche:
 
 Nur Entwürfe lassen sich bearbeiten. Eine veröffentlichte oder alte Fassung zeigt der Editor mit „Nur lesen“.
 
+![Ablauf-Editor für Gesprächsskripte](img/wb_voip_skript-editor.png)
+
 ## Schritte anlegen und bearbeiten
 
 1. Klicken Sie auf **Neuer Schritt**. Der erste Schritt einer Fassung wird automatisch Startschritt.

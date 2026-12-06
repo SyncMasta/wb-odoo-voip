@@ -14,6 +14,8 @@ Versuche und durchschnittliche Gesprächsdauer der erreichten Anrufe. Die Dauer 
 (`-u wb_voip_kampagne`). Die **Einwand-Häufigkeit** zählt je Skript der Liste, nicht je Liste: Listen mit demselben Skript
 teilen sie.
 
+![Statistik der Anrufliste](img/wb_voip_kampagne-statistik.png)
+
 - **Auswertung je Agent** gibt es nur mit dem Firmenschalter „Auswertung je Agent“ unter Einstellungen › **WB VoIP** ›
   „Anruflisten“ (nur Administratoren, Standard aus). Ohne ihn enthält die Auswertung keinen Agenten; eingeschaltet werden
   die Daten je Agent für die ganze Aufbewahrungsfrist der Buchungen sichtbar, nicht nur neue. **Eine Liste mit nur einem Agenten ist auch ohne den Schalter einer Person zuzuordnen.**

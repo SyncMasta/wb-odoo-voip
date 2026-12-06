@@ -12,6 +12,8 @@ sidebar_position: 8
 2. Die Pivot-Tabelle zeigt je Einwand und Monat die **Anzahl**. Zur Grafik wechseln Sie über die Ansichtsauswahl.
 3. Gruppieren Sie nach **Skript**, **Fassung**, **Einwand** oder **Tag**. Filtern Sie nach **Datum**.
 
+![Auswertung der Einwände als Pivot-Tabelle](img/wb_voip_skript-einwaende-auswertung.png)
+
 Hinweise:
 
 - Gezählt wird jeder Einwand, den ein Agent während eines Skriptlaufs öffnet. Testläufe zählen nicht.

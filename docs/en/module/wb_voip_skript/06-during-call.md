@@ -38,3 +38,5 @@ opportunity (directly or through the same company). Without an opportunity, the 
 change it. Otherwise the run starts without them.
 
 A run ends with the call, at its end step, or at the latest four hours after its start.
+
+![Call script during a call](img/wb_voip_skript-gespraech.png)

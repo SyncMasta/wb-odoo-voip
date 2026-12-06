@@ -47,3 +47,5 @@ installation.
 | CRM: read the technical field call → opportunity | no | no | yes (with a VoIP group, otherwise no access to calls) |
 
 Note on menus: the "WB VoIP" menu under Settings › Technical is visible to VoIP administrators, but only in developer mode.
+
+![Calls list in the back end](img/wb_voip-anrufe-verwaltung.png)

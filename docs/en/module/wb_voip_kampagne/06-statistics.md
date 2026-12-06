@@ -13,6 +13,8 @@ the average duration of reached calls. The duration comes from the call log; wit
 call list, but that source applies only after an update (`-u wb_voip_kampagne`). The **objection frequency** is counted per
 script of the list, not per list: lists with the same script share it.
 
+![Call list statistics](img/wb_voip_kampagne-statistik.png)
+
 - **Per-agent analysis** exists only with the company switch "Statistics per agent" in Settings › **WB VoIP** › "Call lists"
   (administrators only, off by default). Without it the statistics contain no agent; once switched on, the per-agent data
   of the whole retention period of the bookings becomes visible, not only new data.

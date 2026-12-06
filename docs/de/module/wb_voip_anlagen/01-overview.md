@@ -23,6 +23,14 @@ die Systemverwaltung den Typ:
 Alle Schritte außer dem Test macht die Systemverwaltung. Für „Interne Nebenstelle“ als Ziel und die Prüfung der
 Weiterleitungsziele (Gebührenschutz) gilt bei jedem Typ dieselbe Seite [Weiterleitungsziele](03-forwarding-targets.md).
 
+Die Schnelltasten erscheinen im Softphone; die Anlage bestätigt den Zustand.
+
+![Softphone mit Schnelltasten für Weiterleitung und Nicht stören](img/wb_voip_anlagen-schnelltasten.png)
+
+![Schnelltaste Nicht stören eingeschaltet](img/wb_voip_anlagen-schnelltasten-aktiv.png)
+
+![Liste der Softphone-Tasten](img/wb_voip_anlagen-tasten-liste.png)
+
 ## Modul
 
 - **Abhängigkeit:** `wb_voip` ab 19.0.9.2.0; installiert sich nicht selbst ([Installation](../../erste-schritte/03-installation.md))

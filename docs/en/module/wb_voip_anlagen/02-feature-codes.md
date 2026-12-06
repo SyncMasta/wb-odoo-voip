@@ -16,6 +16,9 @@ entry and hangs up after the announcement or after 10 seconds.
 2. **Codes:** pick a **feature code template** (fills the fields; adjust in the form, then save) or enter the codes. Each key
    has "Code: … on" and "Code: … off". `{ziel}` stands for the forwarding target (exactly once in the code). Only digits,
    `*` and `#` are allowed and the code starts with `*` or `#`. **A key exists only if both its on and off code are set.**
+
+   ![PBX form with feature codes](img/wb_voip_anlagen-anlage-kennziffern.png)
+
 3. **Templates** (each with a manufacturer source; checked against the documentation, not tried on a real PBX, so test on
    your own PBX before relying on them):
 

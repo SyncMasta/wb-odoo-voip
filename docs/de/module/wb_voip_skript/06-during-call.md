@@ -40,3 +40,5 @@ Verkaufschance gehört (direkt oder über dasselbe Unternehmen). Ohne Verkaufsch
 Agent ihn ändern darf. Sonst startet der Lauf ohne diese Verknüpfung.
 
 Ein Lauf endet mit dem Anruf, im Endschritt oder spätestens vier Stunden nach dem Start.
+
+![Gesprächsskript während eines Anrufs](img/wb_voip_skript-gespraech.png)

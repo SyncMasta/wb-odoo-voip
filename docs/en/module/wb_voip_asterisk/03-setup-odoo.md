@@ -20,6 +20,9 @@ sidebar_position: 3
    Asterisk CDR rows carry no direction.
 4. **CDR database:** type (MySQL/MariaDB or PostgreSQL), host, port, database, table (optionally with schema, e.g.
    `public.cdr`), user, password, TLS (on by default) with an optional CA certificate and the **CDR time zone** ([Limits and notes](04-limits.md)).
+
+   ![PBX form with Asterisk interface](img/wb_voip_asterisk-anlage.png)
+
 5. **"Test connection"** (VoIP administrators too): logs in to the AMI, counts the endpoints and then reads the CDR
    table. Odoo checks the CDR part even if the AMI is not set up or fails; the message then names both parts, e.g.
    "AMI: Asterisk rejects the AMI login. Call list readable." If only the CDR database is set up (no AMI),

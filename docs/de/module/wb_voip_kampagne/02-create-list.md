@@ -29,6 +29,8 @@ sidebar_position: 2
    nicht. Läuft die Lizenz während eines Gesprächs ab, lässt sich das Ergebnis nicht buchen; die Sperre endet dann mit
    dem Cron nach höchstens 10 Minuten.
 
+![Formular einer Anrufliste](img/wb_voip_kampagne-liste.png)
+
 ## Power und Überspringen
 
 Power holt den nächsten Lead schon zu Beginn des Countdowns, damit Karte und „Überspringen“
@@ -43,3 +45,5 @@ A: Vollbild (Menü „Anruflisten“), B: Reiter „Listen“ im Softphone (die 
 eingeklappt), C: Leiste am Vorgangsformular (die Leiste kann von selbst zum nächsten Lead wechseln). Jeder Benutzer wählt
 unter „Meine Präferenzen › Telefonie“, den Firmenstandard stellen **nur Administratoren** unter Einstellungen › **WB
 VoIP** › „Anruflisten“ ein (Standard: Vollbild). Eine Änderung wirkt erst nach dem Neuladen der Seite.
+
+![Arbeitsplatz für Anruflisten](img/wb_voip_kampagne-arbeitsplatz.png)

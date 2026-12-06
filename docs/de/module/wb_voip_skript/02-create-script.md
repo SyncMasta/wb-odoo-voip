@@ -17,3 +17,5 @@ sidebar_position: 2
 
 Das Formular zeigt **Veröffentlichte Fassung**, **Entwurf** und im Reiter **Fassungen** alle Fassungen mit Nummer,
 Zustand, **Veröffentlicht am** und **Veröffentlicht von**.
+
+![Formular eines Gesprächsskripts](img/wb_voip_skript-skript-formular.png)

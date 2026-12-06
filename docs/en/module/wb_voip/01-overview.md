@@ -14,6 +14,14 @@ sidebar_position: 1
 - **License:** product code `VOIP` ([Activate the license](../../erste-schritte/04-license.md))
 - **Installation:** [Installation](../../erste-schritte/03-installation.md)
 
+What a call looks like: softphone and caller window during the call, then the popup for logging it.
+
+![Odoo with softphone and caller window during a call](img/wb_voip-gespraech-ueberblick.png)
+
+![Softphone during a call with Erika Musterfrau](img/wb_voip-softphone-gespraech.png)
+
+![Log call popup after the call](img/wb_voip-protokoll-popup.png)
+
 ## Pages
 
 - [Create the PBX](02-create-pbx.md)

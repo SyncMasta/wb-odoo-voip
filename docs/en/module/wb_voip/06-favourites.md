@@ -35,3 +35,9 @@ sidebar_position: 6
   is the "Contact card" window in the layout designer (Settings › Technical › WB VoIP › Layout designer); with
   `wb_voip_crm` there is also the "Opportunities" block. Whoever may not read the contact sees "No access". The contact
   card has no maintainable server buttons: they belong to a call.
+
+![Caller window with contact, actions and history](img/wb_voip-anrufer-fenster.png)
+
+![Call list in the softphone](img/wb_voip-anrufliste.png)
+
+![Missed calls list in the softphone](img/wb_voip-verpasst.png)
