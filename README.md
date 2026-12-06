@@ -29,6 +29,20 @@ am richtigen Datensatz.
 > Team-Übersicht ist standardmäßig an (seit 19.0.4.5.0 auch für vorhandene Firmen; vor dem Produktiveinsatz prüfen,
 > siehe Team).
 
+> **Update 19.0.10.2.0 (`wb_voip`; `wb_voip_crm` 19.0.2.3.0, `wb_voip_skript` 19.0.1.2.1, `wb_voip_kampagne`
+> 19.0.1.1.1): Rechte im Benutzerformular und Vorgänge im Anrufer-Fenster.** `wb_voip` und `wb_voip_crm` zusammen
+> aktualisieren (`wb_voip_crm` braucht den neuen Kern).
+>
+> - Die Gruppen erscheinen ohne Debug-Modus im Benutzerformular (Zugriffsrechte, Bereich „Produktivität“) als
+>   Auswahlfelder „WB VoIP“ (Benutzer/Administrator), „WB VoIP Skripte“ (Bearbeiter) und „WB VoIP Anruflisten“
+>   (Agent/Verwalter). Die Gruppen heißen dafür kurz „Benutzer“, „Administrator“ usw.; das Update stellt auch die
+>   deutschen Namen um, solange sie noch wie ausgeliefert lauten. XML-IDs, Stufen und Mitgliedschaften bleiben unverändert.
+> - Das ausgelieferte Anrufer-Fenster enthält den Block „Vorgänge“ (direkt nach den Buttons): offene Vorgänge des
+>   Kontakts und seiner Firma. Bisher war der Block nur im Layout-Designer wählbar, deshalb zeigte das Fenster ohne
+>   eigenes Layout keine Vorgänge. Das Update ergänzt ihn einmal im Standard-Layout; hat es schon einen Block
+>   „Vorgänge“, bleibt es unverändert. Eigene Layouts ändert das Update nicht. Ohne Leserecht auf Vorgänge oder ohne
+>   offene Vorgänge bleibt der Block unsichtbar.
+
 > **Update 19.0.10.1.0 (`wb_voip`; `wb_voip_skript` und `wb_voip_kampagne` 19.0.1.1.0, `wb_voip_crm` 19.0.2.2.0,
 > `wb_voip_anlagen` 19.0.1.1.0): neue Lizenzregel.** Lizenziert werden alle aktiven internen Odoo-Benutzer, nicht mehr nur
 > die VoIP-Benutzer mit SIP-Benutzer. Hat die Datenbank mehr aktive interne Benutzer, als das Paket (`VOIP`, `VSKR`,
@@ -341,9 +355,9 @@ Server kann sie nicht gegen die Telefonanlage prüfen, solange kein Abgleich mit
    Verhalten der Anlage und Prüfnummer; danach mit „Anlage prüfen“ testen ([Anlage anlegen](docs/de/module/wb_voip/02-create-pbx.md)).
 2. **Nebenstellen** (Benutzerformular, Reiter „Telefonie“): Anlage und SIP-Benutzer je Benutzer; jede Nebenstelle
    gehört genau einem Benutzer. Das SIP-Passwort setzt der Benutzer unter „Meine Präferenzen“ oder der Administrator.
-3. **Rechte**: „WB VoIP: Benutzer“ für alle, die telefonieren; „WB VoIP: Administrator“ für die Pflege von Anlagen
+3. **Rechte**: „WB VoIP / Benutzer“ für alle, die telefonieren; „WB VoIP / Administrator“ für die Pflege von Anlagen
    und Nebenstellen. Systemadministratoren (Gruppe „Administration: Einstellungen“) bekommen die VoIP-Gruppen nicht
-   automatisch: Für die VoIP-Menüs brauchen auch sie „WB VoIP: Administrator“. Anlagen anlegen, löschen und ihre Verbindungsdaten ändern (WebSocket-URL, SIP-Domain,
+   automatisch: Für die VoIP-Menüs brauchen auch sie „WB VoIP / Administrator“. Anlagen anlegen, löschen und ihre Verbindungsdaten ändern (WebSocket-URL, SIP-Domain,
    ICE-Server und Land) darf nur die Systemverwaltung: Der Browser meldet sich an der URL an, und das Land der
    Anlage gilt bei der Zielprüfung als Inland. Name, Modus und Heranholen-Präfix pflegt auch der Administrator.
 4. **Löschfrist** (Einstellungen › WB VoIP): Monate bis zur Löschung beendeter Anrufe, `0` = nie.

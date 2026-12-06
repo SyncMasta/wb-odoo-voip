@@ -1,8 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
+    <!-- Recht „WB VoIP Campaigns“ im Benutzerformular (Kategorie Produktivität): Auswahl Agent/Manager -->
+    <record id="res_groups_privilege_kampagne" model="res.groups.privilege">
+        <field name="name">WB VoIP Campaigns</field>
+        <field name="sequence">42</field>
+        <field name="category_id" ref="base.module_category_productivity"/>
+    </record>
+
     <!-- Agent: ruft Leads einer Anrufliste an; braucht Vorgänge (Verkäufer-Gruppe) und das Softphone -->
     <record id="group_agent" model="res.groups">
-        <field name="name">WB VoIP Campaigns: Agent</field>
+        <field name="name">Agent</field>
+        <field name="sequence">10</field>
+        <field name="privilege_id" ref="res_groups_privilege_kampagne"/>
         <field name="comment">May fetch and call leads from call lists.</field>
         <field name="implied_ids" eval="[(4, ref('wb_voip.group_wb_voip_user')),
                                          (4, ref('sales_team.group_sale_salesman'))]"/>
@@ -11,7 +20,9 @@
     <!-- Manager: pflegt Listen und Skripte; sieht alle Vorgänge, um Listenfilter über alle Vorgänge
          einzurichten und Einträge zu prüfen (Ruling K7) -->
     <record id="group_manager" model="res.groups">
-        <field name="name">WB VoIP Campaigns: Manager</field>
+        <field name="name">Manager</field>
+        <field name="sequence">20</field>
+        <field name="privilege_id" ref="res_groups_privilege_kampagne"/>
         <field name="comment">May create and edit call lists. Sees all opportunities.</field>
         <field name="implied_ids" eval="[(4, ref('group_agent')),
                                          (4, ref('wb_voip_skript.group_editor')),

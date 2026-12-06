@@ -16,7 +16,7 @@ sidebar_position: 1
 | Icon red, "Not connected", registration rejected | Wrong SIP password or extension, the extension is registered elsewhere, or the PBX refuses the registration. Re-enter the password and check the PBX log. WB VoIP retries after 3, 10, 30 seconds and then every minute; "Reconnect" in the softphone retries at once. |
 | Immediately "Not connected" with no PBX message | `wss://` address wrong or unreachable, PBX certificate invalid (see below), firewall or proxy blocks WebSocket. Look at the WebSocket error in the browser console (network tab). |
 | "Telephony is not set up yet." or "The softphone is not configured on the server." | Second message: `WB_VOIP_FERNET_KEY` is missing from the Odoo process ([Server key](../erste-schritte/05-server-key.md)). First message: telephony is not fully set up for the user ([Set up users](../module/wb_voip/05-users.md)). |
-| "The phone is not set up for this user." | Enter PBX and SIP user on the user; check the group "WB VoIP: User". |
+| "The phone is not set up for this user." | Enter PBX and SIP user on the user; check the group "WB VoIP / User". |
 | Certificate error on `wss://` | The browser checks the PBX TLS certificate like any website: valid, not expired, name matches the URL host, complete chain. Self-signed certificates are rejected. Renew the certificate on the PBX; to test, open the `https://` address of the same host in the browser. |
 | No microphone prompt, or "browser does not support the softphone" | Odoo is not served over HTTPS (no secure context) or the browser is too old. |
 

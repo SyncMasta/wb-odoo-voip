@@ -1,8 +1,20 @@
+import importlib.util
+
 from odoo.exceptions import ValidationError
 from odoo.tests import tagged
+from odoo.tools import file_path
 from odoo.tools.misc import format_amount
 
 from .common import WbVoipCrmCase
+
+
+def _migration():
+    """Load the post-migration of 19.0.2.3.0 (the folder name is no valid module name)."""
+    pfad = file_path('wb_voip_crm/migrations/19.0.2.3.0/post-migration.py')
+    spec = importlib.util.spec_from_file_location('wb_voip_crm_migration_19_0_2_3_0', pfad)
+    modul = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(modul)
+    return modul
 
 
 @tagged('wb_voip_crm', 'post_install', '-at_install')
@@ -185,8 +197,7 @@ class TestBlockVorgaenge(WbVoipCrmCase):
     # --- im Kontext des Fensters ---
 
     def test_im_fensterkontext(self):
-        self.env['wb.voip.layout.block'].create({
-            'layout_id': self.standard.id, 'art': 'vorgaenge', 'sequence': 99})
+        # ohne eigenen Block: das ausgelieferte Anrufer-Fenster enthält „Vorgänge“
         lead = self._lead(name='Im Fenster')
         anruf = self._anruf_von(self.vertrieb_eigene)
         kontext = anruf.wb_voip_kontext()
@@ -197,11 +208,80 @@ class TestBlockVorgaenge(WbVoipCrmCase):
         self.assertTrue(bloecke[0]['daten'][0]['zugeordnet'])
 
     def test_designer_vorschau(self):
-        self.env['wb.voip.layout.block'].create({
-            'layout_id': self.standard.id, 'art': 'vorgaenge', 'sequence': 99})
         self._lead(name='Nur sichtbar mit Recht')
         Layout = self.Layout.with_user(self.user_manager)
         vorschau = Layout.wb_voip_designer_vorschau(self.standard.id, self.kontakt.id)
         bloecke = [b for b in vorschau['layout']['bloecke'] if b['art'] == 'vorgaenge']
         # Verwalter ohne CRM-Recht: leer, ohne Fehler
         self.assertEqual([b['daten'] for b in bloecke], [[]])
+
+    def test_fensterkontext_firmenvorgang(self):
+        """A call of a contact person also shows the open lead of the person's company."""
+        lead = self._lead(name='Firmenvorgang', partner=self.firma)
+        self.ansprechpartner.phone = '+49 170 7654321'
+        daten = self._beginnen(self.vertrieb_eigene, nummer='+491707654321')
+        anruf = self.env['wb.voip.anruf'].with_user(self.vertrieb_eigene).browse(daten['id'])
+        self.assertEqual(anruf.partner_id, self.ansprechpartner)
+        bloecke = [b for b in anruf.wb_voip_kontext()['layout']['bloecke'] if b['art'] == 'vorgaenge']
+        self.assertEqual([[v['id'] for v in b['daten']] for b in bloecke], [[lead.id]])
+
+    # --- ausgeliefertes Layout ---
+
+    def _arten(self, layout):
+        return [b.art for b in layout.block_ids.sorted(lambda b: (b.sequence, b.id))]
+
+    def test_standard_fenster_hat_vorgaenge(self):
+        """The delivered caller window shows the opportunities right after the buttons."""
+        arten = self._arten(self.standard)
+        self.assertEqual(arten.count('vorgaenge'), 1)
+        self.assertEqual(arten[arten.index('buttons') + 1], 'vorgaenge')
+        block = self.standard.block_ids.filtered(lambda b: b.art == 'vorgaenge')
+        self.assertEqual(block.anzahl, 5)
+
+    def test_zuruecksetzen_behaelt_vorgaenge(self):
+        self.standard.block_ids.unlink()
+        self.standard.with_user(self.user_manager).action_auf_standard_zuruecksetzen()
+        self.assertEqual(self._arten(self.standard),
+                         ['kontaktkopf', 'buttons', 'vorgaenge', 'protokolle', 'aufgaben', 'notiz'])
+
+    def test_ersatz_mit_vorgaengen(self):
+        ersatz = self.Layout._wb_voip_ersatz('anrufer_fenster')
+        self.assertIn('vorgaenge', ersatz.block_ids.mapped('art'))
+        # Popup und Kontaktkarte bleiben wie ausgeliefert
+        self.assertNotIn('vorgaenge', self.Layout._wb_voip_ersatz('protokoll_popup').block_ids.mapped('art'))
+        self.assertNotIn('vorgaenge', self.Layout._wb_voip_ersatz('kontaktkarte').block_ids.mapped('art'))
+
+    def test_ergaenzen_idempotent_und_nach_den_buttons(self):
+        """Install hook/migration: add the block once, after the buttons; keep everything else."""
+        Block = self.env['wb.voip.layout.block']
+        self.standard.block_ids.filtered(lambda b: b.art == 'vorgaenge').unlink()
+        text = Block.create({'layout_id': self.standard.id, 'art': 'text', 'text': 'Eigener Text',
+                             'sequence': 1})
+        vorher = self.standard.block_ids
+        self.Layout._wb_voip_crm_vorgaenge_ergaenzen()
+        self.Layout._wb_voip_crm_vorgaenge_ergaenzen()
+        neu = self.standard.block_ids - vorher
+        self.assertEqual(neu.mapped('art'), ['vorgaenge'])
+        self.assertEqual(neu.anzahl, 5)
+        arten = self._arten(self.standard)
+        self.assertEqual(arten[0], 'text')
+        self.assertEqual(arten[arten.index('buttons') + 1], 'vorgaenge')
+        self.assertTrue(text.exists())
+
+    def test_ergaenzen_ohne_buttons_am_ende(self):
+        self.standard.block_ids.filtered(lambda b: b.art in ('vorgaenge', 'buttons')).unlink()
+        self.Layout._wb_voip_crm_vorgaenge_ergaenzen()
+        self.assertEqual(self._arten(self.standard)[-1], 'vorgaenge')
+
+    def test_ergaenzen_laesst_vorhandenen_block(self):
+        """An administrator's own "Vorgänge" block (title, count) is never touched or doubled."""
+        block = self.standard.block_ids.filtered(lambda b: b.art == 'vorgaenge')
+        block.write({'titel': 'Offene Vorgänge', 'anzahl': 3, 'sequence': 999})
+        self.Layout._wb_voip_crm_vorgaenge_ergaenzen()
+        self.assertEqual(self.standard.block_ids.filtered(lambda b: b.art == 'vorgaenge'), block)
+        self.assertEqual((block.titel, block.anzahl, block.sequence), ('Offene Vorgänge', 3, 999))
+
+    def test_migration(self):
+        self.standard.block_ids.filtered(lambda b: b.art == 'vorgaenge').unlink()
+        _migration().migrate(self.env.cr, '19.0.2.2.0')
+        self.assertEqual(self._arten(self.standard).count('vorgaenge'), 1)

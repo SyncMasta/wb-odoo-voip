@@ -19,10 +19,10 @@ Einrichtung
 2. **Nebenstelle**: Im Benutzerformular (Reiter „Telefonie“; Anlage und Nebenstelle nur durch Administratoren) Anlage und Nebenstelle
    (SIP-Benutzer) wählen; jede Nebenstelle gehört genau einem Benutzer. Das SIP-Passwort setzt der
    Benutzer selbst (Meine Präferenzen) oder der Administrator; es ist nur schreibbar, nie lesbar.
-3. **Rechte**: Gruppe „WB VoIP: Benutzer“ erlaubt Softphone und eigene Protokolle (jeder sieht nur seine
-   eigenen); „WB VoIP: Administrator“ sieht alle Anrufe und Protokolle und pflegt Anlagen und Nebenstellen.
+3. **Rechte**: Gruppe „WB VoIP / Benutzer“ erlaubt Softphone und eigene Protokolle (jeder sieht nur seine
+   eigenen); „WB VoIP / Administrator“ sieht alle Anrufe und Protokolle und pflegt Anlagen und Nebenstellen.
    Systemadministratoren (Gruppe „Administration: Einstellungen“) bekommen die VoIP-Gruppen nicht automatisch: Für
-   die VoIP-Menüs brauchen auch sie „WB VoIP: Administrator“. Voraussetzung: Python-Paket ``phonenumbers`` (Rufnummernprüfung
+   die VoIP-Menüs brauchen auch sie „WB VoIP / Administrator“. Voraussetzung: Python-Paket ``phonenumbers`` (Rufnummernprüfung
    und Gebührensperre; ohne es werden alle Zielnummern abgelehnt).
 4. **Schlüssel**: ``WB_VOIP_FERNET_KEY`` setzen (siehe nächster Abschnitt).
 5. **Lizenz**: Das Modul braucht eine gültige Lizenz für den Produktcode ``VOIP`` (Modul
@@ -74,7 +74,7 @@ Fenster-Layouts und Designer
 ----------------------------
 
 Was im Anrufer-Fenster und im Protokoll-Popup steht, bestimmt ein Layout aus Blöcken. Administratoren
-(„WB VoIP: Administrator“) pflegen es unter Einstellungen › Technisch › WB VoIP › „Layout-Designer“ (grafisch,
+(„WB VoIP / Administrator“) pflegen es unter Einstellungen › Technisch › WB VoIP › „Layout-Designer“ (grafisch,
 mit Vorschau an einem Beispielkontakt) oder „Fenster-Layouts“ (Liste und Formular); „Designer öffnen“ im
 Formularkopf eines Layouts öffnet dieses Layout im Designer. Das Menü erscheint nur im Entwicklermodus und
 nur mit Zugang zu den Einstellungen (Recht „Administration: Einstellungen“). Kontaktfelder eines Blocks wählt
@@ -278,7 +278,7 @@ Der Reiter „Team“ im Softphone zeigt die Kollegen mit ihrem Status:
 * **klingelt**: ein Anruf klingelt gerade.
 * **abgemeldet**: Telefon nicht angemeldet oder kein Lebenszeichen mehr.
 
-Wer erscheint: aktive interne Benutzer mit Recht „WB VoIP: Benutzer“, mit Anlage und SIP-Benutzer, die mit
+Wer erscheint: aktive interne Benutzer mit Recht „WB VoIP / Benutzer“, mit Anlage und SIP-Benutzer, die mit
 dem Betrachter dieselbe Firma und dieselbe Telefonanlage haben. Der Betrachter selbst erscheint nicht.
 
 Datenschutz: Je Kollege sehen die anderen nur Name, Nebenstelle, Status und bei „telefoniert“ die Dauer. Nie

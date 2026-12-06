@@ -7,6 +7,27 @@ from .common import WbVoipCase
 @tagged('wb_voip', 'post_install', '-at_install')
 class TestRechte(WbVoipCase):
 
+    def test_gruppen_im_benutzerformular(self):
+        """User and administrator form one selection "WB VoIP" in the category Productivity."""
+        recht = self.env.ref('wb_voip.res_groups_privilege_wb_voip')
+        benutzer = self.env.ref('wb_voip.group_wb_voip_user')
+        manager = self.env.ref('wb_voip.group_wb_voip_manager')
+        self.assertEqual(recht.category_id, self.env.ref('base.module_category_productivity'))
+        self.assertEqual(benutzer.privilege_id, recht)
+        self.assertEqual(manager.privilege_id, recht)
+        self.assertEqual(manager.full_name, 'WB VoIP / Administrator')
+        # das Benutzerformular zeigt das Recht als Auswahl, die niedrigere Stufe zuerst
+        hierarchie = self.env['res.groups']._get_view_group_hierarchy()
+        self.assertEqual(hierarchie['privileges'][recht.id]['group_ids'][:2], [benutzer.id, manager.id])
+        kategorien = {k['id']: k['privilege_ids'] for k in hierarchie['categories']}
+        self.assertIn(recht.id, kategorien[recht.category_id.id])
+        # Stufen unverändert: Administrator schließt Benutzer ein, Benutzer den internen Benutzer
+        self.assertIn(benutzer, manager.implied_ids)
+        self.assertIn(self.env.ref('base.group_user'), benutzer.implied_ids)
+        self.assertTrue(self.user_manager.has_group('wb_voip.group_wb_voip_user'))
+        # die technische Gruppe der Button-Aktionen bleibt ohne Recht (nie zuweisen)
+        self.assertFalse(self.env.ref('wb_voip.group_wb_voip_button_aktion').privilege_id)
+
     def test_passwort_fuer_fremde_unsichtbar(self):
         try:
             wert = self.user_a.with_user(self.user_b).read(['wb_voip_sip_passwort'])

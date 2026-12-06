@@ -7,6 +7,7 @@ from odoo.exceptions import AccessError, UserError, ValidationError
 from odoo.tests import tagged
 from odoo.tools import mute_logger
 
+from ..models.wb_voip_layout import ERLAUBTE_ARTEN
 from .common import WbVoipCase
 
 
@@ -48,8 +49,10 @@ class TestLayout(WbVoipCase):
     def test_standard_layouts_ausgeliefert(self):
         self.assertTrue(self.std_fenster.ist_standard)
         self.assertEqual(self.std_fenster.ort, 'anrufer_fenster')
+        # Brückenmodule (z. B. wb_voip_crm) liefern eigene Blöcke dazu; hier zählt der Kern
+        kern = ERLAUBTE_ARTEN['anrufer_fenster']
         self.assertEqual(
-            self._bloecke(self.std_fenster),
+            [b for b in self._bloecke(self.std_fenster) if b[0] in kern],
             [('kontaktkopf', 0), ('buttons', 0), ('protokolle', 5), ('aufgaben', 10), ('notiz', 0)])
         self.assertEqual(self._bloecke(self.std_popup), [('kontaktkopf', 0), ('protokolle', 5)])
         self.assertTrue(self.std_popup.ist_standard)
@@ -451,7 +454,9 @@ class TestLayoutDesigner(WbVoipCase):
         layout = daten['layout']
         self.assertEqual(layout['id'], self.std_fenster.id)
         self.assertTrue(layout['ist_standard'])
-        self.assertEqual([b['art'] for b in layout['bloecke']],
+        # Brückenmodule (z. B. wb_voip_crm) liefern eigene Blöcke dazu; hier zählt der Kern
+        kern = ERLAUBTE_ARTEN['anrufer_fenster']
+        self.assertEqual([b['art'] for b in layout['bloecke'] if b['art'] in kern],
                          ['kontaktkopf', 'buttons', 'protokolle', 'aufgaben', 'notiz'])
         self.assertEqual(set(layout['bloecke'][0]),
                          {'id', 'art', 'titel', 'spalte', 'anzahl', 'text', 'feld_ids'})

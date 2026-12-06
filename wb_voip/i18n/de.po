@@ -4858,6 +4858,7 @@ msgstr "Ungespeicherte Änderungen"
 #: model:ir.model.fields,field_description:wb_voip.field_wb_voip_anruf__user_id
 #: model:ir.model.fields,field_description:wb_voip.field_wb_voip_protokoll__user_id
 #: model_terms:ir.ui.view,arch_db:wb_voip.wb_voip_protokoll_view_search
+#: model:res.groups,name:wb_voip.group_wb_voip_user
 msgid "User"
 msgstr "Benutzer"
 
@@ -4908,6 +4909,7 @@ msgstr "Mailbox"
 
 #. module: wb_voip
 #: model:ir.ui.menu,name:wb_voip.wb_voip_menu_root
+#: model:res.groups.privilege,name:wb_voip.res_groups_privilege_wb_voip
 #: model_terms:ir.ui.view,arch_db:wb_voip.wb_voip_res_config_settings_view_form
 msgid "WB VoIP"
 msgstr "WB VoIP"
@@ -4930,8 +4932,8 @@ msgstr "WB-VoIP-Lizenz"
 
 #. module: wb_voip
 #: model:res.groups,name:wb_voip.group_wb_voip_manager
-msgid "WB VoIP: Administrator"
-msgstr "WB VoIP: Administrator"
+msgid "Administrator"
+msgstr "Administrator"
 
 #. module: wb_voip
 #: model:ir.model,name:wb_voip.model_wb_voip_zuordnen
@@ -5000,11 +5002,6 @@ msgstr "WB VoIP: Team-Übersicht anzeigen"
 #: code:addons/wb_voip/tools/geheimnis.py:0
 msgid "WB VoIP: The key WB_VOIP_FERNET_KEY is missing on the server."
 msgstr "WB VoIP: Schlüssel WB_VOIP_FERNET_KEY fehlt auf dem Server."
-
-#. module: wb_voip
-#: model:res.groups,name:wb_voip.group_wb_voip_user
-msgid "WB VoIP: User"
-msgstr "WB VoIP: Benutzer"
 
 #. module: wb_voip
 #: model:ir.model,name:wb_voip.model_wb_voip_layout

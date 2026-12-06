@@ -6,7 +6,11 @@ from odoo.exceptions import AccessError
 from odoo.tests import tagged
 from odoo.tools.misc import format_amount, format_date, format_datetime, formatLang
 
+from ..models.wb_voip_layout import ERLAUBTE_ARTEN
 from .common import WbVoipCase
+
+# Blockarten des Kerns im Anrufer-Fenster; Brückenmodule (z. B. wb_voip_crm) liefern eigene dazu
+KERN_FENSTER = ERLAUBTE_ARTEN['anrufer_fenster']
 
 
 @tagged('wb_voip', 'post_install', '-at_install')
@@ -95,9 +99,10 @@ class TestLayoutKontext(WbVoipCase):
         layout = daten['layout']
         self.assertEqual(layout['id'], self.std_fenster.id)
         self.assertEqual(layout['breite'], self.std_fenster.breite)
-        self.assertEqual([b['art'] for b in layout['bloecke']],
+        kern = [b for b in layout['bloecke'] if b['art'] in KERN_FENSTER]
+        self.assertEqual([b['art'] for b in kern],
                          ['kontaktkopf', 'buttons', 'protokolle', 'aufgaben', 'notiz'])
-        for block in layout['bloecke']:
+        for block in kern:
             self.assertEqual(set(block), {'art', 'titel', 'spalte', 'anzahl', 'text', 'felder'})
             self.assertEqual(block['felder'], [])
         anzahl = {b['art']: b['anzahl'] for b in layout['bloecke']}
@@ -117,7 +122,7 @@ class TestLayoutKontext(WbVoipCase):
         layout = daten['layout']
         self.assertFalse(layout['id'])
         self.assertEqual(layout['breite'], 'normal')
-        self.assertEqual([b['art'] for b in layout['bloecke']],
+        self.assertEqual([b['art'] for b in layout['bloecke'] if b['art'] in KERN_FENSTER],
                          ['kontaktkopf', 'buttons', 'protokolle', 'aufgaben', 'notiz'])
         self.assertEqual({b['art']: b['anzahl'] for b in layout['bloecke']}['aufgaben'], 10)
         self.assertEqual(len(daten['protokolle']), 2)

@@ -19,8 +19,8 @@ Gesprächsskripte und Einwände anlegen und bearbeiten: [Anleitung Gesprächsskr
 
 ## Rechte
 
-Gruppe „WB VoIP Campaigns: Agent“ holt und wählt Leads (und schließt die VoIP-Benutzergruppe und „Verkauf ›
-Benutzer: Nur eigene Dokumente“ ein). Gruppe „WB VoIP Campaigns: Manager“ pflegt Listen, Zuordnungsgruppen, Abschlusscodes und die
+Gruppe „WB VoIP Anruflisten / Agent“ holt und wählt Leads (und schließt die VoIP-Benutzergruppe und „Verkauf ›
+Benutzer: Nur eigene Dokumente“ ein). Gruppe „WB VoIP Anruflisten / Verwalter“ pflegt Listen, Zuordnungsgruppen, Abschlusscodes und die
 Sperrliste, liest die Auswertung und schließt „Verkauf › Benutzer: Alle Dokumente“ ein; ist das Modul `sale` installiert, sehen
 Verwalter damit **alle Angebote und Aufträge**. Agenten lesen alle Einträge ihrer Listen **samt Rufnummern**; einen
 Vorgang sehen sie nur, solange sie ihn gerade bearbeiten (Bearbeitungssperre) oder für seinen Rückruf zuständig sind,

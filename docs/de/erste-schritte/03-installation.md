@@ -26,4 +26,4 @@ Die Menüs unter Einstellungen › Technisch erscheinen nur im Entwicklermodus (
 :::
 
 Beim Installieren von `wb_voip` werden die Benutzer `base.user_root` und `base.user_admin` einmalig in die Gruppe
-„WB VoIP: Administrator“ aufgenommen. Weitere Benutzer ordnet man selbst zu ([Benutzer einrichten](../module/wb_voip/05-users.md)).
+„WB VoIP / Administrator“ aufgenommen. Weitere Benutzer ordnet man selbst zu ([Benutzer einrichten](../module/wb_voip/05-users.md)).

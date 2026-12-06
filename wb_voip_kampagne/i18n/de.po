@@ -79,6 +79,7 @@ msgstr "Hinzugefügt am"
 #: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_buchung__user_id
 #: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_statistik__agent_id
 #: model_terms:ir.ui.view,arch_db:wb_voip_kampagne.statistik_view_search
+#: model:res.groups,name:wb_voip_kampagne.group_agent
 msgid "Agent"
 msgstr "Agent"
 
@@ -1839,14 +1840,14 @@ msgid "Voicemail"
 msgstr "Mailbox"
 
 #. module: wb_voip_kampagne
-#: model:res.groups,name:wb_voip_kampagne.group_agent
-msgid "WB VoIP Campaigns: Agent"
-msgstr "WB VoIP Anruflisten: Agent"
+#: model:res.groups,name:wb_voip_kampagne.group_manager
+msgid "Manager"
+msgstr "Verwalter"
 
 #. module: wb_voip_kampagne
-#: model:res.groups,name:wb_voip_kampagne.group_manager
-msgid "WB VoIP Campaigns: Manager"
-msgstr "WB VoIP Anruflisten: Verwalter"
+#: model:res.groups.privilege,name:wb_voip_kampagne.res_groups_privilege_kampagne
+msgid "WB VoIP Campaigns"
+msgstr "WB VoIP Anruflisten"
 
 #. module: wb_voip_kampagne
 #: model:ir.actions.server,name:wb_voip_kampagne.cron_nachweis_loeschen_ir_actions_server

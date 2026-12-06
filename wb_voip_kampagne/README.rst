@@ -132,12 +132,12 @@ receives an activity "New lead from <agent>" with a fixed text; the note of the 
 Rights
 ------
 
-* Group "WB VoIP Campaigns: Agent" fetches and calls leads and implies the WB VoIP user group and the sales
+* Group "WB VoIP Campaigns / Agent" fetches and calls leads and implies the WB VoIP user group and the sales
   group "Sales › User: Own Documents Only". Agents can read all entries of their lists, including the numbers, but
   not the do-not-call list or the waiting times of numbers. They see an
   opportunity only while they hold the edit lock or are responsible for its callback (plus what the CRM
   record rules allow anyway, e.g. opportunities without a salesperson).
-* Group "WB VoIP Campaigns: Manager" maintains lists, groups, closing codes and the do-not-call list, reads the
+* Group "WB VoIP Campaigns / Manager" maintains lists, groups, closing codes and the do-not-call list, reads the
   statistics and implies "Sales › User: All Documents" (all leads). With ``sale`` installed this means managers see all quotations
   and orders as well.
 * Lists are separated per company; a lead without a company that appears in the lists of several companies is

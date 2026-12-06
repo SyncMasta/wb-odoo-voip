@@ -82,6 +82,7 @@ msgstr ""
 #: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_buchung__user_id
 #: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_statistik__agent_id
 #: model_terms:ir.ui.view,arch_db:wb_voip_kampagne.statistik_view_search
+#: model:res.groups,name:wb_voip_kampagne.group_agent
 msgid "Agent"
 msgstr ""
 
@@ -1881,13 +1882,13 @@ msgid "Voicemail"
 msgstr ""
 
 #. module: wb_voip_kampagne
-#: model:res.groups,name:wb_voip_kampagne.group_agent
-msgid "WB VoIP Campaigns: Agent"
+#: model:res.groups,name:wb_voip_kampagne.group_manager
+msgid "Manager"
 msgstr ""
 
 #. module: wb_voip_kampagne
-#: model:res.groups,name:wb_voip_kampagne.group_manager
-msgid "WB VoIP Campaigns: Manager"
+#: model:res.groups.privilege,name:wb_voip_kampagne.res_groups_privilege_kampagne
+msgid "WB VoIP Campaigns"
 msgstr ""
 
 #. module: wb_voip_kampagne

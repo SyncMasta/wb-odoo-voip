@@ -6,6 +6,7 @@ from odoo.exceptions import AccessError, UserError, ValidationError
 from odoo.fields import Domain
 from odoo.tests import tagged
 
+from ..models.wb_voip_layout import ERLAUBTE_ARTEN
 from .common import WbVoipCase
 
 NUMMER = '+49 170 2223334'
@@ -307,8 +308,11 @@ class TestHooks(WbVoipCase):
 
     def test_block_daten_standard_ohne_schluessel(self):
         anruf, _daten = self._beginnen()
+        # nur die Blöcke des Kerns; Brückenmodule (z. B. wb_voip_crm) liefern eigene mit Daten dazu
+        kern = ERLAUBTE_ARTEN['anrufer_fenster']
         for block in anruf.wb_voip_kontext()['layout']['bloecke']:
-            self.assertNotIn('daten', block)
+            if block['art'] in kern:
+                self.assertNotIn('daten', block)
 
     def test_block_daten_hook(self):
         layout = self.Layout.create({'name': 'Mit Daten', 'ort': 'anrufer_fenster', 'sequence': 1})

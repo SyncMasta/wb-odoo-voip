@@ -9,7 +9,7 @@ conversation and write the result back to the opportunity. Requires ``wb_voip_cr
 Rights
 ------
 
-Group "WB VoIP Scripts: Editor" (``wb_voip_skript.group_editor``) may maintain scripts and implies the
+Group "WB VoIP Scripts / Editor" (``wb_voip_skript.group_editor``) may maintain scripts and implies the
 WB VoIP user group.
 
 Script runs are visible only to the agent who made them, editors included: nobody gets a list of other

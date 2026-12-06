@@ -1,6 +1,6 @@
 {
     'name': 'WB VoIP CRM',
-    'version': '19.0.2.2.0',
+    'version': '19.0.2.3.0',
     'category': 'Productivity/VoIP',
     'summary': 'Calls and call logs on the CRM opportunity',
     'description': """
@@ -31,4 +31,5 @@ the opportunity shows its calls and call logs.
     'installable': True,
     'application': False,
     'auto_install': True,
+    'post_init_hook': '_wb_voip_crm_post_init',
 }

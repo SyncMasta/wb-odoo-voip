@@ -18,8 +18,8 @@ Creating and editing call scripts and objections: [script guide](../wb_voip_skri
 
 ## Rights
 
-Group "WB VoIP Campaigns: Agent" fetches and dials leads (and implies the VoIP user group and "Sales › User:
-Own Documents Only"). Group "WB VoIP Campaigns: Manager" maintains lists, assignment groups, closing codes and the
+Group "WB VoIP Campaigns / Agent" fetches and dials leads (and implies the VoIP user group and "Sales › User:
+Own Documents Only"). Group "WB VoIP Campaigns / Manager" maintains lists, assignment groups, closing codes and the
 do-not-call list, reads the statistics and implies "Sales › User: All Documents"; with `sale` installed managers therefore see
 **all quotations and orders**. Agents read all entries of their lists **including the phone numbers**; they see an
 opportunity only while they are working on it (edit lock) or are responsible for its callback, plus whatever the CRM rules
