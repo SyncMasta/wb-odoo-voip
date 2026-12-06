@@ -29,6 +29,18 @@ am richtigen Datensatz.
 > Team-Übersicht ist standardmäßig an (seit 19.0.4.5.0 auch für vorhandene Firmen; vor dem Produktiveinsatz prüfen,
 > siehe Team).
 
+> **Update 19.0.10.3.0 (`wb_voip`; `wb_voip_asterisk` 19.0.1.0.2, neu `wb_voip_transkript` 19.0.1.1.0 und
+> `wb_voip_transkript_crm` 19.0.1.0.0): Grundlage für die Gesprächsaufnahme.** Keine Migration, keine Datenänderung.
+>
+> - Der Kern kennt den Lizenzcode `VTRS` (WB VoIP Transcripts) für die Benutzergrenze und den Hinweis beim Anlegen von
+>   Benutzern.
+> - Das Softphone ruft vor Rückfrage, zweiter Leitung, Konferenz und Übergabe registrierte Haken auf (eine laufende
+>   Aufnahme stoppt so, bevor ein Dritter hörbar wird); Fehler eines Hakens werden protokolliert und halten das Telefon
+>   nicht auf.
+> - Die Netzprüfung für ausgehende Verbindungen (Loopback, Link-local, reservierte Adressen) liegt jetzt in
+>   `wb_voip.tools.netz`; `wb_voip_asterisk` nutzt sie von dort, deshalb `wb_voip` und `wb_voip_asterisk` zusammen
+>   aktualisieren.
+
 > **Update 19.0.10.2.0 (`wb_voip`; `wb_voip_crm` 19.0.2.3.0, `wb_voip_skript` 19.0.1.2.1, `wb_voip_kampagne`
 > 19.0.1.1.1): Rechte im Benutzerformular und Vorgänge im Anrufer-Fenster.** `wb_voip` und `wb_voip_crm` zusammen
 > aktualisieren (`wb_voip_crm` braucht den neuen Kern).

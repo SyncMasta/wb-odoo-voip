@@ -12,6 +12,8 @@ summarised by a configurable provider and stores the result at the call log.
     'author': 'WISSEN BERATUNG (Tobias Wissen)',
     'website': 'https://www.wissen-beratung.de',
     'license': 'OPL-1',
+    # braucht wb_voip ab 19.0.10.3.0 (Lizenzcode VTRS, Haken vor Mehrparteien, Netzprüfung wb_voip.tools.netz);
+    # Odoo prüft keine Versionen
     'depends': ['wb_voip', 'wb_license_client'],
     'data': [
         'security/wb_voip_transkript_security.xml',
