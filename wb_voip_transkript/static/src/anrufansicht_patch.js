@@ -1,6 +1,6 @@
 import { useEffect, useState } from "@odoo/owl";
 import { _t } from "@web/core/l10n/translation";
-import { useService } from "@web/core/utils/hooks";
+import { useBus, useService } from "@web/core/utils/hooks";
 import { patch } from "@web/core/utils/patch";
 import { session } from "@web/session";
 
@@ -35,6 +35,13 @@ patch(Anrufansicht.prototype, {
                 Boolean(this.state.konferenz),
             ]
         );
+        // Der Client setzt „läuft“ vor der Meldung an den Server; erst danach erlaubt der Server die
+        // Aufnahme. Deshalb nach „wb_voip_angenommen“ den Status noch einmal holen.
+        useBus(this.telefon.bus, "anruf-angenommen", ({ detail }) => {
+            if (detail?.anrufId === this.state.anruf?.id && this.state.anruf?.zustand === "laeuft") {
+                this._aufnahmeStatusLaden(detail.anrufId);
+            }
+        });
     },
 
     async _aufnahmeStatusLaden(id) {
@@ -55,7 +62,7 @@ patch(Anrufansicht.prototype, {
         return status;
     },
 
-    /** Anruf dieser Ansicht für die Anzeige (undefined ohne Anruf). */
+    /** Anruf dieser Ansicht für die Anzeige (0 ohne Anruf oder vor der ID vom Server). */
     get aufnahmeAnrufId() {
         // Vor der Antwort des Servers hat der Anruf noch keine ID (null): 0 passt zu keiner Aufnahme
         return this.state.anruf?.id || 0;
