@@ -246,7 +246,25 @@ class TestZusammenfasser(TranskriptCase):
 
     # --- Anfragen je Anbieter ---
 
+    def test_claude_standard_eu(self):
+        # Spec 8.3: ohne ausdrückliche Wahl läuft Claude über die EU-Route, nie über die globale API
+        self.assertEqual(self.claude.claude_region, 'bedrock_eu')
+        neu = self.env['wb.voip.transkript.anbieter'].create({
+            'name': 'Claude neu', 'art': 'zusammenfassung', 'company_id': self.firma.id, 'code': 'claude',
+            'modell': 'anthropic.claude-sonnet-5-5'})
+        self.assertEqual(neu.claude_region, 'bedrock_eu')
+        # auch ein leerer Wert (alte Daten, RPC) fällt auf die EU-Route zurück
+        self.env.cr.execute("UPDATE wb_voip_transkript_anbieter SET claude_region = NULL WHERE id = %s", [neu.id])
+        neu.invalidate_recordset()
+        neu.api_key = SCHLUESSEL
+        self._post(MODUL_CLAUDE, [_claude(GUELTIG)])
+        self.env[CLAUDE]._zusammenfassen(neu, TEXT, KONTEXT)
+        self.assertEqual(self.aufrufe[0]['url'], 'https://bedrock-mantle.eu-central-1.api.aws/anthropic/v1/messages')
+        self.assertNotIn('x-api-key', self.aufrufe[0]['headers'])
+
     def test_claude_header(self):
+        # Anthropic-API direkt nur auf ausdrücklichen Wunsch
+        self.claude.claude_region = 'anthropic'
         self._post(MODUL_CLAUDE, [_claude(GUELTIG)])
         self.env[CLAUDE]._zusammenfassen(self.claude, TEXT, KONTEXT)
         aufruf = self.aufrufe[0]
@@ -368,7 +386,8 @@ class TestZusammenfasser(TranskriptCase):
         self._post(MODUL_CLAUDE, [_claude(text='OK')])
         text = self.env[CLAUDE]._verbindung_testen(self.claude)
         self.assertNotIn(SCHLUESSEL, text)
-        self.assertEqual(self.aufrufe[0]['url'], 'https://api.anthropic.com/v1/messages')
+        # Standardroute EU (Spec 8.3)
+        self.assertEqual(self.aufrufe[0]['url'], 'https://bedrock-mantle.eu-central-1.api.aws/anthropic/v1/messages')
         self.assertEqual(self.aufrufe[0]['timeout'], (5, 30))
         self.assertEqual(self.aufrufe[0]['json']['model'], 'claude-sonnet-5-5')
 

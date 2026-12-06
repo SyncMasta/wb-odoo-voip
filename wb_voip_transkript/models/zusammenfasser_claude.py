@@ -3,9 +3,11 @@
 Raw HTTP through ``requests`` (no SDK: the module adds no packages). Routes by
 ``wb.voip.transkript.anbieter.claude_region``:
 
-- ``anthropic``: ``https://api.anthropic.com/v1/messages``, header ``x-api-key`` (no EU option).
-- ``bedrock_eu``: Messages API of Amazon Bedrock in Frankfurt (``bedrock-mantle``), long-term
-  Bedrock API key as ``Authorization: Bearer``; the model ID carries the ``anthropic.`` prefix.
+- ``bedrock_eu`` (default, spec 8.3): Messages API of Amazon Bedrock in Frankfurt
+  (``bedrock-mantle``), long-term Bedrock API key as ``Authorization: Bearer``; the model ID carries
+  the ``anthropic.`` prefix.
+- ``anthropic``: ``https://api.anthropic.com/v1/messages``, header ``x-api-key`` (no EU option; only
+  on the customer's explicit choice).
 - ``vertex_eu``: selectable but not available in this version (needs Google OAuth tokens).
 
 The answer is constrained with ``output_config.format`` (JSON schema) and checked again against the
@@ -56,15 +58,20 @@ class WbVoipTranskriptAnbieterClaude(models.Model):
         [(REGION_ANTHROPIC, 'Anthropic API (global/US)'),
          (REGION_BEDROCK_EU, 'AWS Bedrock Frankfurt (EU)'),
          (REGION_VERTEX_EU, 'Google Vertex EU (not available in this version)')],
-        string='Claude route', default=REGION_ANTHROPIC,
-        help='Where Claude runs. AWS Bedrock needs a long-term Bedrock API key and a model ID with the '
-             'prefix "anthropic.". Google Vertex needs OAuth and is not available yet.')
+        string='Claude route', default=REGION_BEDROCK_EU,
+        help='Where Claude runs. Default is AWS Bedrock Frankfurt (EU); choose the Anthropic API '
+             '(outside the EU) only on purpose. AWS Bedrock needs a long-term Bedrock API key and a '
+             'model ID with the prefix "anthropic.". Google Vertex needs OAuth and is not available yet.')
 
     def _adapter_modell(self):
         return dict(super()._adapter_modell(), **{CODE: 'wb.voip.zusammenfassung.adapter.claude'})
 
     def _codes_mit_modell_pflicht(self):
         return super()._codes_mit_modell_pflicht() | {CODE}
+
+    def _ziel_felder(self):
+        # die Route entscheidet, wohin der Schlüssel geht (Anthropic oder AWS)
+        return super()._ziel_felder() | {'claude_region'}
 
 
 class WbVoipZusammenfassungAdapterClaude(models.AbstractModel):
@@ -80,7 +87,8 @@ class WbVoipZusammenfassungAdapterClaude(models.AbstractModel):
         Vertex is not available: ``UserError`` for the connection test (``pruefung``), else
         ``TranskriptFehler`` (dauerhaft).
         """
-        region = anbieter.claude_region or REGION_ANTHROPIC
+        # ohne Angabe die EU-Route, nie stillschweigend die globale API (Spec 8.3)
+        region = anbieter.claude_region or REGION_BEDROCK_EU
         if region == REGION_VERTEX_EU:
             if pruefung:
                 raise UserError(self.env._(

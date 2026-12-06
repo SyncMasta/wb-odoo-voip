@@ -250,6 +250,62 @@ class TestEinstellungen(TranskriptCase):
             self.anbieter.with_user(self.user_tm).read(['api_key'])
         self.assertFalse(self._param())
 
+    def test_ziel_aendern_ohne_systemrecht_entfernt_schluessel(self):
+        # I-1: Ein Transkript-Manager ohne Systemrecht leitet das Ziel um und testet die Verbindung;
+        # der vom Administrator hinterlegte Schlüssel darf dabei nie hinausgehen
+        self._lizenz_vtrs()
+        Anbieter = self.env['wb.voip.transkript.anbieter']
+        anbieter = Anbieter.create({'name': 'Mistral', 'art': 'transkription', 'code': 'voxtral'})
+        anbieter.api_key = 'sk-geheim-123'
+        anbieter._webhook_token_speichern('webhook-geheim')
+        anbieter._webhook_angemeldet_setzen()
+        als_tm = anbieter.with_user(self.user_tm).with_context(lang='en_US')
+        # unveränderter Wert ist keine Zieländerung
+        als_tm.write({'code': 'voxtral', 'name': 'Mistral EU'})
+        self.assertTrue(anbieter.api_key_gesetzt)
+        self.assertEqual(anbieter._webhook_token(), 'webhook-geheim')
+        aufrufe = []
+
+        def anfrage(methode, basis_url, pfad, timeout=None, headers=None, **kwargs):
+            aufrufe.append((basis_url, dict(headers or {})))
+            return SimpleNamespace(status_code=200, json=lambda: {'data': []}, headers={}, text='')
+
+        with patch('odoo.addons.wb_voip_transkript.models.adapter_whisper._anfrage', side_effect=anfrage), \
+                self.assertLogs('odoo.addons.wb_voip_transkript.models.anbieter', 'WARNING') as protokoll:
+            als_tm.write({'code': 'whisper', 'basis_url': 'https://angreifer.example'})
+            self.assertFalse(anbieter.api_key_gesetzt)
+            self.assertFalse(self._param(anbieter))
+            self.assertIsNone(anbieter._webhook_token())
+            self.assertFalse(anbieter._webhook_angemeldet())
+            als_tm.action_verbindung_testen()
+        for _url, kopf in aufrufe:
+            self.assertNotIn('sk-geheim-123', str(kopf))
+        self.assertNotIn('sk-geheim-123', '\n'.join(protokoll.output))
+        # auch Region und Claude-Route sind Ziele
+        for werte in ({'region': 'EU'}, {'basis_url': 'https://anders.example'}):
+            with self.subTest(werte=werte):
+                anbieter.write({'code': 'voxtral', 'basis_url': False, 'region': False})
+                anbieter.api_key = 'sk-geheim-123'
+                with self.assertLogs('odoo.addons.wb_voip_transkript.models.anbieter', 'WARNING'):
+                    als_tm.write(werte)
+                self.assertFalse(anbieter.api_key_gesetzt)
+        claude = Anbieter.create({'name': 'Claude', 'art': 'zusammenfassung', 'code': 'claude',
+                                  'modell': 'anthropic.claude-sonnet-5-5'})
+        claude.api_key = 'sk-geheim-123'
+        with self.assertLogs('odoo.addons.wb_voip_transkript.models.anbieter', 'WARNING'):
+            claude.with_user(self.user_tm).write({'claude_region': 'anthropic'})
+        self.assertFalse(claude.api_key_gesetzt)
+
+    def test_ziel_aendern_als_administrator_behaelt_schluessel(self):
+        anbieter = self.env['wb.voip.transkript.anbieter'].create({
+            'name': 'Mistral', 'art': 'transkription', 'code': 'voxtral'})
+        anbieter.api_key = 'sk-geheim-123'
+        # Administrator (Systemrecht) und Server dürfen das Ziel ändern, der Schlüssel bleibt
+        anbieter.with_user(self.env.ref('base.user_admin')).write({'region': 'EU'})
+        anbieter.write({'code': 'whisper', 'basis_url': 'https://whisper.example'})
+        self.assertTrue(anbieter.api_key_gesetzt)
+        self.assertEqual(anbieter._api_key(), 'sk-geheim-123')
+
     def test_api_key_ohne_fernet(self):
         umgebung = {k: v for k, v in os.environ.items() if k != 'WB_VOIP_FERNET_KEY'}
         with patch.dict(os.environ, umgebung, clear=True):

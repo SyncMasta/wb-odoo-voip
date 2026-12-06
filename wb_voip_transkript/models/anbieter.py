@@ -163,6 +163,54 @@ class WbVoipTranskriptAnbieter(models.Model):
         self.env['ir.config_parameter'].sudo().set_param(
             WEBHOOK_ANGEMELDET_PARAMETER % self.id, '1' if angemeldet else False)
 
+    # --- Ziel ändern ohne Systemrecht ---
+
+    def _ziel_felder(self):
+        """Return the fields that decide where requests (with the stored key) go; adapters with
+        further such fields extend it."""
+        return {'code', 'basis_url', 'region'}
+
+    def write(self, vals):
+        # Ein Transkript-Manager ohne Systemrecht darf Anbieter pflegen, aber den vom Administrator
+        # hinterlegten Schlüssel nie an ein anderes Ziel schicken (Verbindungstest, Aufträge). Ändert
+        # er das Ziel, verfallen Schlüssel und Webhook-Token; der Administrator trägt den Schlüssel
+        # neu ein. So bleibt die Maske für Manager benutzbar (statt AccessError).
+        ziel_felder = self._ziel_felder() & set(vals)
+        betroffen = self.browse()
+        if ziel_felder and not (self.env.su or self.env.user._is_system()):
+            betroffen = self.filtered(lambda anbieter: anbieter._geheimnisse_vorhanden() and any(
+                (anbieter[feld] or False) != (vals[feld] or False) for feld in ziel_felder))
+        ergebnis = super().write(vals)
+        if betroffen:
+            betroffen._geheimnisse_entfernen()
+            # nur Kennungen, nie Werte
+            _logger.warning("[wb_voip_transkript] Ziel von Anbieter %s durch Benutzer %s geändert: "
+                            "API-Schlüssel und Webhook-Token entfernt", betroffen.ids, self.env.uid)
+        return ergebnis
+
+    def _geheimnis_parameter(self):
+        """Return the names of the system parameters with secrets or webhook state of these
+        providers."""
+        namen = []
+        for anbieter in self:
+            namen += [anbieter._api_key_parameter(), anbieter._webhook_parameter(),
+                      WEBHOOK_ANGEMELDET_PARAMETER % anbieter.id]
+        return namen
+
+    def _geheimnisse_vorhanden(self):
+        """Return True if an API key or a webhook token is stored for this provider."""
+        self.ensure_one()
+        # sudo: nur ob ein Wert besteht, nie der Wert
+        return bool(self.env['ir.config_parameter'].sudo().search_count([
+            ('key', 'in', [self._api_key_parameter(), self._webhook_parameter()]), ('value', '!=', False)],
+            limit=1))
+
+    def _geheimnisse_entfernen(self):
+        """Delete the stored API key, webhook token and webhook state of these providers."""
+        # sudo: Systemparameter; Aufrufer ist write() nach einer Zieländerung (schränkt nur ein)
+        self.env['ir.config_parameter'].sudo().search([('key', 'in', self._geheimnis_parameter())]).unlink()
+        self.invalidate_recordset(['api_key_gesetzt', 'api_key_hinterlegt_am'])
+
     def unlink(self):
         schluessel = [anbieter._api_key_parameter() for anbieter in self]
         schluessel += [anbieter._webhook_parameter() for anbieter in self]
