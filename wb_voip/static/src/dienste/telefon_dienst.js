@@ -280,6 +280,8 @@ export class TelefonDienst {
         this._iceTimer = null;
         this._iceLaeuft = false;
         this._iceWiederholung = false; // nach einem Fehler wartet ein neuer Versuch (10 min)
+        // Haken vor Rückfrage, zweiter Leitung, Konferenz und Übergabe (siehe vorMehrparteien)
+        this._vorMehrparteienHaken = new Set();
 
         this._kanalVerbinden();
         // Tab wird geschlossen, neu geladen oder in den bfcache gelegt: sofort an der Anlage
@@ -1502,6 +1504,63 @@ export class TelefonDienst {
         return this._aktiv && this._aktiv.angenommen && !this._aktiv.beendet ? this._aktiv : null;
     }
 
+    /**
+     * Registers ``haken(grund)`` (may be async). The service awaits every hook before a third
+     * party could become audible: consult call and second line (``zweite_leitung``), conference
+     * (``konferenz``) and transfer (``uebergabe``) – before hold, ``replaceTrack`` or REFER.
+     * Errors of a hook are ignored; a hook must not block the phone for long.
+     *
+     * @param {(grund: string) => (void|Promise<void>)} haken
+     * @returns {() => void} removes the hook again
+     */
+    vorMehrparteien(haken) {
+        this._vorMehrparteienHaken.add(haken);
+        return () => this._vorMehrparteienHaken.delete(haken);
+    }
+
+    /**
+     * Führt die Haken nacheinander aus. Ohne Haken kommt ``null`` zurück, damit der Ablauf ohne
+     * zusätzlichen Takt weiterläuft (Aufrufer warten nur auf ein Versprechen).
+     */
+    _vorMehrparteien(grund) {
+        if (!this._vorMehrparteienHaken.size) {
+            return null;
+        }
+        return (async () => {
+            for (const haken of [...this._vorMehrparteienHaken]) {
+                try {
+                    await haken(grund);
+                } catch (fehler) {
+                    // ein fehlerhafter Haken darf Rückfrage, Konferenz und Übergabe nicht verhindern;
+                    // geloggt werden nur Anlass und Fehlertyp (keine Nummern, keine Inhalte)
+                    console.error(
+                        `wb_voip: Haken vor Mehrparteien fehlgeschlagen (${grund}): ${fehler?.name || "Error"}`
+                    );
+                }
+            }
+        })();
+    }
+
+    /**
+     * Audio of the running call ``anrufId`` if it is the only line (answered, not held, no second
+     * line, no conference): ``{sender, empfang, mikrofon}`` as in ``konferenzMedien``, else null.
+     */
+    laufendeMedien(anrufId) {
+        const kontext = this._laufend();
+        if (
+            !kontext ||
+            kontext.anruf.id !== anrufId ||
+            kontext.anruf.gehalten ||
+            this._gehalten ||
+            this._klopfend ||
+            this._konferenz ||
+            this._verbindet
+        ) {
+            return null;
+        }
+        return kontext.sitzung.konferenzMedien?.() || null;
+    }
+
     async annehmen() {
         if (this._klopfend) {
             return this._klopfendAnnehmen(this._klopfend);
@@ -1521,6 +1580,10 @@ export class TelefonDienst {
     /** Nimmt den wartenden Anruf an; das laufende Gespräch wird vorher gehalten. */
     async _klopfendAnnehmen(wartend) {
         this.klaenge.anklopfen(false);
+        const vorher = this._vorMehrparteien("zweite_leitung");
+        if (vorher) {
+            await vorher;
+        }
         const laufend = this._laufend();
         if (laufend && !laufend.anruf.gehalten) {
             try {
@@ -1664,8 +1727,9 @@ export class TelefonDienst {
     /**
      * Rückfrage: hält die aktive Leitung und wählt ``nummer`` als neue aktive Leitung.
      * Endet die Rückfrage von selbst, kommt die gehaltene Leitung automatisch zurück.
+     * ``grund``: Anlass für die Haken ``vorMehrparteien`` (Konferenz und Übergabe geben ihren an).
      */
-    async rueckfrage(nummer) {
+    async rueckfrage(nummer, { grund = "zweite_leitung" } = {}) {
         const kontext = this._laufend();
         const ziel = waehlbar(nummer, this._waehlOptionen);
         if (!kontext) {
@@ -1686,6 +1750,10 @@ export class TelefonDienst {
         }
         this._rueckfrageLaeuft = true;
         try {
+            const vorher = this._vorMehrparteien(grund);
+            if (vorher) {
+                await vorher;
+            }
             if (!kontext.anruf.gehalten) {
                 await kontext.sitzung.hold();
                 kontext.anruf.gehalten = true;
@@ -1756,7 +1824,7 @@ export class TelefonDienst {
         if (this._uebergabe) {
             return { ok: false, hinweis: _t("A transfer is already waiting for an answer.") };
         }
-        if (!(await this.rueckfrage(nummer))) {
+        if (!(await this.rueckfrage(nummer, { grund: "uebergabe" }))) {
             return { ok: false, hinweis: this.state.fehler || _t("Consult call not possible.") };
         }
         const ms = Number.isFinite(wartezeit) ? wartezeit : this.uebergabeWartezeitMs;
@@ -1960,6 +2028,14 @@ export class TelefonDienst {
             this.state.fehler = _t("Connecting is possible only once the consult call has been answered.");
             return false;
         }
+        const vorher = this._vorMehrparteien("uebergabe");
+        if (vorher) {
+            await vorher;
+            // während der Haken kann sich alles geändert haben
+            if (this._verbindet || this._konferenz || aktiv.beendet || gehalten.beendet) {
+                return false;
+            }
+        }
         const verbinden = { aktiv, gehalten, beideBeendet: null };
         // erfüllt, sobald die Anlage beide Dialoge beendet hat (BYE vor dem NOTIFY) oder der
         // Dienst abbricht; dann wird nicht länger auf das REFER gewartet
@@ -2013,7 +2089,7 @@ export class TelefonDienst {
      */
     async konferenz(nummer) {
         if (nummer !== undefined && nummer !== null) {
-            const ok = await this.rueckfrage(nummer);
+            const ok = await this.rueckfrage(nummer, { grund: "konferenz" });
             if (ok && this._aktiv) {
                 this._aktiv.konferenzNachAnnahme = true;
             }
@@ -2058,10 +2134,15 @@ export class TelefonDienst {
         this._konferenz = konferenz;
         this.state.fehler = null;
         try {
+            // Haken (z. B. Aufnahme stoppen) vor allem, was Ton der zweiten Leitung hörbar macht
+            const vorher = this._vorMehrparteien("konferenz");
+            if (vorher) {
+                await vorher;
+            }
             // Die gehaltene Leitung kommt vor dem Mischen aus dem Halten. Bei der Team-Konferenz
             // (konferenz(nummer)) ist das der Kunde: Er wird kurz vor dem Mischen fortgesetzt und
             // hört bis dahin nur das eigene Mikrofon, den Kollegen erst mit der Mischung.
-            if (gehalten.anruf.gehalten) {
+            if (this._konferenz === konferenz && gehalten.anruf.gehalten) {
                 // endet die aktive Leitung währenddessen, holt _beenden nicht noch einmal zurück
                 konferenz.unholdLaeuft = true;
                 await gehalten.sitzung.unhold();
@@ -2254,6 +2335,13 @@ export class TelefonDienst {
         const ziel = waehlbar(nummer, this._waehlOptionen);
         if (!kontext || !ziel || this._verbindet || this._konferenz) {
             return false;
+        }
+        const vorher = this._vorMehrparteien("uebergabe");
+        if (vorher) {
+            await vorher;
+            if (kontext.beendet) {
+                return false;
+            }
         }
         let refer;
         try {

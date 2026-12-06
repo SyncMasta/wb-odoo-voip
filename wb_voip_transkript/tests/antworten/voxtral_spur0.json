@@ -1,0 +1,10 @@
+{
+  "model": "voxtral-mini-transcribe-3",
+  "text": "Guten Tag hier Muster Wie kann ich helfen",
+  "language": "de",
+  "segments": [
+    {"type": "transcription_segment", "text": "Guten Tag hier Muster", "start": 0.0, "end": 2.4, "speaker_id": null},
+    {"type": "transcription_segment", "text": "Wie kann ich helfen", "start": 5.0, "end": 6.5, "speaker_id": null}
+  ],
+  "usage": {"prompt_audio_seconds": 7, "prompt_tokens": 10, "total_tokens": 20}
+}

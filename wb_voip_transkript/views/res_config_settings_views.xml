@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Auch in den allgemeinen Einstellungen im Bereich WB VoIP (Administratoren mit Transkript-Rolle) -->
+    <record id="res_config_settings_view_form_transkript" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.wb_voip_transkript</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="wb_voip.wb_voip_res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//block[@name='wb_voip_block']" position="after">
+                <block title="Transcripts" name="wb_voip_transkript_block"
+                       groups="wb_voip_transkript.group_wb_voip_transkript_manager">
+                    <setting string="Data processing agreement"
+                             help="A data processing agreement (Art. 28 GDPR) with the transcription provider exists.">
+                        <field name="wb_voip_transkript_avv_bestaetigt"/>
+                        <div class="text-muted" invisible="not wb_voip_transkript_avv_am">
+                            <field name="wb_voip_transkript_avv_am" class="oe_inline"/>,
+                            <field name="wb_voip_transkript_avv_user_id" class="oe_inline"/>
+                        </div>
+                    </setting>
+                    <setting string="Data protection impact assessment"
+                             help="A data protection impact assessment (Art. 35 GDPR) for call recording has been carried out.">
+                        <field name="wb_voip_transkript_dsfa_bestaetigt"/>
+                        <div class="text-muted" invisible="not wb_voip_transkript_dsfa_am">
+                            <field name="wb_voip_transkript_dsfa_am" class="oe_inline"/>,
+                            <field name="wb_voip_transkript_dsfa_user_id" class="oe_inline"/>
+                        </div>
+                    </setting>
+                    <setting string="Works council" help="Works agreement concluded, or no works council.">
+                        <field name="wb_voip_transkript_betriebsrat"/>
+                        <div class="text-muted" invisible="not wb_voip_transkript_betriebsrat_am">
+                            <field name="wb_voip_transkript_betriebsrat_am" class="oe_inline"/>,
+                            <field name="wb_voip_transkript_betriebsrat_user_id" class="oe_inline"/>
+                        </div>
+                    </setting>
+                    <setting string="Privacy notice URL" help="https address the announcement refers to.">
+                        <field name="wb_voip_transkript_datenschutz_url" placeholder="https://"/>
+                    </setting>
+                    <setting string="Announcement"
+                             help="Every change raises the version stored with each consent record. Placeholders: {company}, {privacy_url}.">
+                        <field name="wb_voip_transkript_ansage_text"/>
+                        <div class="text-muted">
+                            Version <field name="wb_voip_transkript_ansage_fassung" class="oe_inline"/>
+                        </div>
+                        <field name="wb_voip_transkript_ansage_audio"/>
+                    </setting>
+                    <setting string="Special categories of data"
+                             help="E.g. health data (Art. 9 GDPR): the announcement then asks for explicit consent.">
+                        <field name="wb_voip_transkript_besondere_kategorien"/>
+                    </setting>
+                    <setting string="Default providers">
+                        <field name="wb_voip_transkript_anbieter_id" options="{'no_create': True}"/>
+                        <field name="wb_voip_transkript_zusammenfasser_id" options="{'no_create': True}"/>
+                    </setting>
+                    <setting string="Create tasks automatically"
+                             help="Off: tasks found in the call are only suggested and the user picks them.">
+                        <field name="wb_voip_transkript_aufgaben_automatisch"/>
+                    </setting>
+                    <setting string="Limits and retention"
+                             help="Maximum recording length (minutes), deletion of the audio (hours, at most 72) and retention of transcripts (months, 0 = never delete).">
+                        <field name="wb_voip_transkript_max_dauer_min"/>
+                        <field name="wb_voip_transkript_ton_frist_h"/>
+                        <field name="wb_voip_transkript_aufbewahrung_monate"/>
+                    </setting>
+                    <setting string="Vocabulary" help="Technical terms and names, one per line.">
+                        <field name="wb_voip_transkript_woerterbuch"/>
+                    </setting>
+                </block>
+            </xpath>
+        </field>
+    </record>
+</odoo>

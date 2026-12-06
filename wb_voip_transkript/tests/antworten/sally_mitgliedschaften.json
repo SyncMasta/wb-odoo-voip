@@ -1,0 +1,16 @@
+[
+  {
+    "directoryId": "a1000000-0000-4000-8000-000000000001",
+    "directoryName": "Beispiel Firma",
+    "roleId": "a1000000-0000-4000-8000-0000000000a1",
+    "licenseId": "a1000000-0000-4000-8000-0000000000b1",
+    "isBlocked": false
+  },
+  {
+    "directoryId": "a1000000-0000-4000-8000-000000000009",
+    "directoryName": "Gesperrte Firma",
+    "roleId": "a1000000-0000-4000-8000-0000000000a1",
+    "licenseId": "a1000000-0000-4000-8000-0000000000b1",
+    "isBlocked": true
+  }
+]

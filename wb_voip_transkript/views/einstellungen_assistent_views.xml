@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Transkript-Einstellungen der aktuellen Firma für Transkript-Manager (ohne Zugang zu den
+         allgemeinen Einstellungen und ohne Schreibrecht an der Firma) -->
+    <record id="einstellungen_assistent_view_form" model="ir.ui.view">
+        <field name="name">wb.voip.transkript.einstellungen.assistent.form</field>
+        <field name="model">wb.voip.transkript.einstellungen.assistent</field>
+        <field name="arch" type="xml">
+            <form string="Transcript settings">
+                <sheet>
+                    <group>
+                        <field name="company_id" groups="base.group_multi_company" force_save="1"/>
+                    </group>
+                    <group string="Mandatory declarations">
+                        <group>
+                            <field name="wb_voip_transkript_avv_bestaetigt"/>
+                            <field name="wb_voip_transkript_dsfa_bestaetigt"/>
+                            <field name="wb_voip_transkript_betriebsrat"/>
+                            <field name="wb_voip_transkript_datenschutz_url" widget="url"
+                                   placeholder="https://"/>
+                        </group>
+                        <group>
+                            <field name="wb_voip_transkript_avv_am"/>
+                            <field name="wb_voip_transkript_avv_user_id"/>
+                            <field name="wb_voip_transkript_dsfa_am"/>
+                            <field name="wb_voip_transkript_dsfa_user_id"/>
+                            <field name="wb_voip_transkript_betriebsrat_am"/>
+                            <field name="wb_voip_transkript_betriebsrat_user_id"/>
+                        </group>
+                    </group>
+                    <group string="Announcement">
+                        <field name="wb_voip_transkript_ansage_fassung"/>
+                        <field name="wb_voip_transkript_ansage_text"/>
+                        <field name="wb_voip_transkript_ansage_audio"/>
+                        <field name="wb_voip_transkript_besondere_kategorien"/>
+                    </group>
+                    <group string="Processing">
+                        <group>
+                            <field name="wb_voip_transkript_anbieter_id"
+                                   options="{'no_create': True}"/>
+                            <field name="wb_voip_transkript_zusammenfasser_id"
+                                   options="{'no_create': True}"/>
+                            <field name="wb_voip_transkript_aufgaben_automatisch"/>
+                        </group>
+                        <group>
+                            <field name="wb_voip_transkript_max_dauer_min"/>
+                            <field name="wb_voip_transkript_ton_frist_h"/>
+                            <field name="wb_voip_transkript_aufbewahrung_monate"/>
+                        </group>
+                    </group>
+                    <group string="Vocabulary">
+                        <field name="wb_voip_transkript_woerterbuch" nolabel="1" colspan="2"
+                               placeholder="One term per line"/>
+                    </group>
+                </sheet>
+                <footer>
+                    <button name="action_speichern" type="object" string="Save" class="btn-primary"/>
+                    <button string="Cancel" special="cancel" class="btn-secondary"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <!-- Menü Transkripte › Einstellungen: öffnet den Assistenten für die aktuelle Firma -->
+    <record id="einstellungen_action" model="ir.actions.server">
+        <field name="name">Transcript settings</field>
+        <field name="model_id" ref="model_wb_voip_transkript_einstellungen_assistent"/>
+        <field name="group_ids" eval="[(6, 0, [ref('group_wb_voip_transkript_manager')])]"/>
+        <field name="state">code</field>
+        <field name="code">action = model.action_oeffnen()</field>
+    </record>
+</odoo>

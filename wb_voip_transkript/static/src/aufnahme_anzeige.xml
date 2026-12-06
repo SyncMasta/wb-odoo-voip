@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="wb_voip_transkript.AufnahmeAnzeige">
+        <t t-if="sichtbar">
+            <span t-if="props.kompakt" class="o_wb_voip_transkript_anzeige_kompakt d-inline-flex align-items-center gap-1"
+                  role="status" t-att-title="titel" t-att-aria-label="titel">
+                <span class="o_wb_voip_transkript_punkt" t-att-class="{'o_pausiert': state.pausiert}" aria-hidden="true"/>
+                <span t-if="state.laeuft" class="o_wb_voip_transkript_zeit small font-monospace" aria-hidden="true" t-esc="zeit"/>
+            </span>
+            <div t-else="" class="o_wb_voip_transkript_anzeige alert alert-danger d-flex align-items-center gap-2 py-2 mb-3"
+                 role="status">
+                <span class="o_wb_voip_transkript_punkt" t-att-class="{'o_pausiert': state.pausiert}" aria-hidden="true"/>
+                <span class="flex-grow-1">
+                    <t t-if="state.pausiert">Recording paused</t>
+                    <t t-else="">Recording</t>
+                    <span class="o_wb_voip_transkript_zeit ms-1 font-monospace" t-esc="zeit"/>
+                </span>
+                <button type="button" class="o_wb_voip_transkript_stopp btn btn-sm btn-outline-danger"
+                        title="Stop recording" aria-label="Stop recording" t-on-click="stoppen">
+                    <i class="fa fa-stop me-1" aria-hidden="true"/>Stop
+                </button>
+                <button type="button" class="o_wb_voip_transkript_widerruf btn btn-sm btn-danger"
+                        title="Consent revoked: stop and delete the recording"
+                        aria-label="Consent revoked: stop and delete the recording"
+                        t-on-click="widerrufen">Revoke</button>
+            </div>
+        </t>
+        <t t-elif="state.widerrufLaeuft">
+            <!-- Widerruf noch nicht beim Server: bleibt sichtbar, bis er angekommen ist -->
+            <span t-if="props.kompakt" class="o_wb_voip_transkript_widerruf_laeuft d-inline-flex align-items-center"
+                  role="status" t-att-title="state.hinweis" t-att-aria-label="state.hinweis">
+                <i class="fa fa-spinner fa-spin text-danger" aria-hidden="true"/>
+            </span>
+            <div t-else="" class="o_wb_voip_transkript_widerruf_laeuft alert alert-warning py-2 mb-3" role="status">
+                <i class="fa fa-spinner fa-spin me-1" aria-hidden="true"/><t t-esc="state.hinweis"/>
+            </div>
+        </t>
+        <div t-elif="beendetSichtbar" class="o_wb_voip_transkript_beendet alert alert-secondary d-flex flex-wrap align-items-center gap-2 py-2 mb-3"
+             role="status">
+            <span class="flex-grow-1">
+                Recording stopped. Until the result is applied you can still revoke the consent.
+                <t t-if="state.hinweis"><br/><t t-esc="state.hinweis"/></t>
+            </span>
+            <button type="button" class="o_wb_voip_transkript_widerruf_nachher btn btn-sm btn-outline-danger"
+                    title="Consent revoked: delete the recording, also at the provider"
+                    aria-label="Consent revoked: delete the recording, also at the provider"
+                    t-on-click="widerrufen">Revoke</button>
+        </div>
+        <div t-elif="state.hinweis and !props.kompakt" class="o_wb_voip_transkript_hinweis alert alert-warning py-2 mb-3"
+             role="alert" t-esc="state.hinweis"/>
+    </t>
+</templates>

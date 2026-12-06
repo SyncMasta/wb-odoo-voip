@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Recht „WB VoIP Transcripts“ im Benutzerformular (Kategorie Produktivität, neben „WB VoIP“):
+         Auswahl Benutzer/Manager. Ohne Recht stünden die Gruppen nur im Debug-Modus unter den Zusatzrechten. -->
+    <record id="res_groups_privilege_transkript" model="res.groups.privilege">
+        <field name="name">WB VoIP Transcripts</field>
+        <field name="sequence">43</field>
+        <field name="category_id" ref="base.module_category_productivity"/>
+    </record>
+
+    <!-- Benutzer: eigene Aufträge; aufnehmen darf er erst mit Freigabe am Benutzer (Einweisung) -->
+    <record id="group_wb_voip_transkript_user" model="res.groups">
+        <field name="name">User</field>
+        <field name="sequence">10</field>
+        <field name="privilege_id" ref="res_groups_privilege_transkript"/>
+        <field name="comment">May record and transcribe own calls once cleared by a manager.</field>
+        <field name="implied_ids" eval="[(4, ref('wb_voip.group_wb_voip_user'))]"/>
+    </record>
+
+    <!-- Manager: Anbieter, alle Aufträge und Einwilligungsnachweise der erlaubten Firmen -->
+    <record id="group_wb_voip_transkript_manager" model="res.groups">
+        <field name="name">Manager</field>
+        <field name="sequence">20</field>
+        <field name="privilege_id" ref="res_groups_privilege_transkript"/>
+        <field name="comment">Manages providers, sees all jobs and consent records of the allowed companies.</field>
+        <field name="implied_ids" eval="[(4, ref('group_wb_voip_transkript_user'))]"/>
+    </record>
+
+    <!-- Nur bei der Installation: entfernt ein Administrator die Mitgliedschaft, setzt ein
+         Update sie nicht wieder -->
+    <data noupdate="1">
+        <record id="base.user_root" model="res.users">
+            <field name="group_ids" eval="[(4, ref('group_wb_voip_transkript_manager'))]"/>
+        </record>
+        <record id="base.user_admin" model="res.users">
+            <field name="group_ids" eval="[(4, ref('group_wb_voip_transkript_manager'))]"/>
+        </record>
+    </data>
+
+    <!-- Aufträge: Benutzer eigene, Manager alle (Gruppenregeln werden ODER-verknüpft) -->
+    <record id="regel_auftrag_benutzer" model="ir.rule">
+        <field name="name">WB VoIP Transcripts: auftrag – eigene (Benutzer)</field>
+        <field name="model_id" ref="model_wb_voip_transkript_auftrag"/>
+        <field name="domain_force">[('user_id', '=', user.id)]</field>
+        <field name="groups" eval="[(4, ref('group_wb_voip_transkript_user'))]"/>
+    </record>
+    <record id="regel_auftrag_manager" model="ir.rule">
+        <field name="name">WB VoIP Transcripts: auftrag – alle (Manager)</field>
+        <field name="model_id" ref="model_wb_voip_transkript_auftrag"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('group_wb_voip_transkript_manager'))]"/>
+    </record>
+
+    <!-- Mehrfirmen (globale Regeln, mit den Gruppenregeln UND-verknüpft): nur erlaubte Firmen -->
+    <record id="regel_auftrag_firma" model="ir.rule">
+        <field name="name">WB VoIP Transcripts: auftrag – erlaubte Firmen</field>
+        <field name="model_id" ref="model_wb_voip_transkript_auftrag"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="regel_anbieter_firma" model="ir.rule">
+        <field name="name">WB VoIP Transcripts: anbieter – erlaubte Firmen</field>
+        <field name="model_id" ref="model_wb_voip_transkript_anbieter"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="regel_einwilligung_firma" model="ir.rule">
+        <field name="name">WB VoIP Transcripts: einwilligung – erlaubte Firmen</field>
+        <field name="model_id" ref="model_wb_voip_transkript_einwilligung"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+</odoo>

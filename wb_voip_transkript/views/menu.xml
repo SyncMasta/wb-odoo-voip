@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Eigenes Hauptmenü für Transkript-Manager (unabhängig von der Rolle VoIP-Administrator);
+         Transkript-Manager brauchen keinen Zugang zu den Einstellungen -->
+    <menuitem id="menu_root" name="Transcripts" sequence="62"
+              web_icon="wb_voip_transkript,static/description/icon.png"
+              groups="wb_voip_transkript.group_wb_voip_transkript_manager"/>
+    <menuitem id="menu_anbieter" name="Providers" parent="menu_root"
+              action="anbieter_action" sequence="10"
+              groups="wb_voip_transkript.group_wb_voip_transkript_manager"/>
+    <menuitem id="menu_auftrag" name="Jobs" parent="menu_root"
+              action="auftrag_action" sequence="20"
+              groups="wb_voip_transkript.group_wb_voip_transkript_manager"/>
+    <menuitem id="menu_einwilligung" name="Consent records" parent="menu_root"
+              action="einwilligung_action" sequence="30"
+              groups="wb_voip_transkript.group_wb_voip_transkript_manager"/>
+    <menuitem id="menu_freigabe" name="User releases" parent="menu_root"
+              action="freigabe_action" sequence="40"
+              groups="wb_voip_transkript.group_wb_voip_transkript_manager"/>
+    <menuitem id="menu_einstellungen" name="Settings" parent="menu_root"
+              action="einstellungen_action" sequence="90"
+              groups="wb_voip_transkript.group_wb_voip_transkript_manager"/>
+</odoo>

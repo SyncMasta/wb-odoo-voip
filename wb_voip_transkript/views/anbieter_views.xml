@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="anbieter_view_list" model="ir.ui.view">
+        <field name="name">wb.voip.transkript.anbieter.list</field>
+        <field name="model">wb.voip.transkript.anbieter</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="art"/>
+                <field name="code"/>
+                <field name="modell"/>
+                <field name="sprache"/>
+                <field name="standard"/>
+                <field name="aktiv"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="anbieter_view_form" model="ir.ui.view">
+        <field name="name">wb.voip.transkript.anbieter.form</field>
+        <field name="model">wb.voip.transkript.anbieter</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_verbindung_testen" type="object" string="Test connection"
+                            invisible="not api_key_gesetzt"/>
+                </header>
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="name"/>
+                            <field name="art"/>
+                            <field name="code"/>
+                            <field name="aktiv"/>
+                            <field name="standard"/>
+                        </group>
+                        <group>
+                            <field name="region" invisible="code == 'claude'"/>
+                            <field name="claude_region" invisible="code != 'claude'"/>
+                            <field name="modell" required="code in ('claude', 'mistral_chat')"/>
+                            <field name="sprache"/>
+                            <field name="basis_url" placeholder="https://"/>
+                            <field name="nutzt_webhook"/>
+                            <field name="sally_verzeichnis" invisible="code != 'sally'"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                    </group>
+                    <div class="alert alert-warning" role="alert"
+                         invisible="code != 'claude' or claude_region != 'vertex_eu'">
+                        Google Vertex is not available in this version. Please choose the Anthropic API or AWS Bedrock Frankfurt (EU).
+                    </div>
+                    <!-- Schlüssel nur schreiben (Systemadministratoren), angezeigt wird nur, ob einer da ist -->
+                    <group string="Access">
+                        <field name="api_key_gesetzt"/>
+                        <field name="api_key_hinterlegt_am" groups="base.group_system"
+                               invisible="not api_key_gesetzt"/>
+                        <field name="api_key" password="True" groups="base.group_system"
+                               placeholder="Enter a new key to replace the saved one"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="anbieter_action" model="ir.actions.act_window">
+        <field name="name">Transcript providers</field>
+        <field name="res_model">wb.voip.transkript.anbieter</field>
+        <field name="view_mode">list,form</field>
+    </record>
+</odoo>

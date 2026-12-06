@@ -1,0 +1,149 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Aufträge: alles außer der Zusammenfassung schreibt nur der Server -->
+    <record id="auftrag_view_list" model="ir.ui.view">
+        <field name="name">wb.voip.transkript.auftrag.list</field>
+        <field name="model">wb.voip.transkript.auftrag</field>
+        <field name="arch" type="xml">
+            <list create="0" delete="0">
+                <field name="create_date" string="Created on"/>
+                <field name="user_id"/>
+                <field name="art"/>
+                <field name="partner_id"/>
+                <field name="anbieter_id"/>
+                <field name="dauer_sek"/>
+                <field name="zustand" widget="badge"
+                       decoration-success="zustand == 'angewendet'"
+                       decoration-danger="zustand == 'fehler'"
+                       decoration-muted="zustand in ('abgebrochen', 'widerrufen')"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="auftrag_view_form" model="ir.ui.view">
+        <field name="name">wb.voip.transkript.auftrag.form</field>
+        <field name="model">wb.voip.transkript.auftrag</field>
+        <field name="arch" type="xml">
+            <form create="0" delete="0">
+                <header>
+                    <button name="action_erneut" type="object" string="Send again"
+                            invisible="zustand != 'fehler' or ton_geloescht_am"
+                            groups="wb_voip_transkript.group_wb_voip_transkript_manager"
+                            confirm="Send the audio of this job to the provider again?"/>
+                    <field name="zustand" widget="statusbar" readonly="1"
+                           statusbar_visible="einwilligung,aufnahme,hochgeladen,gesendet,transkribiert,zusammengefasst,angewendet"/>
+                </header>
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="user_id" readonly="1"/>
+                            <field name="art" readonly="1"/>
+                            <field name="anruf_id" readonly="1"/>
+                            <field name="protokoll_id" readonly="1"/>
+                            <field name="partner_id" readonly="1"/>
+                            <field name="einwilligung_id" readonly="1"
+                                   groups="wb_voip_transkript.group_wb_voip_transkript_manager"/>
+                            <field name="company_id" readonly="1" groups="base.group_multi_company"/>
+                        </group>
+                        <group>
+                            <field name="anbieter_id" readonly="1"/>
+                            <field name="zusammenfasser_id" readonly="1"/>
+                            <field name="format" readonly="1"/>
+                            <field name="dauer_sek" readonly="1"/>
+                            <field name="stuecke" readonly="1"/>
+                            <field name="luecken" readonly="1" invisible="not luecken"/>
+                            <field name="ton_geloescht_am" readonly="1"/>
+                            <field name="versuche" readonly="1"/>
+                            <field name="naechster_versuch" readonly="1" invisible="not naechster_versuch"/>
+                            <field name="kosten_minuten" readonly="1"/>
+                            <field name="fehler_text" readonly="1" invisible="not fehler_text"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Summary" name="zusammenfassung">
+                            <field name="zusammenfassung"/>
+                        </page>
+                        <page string="Transcript" name="transkript">
+                            <group>
+                                <field name="transkript_attachment_id" readonly="1"/>
+                                <field name="angewendet_am" readonly="1"/>
+                            </group>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <!-- Auswertung: abgerechnete Minuten je Anbieter und Monat -->
+    <record id="auftrag_view_pivot" model="ir.ui.view">
+        <field name="name">wb.voip.transkript.auftrag.pivot</field>
+        <field name="model">wb.voip.transkript.auftrag</field>
+        <field name="arch" type="xml">
+            <pivot string="Billed minutes" disable_linking="1">
+                <field name="anbieter_id" type="row"/>
+                <field name="create_date" interval="month" type="col"/>
+                <field name="kosten_minuten" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="auftrag_action" model="ir.actions.act_window">
+        <field name="name">Transcript jobs</field>
+        <field name="res_model">wb.voip.transkript.auftrag</field>
+        <field name="view_mode">list,form,pivot</field>
+    </record>
+
+    <!-- Einwilligungsnachweise: nur lesen (nach Anlage unveränderlich) -->
+    <record id="einwilligung_view_list" model="ir.ui.view">
+        <field name="name">wb.voip.transkript.einwilligung.list</field>
+        <field name="model">wb.voip.transkript.einwilligung</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0" delete="0">
+                <field name="zeit"/>
+                <field name="art"/>
+                <field name="partner_id"/>
+                <field name="user_id"/>
+                <field name="ansage_fassung"/>
+                <field name="widerrufen_am"/>
+                <field name="loeschen_ab"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="einwilligung_view_form" model="ir.ui.view">
+        <field name="name">wb.voip.transkript.einwilligung.form</field>
+        <field name="model">wb.voip.transkript.einwilligung</field>
+        <field name="arch" type="xml">
+            <form create="0" edit="0" delete="0">
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="zeit"/>
+                            <field name="art"/>
+                            <field name="anruf_id"/>
+                            <field name="partner_id"/>
+                            <field name="user_id"/>
+                        </group>
+                        <group>
+                            <field name="ansage_fassung"/>
+                            <field name="ansage_automatisch"/>
+                            <field name="widerrufen_am"/>
+                            <field name="loeschen_ab"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="einwilligung_action" model="ir.actions.act_window">
+        <field name="name">Consent records</field>
+        <field name="res_model">wb.voip.transkript.einwilligung</field>
+        <field name="view_mode">list,form</field>
+    </record>
+</odoo>

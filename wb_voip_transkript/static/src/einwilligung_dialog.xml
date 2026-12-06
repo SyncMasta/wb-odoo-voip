@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="wb_voip_transkript.EinwilligungDialog">
+        <Dialog title.translate="Record call" size="'md'">
+            <div class="o_wb_voip_transkript_dialog">
+                <div t-if="abgelehnt" class="o_wb_voip_transkript_abgelehnt alert alert-warning mb-0" role="alert">
+                    The contact has refused call recording.
+                </div>
+                <t t-else="">
+                    <p t-if="schriftlich" class="o_wb_voip_transkript_schriftlich" t-esc="schriftlichText"/>
+                    <p t-else="" class="text-muted small">
+                        Play the announcement into the call or read it out, then record the answer of the other party.
+                    </p>
+                    <div class="o_wb_voip_transkript_ansage border rounded p-2 mb-2" t-out="ansageText"/>
+                    <p t-if="datenschutzUrl" class="small mb-2">
+                        <a class="o_wb_voip_transkript_datenschutz" t-att-href="datenschutzUrl"
+                           target="_blank" rel="noopener noreferrer">Privacy notice</a>
+                    </p>
+                    <div class="d-flex align-items-center gap-2 mb-2">
+                        <button t-if="props.status.ansage_audio_url" type="button"
+                                class="o_wb_voip_transkript_ansage_abspielen btn btn-outline-secondary btn-sm"
+                                t-att-disabled="beschaeftigt" t-on-click="ansageAbspielen">
+                            <i class="fa fa-play me-1" aria-hidden="true"/>Play announcement into the call
+                        </button>
+                        <span t-if="lokal.spielt" class="o_wb_voip_transkript_ansage_laeuft small" role="status">
+                            Announcement is playing …
+                        </span>
+                        <span t-elif="lokal.gespielt" class="o_wb_voip_transkript_ansage_gespielt small text-success"
+                              role="status">Announcement played.</span>
+                        <span t-elif="!props.status.ansage_audio_url" class="small text-muted">
+                            Please read the announcement out.
+                        </span>
+                    </div>
+                    <div t-if="!schriftlich" class="form-check">
+                        <input id="wb_voip_transkript_dauerhaft" type="checkbox"
+                               class="o_wb_voip_transkript_dauerhaft form-check-input"
+                               t-model="lokal.dauerhaft"/>
+                        <label class="form-check-label" for="wb_voip_transkript_dauerhaft">
+                            On refusal: remember permanently for this contact
+                        </label>
+                    </div>
+                </t>
+                <div t-if="lokal.fehler" class="o_wb_voip_transkript_fehler alert alert-danger mt-2 mb-0" role="alert"
+                     t-esc="lokal.fehler"/>
+            </div>
+            <t t-set-slot="footer">
+                <t t-if="!abgelehnt">
+                    <button t-if="schriftlich" type="button"
+                            class="o_wb_voip_transkript_start_schriftlich btn btn-danger"
+                            t-att-disabled="beschaeftigt" t-on-click="schriftlichStarten">
+                        <i class="fa fa-circle me-1" aria-hidden="true"/>Announcement done – start recording
+                    </button>
+                    <t t-else="">
+                        <button type="button" class="o_wb_voip_transkript_zustimmen btn btn-danger"
+                                t-att-disabled="beschaeftigt" t-on-click="zustimmen">
+                            <i class="fa fa-circle me-1" aria-hidden="true"/>Other party agrees
+                        </button>
+                        <button type="button" class="o_wb_voip_transkript_ablehnen btn btn-secondary"
+                                t-att-disabled="beschaeftigt" t-on-click="ablehnen">Other party refuses</button>
+                    </t>
+                </t>
+                <button type="button" class="o_wb_voip_transkript_abbrechen btn btn-link"
+                        t-on-click="() => this.props.close()">Cancel</button>
+            </t>
+        </Dialog>
+    </t>
+</templates>

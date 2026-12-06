@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Standard-Ansage (Englisch und Deutsch, Fassung 1) nur bei der Installation; Firmen mit
+         eigenem Text bleiben unberührt, neue Firmen erhalten ihn beim Anlegen -->
+    <data noupdate="1">
+        <function model="res.company" name="_wb_voip_transkript_ansage_installieren"/>
+    </data>
+</odoo>

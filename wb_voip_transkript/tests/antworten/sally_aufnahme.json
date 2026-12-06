@@ -1,0 +1,12 @@
+{
+  "recordingId": "a1000000-0000-4000-8000-000000000004",
+  "name": null,
+  "durationInSeconds": 30,
+  "isManualUpload": true,
+  "isTranscriptionSucceeded": true,
+  "isTranscriptionCompleted": true,
+  "transcriptionCompletionReason": "succeeded",
+  "languageCode": "de-DE",
+  "createdOn": "2026-12-05T10:00:00Z",
+  "tags": []
+}

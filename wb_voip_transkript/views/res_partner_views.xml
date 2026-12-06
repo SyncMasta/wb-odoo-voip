@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Kontakt: Einwilligung in die Aufnahme; Benutzer sehen den Status, ändern nur Manager -->
+    <record id="res_partner_view_form_wb_voip_transkript" model="ir.ui.view">
+        <field name="name">res.partner.form.wb_voip_transkript</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="base.view_partner_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//notebook" position="inside">
+                <page string="Call recording" name="wb_voip_transkript"
+                      groups="wb_voip_transkript.group_wb_voip_transkript_user">
+                    <group>
+                        <group groups="wb_voip_transkript.group_wb_voip_transkript_manager">
+                            <field name="wb_voip_aufnahme_einwilligung"/>
+                            <field name="wb_voip_aufnahme_einwilligung_datum"/>
+                            <field name="wb_voip_aufnahme_einwilligung_dokument"/>
+                            <field name="wb_voip_aufnahme_widerruf_am"/>
+                        </group>
+                        <group groups="!wb_voip_transkript.group_wb_voip_transkript_manager">
+                            <field name="wb_voip_aufnahme_einwilligung" readonly="1"/>
+                            <field name="wb_voip_aufnahme_einwilligung_datum" readonly="1"/>
+                            <field name="wb_voip_aufnahme_widerruf_am" readonly="1"/>
+                        </group>
+                    </group>
+                    <!-- Ablehnung mit noch vorhandenen Aufnahmen: Frage nach dem Löschen (Entscheidung 06.12.2026) -->
+                    <field name="wb_voip_transkript_inhalte_vorhanden" invisible="1"
+                           groups="wb_voip_transkript.group_wb_voip_transkript_manager"/>
+                    <div class="alert alert-warning" role="alert"
+                         invisible="not id or wb_voip_aufnahme_einwilligung != 'abgelehnt' or not wb_voip_transkript_inhalte_vorhanden"
+                         groups="wb_voip_transkript.group_wb_voip_transkript_manager">
+                        The contact refused call recording, but recordings or summaries of this contact still exist.
+                        Delete them too? The consent records are kept as proof.
+                    </div>
+                    <!-- Betroffenenrechte (Art. 15/17 DSGVO): nur Manager; der Nachweis bleibt -->
+                    <div class="d-flex flex-wrap gap-2" invisible="not id"
+                         groups="wb_voip_transkript.group_wb_voip_transkript_manager">
+                        <button name="action_wb_voip_transkript_auftraege" type="object"
+                                string="Transcripts" class="btn-secondary"/>
+                        <button name="action_wb_voip_transkript_export" type="object"
+                                string="Export transcripts" class="btn-secondary"/>
+                        <button name="action_wb_voip_transkript_loeschen" type="object"
+                                string="Delete call recordings" class="btn-danger"
+                                confirm="Delete all transcripts, summaries and recordings of this contact, also at the provider? The consent records are kept as proof."/>
+                    </div>
+                </page>
+            </xpath>
+        </field>
+    </record>
+</odoo>

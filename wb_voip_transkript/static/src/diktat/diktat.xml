@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="wb_voip_transkript.DiktatKnopf">
+        <div class="o_wb_voip_transkript_diktat d-flex flex-wrap align-items-center gap-2 mt-2">
+            <button t-if="!state.laeuft" type="button"
+                    class="o_wb_voip_transkript_diktat_start btn btn-sm btn-secondary"
+                    t-att-disabled="hindernis or state.startet"
+                    t-att-title="hindernis or ''"
+                    t-on-click="() => this.starten()">
+                <i class="fa fa-microphone me-1" aria-hidden="true"/>Dictate
+            </button>
+            <t t-else="">
+                <span class="o_wb_voip_transkript_diktat_laeuft text-danger" role="status">
+                    <i class="fa fa-circle me-1" aria-hidden="true"/>Dictation running <t t-esc="dauer"/>
+                </span>
+                <button type="button" class="o_wb_voip_transkript_diktat_stopp btn btn-sm btn-danger"
+                        t-on-click="() => this.stoppen()">
+                    <i class="fa fa-stop me-1" aria-hidden="true"/>Stop dictation
+                </button>
+            </t>
+            <span class="o_wb_voip_transkript_diktat_hinweis small text-muted">Do not play back third-party conversations.</span>
+            <span t-if="hindernis" class="o_wb_voip_transkript_diktat_grund small text-muted" t-esc="hindernis"/>
+            <span t-if="state.hinweis" class="o_wb_voip_transkript_diktat_fehler small text-danger" role="alert"
+                  t-esc="state.hinweis"/>
+        </div>
+    </t>
+</templates>

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-inherit="wb_voip.Softphone" t-inherit-mode="extension">
+        <xpath expr="//header[hasclass('o_wb_voip_kopf')]/span[hasclass('fw-bold')]" position="after">
+            <AufnahmeAnzeige kompakt="true"/>
+        </xpath>
+    </t>
+
+    <t t-inherit="wb_voip.Systray" t-inherit-mode="extension">
+        <xpath expr="//button[hasclass('o_wb_voip_systray_knopf')]" position="after">
+            <AufnahmeAnzeige kompakt="true"/>
+        </xpath>
+    </t>
+</templates>
