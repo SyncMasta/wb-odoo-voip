@@ -64,7 +64,8 @@ Providers
 Synchronous calls run in the cron (Voxtral up to 605 s per track, Whisper 305 s, summary 2 × 125 s): set
 ``limit_time_real_cron`` accordingly when Odoo runs with workers. Every provider call is committed as an attempt
 before it starts; after 3 interrupted calls the job ends (summary: transcript only), so a too short limit cannot
-cause endless billed retries.
+cause endless billed retries. An unexpected error in such a step (not a ``TranskriptFehler``) counts the same way,
+with backoff.
 
 Changing the target of a provider with a key (adapter, base URL, region, Claude route) without system rights removes
 the stored key and webhook token.

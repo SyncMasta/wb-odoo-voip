@@ -49,6 +49,9 @@ MAX_SEGMENTE = 20000
 NEBENLAEUFIG = (psycopg2.errors.SerializationFailure, psycopg2.errors.LockNotAvailable)
 # Schritte mit (bezahlten) Anbieteraufrufen: Versuch vor dem Aufruf festschreiben (I-2)
 EXTERNE_SCHRITTE = ('_schritt_senden', '_schritt_abholen', '_schritt_zusammenfassen')
+# Kontextschlüssel: in diesen Schritten gibt ``_sicher`` unerwartete Fehler an ``_verarbeiten`` weiter, das
+# sie wie einen abgebrochenen Aufruf zählt (Wartezeit, höchstens MAX_ABBRUECHE bezahlte Versuche)
+UNERWARTET_WEITERGEBEN = 'wb_voip_transkript_unerwartet_weitergeben'
 # Reserve (Sekunden) zwischen geschätzter Dauer eines Schritts und dem Zeitlimit des Cron-Laufs
 ZEIT_RESERVE_S = 15
 
@@ -261,7 +264,9 @@ class WbVoipTranskriptAuftragAblauf(models.Model):
     def _sicher(self, arbeit):
         """Run ``arbeit()`` in a savepoint; return ``(result, None)`` or ``(None, TranskriptFehler)``.
 
-        Other exceptions count as temporary; only their type is logged (texts may hold content).
+        Other exceptions count as temporary; only their type is logged (texts may hold content). In
+        a cron step with a provider call (context ``UNERWARTET_WEITERGEBEN``) they are raised again
+        instead: the call may already be paid, ``_verarbeiten`` counts them towards ``MAX_ABBRUECHE``.
         """
         try:
             with self.env.cr.savepoint():
@@ -272,6 +277,8 @@ class WbVoipTranskriptAuftragAblauf(models.Model):
             # Sperren und Serialisierung: der Cron-Lauf endet, der nächste wiederholt
             raise
         except Exception as fehler:  # noqa: BLE001 - nie Inhalte ins Log, Auftrag bleibt bearbeitbar
+            if self.env.context.get(UNERWARTET_WEITERGEBEN):
+                raise
             _logger.warning("[wb_voip_transkript] Auftrag %s: unerwarteter Fehler (%s)",
                             self.id, type(fehler).__name__)
             return None, TranskriptFehler('voruebergehend', 'Unexpected error (%s)' % type(fehler).__name__)
@@ -351,17 +358,18 @@ class WbVoipTranskriptAuftragAblauf(models.Model):
             if auftrag and extern:
                 auftrag = auftrag._versuch_beginnen(zustaende, schritt, im_cron, beginn)
             if auftrag:
+                unerwartet = False
                 try:
                     with self.env.cr.savepoint():
-                        getattr(auftrag, schritt)()
+                        getattr(auftrag.with_context(**{UNERWARTET_WEITERGEBEN: extern}), schritt)()
                 except NEBENLAEUFIG:
                     raise
                 except Exception as fehler:  # noqa: BLE001 - ein Auftrag hält die anderen (und die Tonfrist) nie auf
                     _logger.warning("[wb_voip_transkript] Auftrag %s: %s fehlgeschlagen (%s)",
                                     auftrag_id, schritt, type(fehler).__name__)
+                    unerwartet = True
                 if extern:
-                    # Aufruf zu Ende gekommen (mit oder ohne Erfolg): kein Abbruch
-                    auftrag.write({'versuch_seit': False, 'abbrueche': 0})
+                    auftrag._versuch_beenden(schritt, unerwartet)
             if im_cron and self.env['ir.cron']._commit_progress(1, remaining=len(ids) - nummer) <= 0:
                 break
 
@@ -379,18 +387,7 @@ class WbVoipTranskriptAuftragAblauf(models.Model):
         """
         self.ensure_one()
         if self.versuch_seit:
-            abbrueche = (self.abbrueche or 0) + 1
-            _logger.warning("[wb_voip_transkript] Auftrag %s: Anbieteraufruf abgebrochen (%d von %d)",
-                            self.id, abbrueche, MAX_ABBRUECHE)
-            self.write({'versuch_seit': False, 'abbrueche': abbrueche})
-            if abbrueche >= MAX_ABBRUECHE:
-                if schritt == '_schritt_zusammenfassen':
-                    # ohne Zusammenfassung weiter: nur das Transkript anwenden (Spec 12)
-                    self._zusammengefasst(None)
-                    self.message_post(body=self.env._("Summary not available; only the transcript is applied."),
-                                      subtype_xmlid='mail.mt_note')
-                else:
-                    self._endgueltig('Provider call interrupted repeatedly (cron time limit)')
+            if self._abbruch_zaehlen(schritt, 'Provider call interrupted repeatedly (cron time limit)'):
                 return self.browse()
         if im_cron and not self._zeit_reicht(schritt, beginn):
             return self.browse()
@@ -403,6 +400,45 @@ class WbVoipTranskriptAuftragAblauf(models.Model):
         # festschreiben, bevor der Anbieter gerufen wird; danach die Zeile wieder sperren
         self.env['ir.cron']._commit_progress(0)
         return self._holen(self.id, zustaende)
+
+    def _abbruch_zaehlen(self, schritt, text):
+        """Count one interrupted or unexpectedly failed provider call of ``schritt``; return True if
+        that was the ``MAX_ABBRUECHE``-th in a row and the job ended: ``fehler`` with ``text``, or
+        for the summary step the transcript alone (spec 12)."""
+        self.ensure_one()
+        abbrueche = (self.abbrueche or 0) + 1
+        _logger.warning("[wb_voip_transkript] Auftrag %s: Anbieteraufruf abgebrochen (%d von %d)",
+                        self.id, abbrueche, MAX_ABBRUECHE)
+        self.write({'versuch_seit': False, 'abbrueche': abbrueche})
+        if abbrueche < MAX_ABBRUECHE:
+            return False
+        if schritt == '_schritt_zusammenfassen':
+            # ohne Zusammenfassung weiter: nur das Transkript anwenden (Spec 12)
+            self._zusammengefasst(None)
+            self.message_post(body=self.env._("Summary not available; only the transcript is applied."),
+                              subtype_xmlid='mail.mt_note')
+        else:
+            self._endgueltig(text)
+        return True
+
+    def _versuch_beenden(self, schritt, unerwartet):
+        """Close the provider call of ``schritt`` recorded by ``_versuch_beginnen``.
+
+        A call that came to an end (result, provider error or waiting) resets the counter. An
+        unexpected error (not a ``TranskriptFehler``) may follow a paid call: it counts like an
+        interrupted call, waits per ``BACKOFF_MIN`` and ends the job after ``MAX_ABBRUECHE``, so a
+        broken job is never retried every minute without end.
+        """
+        self.ensure_one()
+        # der Schritt ist per Savepoint zurückgerollt: Werte frisch aus der Datenbank
+        self.invalidate_recordset()
+        if not unerwartet:
+            self.write({'versuch_seit': False, 'abbrueche': 0})
+            return
+        if self._abbruch_zaehlen(schritt, 'Provider call failed repeatedly (unexpected error)'):
+            return
+        stufe = min(self.abbrueche, len(BACKOFF_MIN) - 1)
+        self.write({'naechster_versuch': fields.Datetime.now() + timedelta(minutes=BACKOFF_MIN[stufe])})
 
     def _laufzeit_s(self, schritt):
         """Return the estimated longest duration (seconds) of ``schritt`` for this job."""

@@ -622,6 +622,81 @@ class TestAblauf(AblaufBasis):
         self.assertFalse(auftrag.zusammenfassung)
         self.assertEqual(auftrag.abbrueche, 0)
 
+    def test_unerwarteter_fehler_zaehlt_und_endet(self):
+        # Ein unerwarteter Fehler (kein TranskriptFehler) nach dem womöglich bezahlten Aufruf setzte den
+        # Zähler bisher zurück: der Auftrag lief jede Minute ohne Ende. Jetzt zählt er wie ein Abbruch.
+        auftrag = self._aufnehmen()
+        self.fake.senden_folge = [RuntimeError('kaputt nach dem Aufruf')] * (MAX_ABBRUECHE + 1)
+        with mute_logger(LOGGER):
+            for runde in range(1, MAX_ABBRUECHE):
+                with self.subTest(runde=runde):
+                    self.Auftrag._cron_senden()
+                    self.assertEqual(len(self.fake.aufrufe['senden']), runde)
+                    self.assertEqual(auftrag.zustand, 'hochgeladen')
+                    self.assertEqual(auftrag.abbrueche, runde)
+                    self.assertFalse(auftrag.versuch_seit)
+                    # Wartezeit nach BACKOFF_MIN: vor der Zeit kein neuer bezahlter Aufruf
+                    self.assertGreater(auftrag.naechster_versuch, fields.Datetime.now() + timedelta(minutes=4))
+                    self.Auftrag._cron_senden()
+                    self.assertEqual(len(self.fake.aufrufe['senden']), runde)
+                    auftrag.naechster_versuch = fields.Datetime.now() - timedelta(seconds=1)
+            # dritter Fehler in Folge: endgültig „fehler“, kein weiterer Aufruf
+            self.Auftrag._cron_senden()
+        self.assertEqual(len(self.fake.aufrufe['senden']), MAX_ABBRUECHE)
+        self.assertEqual(auftrag.zustand, 'fehler')
+        self.assertIn('unexpected error', auftrag.fehler_text)
+        self.assertNotIn('kaputt', auftrag.fehler_text)
+        self.assertFalse(auftrag.naechster_versuch)
+        self.Auftrag._cron_senden()
+        self.assertEqual(len(self.fake.aufrufe['senden']), MAX_ABBRUECHE)
+
+    def test_unerwarteter_fehler_ausserhalb_des_aufrufs_zaehlt(self):
+        # auch ein Fehler, der am Schritt vorbei nach oben geht, setzt den Zähler nicht zurück
+        auftrag = self._aufnehmen()
+        Auftrag = type(self.Auftrag)
+
+        def senden(auftrag_):
+            auftrag_.fehler_text = 'halb geschrieben'
+            raise RuntimeError('unerwartet')
+
+        with patch.object(Auftrag, '_schritt_senden', senden), mute_logger(LOGGER):
+            for _runde in range(MAX_ABBRUECHE):
+                auftrag.naechster_versuch = fields.Datetime.now() - timedelta(seconds=1)
+                self.Auftrag._cron_senden()
+        self.assertEqual(auftrag.zustand, 'fehler')
+        self.assertIn('unexpected error', auftrag.fehler_text)
+
+    def test_unerwarteter_fehler_zusammenfassung_nur_transkript(self):
+        zusammenfasser = self.env['wb.voip.transkript.anbieter'].create({
+            'name': 'Test Zusammenfasser', 'art': 'zusammenfassung', 'company_id': self.firma.id,
+            'code': CODE_ZUSAMMENFASSER})
+        self.firma.wb_voip_transkript_zusammenfasser_id = zusammenfasser
+        auftrag = self._aufnehmen()
+        self.Auftrag._cron_senden()
+        self.Auftrag._cron_abholen()
+        self.assertEqual(auftrag.zustand, 'transkribiert')
+        self.fake.zusammenfassung = KeyError('antwort')
+        with mute_logger(LOGGER):
+            for runde in range(1, MAX_ABBRUECHE + 1):
+                auftrag.naechster_versuch = fields.Datetime.now() - timedelta(seconds=1)
+                self.Auftrag._cron_zusammenfassen()
+                self.assertEqual(len(self.fake.aufrufe['zusammenfassen']), runde)
+        # nach MAX_ABBRUECHE ohne Zusammenfassung weiter (Spec 12), kein weiterer Aufruf
+        self.assertEqual(auftrag.zustand, 'zusammengefasst')
+        self.assertFalse(auftrag.zusammenfassung)
+        self.Auftrag._cron_zusammenfassen()
+        self.assertEqual(len(self.fake.aufrufe['zusammenfassen']), MAX_ABBRUECHE)
+
+    def test_unerwarteter_fehler_ausserhalb_des_crons(self):
+        # direkter Aufruf des Schritts (ohne _verarbeiten): wie bisher vorübergehender Fehler mit Wartezeit
+        auftrag = self._aufnehmen()
+        self.fake.senden_folge = [RuntimeError('kaputt')]
+        with mute_logger(LOGGER):
+            auftrag.sudo()._schritt_senden()
+        self.assertEqual(auftrag.zustand, 'hochgeladen')
+        self.assertEqual(auftrag.versuche, 1)
+        self.assertEqual(auftrag.fehler_text, 'Unexpected error (RuntimeError)')
+
     def test_zeitlimit_reicht_nicht(self):
         auftrag = self._aufnehmen()
         Adapter = type(self.env['wb.voip.transkript.adapter'])

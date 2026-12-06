@@ -17,7 +17,8 @@ sidebar_position: 5
   der `odoo.conf` mindestens `limit_time_real_cron = 1500` (Voxtral) bzw. `700` (Whisper).
   Schutz vor Kostenschleifen: Vor jedem Aufruf beim Anbieter schreibt Odoo den Versuch fest (eigene Transaktion). Bricht
   Odoo den Cron ab, zählt der nächste Lauf den Abbruch; nach **3 Abbrüchen** endet der Auftrag mit Fehler (bei der
-  Zusammenfassung: nur Transkript, ohne Zusammenfassung). Reicht die Restzeit eines Laufs nicht, wartet der Auftrag auf
+  Zusammenfassung: nur Transkript, ohne Zusammenfassung). Ebenso zählt ein unerwarteter Fehler im Schritt (kein
+  gemeldeter Fehler des Anbieters, etwa eine unlesbare Antwort), mit Wartezeit (5, dann 15 Minuten). Reicht die Restzeit eines Laufs nicht, wartet der Auftrag auf
   den nächsten Lauf. Ist das Limit grundsätzlich zu klein, bekommen die Transkript-Manager die Aufgabe
   „Cron-Zeitlimit zu kurz“.
 - **Ausgehende Verbindungen** nur per HTTPS zu den Endpunkten der gewählten Anbieter; Weiterleitungen folgt Odoo nicht.
