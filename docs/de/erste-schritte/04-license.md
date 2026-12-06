@@ -37,7 +37,7 @@ Lead freigeben. Nach dem letzten Gespräch meldet sich das Softphone ab und zeig
 (Gruppe Einstellungen) sehen die Zahlen („Ihr Paket „WB VoIP“ erlaubt 5 Benutzer, diese Datenbank hat 6 aktive Benutzer.
 Bitte Lizenz erweitern.“), alle anderen „Ihr WB-VoIP-Lizenzpaket ist zu klein. Bitte informieren Sie Ihren
 Administrator.“ Fehlt die Lizenz oder ist sie abgelaufen, gilt diese Ausnahme nicht. Dasselbe gilt für die
-Zusatzlizenzen `VSKR` (Gesprächsskripte) und `VKMP` (Anruflisten). Das Anlegen von Benutzern bleibt immer möglich;
+Zusatzlizenzen `VSKR` (Gesprächsskripte), `VKMP` (Anruflisten) und `VTRS` (Gesprächsaufnahme und Transkription). Das Anlegen von Benutzern bleibt immer möglich;
 überschreitet ein neuer, reaktivierter oder vom Portal- zum internen Benutzer gewechselter Benutzer (auch über das
 Gruppenformular) eine installierte WB-VoIP-Lizenz, erscheint ein Hinweis. Er nutzt den zuletzt gespeicherten Lizenzstand
 und fragt den Lizenzserver nicht ab. Den Stand zeigt Einstellungen › WB VoIP › **Lizenzierte Benutzer**. Abhilfe: Lizenz

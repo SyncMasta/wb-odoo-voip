@@ -17,7 +17,9 @@ Privilege "WB VoIP Transcripts" in the user form (category Productivity):
 - **Manager**: main menu **Transcripts** (providers, all jobs, consent records, user releases, settings of the allowed
   companies); export and erasure at the contact. `admin` and the superuser become managers on installation.
 - **Provider API keys** are set by **system administrators** only, stored encrypted with `WB_VOIP_FERNET_KEY` ([server key](../../erste-schritte/05-server-key.md))
-  and never shown again.
+  and never shown again. If a transcript manager without system rights changes the target of a provider with a key
+  (adapter, base URL, region or Claude route), **Odoo removes the stored key and webhook token**; a system administrator
+  enters the key again. Nobody can send the key to an address of their own with "Test connection".
 
 ## Setup
 
@@ -30,5 +32,8 @@ Privilege "WB VoIP Transcripts" in the user form (category Productivity):
    (default 24 h, max. 72 h), transcripts (default = WB VoIP call data retention, `0` = never), maximum recording length
    (default 90 min; Voxtral allows 60). "Create tasks automatically" (default off: suggestions only), vocabulary.
 3. **Release users** after briefing them.
-4. **Consent at the contact** (tab "Call recording", managers only): Ask (default), Written, Refused.
+4. **Consent at the contact** (tab "Call recording", managers only): Ask (default), Written, Refused. "Refused" stops
+   running recordings of the contact. If recordings or summaries still exist, Odoo asks whether to delete them too
+   (notice in the tab, button "Delete call recordings"; deleted as with the erasure at the contact, also at the
+   provider; consent records are kept).
 5. **Server**: cron time limit and outgoing firewall rules ([Operation](05-operation.md)).

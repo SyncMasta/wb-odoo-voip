@@ -20,7 +20,10 @@ Recht „WB VoIP Transkripte“ im Benutzerformular (Kategorie Produktivität):
   Einwilligungsnachweisen, Freigaben und Einstellungen der erlaubten Firmen; Auskunft und Löschung am Kontakt. `admin`
   und der Systembenutzer werden bei der Installation Manager.
 - **API-Schlüssel der Anbieter** setzt nur die **Systemverwaltung** (Gruppe „Administration: Einstellungen“). Gespeichert
-  wird er nur als Fernet-Chiffrat mit `WB_VOIP_FERNET_KEY` ([Server-Schlüssel](../../erste-schritte/05-server-key.md)); angezeigt wird er nie wieder.
+  wird er nur als Fernet-Chiffrat mit `WB_VOIP_FERNET_KEY` ([Server-Schlüssel](../../erste-schritte/05-server-key.md)); angezeigt wird er nie wieder. Ändert ein
+  Transkript-Manager ohne Systemrecht bei einem Anbieter mit Schlüssel das Ziel (Adapter, Basis-URL, Region oder
+  Claude-Weg), **entfernt Odoo den gespeicherten Schlüssel und das Webhook-Token**; die Systemverwaltung trägt den Schlüssel
+  danach neu ein. So kann niemand den Schlüssel per „Verbindung testen“ an eine eigene Adresse schicken.
 
 ## Einrichtung in fünf Schritten
 
@@ -42,5 +45,8 @@ Recht „WB VoIP Transkripte“ im Benutzerformular (Kategorie Produktivität):
      Zeile, nur an Anbieter, die es unterstützen), Standard-Anbieter.
 3. **Benutzer freigeben** (Transkripte › Freigaben) nach der Einweisung.
 4. **Einwilligung am Kontakt** (Reiter „Gesprächsaufnahme“, nur Transkript-Manager ändern sie): „Nachfragen“ (Standard),
-   „Schriftlich“ (mit Datum und optional Dokument) oder „Abgelehnt“.
+   „Schriftlich“ (mit Datum und optional Dokument) oder „Abgelehnt“. „Abgelehnt“ stoppt laufende Aufnahmen des Kontakts.
+   Gibt es noch Aufnahmen oder Zusammenfassungen, fragt Odoo, ob sie ebenfalls gelöscht werden sollen (Hinweis im Reiter,
+   Knopf „Gesprächsaufzeichnungen löschen“; gelöscht wird wie bei der Löschung am Kontakt, auch beim Anbieter, die
+   Einwilligungsnachweise bleiben).
 5. **Server prüfen**: Zeitlimit für Crons ([Betrieb](05-operation.md)), Firewall für ausgehende Verbindungen zum Anbieter.

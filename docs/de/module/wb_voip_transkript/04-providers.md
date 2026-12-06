@@ -13,11 +13,12 @@ sidebar_position: 4
 | Mistral Voxtral | Transkription | synchron je Spur | Region `EU` → `api.eu.mistral.ai`, sonst `api.mistral.ai` | Fachwörterbuch; höchstens 60 Minuten je Aufnahme |
 | Whisper (eigener Server) | Transkription | synchron je Spur | eigener Server | OpenAI-kompatible Schnittstelle, Vertrag unten |
 | Sally.io | Transkription mit Zusammenfassung und Aufgaben | Upload, Webhook und Abruf | laut Anbieter Rechenzentren in Deutschland; Upload über Azure Blob Storage (Speicherort im AVV klären) | kein Löschen per Schnittstelle, Hinweise unten |
-| Claude (Anthropic) | Zusammenfassung | synchron | Anthropic-API (global/USA) oder AWS Bedrock Frankfurt (EU) | Google Vertex in dieser Version nicht verfügbar |
+| Claude (Anthropic) | Zusammenfassung | synchron | AWS Bedrock Frankfurt (EU, Standard) oder Anthropic-API (global/USA) | Google Vertex in dieser Version nicht verfügbar |
 | Mistral (Chat) | Zusammenfassung | synchron | wie Voxtral | |
 
 **Empfehlung Region:** Wählen Sie bei Mistral die Region `EU`; ohne sie geht der Ton an den globalen Endpunkt. Bei Claude
-verarbeitet nur der Weg „AWS Bedrock Frankfurt (EU)“ in der EU; die Anthropic-API hat keine EU-Option.
+verarbeitet nur der Weg „AWS Bedrock Frankfurt (EU)“ in der EU; er ist der Standard. Die Anthropic-API hat keine
+EU-Option; wählen Sie sie nur bewusst.
 
 **Modelle für die Zusammenfassung.** Das Feld „Modell“ ist bei Claude und Mistral Pflicht; das Modul gibt keinen
 Standard vor, weil Modelle schneller wechseln als Modulversionen. Nehmen Sie ein **aktuelles** Modell und prüfen Sie die

@@ -13,10 +13,11 @@ sidebar_position: 4
 | Mistral Voxtral | transcription | synchronous per track | region `EU` → `api.eu.mistral.ai`, else `api.mistral.ai` | vocabulary; max. 60 minutes |
 | Whisper (own server) | transcription | synchronous per track | own server | contract below |
 | Sally.io | transcription with summary and tasks | upload, webhook, polling | provider states German data centres; upload through Azure Blob Storage (clarify in the DPA) | no deletion API, see below |
-| Claude (Anthropic) | summary | synchronous | Anthropic API (global/US) or AWS Bedrock Frankfurt (EU) | Google Vertex not available in this version |
+| Claude (Anthropic) | summary | synchronous | AWS Bedrock Frankfurt (EU, default) or Anthropic API (global/US) | Google Vertex not available in this version |
 | Mistral (chat) | summary | synchronous | as Voxtral | |
 
-**Region:** choose `EU` for Mistral. For Claude only "AWS Bedrock Frankfurt (EU)" processes in the EU.
+**Region:** choose `EU` for Mistral. For Claude only "AWS Bedrock Frankfurt (EU)" processes in the EU; it is the
+default. The Anthropic API has no EU option; choose it only on purpose.
 
 **Summary models.** "Model" is required for Claude and Mistral; the module sets no default because models change faster
 than module versions. Use a **current** model and check the ID in the provider's documentation:

@@ -36,7 +36,16 @@ Flow
    errors are retried with backoff and become final after 24 hours.
 4. Audio is deleted after the result, at the latest after the audio period (1 to 72 hours, also without licence).
 
-Revoking during the call deletes that recording but does not mark the contact as refused.
+Revoking during the call deletes that recording but does not mark the contact as refused. After the stop "Revoke"
+stays available (call view and call log) until the result is applied; it deletes audio and result, also at the
+provider. Without a valid session the phone tab revokes with the recording's secret token
+(``/wb_voip_transkript/widerruf``), so revoked audio is never sent.
+
+Refusal for good (dialog or contact field): if recordings of the contact exist, Odoo asks whether to delete them;
+transcript managers delete at once, other users ask the managers by to-do. Consent records stay.
+
+Partial recordings (maximum length, upload failure, tab closed, conference, transfer, second line, missing pieces)
+are marked in the transcript header and the result block; the end reason is stored at the job.
 
 Dictation: own microphone only, no consent of another party; applied to the call log only after the user confirms
 it; "Discard dictation" deletes it. The company of a dictation is the user's active company when it starts.
@@ -49,11 +58,16 @@ Providers
   only, no loopback/link-local/reserved targets, no redirects, no proxy or internal CA.
 * Sally.io (transcription with summary and tasks), upload to ``*.blob.core.windows.net``, webhook with secret path
   token plus polling. No deletion API (managers get a to-do); the webhook is never removed automatically.
-* Summary: Claude (Anthropic API or AWS Bedrock Frankfurt, API version ``2026-10-21``, ``effort`` low; needs a
-  current model, no default model is set) or Mistral chat.
+* Summary: Claude (AWS Bedrock Frankfurt by default, Anthropic API only on purpose; API version ``2026-10-21``,
+  ``effort`` low; needs a current model, no default model is set) or Mistral chat.
 
-Synchronous calls run in the cron (Voxtral up to 600 s per track, Whisper 300 s, summary 120 s): set
-``limit_time_real_cron`` accordingly when Odoo runs with workers.
+Synchronous calls run in the cron (Voxtral up to 605 s per track, Whisper 305 s, summary 2 × 125 s): set
+``limit_time_real_cron`` accordingly when Odoo runs with workers. Every provider call is committed as an attempt
+before it starts; after 3 interrupted calls the job ends (summary: transcript only), so a too short limit cannot
+cause endless billed retries.
+
+Changing the target of a provider with a key (adapter, base URL, region, Claude route) without system rights removes
+the stored key and webhook token.
 
 Data protection
 ---------------
@@ -69,5 +83,6 @@ Data protection
 Licence
 -------
 
-OPL-1. Without a valid ``VOIP`` and ``VTRS`` licence no new recording or dictation starts; started jobs finish,
-results stay readable, deletion and retention keep running.
+OPL-1. Without a valid ``VOIP`` and ``VTRS`` licence no new recording or dictation starts; started jobs finish
+(also "Apply dictation", "Create selected tasks" and "Send again" with an expired ``VTRS`` licence), results stay
+readable, deletion and retention keep running.

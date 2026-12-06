@@ -10,14 +10,16 @@ sidebar_position: 5
 
 ## Betrieb
 
-- **Zeitlimit der Crons.** Transkription und Zusammenfassung laufen synchron im Cron: Voxtral bis **600 Sekunden je
-  Spur** (zwei Spuren nacheinander), Whisper bis 300 Sekunden je Spur, die Zusammenfassung bis 120 Sekunden. Im
-  Mehrprozessbetrieb (`workers` > 0) beendet Odoo einen Cron nach `limit_time_real_cron` (Standard `-1` = wie
-  `limit_time_real`, oft 120 Sekunden). Setzen Sie in der `odoo.conf` mindestens `limit_time_real_cron = 1500` (Voxtral)
-  bzw. `700` (Whisper). Sonst bricht Odoo den Aufruf ab, der Auftrag wird wiederholt und **jeder Versuch kostet beim
-  Anbieter**. Die Werte gelten unter der Annahme, dass die Zusammenfassung ein eigener Cron-Schritt ist (so im Modul)
-  und ein Lauf einen Auftrag bearbeitet; verarbeitet ein Lauf mehrere Aufträge nacheinander, entsprechend höher
-  setzen.
+- **Zeitlimit der Crons.** Transkription und Zusammenfassung laufen synchron im Cron: Voxtral bis **605 Sekunden je
+  Spur** (zwei Spuren nacheinander, zusammen etwa 1225 Sekunden), Whisper bis 305 Sekunden je Spur (etwa 625), die
+  Zusammenfassung bis 125 Sekunden je Versuch (zwei Versuche, etwa 265). Im Mehrprozessbetrieb (`workers` > 0) beendet
+  Odoo einen Cron nach `limit_time_real_cron` (Standard `-1` = wie `limit_time_real`, oft 120 Sekunden). Setzen Sie in
+  der `odoo.conf` mindestens `limit_time_real_cron = 1500` (Voxtral) bzw. `700` (Whisper).
+  Schutz vor Kostenschleifen: Vor jedem Aufruf beim Anbieter schreibt Odoo den Versuch fest (eigene Transaktion). Bricht
+  Odoo den Cron ab, zählt der nächste Lauf den Abbruch; nach **3 Abbrüchen** endet der Auftrag mit Fehler (bei der
+  Zusammenfassung: nur Transkript, ohne Zusammenfassung). Reicht die Restzeit eines Laufs nicht, wartet der Auftrag auf
+  den nächsten Lauf. Ist das Limit grundsätzlich zu klein, bekommen die Transkript-Manager die Aufgabe
+  „Cron-Zeitlimit zu kurz“.
 - **Ausgehende Verbindungen** nur per HTTPS zu den Endpunkten der gewählten Anbieter; Weiterleitungen folgt Odoo nicht.
 - **Ratenbegrenzung des Webhooks** (20 Aufrufe je IP und Minute) zählt je Odoo-Prozess im Speicher: Bei mehreren Workern
   ist die Grenze entsprechend höher, nach 10 000 gespeicherten Adressen beginnt die Zählung neu. Für eine harte Grenze

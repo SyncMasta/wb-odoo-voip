@@ -323,10 +323,12 @@ Server kann sie nicht gegen die Telefonanlage prüfen, solange kein Abgleich mit
 
 **Gesprächsaufnahme mit Transkription (`wb_voip_transkript`, Lizenz `VTRS`)**
 - Aufnahme im Softphone nur mit dokumentierter Einwilligung: Ansage (Text oder Audiodatei), Zustimmung oder Ablehnung als
-  Einwilligungsnachweis, Widerruf im Gespräch löscht die Aufnahme; Aufnahme erst nach Freigabe des Benutzers durch einen
+  Einwilligungsnachweis, Widerruf im Gespräch und danach bis zur Übernahme des Ergebnisses löscht die Aufnahme (auch ohne
+  gültige Sitzung); Ablehnung fragt nach dem Löschen vorhandener Aufnahmen; Aufnahme erst nach Freigabe des Benutzers durch einen
   Transkript-Manager und mit den Pflichtangaben der Firma (AVV, DSFA, Betriebsrat, Datenschutzhinweise)
 - Transkription und Zusammenfassung über einstellbare Anbieter (Mistral Voxtral, eigener Whisper-Server, Sally.io;
-  Zusammenfassung mit Claude oder Mistral); Ergebnis als Block im Anrufprotokoll, Transkript als Anhang, Aufgabenvorschläge
+  Zusammenfassung mit Claude, standardmäßig über AWS Bedrock Frankfurt, oder Mistral); Ergebnis als Block im
+  Anrufprotokoll, Transkript als Anhang, Aufgabenvorschläge, Hinweis bei Teilaufnahmen
 - KI-Diktat am Anrufprotokoll (nur die eigene Stimme), Übernahme erst nach Prüfung, „Diktat verwerfen“
 - Ton nach dem Ergebnis gelöscht (spätestens nach 1 bis 72 Stunden, Standard 24), Transkripte nach einstellbarer Frist; Auskunft
   (ZIP-Export) und Löschung am Kontakt

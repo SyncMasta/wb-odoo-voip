@@ -10,12 +10,14 @@ sidebar_position: 5
 
 ## Operation
 
-- **Cron time limit.** Transcription and summary run synchronously in the cron: Voxtral up to **600 s per track** (two
-  tracks in a row), Whisper up to 300 s per track, summary up to 120 s. With `workers` > 0 Odoo kills a cron after
-  `limit_time_real_cron` (default `-1` = `limit_time_real`, often 120 s). Set at least `limit_time_real_cron = 1500`
-  (Voxtral) or `700` (Whisper); otherwise the call is aborted, retried, and **every attempt is billed by the provider**.
-  These values assume that the summary runs as its own cron step (as in this module) and that one run handles one
-  job; if a run processes several jobs in a row, set it higher accordingly.
+- **Cron time limit.** Transcription and summary run synchronously in the cron: Voxtral up to **605 s per track** (two
+  tracks in a row, about 1225 s), Whisper up to 305 s per track (about 625 s), summary up to 125 s per attempt (two
+  attempts, about 265 s). With `workers` > 0 Odoo kills a cron after `limit_time_real_cron` (default `-1` =
+  `limit_time_real`, often 120 s). Set at least `limit_time_real_cron = 1500` (Voxtral) or `700` (Whisper).
+  Protection against billing loops: before every provider call Odoo commits the attempt (own transaction). If Odoo kills
+  the cron, the next run counts the interruption; after **3 interruptions** the job ends with an error (for the summary:
+  transcript only, without summary). If the time left in a run is too short, the job waits for the next run. If the
+  limit is too small in general, the transcript managers get the to-do "Cron time limit too short".
 - **Webhook rate limit** (20 calls per IP and minute) is counted per Odoo process in memory: with several workers the
   effective limit is higher; after 10,000 stored addresses counting restarts. Add a limit in the reverse proxy for a hard
   cap.

@@ -35,7 +35,7 @@ script, book a campaign result or release a held lead. After the last call the s
 package too small". Administrators (group Settings) see the figures ("Your package “WB VoIP” allows 5 users, this
 database has 6 active users. Please upgrade your licence."), all other users "Your WB VoIP licence package is too small.
 Please inform your administrator." This exception does not apply to a missing or expired licence. The same applies to
-the add-on licences `VSKR` (call scripts) and `VKMP` (call lists). Creating users is never blocked; if a new,
+the add-on licences `VSKR` (call scripts), `VKMP` (call lists) and `VTRS` (call recording and transcription). Creating users is never blocked; if a new,
 reactivated or portal-to-internal user (also through the group form) exceeds an installed WB VoIP licence, a
 notification appears. It uses the last stored licence status and does not contact the licence server. Settings › WB VoIP
 › **Licensed users** shows the figures. Remedy: upgrade the licence or archive users that are no longer needed.
