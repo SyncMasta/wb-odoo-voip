@@ -15,11 +15,15 @@ export function laufzeit(sekunden) {
  * Recording indicator: red dot and running time. Visible for the whole recording and cannot be
  * hidden (no close button). The full variant (call view) also offers Stop and Revoke with one
  * click; the compact one (softphone header, systray) only shows the dot, in tabs without the phone
- * from the bus status.
+ * from the bus status. After a stop the full variant keeps "Revoke" until the result is applied
+ * (decision 06.12.2026); with ``anrufId`` only for that call.
  */
 export class AufnahmeAnzeige extends Component {
     static template = "wb_voip_transkript.AufnahmeAnzeige";
-    static props = { kompakt: { type: Boolean, optional: true } };
+    static props = {
+        kompakt: { type: Boolean, optional: true },
+        anrufId: { type: Number, optional: true },
+    };
 
     setup() {
         this.aufnahme = useService("wb_voip_transkript.aufnahme");
@@ -29,6 +33,16 @@ export class AufnahmeAnzeige extends Component {
 
     get sichtbar() {
         return this.state.laeuft || (this.props.kompakt && this.state.fremd?.zustand === "aufnahme");
+    }
+
+    /** Gestoppte, noch widerrufbare Aufnahme (nur volle Anzeige, passender Anruf). */
+    get beendetSichtbar() {
+        const beendet = this.state.beendet;
+        return Boolean(
+            !this.props.kompakt &&
+                beendet &&
+                (!this.props.anrufId || beendet.anrufId === this.props.anrufId)
+        );
     }
 
     get zeit() {

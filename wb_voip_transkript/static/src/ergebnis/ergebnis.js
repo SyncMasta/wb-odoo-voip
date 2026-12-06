@@ -132,6 +132,37 @@ export class ErgebnisVorschlaege extends Component {
         }
     }
 
+    /**
+     * Revokes the consent of a stopped call recording before its result is applied (decision
+     * 06.12.2026): the server deletes audio and results, also at the provider.
+     */
+    widerrufen(ergebnis) {
+        if (!ergebnis.darf_widerrufen || this.state.laeuft) {
+            return;
+        }
+        this.dialog.add(ConfirmationDialog, {
+            body: _t(
+                "Revoke the consent for this recording? The audio, transcript and summary are deleted, also at the provider. The consent record is kept as proof."
+            ),
+            confirmLabel: _t("Revoke consent"),
+            confirm: () => this._widerrufen(ergebnis),
+            cancel: () => {},
+        });
+    }
+
+    async _widerrufen(ergebnis) {
+        this.state.laeuft = true;
+        this.state.fehler = false;
+        try {
+            await this.orm.call("wb.voip.anruf", "wb_voip_transkript_widerruf", [ergebnis.id]);
+            await this.laden();
+        } catch (fehler) {
+            this.state.fehler = fehlertext(fehler);
+        } finally {
+            this.state.laeuft = false;
+        }
+    }
+
     async uebernehmen(ergebnis) {
         const indizes = this.gewaehlt(ergebnis);
         if (!indizes.length || this.state.laeuft) {

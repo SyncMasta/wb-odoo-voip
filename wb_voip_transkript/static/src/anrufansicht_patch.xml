@@ -3,7 +3,7 @@
     <t t-inherit="wb_voip.Anrufansicht" t-inherit-mode="extension">
         <!-- Anzeige über dem Namen: während der ganzen Aufnahme sichtbar, ohne Schließen-Knopf -->
         <xpath expr="//div[hasclass('o_wb_voip_name')]/.." position="before">
-            <AufnahmeAnzeige/>
+            <AufnahmeAnzeige anrufId="aufnahmeAnrufId"/>
         </xpath>
         <xpath expr="//div[hasclass('o_wb_voip_bedienung')]" position="inside">
             <button t-if="aufnahmeKnopfSichtbar" type="button"

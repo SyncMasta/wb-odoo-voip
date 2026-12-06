@@ -35,6 +35,17 @@
                 <i class="fa fa-spinner fa-spin me-1" aria-hidden="true"/><t t-esc="state.hinweis"/>
             </div>
         </t>
+        <div t-elif="beendetSichtbar" class="o_wb_voip_transkript_beendet alert alert-secondary d-flex flex-wrap align-items-center gap-2 py-2 mb-3"
+             role="status">
+            <span class="flex-grow-1">
+                Recording stopped. Until the result is applied you can still revoke the consent.
+                <t t-if="state.hinweis"><br/><t t-esc="state.hinweis"/></t>
+            </span>
+            <button type="button" class="o_wb_voip_transkript_widerruf_nachher btn btn-sm btn-outline-danger"
+                    title="Consent revoked: delete the recording, also at the provider"
+                    aria-label="Consent revoked: delete the recording, also at the provider"
+                    t-on-click="widerrufen">Revoke</button>
+        </div>
         <div t-elif="state.hinweis and !props.kompakt" class="o_wb_voip_transkript_hinweis alert alert-warning py-2 mb-3"
              role="alert" t-esc="state.hinweis"/>
     </t>

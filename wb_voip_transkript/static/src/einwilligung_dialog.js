@@ -1,4 +1,5 @@
 import { Component, markup, onWillUnmount, useState } from "@odoo/owl";
+import { ConfirmationDialog } from "@web/core/confirmation_dialog/confirmation_dialog";
 import { Dialog } from "@web/core/dialog/dialog";
 import { deserializeDate, formatDate } from "@web/core/l10n/dates";
 import { _t } from "@web/core/l10n/translation";
@@ -21,8 +22,45 @@ export function sichereUrl(wert) {
 /**
  * Consent dialog before a call recording: announcement (played into the call or read out), then
  * "agrees" / "refuses" (optionally remembered at the contact), or with written consent
- * "Announcement done – start recording". A contact who refused gets no start button.
+ * "Announcement done – start recording". A contact who refused gets no start button. After a refusal
+ * for good it asks whether existing recordings of the contact are deleted too (decision 06.12.2026).
  */
+
+/**
+ * Asks whether the existing recordings of a contact who just refused for good are deleted too.
+ * Transcript managers delete at once; other users ask the transcript managers (to-do at the contact).
+ */
+export function ablehnungLoeschenFragen({ dialog, notification, aufnahme, anrufId, manager }) {
+    dialog.add(ConfirmationDialog, {
+        title: _t("Delete existing recordings too?"),
+        body: manager
+            ? _t(
+                  "Recordings and summaries of this contact already exist. Delete them too, also at the provider? The consent records are kept as proof."
+              )
+            : _t(
+                  "Recordings and summaries of this contact already exist. Only transcript managers can delete them. Ask them to delete the recordings?"
+              ),
+        confirmLabel: manager ? _t("Delete recordings") : _t("Ask transcript managers"),
+        cancelLabel: _t("Keep"),
+        confirm: async () => {
+            try {
+                const antwort = await aufnahme.ablehnungLoeschen(anrufId);
+                notification.add(
+                    antwort?.gemeldet
+                        ? _t("The transcript managers were asked to delete the recordings.")
+                        : _t("The recordings of this contact were deleted."),
+                    { type: "info" }
+                );
+            } catch (fehler) {
+                notification.add(fehler?.data?.message || fehler?.message || _t("Unknown error"), {
+                    type: "danger",
+                    sticky: true,
+                });
+            }
+        },
+        cancel: () => {},
+    });
+}
 export class EinwilligungDialog extends Component {
     static template = "wb_voip_transkript.EinwilligungDialog";
     static components = { Dialog };
@@ -34,6 +72,8 @@ export class EinwilligungDialog extends Component {
 
     setup() {
         this.aufnahme = useService("wb_voip_transkript.aufnahme");
+        this.dialog = useService("dialog");
+        this.notification = useService("notification");
         this.lokal = useState({
             spielt: false,
             gespielt: false,
@@ -120,12 +160,21 @@ export class EinwilligungDialog extends Component {
         this.lokal.fehler = null;
         this.lokal.sendet = true;
         try {
-            await this.aufnahme.starten(this.props.anrufId, art, {
+            const antwort = await this.aufnahme.starten(this.props.anrufId, art, {
                 dauerhaftAblehnen: art === "abgelehnt" && this.lokal.dauerhaft,
                 // nur wenn die Ansage vollständig in das Gespräch eingespielt wurde
                 ansageAutomatisch: this.lokal.gespielt,
             });
             this.props.close();
+            if (antwort?.loeschenFragen) {
+                ablehnungLoeschenFragen({
+                    dialog: this.dialog,
+                    notification: this.notification,
+                    aufnahme: this.aufnahme,
+                    anrufId: this.props.anrufId,
+                    manager: antwort.manager,
+                });
+            }
         } catch (fehler) {
             this.lokal.fehler =
                 fehler?.data?.message || fehler?.message || _t("The recording could not be started.");

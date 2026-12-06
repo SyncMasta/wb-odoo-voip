@@ -13,6 +13,7 @@ import { aufnahmeAufbauen, ansageAbspielen } from "./recorder";
 
 export const BUS_STATUS = "wb_voip_transkript/status";
 export const STUECK_URL = "/wb_voip_transkript/stueck";
+export const WIDERRUF_URL = "/wb_voip_transkript/widerruf";
 // Wartezeiten vor den Wiederholungen eines gescheiterten Uploads
 export const UPLOAD_WIEDERHOLUNG_MS = [1000, 3000, 9000];
 // Widerruf bei Netz- oder Serverfehlern: Wartezeiten, danach jede Minute weiter, bis er ankommt.
@@ -23,6 +24,13 @@ export const WIDERRUF_WIEDERHOLUNG_MS = [1000, 3000, 9000, 30_000, 60_000];
 export const LEBENSZEICHEN_S = 60;
 // Fallback, falls der Server keine Stücklänge nennt (Konstante STUECK_S auf dem Server)
 const STUECK_S_STANDARD = 10;
+// Fachliche Ablehnung des Widerrufs: nicht wiederholen. Alles andere (Netz, abgelaufene Sitzung,
+// fremde Sitzung) geht über den Token-Weg weiter, sonst würde widerrufener Ton gesendet (M-3).
+const FACHLICHE_FEHLER = new Set(["odoo.exceptions.UserError", "odoo.exceptions.ValidationError"]);
+// Antworten des Token-Wegs, die eine Wiederholung nicht ändert (ungültig, fremd, schon übernommen)
+const WIDERRUF_ABGELEHNT = new Set([400, 403, 409]);
+// Nach dem Stopp bleibt „Widerrufen“, bis das Ergebnis übernommen oder widerrufen ist
+const NACH_STOPP_ENDE = new Set(["angewendet", "widerrufen"]);
 
 /** Fehlertext eines RPC oder einer Ausnahme. */
 function fehlertext(fehler) {
@@ -50,6 +58,23 @@ export async function stueckHochladen({ auftragId, token, folge, spur, blob }) {
     return Boolean(inhalt?.ok);
 }
 
+/**
+ * Revokes job ``auftragId`` with its revocation token, without a session (expired or logged out).
+ *
+ * @returns {Promise<number>} HTTP status (200 revoked, 400/403/409 refused)
+ */
+export async function widerrufPerToken({ auftragId, token }) {
+    const daten = new FormData();
+    daten.append("auftrag_id", String(auftragId));
+    daten.append("token", token);
+    const antwort = await browser.fetch(WIDERRUF_URL, {
+        method: "POST",
+        body: daten,
+        credentials: "same-origin",
+    });
+    return antwort.status;
+}
+
 /** Lädt das Ansage-Audio (gleicher Ursprung, Sitzungs-Cookie). */
 async function ansageLaden(url) {
     const antwort = await browser.fetch(url, { credentials: "same-origin" });
@@ -68,6 +93,7 @@ export class AufnahmeDienst {
      *          clearInterval: Function}} deps.uhr
      * @param {() => AudioContext} [deps.audioKontext]
      * @param {(stueck: object) => Promise<boolean>} [deps.hochladen]
+     * @param {(lauf: {auftragId: number, token: string}) => Promise<number>} [deps.tokenWiderruf]
      * @param {(url: string) => Promise<ArrayBuffer>} [deps.laden]
      * @param {object} [deps.busService]
      * @param {typeof MediaRecorder} [deps.Recorder]
@@ -80,6 +106,7 @@ export class AufnahmeDienst {
         uhr,
         audioKontext = null,
         hochladen = stueckHochladen,
+        tokenWiderruf = widerrufPerToken,
         laden = ansageLaden,
         busService = null,
         Recorder = undefined,
@@ -92,9 +119,13 @@ export class AufnahmeDienst {
         this._audioKontext =
             audioKontext || (() => new (window.AudioContext || window.webkitAudioContext)());
         this._hochladen = hochladen;
+        this._tokenWiderruf = tokenWiderruf;
         this._laden = laden;
         this._Recorder = Recorder;
         this._lauf = null;
+        // zuletzt gestoppte Aufnahme dieses Tabs (Kennung und Token): bleibt widerrufbar, bis sie
+        // übernommen ist (Entscheidung 06.12.2026); nur im Arbeitsspeicher
+        this._nachStopp = null;
         this._ansage = null;
         this._meldung = meldung;
         this._fenster = fenster;
@@ -118,6 +149,8 @@ export class AufnahmeDienst {
             fremd: null,
             // Widerruf noch unterwegs (Anzeige bleibt sichtbar, Warnung beim Verlassen)
             widerrufLaeuft: false,
+            // gestoppte, noch widerrufbare Aufnahme: ``{auftragId, anrufId}``
+            beendet: null,
         });
         // Vorrang vor Konferenz, Übergabe, Rückfrage und zweiter Leitung: der Telefon-Dienst wartet
         // auf diesen Haken, bevor er hält, mischt (replaceTrack) oder übergibt (REFER)
@@ -160,7 +193,9 @@ export class AufnahmeDienst {
      * @param {number} anrufId
      * @param {"zugestimmt"|"schriftlich"|"abgelehnt"} art
      * @param {{dauerhaftAblehnen?: boolean, ansageAutomatisch?: boolean}} [optionen]
-     * @returns {Promise<{abgelehnt?: boolean, auftragId?: number}>}
+     * @returns {Promise<{abgelehnt?: boolean, loeschenFragen?: boolean, manager?: boolean,
+     *          auftragId?: number}>}  ``loeschenFragen``: the contact refused for good and recordings
+     *          of the contact exist (ask whether to delete them, ``ablehnungLoeschen``)
      */
     async starten(anrufId, art, { dauerhaftAblehnen = false, ansageAutomatisch = false } = {}) {
         const kwargs = {
@@ -168,8 +203,17 @@ export class AufnahmeDienst {
             ansage_automatisch: Boolean(ansageAutomatisch),
         };
         if (art === "abgelehnt") {
-            await this.orm.call("wb.voip.anruf", "wb_voip_transkript_starten", [[anrufId], art], kwargs);
-            return { abgelehnt: true };
+            const antwort = await this.orm.call(
+                "wb.voip.anruf",
+                "wb_voip_transkript_starten",
+                [[anrufId], art],
+                kwargs
+            );
+            return {
+                abgelehnt: true,
+                loeschenFragen: Boolean(antwort?.loeschen_fragen),
+                manager: Boolean(antwort?.manager),
+            };
         }
         const grund = this.hindernis(anrufId);
         if (grund) {
@@ -180,6 +224,7 @@ export class AufnahmeDienst {
         Promise.resolve(ctx.resume?.()).catch(() => {});
         const lauf = { anrufId, ctx, warteschlange: Promise.resolve(), verworfen: false };
         this._lauf = lauf;
+        this._nachStoppVergessen();
         let antwort;
         try {
             antwort = await this.orm.call(
@@ -251,37 +296,54 @@ export class AufnahmeDienst {
     }
 
     /**
-     * Revokes the consent: stops at once, drops unsent chunks and deletes the audio on the server.
-     * Network and server errors are retried until the server has it (otherwise the audio could be
-     * sent later); a business error is shown as a sticky notification.
+     * After a refusal for good in the consent dialog: delete the existing recordings of the contact
+     * (transcript managers) or ask the transcript managers to do it (other users).
+     *
+     * @returns {Promise<{geloescht?: number, gemeldet?: boolean}>}
+     */
+    ablehnungLoeschen(anrufId) {
+        return this.orm.call("wb.voip.anruf", "wb_voip_transkript_ablehnung_loeschen", [[anrufId]]);
+    }
+
+    /**
+     * Revokes the consent of the running recording, or of the last one stopped in this tab until
+     * its result is applied: stops at once, drops unsent chunks and deletes the audio on the server
+     * (and at the provider). Network errors, an expired session and the like are retried, also
+     * through the revocation token without a session, until the server has it (otherwise the audio
+     * could be sent later); a business refusal is shown as a sticky notification.
      *
      * @returns {Promise<boolean>} true once the server confirmed the revocation
      */
     async widerrufen() {
-        const lauf = this._lauf;
-        if (!lauf || !lauf.handle) {
+        let lauf = this._lauf;
+        if (lauf?.handle) {
+            lauf.verworfen = true;
+            this._lokalBeenden(lauf);
+        } else if (this._nachStopp) {
+            lauf = this._nachStopp;
+            // falls Stücke oder das Ende noch unterwegs sind: nichts mehr senden
+            lauf.verworfen = true;
+        } else {
             return false;
         }
-        lauf.verworfen = true;
-        this._lokalBeenden(lauf);
+        this._nachStoppVergessen();
         this.state.widerrufLaeuft = true;
         this.state.hinweis = _t("Revocation is being sent …");
         this._fenster?.addEventListener("beforeunload", this._beiVerlassen);
         try {
             await lauf.lokalGestoppt;
             for (let versuch = 0; ; versuch++) {
-                try {
-                    await this.orm.call("wb.voip.anruf", "wb_voip_transkript_widerruf", [lauf.auftragId]);
+                const ergebnis = await this._widerrufSenden(lauf);
+                if (ergebnis === true) {
                     this.state.hinweis = null;
                     return true;
-                } catch (fehler) {
-                    if (fehler?.data) {
-                        // fachlicher Fehler (z. B. Ergebnis schon übernommen): nicht wiederholen, deutlich melden
-                        const text = _t("The revocation was refused: %s", fehlertext(fehler));
-                        this.state.hinweis = text;
-                        this._meldung?.(text, { type: "danger", sticky: true });
-                        return false;
-                    }
+                }
+                if (typeof ergebnis === "string") {
+                    // fachlich abgelehnt (z. B. Ergebnis schon übernommen): nicht wiederholen, deutlich melden
+                    const text = _t("The revocation was refused: %s", ergebnis);
+                    this.state.hinweis = text;
+                    this._meldung?.(text, { type: "danger", sticky: true });
+                    return false;
                 }
                 const ms = WIDERRUF_WIEDERHOLUNG_MS[Math.min(versuch, WIDERRUF_WIEDERHOLUNG_MS.length - 1)];
                 await new Promise((resolve) => this.uhr.setTimeout(resolve, ms));
@@ -321,11 +383,53 @@ export class AufnahmeDienst {
 
     // --- intern ---
 
+    /**
+     * One revocation attempt: RPC with the session, else the token route.
+     *
+     * @returns {Promise<true|string|null>} true done, text refused for good, null retry later
+     */
+    async _widerrufSenden(lauf) {
+        try {
+            await this.orm.call("wb.voip.anruf", "wb_voip_transkript_widerruf", [lauf.auftragId]);
+            return true;
+        } catch (fehler) {
+            if (FACHLICHE_FEHLER.has(fehler?.data?.name)) {
+                return fehlertext(fehler);
+            }
+        }
+        // Sitzung abgelaufen, abgemeldet, Netz- oder Serverfehler: mit dem Widerrufs-Token
+        let status;
+        try {
+            status = await this._tokenWiderruf({ auftragId: lauf.auftragId, token: lauf.token });
+        } catch {
+            return null; // Netzfehler: später erneut
+        }
+        if (status === 200) {
+            return true;
+        }
+        if (WIDERRUF_ABGELEHNT.has(status)) {
+            return _t("The result has already been applied or the recording is unknown.");
+        }
+        return null;
+    }
+
+    _nachStoppVergessen() {
+        this._nachStopp = null;
+        this.state.beendet = null;
+    }
+
     _busStatus(nutzlast) {
         const anrufId = nutzlast?.anruf_id;
         const zustand = nutzlast?.zustand;
         if (!Number.isInteger(anrufId) || typeof zustand !== "string") {
             return;
+        }
+        if (
+            NACH_STOPP_ENDE.has(zustand) &&
+            this._nachStopp &&
+            nutzlast.auftrag_id === this._nachStopp.auftragId
+        ) {
+            this._nachStoppVergessen();
         }
         const lauf = this._lauf;
         if (zustand === "widerrufen" && lauf?.handle && lauf.anrufId === anrufId) {
@@ -433,6 +537,11 @@ export class AufnahmeDienst {
 
     async _beenden(lauf, grund) {
         this._lokalBeenden(lauf);
+        if (!lauf.verworfen) {
+            // bis zur Übernahme bleibt der Widerruf möglich (Anzeige „Aufnahme beendet“)
+            this._nachStopp = lauf;
+            this.state.beendet = { auftragId: lauf.auftragId, anrufId: lauf.anrufId };
+        }
         await lauf.lokalGestoppt;
         // erst alle Stücke, dann das Ende: danach nimmt der Server keine Stücke mehr an
         await lauf.warteschlange;
@@ -481,8 +590,9 @@ export class AufnahmeDienst {
         }
         lauf.uploadFehler = true;
         this.state.hinweis = _t("Upload failed – the recording was stopped.");
-        // nicht abwarten: das Ende wartet selbst auf diese Warteschlange
-        this.stoppen("stopp");
+        // nicht abwarten: das Ende wartet selbst auf diese Warteschlange; der Grund kennzeichnet
+        // Transkript und Ergebnis als Teilaufnahme
+        this.stoppen("upload_fehler");
     }
 }
 

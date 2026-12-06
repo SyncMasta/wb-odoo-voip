@@ -55,6 +55,11 @@ patch(Anrufansicht.prototype, {
         return status;
     },
 
+    /** Anruf dieser Ansicht für die Anzeige (undefined ohne Anruf). */
+    get aufnahmeAnrufId() {
+        return this.state.anruf?.id;
+    },
+
     get aufnahmeKnopfSichtbar() {
         return this.aufnahmeLokal.sichtbar && this.laeuft && !this.aufnahmeZustand.laeuft;
     },

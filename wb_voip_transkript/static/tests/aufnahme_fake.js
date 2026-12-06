@@ -111,7 +111,15 @@ export class FakeAnsageKontext extends FakeAudioContext {
  * Verbundener Telefon-Dienst plus Aufnahme-Dienst. ``hochladen`` antwortet nach ``upload``
  * (true/false oder Funktion), ``orm`` kennt die Transkript-Methoden.
  */
-export async function aufnahmeWelt({ upload = true, format = "kanaele", maxDauerS = 5400 } = {}) {
+export async function aufnahmeWelt({
+    upload = true,
+    format = "kanaele",
+    maxDauerS = 5400,
+    // Token-Widerruf ohne Sitzung: HTTP-Status oder Funktion; Standard Netzfehler
+    tokenAntwort = () => {
+        throw new Error("netz weg");
+    },
+} = {}) {
     const uhr = new FakeUhr();
     const fabrik = new FakeAgentFabrik(uhr);
     const orm = new FakeOrm();
@@ -119,7 +127,7 @@ export async function aufnahmeWelt({ upload = true, format = "kanaele", maxDauer
     const kontexte = [];
     orm.antworten["wb.voip.anruf.wb_voip_transkript_starten"] = (args) =>
         args[1] === "abgelehnt"
-            ? { abgelehnt: true }
+            ? { abgelehnt: true, loeschen_fragen: true, manager: false }
             : { auftrag_id: 501, token: "tok", format, stueck_s: 10, max_dauer_s: maxDauerS };
     orm.antworten["wb.voip.anruf.wb_voip_transkript_ende"] = (args) => {
         log.push(`server:ende:${args[1]}`);
@@ -186,6 +194,10 @@ export async function aufnahmeWelt({ upload = true, format = "kanaele", maxDauer
             uploads.push(stueck);
             log.push(`upload:${stueck.spur}-${stueck.folge}`);
             return typeof upload === "function" ? upload(stueck) : upload;
+        },
+        tokenWiderruf: async (lauf) => {
+            log.push(`token:widerruf:${lauf.auftragId}:${lauf.token}`);
+            return typeof tokenAntwort === "function" ? tokenAntwort(lauf) : tokenAntwort;
         },
         laden: async () => new ArrayBuffer(8),
         meldung: (text, optionen) => meldungen.push({ text, ...optionen }),

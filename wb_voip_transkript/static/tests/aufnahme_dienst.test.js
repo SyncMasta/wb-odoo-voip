@@ -170,7 +170,8 @@ test("upload wiederholt dreimal dann stopp", async () => {
     expect(w.uploads.map((u) => `${u.spur}-${u.folge}`)).toEqual(["0-0", "0-0", "0-0", "0-0"]);
     expect(w.aufnahme.state.laeuft).toBe(false);
     expect(w.aufnahme.state.hinweis).toBe("Upload failed – the recording was stopped.");
-    expect(w.log).toInclude("server:ende:stopp");
+    // eigener Grund: Transkript und Ergebnis zeigen den Hinweis auf eine Teilaufnahme
+    expect(w.log).toInclude("server:ende:upload_fehler");
     w.telefon.stop();
 });
 
@@ -258,10 +259,11 @@ test("widerruf: fachlicher Fehler wird dauerhaft gemeldet, nicht wiederholt", as
     w.orm.antworten["wb.voip.anruf.wb_voip_transkript_widerruf"] = () => {
         versuche++;
         const fehler = new Error("x");
-        fehler.data = { message: "Already applied." };
+        fehler.data = { name: "odoo.exceptions.UserError", message: "Already applied." };
         throw fehler;
     };
     expect(await w.aufnahme.widerrufen()).toBe(false);
+    expect(w.log.some((e) => e.startsWith("token:"))).toBe(false);
     await w.uhr.vorspulen(120_000);
     expect(versuche).toBe(1);
     expect(w.meldungen).toEqual([
@@ -270,6 +272,113 @@ test("widerruf: fachlicher Fehler wird dauerhaft gemeldet, nicht wiederholt", as
     expect(w.aufnahme.state.hinweis).toBe("The revocation was refused: Already applied.");
     expect(w.aufnahme.state.widerrufLaeuft).toBe(false);
     expect(w.fenster.verlassen.size).toBe(0);
+    w.telefon.stop();
+});
+
+test("widerruf: abgelaufene Sitzung geht über den Token-Weg", async () => {
+    const w = await aufnahmeLaeuft({ tokenAntwort: 200 });
+    w.orm.antworten["wb.voip.anruf.wb_voip_transkript_widerruf"] = () => {
+        const fehler = new Error("Session expired");
+        fehler.data = { name: "odoo.http.SessionExpiredException", message: "Session expired" };
+        throw fehler;
+    };
+    expect(await w.aufnahme.widerrufen()).toBe(true);
+    expect(w.log).toInclude("token:widerruf:501:tok");
+    expect(w.meldungen).toEqual([]);
+    // kein Ende gemeldet, kein Stück hochgeladen: der Ton wird nie gesendet
+    await w.uhr.vorspulen(20_000);
+    expect(w.log.some((e) => e.startsWith("server:ende"))).toBe(false);
+    expect(w.uploads.length).toBe(0);
+    w.telefon.stop();
+});
+
+test("widerruf: Token-Weg nicht erreichbar wird wiederholt, Ablehnung nicht", async () => {
+    let tokenVersuche = 0;
+    const w = await aufnahmeLaeuft({
+        tokenAntwort: () => {
+            tokenVersuche++;
+            if (tokenVersuche === 1) {
+                throw new Error("netz weg");
+            }
+            return 409;
+        },
+    });
+    w.orm.antworten["wb.voip.anruf.wb_voip_transkript_widerruf"] = () => {
+        const fehler = new Error("Session expired");
+        fehler.data = { name: "odoo.http.SessionExpiredException", message: "Session expired" };
+        throw fehler;
+    };
+    let ergebnis = null;
+    w.aufnahme.widerrufen().then((ok) => (ergebnis = ok));
+    await w.uhr.vorspulen(0);
+    expect(tokenVersuche).toBe(1);
+    expect(w.aufnahme.state.widerrufLaeuft).toBe(true);
+    await w.uhr.vorspulen(1000);
+    expect(tokenVersuche).toBe(2);
+    expect(ergebnis).toBe(false);
+    expect(w.meldungen.length).toBe(1);
+    expect(w.meldungen[0].type).toBe("danger");
+    await w.uhr.vorspulen(120_000);
+    expect(tokenVersuche).toBe(2);
+    w.telefon.stop();
+});
+
+test("nach dem stopp bleibt der widerruf, bis das ergebnis übernommen ist", async () => {
+    const w = await aufnahmeLaeuft();
+    await w.aufnahme.stoppen("stopp");
+    await w.uhr.vorspulen(0);
+    expect(w.log).toInclude("server:ende:stopp");
+    expect(w.aufnahme.state.laeuft).toBe(false);
+    expect(w.aufnahme.state.beendet).toEqual({ auftragId: 501, anrufId: w.anrufId });
+    expect(await w.aufnahme.widerrufen()).toBe(true);
+    expect(w.log).toInclude("server:widerruf");
+    expect(w.orm.letzter("wb_voip_transkript_widerruf").args).toEqual([501]);
+    expect(w.aufnahme.state.beendet).toBe(null);
+    // ein zweiter Widerruf hat nichts mehr zu tun
+    expect(await w.aufnahme.widerrufen()).toBe(false);
+    w.telefon.stop();
+});
+
+test("nach dem stopp: übernommen oder widerrufen (bus) beendet das angebot", async () => {
+    const w = await aufnahmeLaeuft();
+    await w.aufnahme.stoppen("stopp");
+    await w.uhr.vorspulen(0);
+    // anderer Auftrag oder Zwischenstand: bleibt
+    w.bus(BUS_STATUS, { anruf_id: w.anrufId, auftrag_id: 999, zustand: "angewendet" });
+    w.bus(BUS_STATUS, { anruf_id: w.anrufId, auftrag_id: 501, zustand: "transkribiert" });
+    expect(w.aufnahme.state.beendet).toEqual({ auftragId: 501, anrufId: w.anrufId });
+    w.bus(BUS_STATUS, { anruf_id: w.anrufId, auftrag_id: 501, zustand: "angewendet" });
+    expect(w.aufnahme.state.beendet).toBe(null);
+    expect(await w.aufnahme.widerrufen()).toBe(false);
+    expect(w.log).not.toInclude("server:widerruf");
+    w.telefon.stop();
+});
+
+test("nach dem stopp: abgelaufene Sitzung, widerruf per Token", async () => {
+    const w = await aufnahmeLaeuft({ tokenAntwort: 200 });
+    await w.aufnahme.stoppen("stopp");
+    await w.uhr.vorspulen(0);
+    w.orm.antworten["wb.voip.anruf.wb_voip_transkript_widerruf"] = () => {
+        const fehler = new Error("Session expired");
+        fehler.data = { name: "odoo.http.SessionExpiredException", message: "Session expired" };
+        throw fehler;
+    };
+    expect(await w.aufnahme.widerrufen()).toBe(true);
+    expect(w.log).toInclude("token:widerruf:501:tok");
+    w.telefon.stop();
+});
+
+test("ablehnen liefert die frage nach dem löschen", async () => {
+    const w = await aufnahmeWelt();
+    const kunde = await kundeVerbunden(w);
+    expect(await w.aufnahme.starten(kunde.anrufId, "abgelehnt", { dauerhaftAblehnen: true })).toEqual({
+        abgelehnt: true,
+        loeschenFragen: true,
+        manager: false,
+    });
+    w.orm.antworten["wb.voip.anruf.wb_voip_transkript_ablehnung_loeschen"] = () => ({ gemeldet: true });
+    expect(await w.aufnahme.ablehnungLoeschen(kunde.anrufId)).toEqual({ gemeldet: true });
+    expect(w.orm.letzter("wb_voip_transkript_ablehnung_loeschen").args).toEqual([[kunde.anrufId]]);
     w.telefon.stop();
 });
 
@@ -354,6 +463,7 @@ function fakeAufnahme(werte = {}) {
             hinweis: null,
             fremd: null,
             widerrufLaeuft: false,
+            beendet: null,
             ...werte,
         }),
         stoppen: async (grund) => aufruf.push(`stoppen:${grund}`),
@@ -395,6 +505,29 @@ test("anzeige kompakt: Punkt mit Laufzeit, im Neben-Tab nur der Punkt", async ()
     aufnahme.state.fremd = null;
     await animationFrame();
     expect(".o_wb_voip_transkript_anzeige_kompakt").toHaveCount(0);
+});
+
+test("anzeige: nach dem stopp bleibt widerrufen sichtbar", async () => {
+    const aufnahme = fakeAufnahme({ laeuft: false, beendet: { auftragId: 501, anrufId: 10 } });
+    mockService("wb_voip_transkript.aufnahme", aufnahme);
+    await mountWithCleanup(AufnahmeAnzeige, { props: { anrufId: 10 } });
+    expect(".o_wb_voip_transkript_anzeige").toHaveCount(0);
+    expect(".o_wb_voip_transkript_beendet").toHaveCount(1);
+    await click(".o_wb_voip_transkript_widerruf_nachher");
+    await animationFrame();
+    expect(aufnahme.aufruf).toEqual(["widerrufen"]);
+    aufnahme.state.beendet = null;
+    await animationFrame();
+    expect(".o_wb_voip_transkript_beendet").toHaveCount(0);
+});
+
+test("anzeige: nach dem stopp nur beim passenden anruf, nie kompakt", async () => {
+    const aufnahme = fakeAufnahme({ laeuft: false, beendet: { auftragId: 501, anrufId: 10 } });
+    mockService("wb_voip_transkript.aufnahme", aufnahme);
+    await mountWithCleanup(AufnahmeAnzeige, { props: { anrufId: 11 } });
+    expect(".o_wb_voip_transkript_beendet").toHaveCount(0);
+    await mountWithCleanup(AufnahmeAnzeige, { props: { kompakt: true } });
+    expect(".o_wb_voip_transkript_beendet").toHaveCount(0);
 });
 
 test("anzeige: Widerruf unterwegs bleibt sichtbar", async () => {

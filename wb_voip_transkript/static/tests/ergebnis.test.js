@@ -3,6 +3,7 @@ import { click, queryAll } from "@odoo/hoot-dom";
 import { animationFrame } from "@odoo/hoot-mock";
 import { defineMailModels } from "@mail/../tests/mail_test_helpers";
 import { mountWithCleanup, onRpc } from "@web/../tests/web_test_helpers";
+import { MainComponentsContainer } from "@web/core/main_components_container";
 
 import { ErgebnisVorschlaege } from "@wb_voip_transkript/ergebnis/ergebnis";
 
@@ -96,4 +97,36 @@ test("leere liste zeigt nichts, fehler beim laden auch nicht", async () => {
     await mountWithCleanup(ErgebnisVorschlaege, { props: { protokollId: 5 } });
     await animationFrame();
     expect(".o_wb_voip_transkript_ergebnisse").toHaveCount(0);
+});
+
+test("widerrufen nach dem stopp: nachfragen, dann widerruf am server", async () => {
+    const aufrufe = [];
+    let widerrufen = false;
+    onRpc("wb.voip.anruf", "wb_voip_transkript_widerruf", ({ args }) => {
+        aufrufe.push(args);
+        widerrufen = true;
+        return true;
+    });
+    await mountWithCleanup(MainComponentsContainer);
+    await zeigen(() => [
+        auftrag(
+            widerrufen
+                ? { zustand: "widerrufen", zustand_text: "Revoked", darf_widerrufen: false, aufgaben: [] }
+                : { zustand: "gesendet", zustand_text: "Sent", darf_anlegen: false, darf_widerrufen: true, aufgaben: [] }
+        ),
+    ]);
+    expect(".o_wb_voip_transkript_ergebnis_widerruf").toHaveCount(1);
+    await click(".o_wb_voip_transkript_ergebnis_widerruf");
+    await animationFrame();
+    expect(".modal").toHaveCount(1);
+    await click(".modal-footer .btn-primary");
+    await animationFrame();
+    expect(aufrufe).toEqual([[7]]);
+    expect(".o_wb_voip_transkript_ergebnis_widerruf").toHaveCount(0);
+    expect(".o_wb_voip_transkript_ergebnis_zustand").toHaveText("Revoked");
+});
+
+test("ohne darf_widerrufen kein widerruf-knopf", async () => {
+    await zeigen([auftrag({ darf_widerrufen: false })]);
+    expect(".o_wb_voip_transkript_ergebnis_widerruf").toHaveCount(0);
 });

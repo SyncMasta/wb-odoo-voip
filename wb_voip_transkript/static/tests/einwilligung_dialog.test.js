@@ -60,7 +60,12 @@ function dienstMitTelefon() {
     });
     dienst.starten = async (...args) => {
         starts.push(args);
-        return {};
+        return dienst.startAntwort || {};
+    };
+    dienst.loeschungen = [];
+    dienst.ablehnungLoeschen = async (anrufId) => {
+        dienst.loeschungen.push(anrufId);
+        return dienst.loeschAntwort || { geloescht: 1 };
     };
     return { dienst, sender, mikro, ctx, geladen, starts };
 }
@@ -170,4 +175,44 @@ test("sichereUrl lässt nur http(s) zu", () => {
     expect(sichereUrl("data:text/html,x")).toBe("");
     expect(sichereUrl("/relativ")).toBe("");
     expect(sichereUrl(false)).toBe("");
+});
+
+test("ablehnen mit vorhandenen aufnahmen: manager löscht nach rückfrage", async () => {
+    const t = dienstMitTelefon();
+    t.dienst.startAntwort = { abgelehnt: true, loeschenFragen: true, manager: true };
+    await oeffnen(STATUS, t.dienst);
+    await click(".o_wb_voip_transkript_dauerhaft");
+    await click(".o_wb_voip_transkript_ablehnen");
+    await animationFrame();
+    // Einwilligungsdialog zu, Rückfrage offen
+    expect(".o_wb_voip_transkript_ablehnen").toHaveCount(0);
+    await waitFor(".modal-footer .btn-primary");
+    expect(".modal-footer .btn-primary").toHaveText("Delete recordings");
+    await click(".modal-footer .btn-primary");
+    await animationFrame();
+    expect(t.dienst.loeschungen).toEqual([10]);
+});
+
+test("ablehnen mit vorhandenen aufnahmen: ohne managerrecht nur bitte an die manager", async () => {
+    const t = dienstMitTelefon();
+    t.dienst.startAntwort = { abgelehnt: true, loeschenFragen: true, manager: false };
+    t.dienst.loeschAntwort = { gemeldet: true };
+    await oeffnen(STATUS, t.dienst);
+    await click(".o_wb_voip_transkript_ablehnen");
+    await animationFrame();
+    await waitFor(".modal-footer .btn-primary");
+    expect(".modal-footer .btn-primary").toHaveText("Ask transcript managers");
+    await click(".modal-footer .btn-primary");
+    await animationFrame();
+    expect(t.dienst.loeschungen).toEqual([10]);
+});
+
+test("ablehnen ohne vorhandene aufnahmen fragt nicht", async () => {
+    const t = dienstMitTelefon();
+    t.dienst.startAntwort = { abgelehnt: true, loeschenFragen: false, manager: true };
+    await oeffnen(STATUS, t.dienst);
+    await click(".o_wb_voip_transkript_ablehnen");
+    await animationFrame();
+    expect(".modal").toHaveCount(0);
+    expect(t.dienst.loeschungen).toEqual([]);
 });
