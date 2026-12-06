@@ -16,6 +16,7 @@ from odoo.addons.wb_voip_transkript.models import MAX_STUECK_BYTES
 from .common import TranskriptCase
 
 ROUTE = '/wb_voip_transkript/stueck'
+WIDERRUF_ROUTE = '/wb_voip_transkript/widerruf'
 AUFTRAG = 'wb.voip.transkript.auftrag'
 
 
@@ -192,6 +193,25 @@ class TestStueckRoute(StueckBasis, HttpCase):
                 self.assertEqual(antwort.status_code, 403)
                 self.assertEqual(antwort.json(), {'ok': False})
         self.assertFalse(self._alle_anhaenge(auftrag.id))
+
+    def test_widerruf_route_ohne_sitzung(self):
+        # Sitzung abgelaufen oder abgemeldet (Review M-3): das Token allein reicht, ohne CSRF
+        ergebnis = self._starten()
+        auftrag = self.Auftrag.browse(ergebnis['auftrag_id'])
+        for felder, status in (({'auftrag_id': 'x', 'token': ergebnis['token']}, 400),
+                               ({'auftrag_id': str(auftrag.id), 'token': 'falsch'}, 403)):
+            with self.subTest(felder=felder):
+                antwort = self.url_open(WIDERRUF_ROUTE, data=felder)
+                self.assertEqual(antwort.status_code, status)
+                self.assertEqual(antwort.json(), {'ok': False})
+        self.env.invalidate_all()
+        self.assertEqual(auftrag.zustand, 'aufnahme')
+        antwort = self.url_open(WIDERRUF_ROUTE, data={'auftrag_id': str(auftrag.id), 'token': ergebnis['token']})
+        self.assertEqual(antwort.status_code, 200)
+        self.assertEqual(antwort.json(), {'ok': True})
+        self.env.invalidate_all()
+        self.assertEqual(auftrag.zustand, 'widerrufen')
+        self.assertFalse(self._stuecke(auftrag.id))
 
     def test_stueck_zu_gross(self):
         ergebnis = self._starten()

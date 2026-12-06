@@ -1,6 +1,6 @@
 {
     'name': 'WB VoIP Transcripts',
-    'version': '19.0.1.0.0',
+    'version': '19.0.1.1.0',
     'category': 'Productivity/VoIP',
     'summary': 'Call recording with consent, transcription and summary for the WB VoIP softphone',
     'description': """

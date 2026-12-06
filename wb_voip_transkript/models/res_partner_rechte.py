@@ -1,6 +1,6 @@
 """Data subject rights at the contact (spec 13): list and export of the transcripts (Art. 15
 GDPR), erasure (Art. 17 GDPR, the consent records stay) and refusal, which stops running
-recordings of the contact.
+recordings of the contact and asks whether existing ones are deleted too (decision 06.12.2026).
 
 Export and erasure are for transcript managers only and work without licence (spec 11).
 """
@@ -8,7 +8,9 @@ import csv
 import io
 import zipfile
 
-from odoo import fields, models
+from markupsafe import Markup
+
+from odoo import api, fields, models
 from odoo.exceptions import AccessError
 from odoo.tools import html2plaintext
 
@@ -45,6 +47,66 @@ def _csv(spalten, zeilen):
 
 class ResPartnerTranskriptRechte(models.Model):
     _inherit = 'res.partner'
+
+    # Frage im Formular nach „abgelehnt“: bestehen noch Aufnahmen mit Inhalt? (nur ja/nein, nie welche)
+    wb_voip_transkript_inhalte_vorhanden = fields.Boolean(
+        string='Call recordings exist', compute='_compute_wb_voip_transkript_inhalte_vorhanden',
+        groups=GRUPPE_MANAGER)
+
+    def _compute_wb_voip_transkript_inhalte_vorhanden(self):
+        for partner in self:
+            partner.wb_voip_transkript_inhalte_vorhanden = (
+                isinstance(partner.id, int) and partner._wb_voip_transkript_inhalte_vorhanden())
+
+    def _wb_voip_transkript_inhalte_vorhanden(self):
+        """Return True if a transcription job of this contact still holds content (audio,
+        transcript, summary, notes, tasks). Only the answer leaves the server."""
+        self.ensure_one()
+        # sudo: nur ob Inhalte bestehen; Aufträge anderer Benutzer und Firmen zählen mit, angezeigt
+        # wird nur ja/nein (Formular nur für Manager, Dialog nach der eigenen Ablehnung)
+        auftraege = self.env['wb.voip.transkript.auftrag'].sudo().search(
+            [('inhalt_geloescht_am', '=', False)] + self._wb_voip_transkript_domain())
+        return any(auftrag._hat_inhalt() for auftrag in auftraege)
+
+    @api.onchange('wb_voip_aufnahme_einwilligung')
+    def _onchange_wb_voip_transkript_ablehnung(self):
+        # Frage schon beim Umstellen: Löschen geht nach dem Speichern über den Hinweis im Reiter
+        partner = self._origin
+        if (self.wb_voip_aufnahme_einwilligung == 'abgelehnt' and partner
+                and partner.wb_voip_aufnahme_einwilligung != 'abgelehnt'
+                and self.env.user.has_group(GRUPPE_MANAGER)
+                and partner._wb_voip_transkript_inhalte_vorhanden()):
+            return {'warning': {
+                'title': self.env._("Delete existing recordings too?"),
+                'message': self.env._(
+                    "Recordings and summaries of this contact already exist. After saving you can delete "
+                    "them in the tab \"Call recording\" (the consent records are kept as proof)."),
+            }}
+        return None
+
+    def _wb_voip_transkript_loeschen_titel(self):
+        """Return the summary of the to-do that asks transcript managers to delete (also its key
+        against duplicates; in the language of the caller)."""
+        return self.env._("Delete call recordings of a refusing contact")
+
+    def _wb_voip_transkript_loeschen_erbitten(self, firma):
+        """Give each transcript manager of ``firma`` one open to-do at this contact: delete the
+        existing recordings after a refusal (no content, no phone number)."""
+        self.ensure_one()
+        titel = self._wb_voip_transkript_loeschen_titel()
+        # sudo: Aktivitäten für andere Benutzer am Kontakt legt der Server an; Aufrufer ist der
+        # geprüfte eigene Anruf mit Ablehnung (aufnahme.py)
+        partner = self.sudo()
+        manager = self.env['res.users'].sudo().search([
+            ('all_group_ids', 'in', self.env.ref(GRUPPE_MANAGER).ids), ('share', '=', False),
+            ('company_ids', 'in', firma.ids)])
+        offen = partner.activity_ids.filtered(lambda aktivitaet: aktivitaet.summary == titel).user_id
+        for benutzer in manager - offen:
+            partner.activity_schedule('mail.mail_activity_data_todo', summary=titel, user_id=benutzer.id,
+                                      note=Markup('<p>%s</p>') % self.env._(
+                                          "The contact refused call recording. %s asks to delete the existing "
+                                          "recordings and summaries: tab \"Call recording\", button \"Delete "
+                                          "call recordings\".", self.env.user.name))
 
     # --- Hilfen ---
 
@@ -170,15 +232,9 @@ class ResPartnerTranskriptRechte(models.Model):
         name = 'transkripte-kontakt-%d-%s.zip' % (self.id, fields.Date.context_today(self).isoformat())
         return name, puffer.getvalue()
 
-    @nur_voip_benutzer
-    def action_wb_voip_transkript_loeschen(self):
-        """Delete the call recordings of these contacts: transcripts, summary sections, result notes,
-        attachments and audio, also at the provider (Art. 17 GDPR). The consent records stay as
-        proof (Art. 17(3)(e) GDPR). Transcript managers only; no licence needed. Running
-        recordings are revoked. Repeating it changes nothing.
-
-        :return: client action showing how many jobs were deleted
-        """
+    def _wb_voip_transkript_inhalte_loeschen(self):
+        """Delete the content of every job of these contacts the caller may see (transcript
+        managers only, checked here); return the number of jobs deleted."""
         self._wb_voip_transkript_manager_pruefen()
         anzahl = 0
         for auftrag in self._wb_voip_transkript_auftraege():
@@ -188,6 +244,23 @@ class ResPartnerTranskriptRechte(models.Model):
                 auftrag.sudo().message_post(body=self.env._(
                     "Deleted at the contact's request by %s.", self.env.user.name),
                     subtype_xmlid='mail.mt_note')
+        # erbetene Löschung erledigt: offene Aufgaben dazu schließen
+        titel = self._wb_voip_transkript_loeschen_titel()
+        # sudo: Aufgaben der Manager an den eben geprüften Kontakten
+        self.sudo().activity_ids.filtered(lambda aktivitaet: aktivitaet.summary == titel).action_feedback(
+            feedback=self.env._("Recordings deleted by %s.", self.env.user.name))
+        return anzahl
+
+    @nur_voip_benutzer
+    def action_wb_voip_transkript_loeschen(self):
+        """Delete the call recordings of these contacts: transcripts, summary sections, result notes,
+        attachments and audio, also at the provider (Art. 17 GDPR). The consent records stay as
+        proof (Art. 17(3)(e) GDPR). Transcript managers only; no licence needed. Running
+        recordings are revoked. Repeating it changes nothing.
+
+        :return: client action showing how many jobs were deleted
+        """
+        anzahl = self._wb_voip_transkript_inhalte_loeschen()
         return {
             'type': 'ir.actions.client',
             'tag': 'display_notification',

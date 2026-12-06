@@ -184,13 +184,16 @@ class TestStart(TranskriptCase):
         self.Auftrag.create(dict(werte, zustand='hochgeladen'))
 
     def test_abgelehnt_dauerhaft(self):
-        self.assertEqual(self._starten('abgelehnt', dauerhaft_ablehnen=True), {'abgelehnt': True})
+        # ohne vorhandene Aufnahmen keine Frage nach dem Löschen (Entscheidung 06.12.2026)
+        self.assertEqual(self._starten('abgelehnt', dauerhaft_ablehnen=True),
+                         {'abgelehnt': True, 'loeschen_fragen': False, 'manager': False})
         self.assertEqual(self.kunde.wb_voip_aufnahme_einwilligung, 'abgelehnt')
         self.assertFalse(self._auftraege())
         self.assertFalse(self._nachweise())
         # ohne „dauerhaft“ bleibt der Kontakt unverändert
         anruf = self._anruf(self.user_t, partner=self.env['res.partner'].create({'name': 'Zweiter Kunde'}))
-        self.assertEqual(self._starten('abgelehnt', anruf=anruf), {'abgelehnt': True})
+        self.assertEqual(self._starten('abgelehnt', anruf=anruf),
+                         {'abgelehnt': True, 'loeschen_fragen': False, 'manager': False})
         self.assertEqual(anruf.partner_id.wb_voip_aufnahme_einwilligung, 'nachfragen')
 
     # --- Status ---
@@ -269,7 +272,8 @@ class TestStart(TranskriptCase):
         meldungen = [(aufruf.args[0], aufruf.args[1], aufruf.args[2]) for aufruf in bus.call_args_list
                      if aufruf.args[1] == 'wb_voip_transkript/status']
         self.assertEqual(meldungen, [
-            (self.user_t, 'wb_voip_transkript/status', {'anruf_id': self.anruf.id, 'zustand': zustand})
+            (self.user_t, 'wb_voip_transkript/status',
+             {'anruf_id': self.anruf.id, 'auftrag_id': ergebnis['auftrag_id'], 'zustand': zustand})
             for zustand in ('aufnahme', 'hochgeladen', 'widerrufen')])
 
     def test_ende_pruefungen(self):

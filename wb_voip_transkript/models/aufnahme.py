@@ -20,6 +20,7 @@ from .einwilligung import nummer_hash
 _logger = logging.getLogger(__name__)
 
 GRUPPE_BENUTZER = 'wb_voip_transkript.group_wb_voip_transkript_user'
+GRUPPE_MANAGER = 'wb_voip_transkript.group_wb_voip_transkript_manager'
 # Antworten im Einwilligungsdialog
 ARTEN = ('zugestimmt', 'schriftlich', 'abgelehnt')
 NACHWEIS_ART = {'zugestimmt': 'muendlich_je_anruf', 'schriftlich': 'schriftlich_dauerhaft'}
@@ -171,7 +172,9 @@ class WbVoipAnruf(models.Model):
         with a new token (the old one stops working).
 
         :return: ``{'auftrag_id', 'token', 'format', 'stueck_s', 'max_dauer_s'}`` or
-            ``{'abgelehnt': True}``
+            ``{'abgelehnt': True, 'loeschen_fragen': bool, 'manager': bool}``; ``loeschen_fragen``:
+            the contact is now refused and recordings with content of this contact exist (the
+            dialog then asks whether to delete them, ``wb_voip_transkript_ablehnung_loeschen``)
         """
         if (art not in ARTEN or not isinstance(dauerhaft_ablehnen, bool)
                 or not isinstance(ansage_automatisch, bool)):
@@ -181,7 +184,12 @@ class WbVoipAnruf(models.Model):
         anruf = self._wb_voip_eigener()
         if art == 'abgelehnt':
             anruf._wb_voip_transkript_ablehnen(dauerhaft_ablehnen)
-            return {'abgelehnt': True}
+            partner = anruf.partner_id
+            fragen = bool(dauerhaft_ablehnen and partner
+                          and partner.wb_voip_aufnahme_einwilligung == 'abgelehnt'
+                          and partner._wb_voip_transkript_inhalte_vorhanden())
+            return {'abgelehnt': True, 'loeschen_fragen': fragen,
+                    'manager': self.env.user.has_group(GRUPPE_MANAGER)}
         # Zwei Tabs starten gleichzeitig: nur einer legt den Auftrag an. Ein SELECT … FOR UPDATE
         # reicht unter REPEATABLE READ nicht (der Wartende sucht danach mit altem Snapshot und
         # findet den neuen Auftrag nicht); ein echtes UPDATE der Zeile lässt den zweiten Start mit
@@ -260,11 +268,37 @@ class WbVoipAnruf(models.Model):
             'kanaele': 2 if format_ == 'kanaele' else 1,
         })
 
+    @nur_voip_benutzer
+    def wb_voip_transkript_ablehnung_loeschen(self):
+        """After a permanent refusal in the consent dialog of this own call: delete the existing
+        recordings of the contact too (decision 06.12.2026).
+
+        Transcript managers delete right away (Art. 17 GDPR, as ``Delete call recordings`` at the
+        contact; the consent records stay). Other users cannot delete; the transcript managers of
+        the company get a to-do at the contact instead (no content). No licence check: deleting must
+        always work.
+
+        :return: ``{'geloescht': <number of jobs>}`` or ``{'gemeldet': True}``
+        """
+        if not self.env.user.has_group(GRUPPE_BENUTZER):
+            raise AccessError(self.env._("Call recording is not enabled for you."))
+        anruf = self._wb_voip_eigener()
+        # sudo: Kontakt des eigenen Anrufs; geprüft wird nur, ob er abgelehnt hat
+        partner = anruf.partner_id
+        if not partner or partner.wb_voip_aufnahme_einwilligung != 'abgelehnt':
+            raise UserError(self.env._("The contact has not refused call recording."))
+        if self.env.user.has_group(GRUPPE_MANAGER):
+            # mit den Rechten des Managers (Leserecht am Kontakt, Datensatzregeln der Aufträge)
+            kontakt = self.env['res.partner'].browse(partner.id)
+            return {'geloescht': kontakt._wb_voip_transkript_inhalte_loeschen()}
+        partner._wb_voip_transkript_loeschen_erbitten(anruf._wb_voip_transkript_firma())
+        return {'gemeldet': True}
+
     @api.model
     @nur_voip_benutzer
     def wb_voip_transkript_ende(self, auftrag_id, grund):
         """End the caller's recording ``auftrag_id``; ``grund`` is one of ``aufgelegt``, ``stopp``,
-        ``konferenz``, ``uebergabe``, ``zweite_leitung``, ``max_dauer``.
+        ``konferenz``, ``uebergabe``, ``zweite_leitung``, ``max_dauer``, ``upload_fehler``.
 
         No licence check: it only finishes a recording already started. Repeating it changes nothing.
 

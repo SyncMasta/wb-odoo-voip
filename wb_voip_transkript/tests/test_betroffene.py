@@ -7,7 +7,7 @@ from unittest.mock import patch
 from dateutil.relativedelta import relativedelta
 
 from odoo import fields
-from odoo.exceptions import AccessError
+from odoo.exceptions import AccessError, UserError
 from odoo.tests import tagged
 from odoo.tools import SQL, mute_logger
 
@@ -193,7 +193,8 @@ class TestBetroffene(AblaufBasis):
         self.assertTrue(auftrag.einwilligung_id.widerrufen_am)
         # Telefon-Tab des Besitzers: nur Kennungen und Zustand, kein Inhalt
         status = [aufruf.args for aufruf in senden.call_args_list if aufruf.args[1] == BUS_STATUS]
-        self.assertEqual(status, [(self.user_t, BUS_STATUS, {'anruf_id': self.anruf.id, 'zustand': 'widerrufen'})])
+        self.assertEqual(status, [(self.user_t, BUS_STATUS, {
+            'anruf_id': self.anruf.id, 'auftrag_id': auftrag.id, 'zustand': 'widerrufen'})])
         # weitere Stücke verwirft der Server
         self.assertEqual(self.Auftrag.with_user(self.user_t)._stueck_annehmen(
             auftrag.id, start['token'], 1, '0', b'ton'), 409)
@@ -214,6 +215,99 @@ class TestBetroffene(AblaufBasis):
         self.kunde.with_user(self.user_tm).write({'wb_voip_aufnahme_einwilligung': 'abgelehnt'})
         self.assertEqual(auftrag.zustand, 'angewendet')
         self.assertTrue(auftrag.transkript_attachment_id)
+
+    # --- Ablehnung im Gespräch: Frage nach dem Löschen (Entscheidung 06.12.2026) ---
+
+    def _ablehnen_im_gespraech(self, user):
+        """Refuse for good in the consent dialog of a new call of ``user`` with ``kunde``."""
+        anruf = self._anruf(user, partner=self.kunde)
+        return anruf, anruf.with_user(user).wb_voip_transkript_starten('abgelehnt', dauerhaft_ablehnen=True)
+
+    def test_ablehnung_fragt_nur_bei_vorhandenen_aufnahmen(self):
+        anruf, antwort = self._ablehnen_im_gespraech(self.user_t)
+        self.assertEqual(antwort, {'abgelehnt': True, 'loeschen_fragen': False, 'manager': False})
+        self.kunde.with_user(self.user_tm).write({'wb_voip_aufnahme_einwilligung': 'nachfragen'})
+        self._angewendet()
+        anruf, antwort = self._ablehnen_im_gespraech(self.user_t)
+        self.assertEqual(antwort, {'abgelehnt': True, 'loeschen_fragen': True, 'manager': False})
+        # nur für diesen Anruf abgelehnt: keine Frage
+        self.kunde.with_user(self.user_tm).write({'wb_voip_aufnahme_einwilligung': 'nachfragen'})
+        einmal = self._anruf(self.user_t, partner=self.kunde).with_user(self.user_t).wb_voip_transkript_starten(
+            'abgelehnt')
+        self.assertFalse(einmal['loeschen_fragen'])
+        self.assertEqual(self.kunde.wb_voip_aufnahme_einwilligung, 'nachfragen')
+        # Formular des Managers: Hinweis nur bei Ablehnung mit Inhalten
+        self.assertTrue(self.kunde.with_user(self.user_tm).wb_voip_transkript_inhalte_vorhanden)
+        self.assertFalse(self.andere.with_user(self.user_tm).wb_voip_transkript_inhalte_vorhanden)
+
+    def test_ablehnung_manager_loescht_sofort(self):
+        auftrag = self._angewendet()
+        protokoll = self.protokoll
+        nachweis = auftrag.einwilligung_id
+        anruf, antwort = self._ablehnen_im_gespraech(self.user_tm)
+        self.assertEqual(antwort, {'abgelehnt': True, 'loeschen_fragen': True, 'manager': True})
+        ergebnis = anruf.with_user(self.user_tm).wb_voip_transkript_ablehnung_loeschen()
+        self.assertEqual(ergebnis, {'geloescht': 1})
+        self._inhalt_weg(auftrag, protokoll)
+        # Nachweise bleiben (Art. 17 Abs. 3 lit. e), auch der der Ablehnung
+        self.assertTrue(nachweis.exists())
+        self.assertFalse(self.kunde.with_user(self.user_tm).wb_voip_transkript_inhalte_vorhanden)
+
+    def test_ablehnung_benutzer_bittet_manager(self):
+        auftrag = self._angewendet()
+        anruf, antwort = self._ablehnen_im_gespraech(self.user_t)
+        self.assertTrue(antwort['loeschen_fragen'])
+        # Benutzer ohne Manager-Rolle löscht nicht selbst, auch nicht direkt per RPC
+        with self.assertRaises(AccessError):
+            self.kunde.with_user(self.user_t)._wb_voip_transkript_inhalte_loeschen()
+        self.assertEqual(anruf.with_user(self.user_t).wb_voip_transkript_ablehnung_loeschen(), {'gemeldet': True})
+        self.assertTrue(auftrag.transkript_attachment_id)
+        aufgaben = self.env['mail.activity'].search([
+            ('res_model', '=', 'res.partner'), ('res_id', '=', self.kunde.id),
+            ('summary', '=', 'Delete call recordings of a refusing contact')])
+        # je Transkript-Manager der Firma eine Aufgabe, nie für den bittenden Benutzer
+        self.assertIn(self.user_tm, aufgaben.user_id)
+        self.assertNotIn(self.user_t, aufgaben.user_id)
+        self.assertEqual(len(aufgaben), len(aufgaben.user_id))
+        # kein Inhalt und keine Nummer in der Aufgabe
+        for aufgabe in aufgaben:
+            for verboten in ('Kurz besprochen', '1234567'):
+                self.assertNotIn(verboten, '%s %s' % (aufgabe.summary, aufgabe.note))
+        # zweite Bitte: keine zweite Aufgabe
+        anruf.with_user(self.user_t).wb_voip_transkript_ablehnung_loeschen()
+        self.assertEqual(self.env['mail.activity'].search([
+            ('res_model', '=', 'res.partner'), ('res_id', '=', self.kunde.id),
+            ('summary', '=', 'Delete call recordings of a refusing contact')]), aufgaben)
+        # der Manager löscht am Kontakt: Aufgabe erledigt
+        self.kunde.with_user(self.user_tm).action_wb_voip_transkript_loeschen()
+        self.assertFalse(auftrag.transkript_attachment_id)
+        self.assertFalse(aufgaben.exists().filtered('active'))
+
+    def test_ablehnung_loeschen_nur_eigener_anruf_mit_ablehnung(self):
+        self._angewendet()
+        anruf = self._anruf(self.user_t, partner=self.kunde)
+        # Kontakt hat nicht abgelehnt
+        with self.assertRaises(UserError):
+            anruf.with_user(self.user_t).wb_voip_transkript_ablehnung_loeschen()
+        # VoIP-Benutzer ohne Transkript-Rolle: keine Aufgaben an Manager
+        anruf_voip = self._anruf(self.user_a, partner=self.kunde)
+        self.kunde.with_user(self.user_tm).write({'wb_voip_aufnahme_einwilligung': 'abgelehnt'})
+        with self.assertRaises(AccessError):
+            anruf_voip.with_user(self.user_a).wb_voip_transkript_ablehnung_loeschen()
+        anruf_tm, _antwort = self._ablehnen_im_gespraech(self.user_tm)
+        # fremder Anruf
+        with self.assertRaises(AccessError):
+            anruf_tm.with_user(self.user_t).wb_voip_transkript_ablehnung_loeschen()
+
+    def test_ablehnung_onchange_fragt_manager(self):
+        self._angewendet()
+        formular = self.kunde.with_user(self.user_tm).new(origin=self.kunde.with_user(self.user_tm))
+        formular.wb_voip_aufnahme_einwilligung = 'abgelehnt'
+        warnung = formular._onchange_wb_voip_transkript_ablehnung()
+        self.assertEqual(warnung['warning']['title'], 'Delete existing recordings too?')
+        formular = self.andere.with_user(self.user_tm).new(origin=self.andere.with_user(self.user_tm))
+        formular.wb_voip_aufnahme_einwilligung = 'abgelehnt'
+        self.assertIsNone(formular._onchange_wb_voip_transkript_ablehnung())
 
     # --- Fristen ---
 

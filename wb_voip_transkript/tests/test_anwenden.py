@@ -334,14 +334,63 @@ class TestAnwenden(AblaufBasis):
             auftrag.with_user(fremd).wb_voip_transkript_aufgaben_anlegen([0])
         self.assertEqual(auftrag.with_user(self.user_tm).wb_voip_transkript_aufgaben_anlegen([0]), 0)
 
-    def test_aufgaben_ohne_lizenz_gesperrt(self):
+    # --- Teilaufnahme (I-4, Spec 9.5, 12) ---
+
+    def _anhang_text(self, auftrag):
+        return auftrag.transkript_attachment_id.raw.decode()
+
+    def test_teilaufnahme_nach_abbruch_gekennzeichnet(self):
+        self._mit_zusammenfasser()
+        auftrag = self._aufnehmen(ende=False)
+        # Tab geschlossen: 5 min ohne Stück, der Server beendet die Aufnahme
+        auftrag.letztes_stueck_am = fields.Datetime.now() - timedelta(minutes=6)
+        self.Auftrag._cron_abbruch()
+        self.assertEqual(auftrag.ende_grund, 'abbruch')
+        self._crons()
+        self.assertEqual(auftrag.zustand, 'angewendet')
+        hinweis = 'Partial recording (no audio received for several minutes (browser closed?))'
+        self.assertIn(hinweis, self._anhang_text(auftrag).partition('\n\n')[0])
+        self.assertIn(hinweis, str(self.protokoll.beschreibung))
+
+    def test_teilaufnahme_gruende(self):
+        Anruf = self.env['wb.voip.anruf'].with_user(self.user_t)
+        for grund, teil in (('aufgelegt', False), ('stopp', False), ('max_dauer', True),
+                            ('upload_fehler', True), ('konferenz', True)):
+            with self.subTest(grund=grund):
+                auftrag = self._aufnehmen(ende=False)
+                Anruf.wb_voip_transkript_ende(auftrag.id, grund)
+                self.assertEqual(auftrag.ende_grund, grund)
+                self._crons()
+                self.assertEqual(auftrag.zustand, 'angewendet')
+                kopf = self._anhang_text(auftrag).partition('\n\n')[0]
+                block = str(self.protokoll.beschreibung).split('id="wb_voip_transkript_%d"' % auftrag.id)[1]
+                self.assertEqual('Partial recording' in kopf, teil)
+                self.assertEqual('Partial recording' in block.split('</div>')[0], teil)
+        # ende_grund schreibt nur der Server
+        with self.assertRaises(AccessError):
+            auftrag.with_user(self.user_t).write({'ende_grund': 'aufgelegt'})
+
+    def test_luecken_im_ergebnis(self):
+        auftrag = self._aufnehmen((('0', 0), ('0', 2), ('1', 0)))
+        self.assertEqual(auftrag.luecken, '1')
+        self._crons()
+        self.assertIn('Parts of the recording are missing.', self._anhang_text(auftrag))
+        self.assertIn('Parts of the recording are missing.', str(self.protokoll.beschreibung))
+        self.assertNotIn('Partial recording', self._anhang_text(auftrag))
+
+    def test_aufgaben_ohne_lizenz_erlaubt(self):
+        # Entscheidung 06.12.2026: Begonnenes läuft ohne gültige VTRS-Lizenz zu Ende (Ergebnisansicht,
+        # Vorschläge übernehmen); neue Aufnahmen bleiben gesperrt
         self._mit_zusammenfasser()
         auftrag = self._aufnehmen()
         self._crons()
         self._lizenz_vtrs(False)
+        ergebnisse = self.protokoll.with_user(self.user_t).wb_voip_transkript_ergebnisse()
+        self.assertEqual([ergebnis['id'] for ergebnis in ergebnisse], [auftrag.id])
+        self.assertEqual(auftrag.with_user(self.user_t).wb_voip_transkript_aufgaben_anlegen([0]), 1)
+        self.assertEqual(len(self._aufgaben_aktivitaeten()), 1)
         with self.assertRaises(UserError):
-            auftrag.with_user(self.user_t).wb_voip_transkript_aufgaben_anlegen([0])
-        self.assertFalse(self._aufgaben_aktivitaeten())
+            self.anruf.with_user(self.user_t).wb_voip_transkript_starten('zugestimmt')
 
     def test_aufgaben_erst_nach_anwenden(self):
         self._mit_zusammenfasser()

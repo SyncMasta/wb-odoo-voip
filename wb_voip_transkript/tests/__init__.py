@@ -13,3 +13,4 @@ from . import test_zusammenfasser
 from . import test_anwenden
 from . import test_diktat
 from . import test_betroffene
+from . import test_widerruf

@@ -20,8 +20,7 @@ from odoo.tools import html2plaintext, html_sanitize
 from odoo.addons.wb_voip.tools.lizenz import lizenz_erforderlich
 from odoo.addons.wb_voip.tools.rechte import nur_voip_benutzer
 
-from . import PRODUKT_CODE
-from .auftrag import ist_ganzzahl
+from .auftrag import WIDERRUF_ERLAUBT, ist_ganzzahl
 from .res_partner import GRUPPE_MANAGER
 from .zusammenfasser import MAX_AUFGABEN
 
@@ -223,8 +222,8 @@ class WbVoipTranskriptAuftragAnwenden(models.Model):
         if self._kontakt():
             kopf.append(self.env._("Contact: %s", self._kontakt().name or ''))
         kopf.append(self.env._("Generated automatically by speech recognition, please review."))
-        if self.luecken:
-            kopf.append(self.env._("Parts of the recording are missing."))
+        # Teilaufnahme (Spec 9.5, 12): Ende vor dem Gespräch oder fehlende Stücke
+        kopf += self._teilaufnahme_hinweise()
         return kopf
 
     def _transkript_text(self, zeilen):
@@ -276,6 +275,7 @@ class WbVoipTranskriptAuftragAnwenden(models.Model):
         """Return the result section (Markup): fixed AI label, summary, start of the transcript and
         link to the attachment. Every text from the provider is sanitized or escaped."""
         teile = [Markup('<h4>%s</h4>') % self.env._("AI summary (generated automatically, please review)")]
+        teile += [Markup('<p><strong>%s</strong></p>') % hinweis for hinweis in self._teilaufnahme_hinweise()]
         if not sprache:
             teile.append(Markup('<p><em>%s</em></p>') % self.env._("No speech detected."))
         elif zusammenfassung:
@@ -452,9 +452,10 @@ class WbVoipTranskriptAuftragAnwenden(models.Model):
             self.write({'aufgaben_json': json.dumps(aufgaben, ensure_ascii=False)})
         return neu
 
+    # Begonnenes läuft ohne gültige VTRS-Lizenz zu Ende (Entscheidung 06.12.2026, Spec 11/12): der
+    # Auftrag entstand nur mit Lizenz; neue Aufnahmen und Diktate sperrt der Start weiter
     @nur_voip_benutzer
     @lizenz_erforderlich('VOIP', begonnenes=True)
-    @lizenz_erforderlich(PRODUKT_CODE, begonnenes=True)
     def wb_voip_transkript_aufgaben_anlegen(self, indizes):
         """Create activities for the chosen task suggestions ``indizes`` (positions in the list)
         of this applied job; suggestions already created are skipped.
@@ -495,8 +496,12 @@ class WbVoipTranskriptAuftragAnwenden(models.Model):
         } for index, aufgabe in enumerate(self._aufgaben()) if isinstance(aufgabe, dict)]
         darf = self.zustand == 'angewendet' and (
             self.user_id == self.env.user or self.env.user.has_group(GRUPPE_MANAGER))
+        # Widerruf nach dem Stopp bis zum Anwenden (Entscheidung 06.12.2026): nur der Aufnehmende,
+        # nur Gespräche (Diktate haben „Verwerfen“), nicht während der Aufnahme (dort die Anzeige)
+        darf_widerrufen = (self.art == 'gespraech' and self.user_id == self.env.user
+                           and self.zustand in WIDERRUF_ERLAUBT and self.zustand not in ('einwilligung', 'aufnahme'))
         return {'id': self.id, 'zustand': self.zustand, 'zustand_text': zustaende.get(self.zustand, ''),
-                'darf_anlegen': darf, 'aufgaben': aufgaben}
+                'darf_anlegen': darf, 'darf_widerrufen': darf_widerrufen, 'aufgaben': aufgaben}
 
 
 class WbVoipProtokollTranskript(models.Model):
@@ -519,14 +524,16 @@ class WbVoipProtokollTranskript(models.Model):
                 vals if wert is None else dict(vals, beschreibung=wert))
         return True
 
+    # Begonnenes läuft ohne gültige VTRS-Lizenz zu Ende (Entscheidung 06.12.2026, Spec 11/12): der
+    # Auftrag entstand nur mit Lizenz; neue Aufnahmen und Diktate sperrt der Start weiter
     @nur_voip_benutzer
     @lizenz_erforderlich('VOIP', begonnenes=True)
-    @lizenz_erforderlich(PRODUKT_CODE, begonnenes=True)
     def wb_voip_transkript_ergebnisse(self):
         """Return the transcription jobs of this call log the caller may see, for the result view:
         state and task suggestions, never transcript or summary (those are in the description).
 
-        :return: list of ``{'id', 'zustand', 'zustand_text', 'darf_anlegen', 'aufgaben'}``
+        :return: list of ``{'id', 'zustand', 'zustand_text', 'darf_anlegen', 'darf_widerrufen',
+            'aufgaben'}``
         """
         self.ensure_one()
         self.check_access('read')

@@ -22,6 +22,15 @@
                             <field name="wb_voip_aufnahme_widerruf_am" readonly="1"/>
                         </group>
                     </group>
+                    <!-- Ablehnung mit noch vorhandenen Aufnahmen: Frage nach dem Löschen (Entscheidung 06.12.2026) -->
+                    <field name="wb_voip_transkript_inhalte_vorhanden" invisible="1"
+                           groups="wb_voip_transkript.group_wb_voip_transkript_manager"/>
+                    <div class="alert alert-warning" role="alert"
+                         invisible="not id or wb_voip_aufnahme_einwilligung != 'abgelehnt' or not wb_voip_transkript_inhalte_vorhanden"
+                         groups="wb_voip_transkript.group_wb_voip_transkript_manager">
+                        The contact refused call recording, but recordings or summaries of this contact still exist.
+                        Delete them too? The consent records are kept as proof.
+                    </div>
                     <!-- Betroffenenrechte (Art. 15/17 DSGVO): nur Manager; der Nachweis bleibt -->
                     <div class="d-flex flex-wrap gap-2" invisible="not id"
                          groups="wb_voip_transkript.group_wb_voip_transkript_manager">

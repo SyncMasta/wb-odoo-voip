@@ -40,6 +40,20 @@ class TranskriptStueck(http.Controller):
             auftrag_id, token, folge, spur, inhalt)
         return self._antwort(status)
 
+    @http.route('/wb_voip_transkript/widerruf', type='http', auth='public', methods=['POST'], csrf=False,
+                max_content_length=4096)
+    def widerruf(self, auftrag_id=None, token=None, **_rest):
+        """Revoke a recording with its token when the session is gone (form fields ``auftrag_id``,
+        ``token``). No session and no CSRF token: the secret token of the job alone authorises it
+        (it is never in a cookie, so a foreign page cannot send it). Answers ``{'ok': bool}`` with
+        200, 400, 403 or 409 (see ``_widerruf_per_token``). The token is never logged."""
+        try:
+            auftrag_id = int(auftrag_id)
+        except (TypeError, ValueError):
+            return self._antwort(400)
+        status = request.env['wb.voip.transkript.auftrag']._widerruf_per_token(auftrag_id, token)
+        return self._antwort(status)
+
     @http.route('/wb_voip_transkript/ansage/<int:anruf_id>', type='http', auth='user', methods=['GET'])
     def ansage(self, anruf_id):
         """Play the announcement audio of the company of the caller's own call ``anruf_id``."""

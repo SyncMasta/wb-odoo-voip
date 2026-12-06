@@ -23,10 +23,13 @@ STUECK_FELD = 'ton_stueck'
 SPUREN_JE_FORMAT = {'kanaele': frozenset({'0', '1'}), 'mix': frozenset({'m'})}
 # Stücke über der Höchstdauer hinaus, die der Browser noch nachreichen darf (Takt nicht exakt)
 FOLGE_PUFFER = 2
-# Begründungen fürs Ende (Browser), Text nur für den Chatter des Auftrags
-ENDE_GRUENDE = ('aufgelegt', 'stopp', 'konferenz', 'uebergabe', 'zweite_leitung', 'max_dauer')
+# Begründungen fürs Ende (Browser); gespeichert in ende_grund
+ENDE_GRUENDE = ('aufgelegt', 'stopp', 'konferenz', 'uebergabe', 'zweite_leitung', 'max_dauer', 'upload_fehler')
 # Ende durch den Server: Tab geschlossen oder abgestürzt, seit Minuten kein Stück (nicht vom Browser)
 GRUND_ABBRUCH = 'abbruch'
+# Enden, nach denen das Gespräch weiterging oder Ton fehlt: Ergebnis als Teilaufnahme kennzeichnen
+# (Spec 9.5, 12). „aufgelegt“ und „stopp“ (Wunsch des Benutzers) sind keine Teilaufnahme.
+TEIL_GRUENDE = frozenset({GRUND_ABBRUCH, 'max_dauer', 'upload_fehler', 'konferenz', 'uebergabe', 'zweite_leitung'})
 # Zustände, aus denen ein Widerruf alles löscht; nach „angewendet“ gilt die Löschung über den Kontakt
 WIDERRUF_ERLAUBT = ('einwilligung', 'aufnahme', 'hochgeladen', 'gesendet', 'transkribiert',
                     'zusammengefasst', 'abgebrochen', 'fehler')
@@ -78,7 +81,8 @@ class WbVoipTranskriptAuftrag(models.Model):
         'dauer_sek', 'kanaele', 'stuecke', 'format', 'luecken', 'letztes_stueck_am',
         'ton_attachment_id', 'ton_geloescht_am',
         'transkript_attachment_id', 'aufgaben_json', 'angewendet_am',
-        'upload_token_hash', 'upload_bis', 'webhook_token_hash', 'kosten_minuten',
+        'upload_token_hash', 'upload_bis', 'webhook_token_hash', 'kosten_minuten', 'ende_grund',
+        'widerruf_token_hash',
     )
 
     # --- Verknüpfungen ---
@@ -128,6 +132,12 @@ class WbVoipTranskriptAuftrag(models.Model):
     # Folgenummern fehlender Stücke, kommagetrennt
     luecken = fields.Char(string='Missing chunks')
     letztes_stueck_am = fields.Datetime(string='Last chunk at')
+    # Warum die Aufnahme endete (Browser oder Server); Teilaufnahmen kennzeichnet das Ergebnis
+    ende_grund = fields.Selection(
+        [('aufgelegt', 'Call ended'), ('stopp', 'Stopped by the user'), ('konferenz', 'Conference started'),
+         ('uebergabe', 'Call transferred'), ('zweite_leitung', 'Second line'),
+         ('max_dauer', 'Maximum length reached'), ('upload_fehler', 'Upload failed'),
+         (GRUND_ABBRUCH, 'No audio received (browser closed)')], string='End of recording', copy=False)
     # Ton nur für den Server (verschlüsselt, nie öffentlich); Benutzer sehen nicht einmal die ID
     ton_attachment_id = fields.Many2one(
         'ir.attachment', string='Audio', ondelete='set null', groups='base.group_system')
@@ -143,6 +153,9 @@ class WbVoipTranskriptAuftrag(models.Model):
     # --- Tokens nur als Hash ---
     upload_token_hash = fields.Char(string='Upload token hash', groups='base.group_system')
     upload_bis = fields.Datetime(string='Upload allowed until')
+    # Hash desselben Tokens für den Widerruf: bleibt nach dem Ende der Aufnahme gültig, bis das Ergebnis
+    # angewendet ist, damit ein Widerruf auch ohne gültige Sitzung ankommt (Review M-3)
+    widerruf_token_hash = fields.Char(string='Revocation token hash', groups='base.group_system', copy=False)
     webhook_token_hash = fields.Char(string='Webhook token hash', groups='base.group_system')
 
     kosten_minuten = fields.Float(string='Billed minutes')
@@ -216,6 +229,7 @@ class WbVoipTranskriptAuftrag(models.Model):
         token = secrets.token_urlsafe(32)
         self.sudo().write({
             'upload_token_hash': token_hash(token),
+            'widerruf_token_hash': token_hash(token),
             'upload_bis': fields.Datetime.now() + timedelta(minutes=UPLOAD_TOKEN_MIN),
         })
         return token
@@ -354,15 +368,19 @@ class WbVoipTranskriptAuftrag(models.Model):
     # --- Ende und Widerruf ---
 
     def _aufnahme_beenden(self, grund):
-        """End the recording: ``hochgeladen`` and trigger sending, or ``abgebrochen`` without audio."""
+        """End the recording: ``hochgeladen`` and trigger sending, or ``abgebrochen`` without audio.
+        ``grund`` is stored (``ende_grund``); the revocation token stays valid."""
         self.ensure_one()
         zustand = 'hochgeladen' if self.stuecke else 'abgebrochen'
         # sudo: Serverfelder; der Aufrufer wurde geprüft (_eigener_auftrag bzw. Cron)
         auftrag = self.sudo()
         auftrag.write({'zustand': zustand, 'upload_token_hash': False, 'upload_bis': False,
-                       'dauer_sek': auftrag._dauer_berechnen()})
-        auftrag.message_post(body=self.env._(
-            "Recording ended: %s", self._ende_text(grund)), subtype_xmlid='mail.mt_note')
+                       'dauer_sek': auftrag._dauer_berechnen(), 'ende_grund': grund})
+        text = self.env._("Recording ended: %s", self._ende_text(grund))
+        hinweise = auftrag._teilaufnahme_hinweise()
+        if hinweise:
+            text = ' '.join([text] + hinweise)
+        auftrag.message_post(body=text, subtype_xmlid='mail.mt_note')
         if zustand == 'hochgeladen':
             # Nach dem Commit wacht der Cron auf (ir.cron.trigger, Benachrichtigung erst beim Commit)
             self.env.ref('wb_voip_transkript.cron_senden').sudo()._trigger()
@@ -370,13 +388,13 @@ class WbVoipTranskriptAuftrag(models.Model):
 
     def _status_melden(self):
         """Tell the recording user's browser tabs the state of this job (bus
-        ``wb_voip_transkript/status``): only call id and state, never audio, text or numbers."""
+        ``wb_voip_transkript/status``): only call id, job id and state, never audio, text or numbers."""
         self.ensure_one()
         # sudo: Besitzer des Auftrags lesen, um seine Tabs zu benachrichtigen
         auftrag = self.sudo()
         if auftrag.user_id and auftrag.anruf_id:
             auftrag.user_id._bus_send('wb_voip_transkript/status', {
-                'anruf_id': auftrag.anruf_id.id, 'zustand': auftrag.zustand})
+                'anruf_id': auftrag.anruf_id.id, 'auftrag_id': auftrag.id, 'zustand': auftrag.zustand})
 
     def _ende_text(self, grund):
         """Return the translated text for the end reason ``grund`` (one of ``ENDE_GRUENDE``)."""
@@ -387,9 +405,62 @@ class WbVoipTranskriptAuftrag(models.Model):
             'uebergabe': self.env._("call transferred"),
             'zweite_leitung': self.env._("second line"),
             'max_dauer': self.env._("maximum length reached"),
-            GRUND_ABBRUCH: self.env._("no audio received for several minutes, partial recording"),
+            'upload_fehler': self.env._("upload of the audio failed"),
+            GRUND_ABBRUCH: self.env._("no audio received for several minutes (browser closed?)"),
         }
         return texte[grund]
+
+    def _teilaufnahme_hinweise(self):
+        """Return the notices for a partial recording (translated, without content): the recording
+        ended before the call (``TEIL_GRUENDE``) and/or chunks are missing. Empty if complete."""
+        self.ensure_one()
+        hinweise = []
+        if self.ende_grund in TEIL_GRUENDE:
+            hinweise.append(self.env._("Partial recording (%s): the rest is not included.",
+                                       self._ende_text(self.ende_grund)))
+        if self.luecken:
+            hinweise.append(self.env._("Parts of the recording are missing."))
+        return hinweise
+
+    def _widerruf_token_gueltig(self, token):
+        """Return True if ``token`` is the revocation token of this job: the last upload token of the
+        recording, kept (as hash) until the result is applied. A revoked job keeps it, so that a
+        repeated revocation is answered as done."""
+        self.ensure_one()
+        # sudo: der Hash ist nur für Administratoren lesbar; verglichen wird nur auf dem Server
+        gespeichert = self.sudo().widerruf_token_hash
+        if not gespeichert or not isinstance(token, str):
+            return False
+        return hmac.compare_digest(gespeichert, token_hash(token))
+
+    @api.model
+    def _widerruf_per_token(self, auftrag_id, token):
+        """Revoke job ``auftrag_id`` with its revocation token, without a valid session (e.g. the
+        session expired or the user logged out in another tab while recording, review M-3).
+
+        Returns the HTTP status: 200 revoked (also if it already was), 403 unknown job or wrong
+        token (never tells which), 409 result already applied, 400 invalid input. Never logs the
+        token.
+        """
+        if not (ist_ganzzahl(auftrag_id) and isinstance(token, str) and 0 < len(token) <= 128):
+            return 400
+        # sudo (technischer Superuser): öffentlicher Aufruf ohne gültige Sitzung; berechtigt allein
+        # das geheime Token dieses Auftrags, geprüft direkt danach in konstanter Zeit
+        auftrag = self.with_user(api.SUPERUSER_ID).browse(auftrag_id).exists()
+        if not auftrag or not auftrag._widerruf_token_gueltig(token):
+            return 403
+        if auftrag.zustand == 'widerrufen':
+            return 200
+        if auftrag.zustand not in WIDERRUF_ERLAUBT:
+            return 409
+        try:
+            auftrag._widerrufen()
+        except UserError:
+            # inzwischen angewendet (unter der Sperre erneut geprüft)
+            return 409
+        auftrag.message_post(body=self.env._("Consent revoked by the recording user."),
+                             subtype_xmlid='mail.mt_note')
+        return 200
 
     def _widerrufen(self, nachweis_markieren=True):
         """Revoke the consent of this job: delete audio and results, mark the consent record.
