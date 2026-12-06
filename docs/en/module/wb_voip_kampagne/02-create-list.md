@@ -27,6 +27,8 @@ sidebar_position: 2
    still holds the lead and may call it; otherwise, and while another call is running, it does not dial. If the licence
    expires during a call, the result cannot be booked; the lock then ends with the cron after at most 10 minutes.
 
+![Call list form](img/wb_voip_kampagne-liste.png)
+
 ## Power and skipping
 
 Power fetches the next lead at the start of the countdown so that the card and "Skip" are
@@ -40,3 +42,5 @@ A: full screen (menu "Call lists"), B: tab "Lists" in the softphone (preview col
 the opportunity form (the bar may move on to the next lead by itself). Every user chooses in "My Preferences › Telephony";
 the company default can be set by **administrators only** in Settings › **WB VoIP** › "Call lists" (default: full
 screen). A change takes effect after reloading the page.
+
+![Call list workplace](img/wb_voip_kampagne-arbeitsplatz.png)

@@ -33,3 +33,5 @@ assigned to individual steps.
 - A click shows the answer below them and counts the objection for the report.
 - If the objection has a jump target, the script moves there. **Back** returns to the previous step.
 - After the script has ended, no objections are shown.
+
+![Opened objection with answer in the call script](img/wb_voip_skript-einwand.png)

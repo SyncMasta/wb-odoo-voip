@@ -21,6 +21,14 @@ independent of the PBX type. An **adapter** (contract `wb.voip.adapter`) decides
 
 System administrators do all steps except the test. The target checks (toll fraud protection) in [Forwarding targets](03-forwarding-targets.md) apply to every type.
 
+The quick keys appear in the softphone; the PBX confirms their state.
+
+![Softphone with quick keys for forwarding and do not disturb](img/wb_voip_anlagen-schnelltasten.png)
+
+![Do not disturb quick key switched on](img/wb_voip_anlagen-schnelltasten-aktiv.png)
+
+![List of softphone keys](img/wb_voip_anlagen-tasten-liste.png)
+
 ## Module
 
 - **Dependency:** `wb_voip` 19.0.9.2.0 or later; does not install itself ([Installation](../../erste-schritte/03-installation.md))

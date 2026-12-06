@@ -17,3 +17,5 @@ sidebar_position: 2
 
 The form shows **Published version**, **Draft** and, in the **Versions** tab, all versions with version number, state,
 **Published on** and **Published by**.
+
+![Call script form](img/wb_voip_skript-skript-formular.png)

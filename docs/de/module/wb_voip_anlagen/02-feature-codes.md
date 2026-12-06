@@ -17,6 +17,9 @@ ohne Anrufprotokoll und ohne Eintrag in der Anrufliste und legt nach der Ansage 
    oder die Codes eintragen. Je Taste gibt es „Code: … an“ und „Code: … aus“. `{ziel}` steht für das Weiterleitungsziel
    (genau einmal im Code). Erlaubt sind nur Ziffern, `*` und `#`, der Code beginnt mit `*` oder `#`. **Eine Taste gibt es nur,
    wenn Ein- und Ausschaltcode gesetzt sind.**
+
+   ![Anlagen-Formular mit Kennziffern](img/wb_voip_anlagen-anlage-kennziffern.png)
+
 3. **Vorlagen** (jede mit Herstellerquelle; gegen die Doku geprüft, nicht an einer echten Anlage ausprobiert, bitte vor dem
    Einsatz an der eigenen Anlage testen):
 

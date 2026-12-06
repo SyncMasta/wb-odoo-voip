@@ -48,3 +48,5 @@ Installation in die VoIP-Gruppe aufgenommen.
 
 Hinweis zu den Menüs: Das Menü „WB VoIP“ unter Einstellungen › Technisch ist für VoIP-Administratoren sichtbar, aber nur
 im Entwicklermodus.
+
+![Liste der Anrufe in der Verwaltung](img/wb_voip-anrufe-verwaltung.png)

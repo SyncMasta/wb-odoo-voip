@@ -14,6 +14,14 @@ sidebar_position: 1
 - **Lizenz:** Produktcode `VOIP` ([Lizenz aktivieren](../../erste-schritte/04-license.md))
 - **Installation:** [Installation](../../erste-schritte/03-installation.md)
 
+So sieht ein Anruf aus: Softphone und Anrufer-Fenster während des Gesprächs, danach das Popup zum Protokollieren.
+
+![Odoo mit Softphone und Anrufer-Fenster während eines Gesprächs](img/wb_voip-gespraech-ueberblick.png)
+
+![Softphone im Gespräch mit Erika Musterfrau](img/wb_voip-softphone-gespraech.png)
+
+![Popup „Anruf protokollieren“ nach dem Gespräch](img/wb_voip-protokoll-popup.png)
+
 ## Seiten
 
 - [Anlage anlegen](02-create-pbx.md)

@@ -12,6 +12,8 @@ sidebar_position: 8
 2. The pivot table shows the **Count** per objection and month. Switch to the graph with the view switcher.
 3. Group by **Script**, **Version**, **Objection** or **Day**. Filter by **Date**.
 
+![Objection statistics as pivot table](img/wb_voip_skript-einwaende-auswertung.png)
+
 Notes:
 
 - Every objection an agent opens during a script run is counted. Test runs do not count.

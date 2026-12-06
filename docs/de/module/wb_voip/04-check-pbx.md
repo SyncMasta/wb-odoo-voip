@@ -17,6 +17,8 @@ Auf der Seite „Prüfung starten“ drücken; die Prüfung dauert etwa 15 Sekun
 3. Ton binnen 5 s empfangen;
 4. DTMF „1“ gesendet.
 
+![Selbsttest der Telefonanlage mit vier grünen Prüfpunkten](img/wb_voip-selbsttest.png)
+
 - **Prüfnummer:** Empfohlen ist eine Ansage der Anlage (Playback): Sie sendet Ton, ohne dass jemand spricht. Bei einem
   Echo-Test bitte etwas sagen, sobald der Anruf angenommen ist.
 - Punkt 3 ist eine Schätzung: Er misst nur, ob der Pegel der Empfangsspur eine Schwelle (etwa −46 dBFS) überschreitet,
@@ -27,3 +29,5 @@ Auf der Seite „Prüfung starten“ drücken; die Prüfung dauert etwa 15 Sekun
 - Das Ergebnis steht an der Anlage im Reiter „Prüfungen“: Benutzer, Zeitpunkt, die vier Punkte, Meldung und die
   Browser-Kennung (User-Agent, höchstens 200 Zeichen). Lesen dürfen VoIP-Administratoren, löschen nur die
   Systemverwaltung.
+
+![Gespeicherte Selbsttest-Ergebnisse an der Anlage](img/wb_voip-anlage-pruefungen.png)

@@ -21,6 +21,8 @@ The editor has four areas:
 
 Only drafts can be edited. The editor shows a published or old version as "Read only".
 
+![Flow editor for call scripts](img/wb_voip_skript-editor.png)
+
 ## Add and edit steps
 
 1. Click **New step**. The first step of a version automatically becomes the start step.

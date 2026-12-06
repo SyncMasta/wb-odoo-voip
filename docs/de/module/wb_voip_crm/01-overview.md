@@ -20,3 +20,5 @@ Ohne eigene Einrichtung; Rechte und Anlage richten sich nach `wb_voip`.
 - **Anruf-Button „Vorgang anlegen“** (Einstellungen › Technisch › WB VoIP › Anruf-Buttons) mit Titel-Vorlage
   (`{kontakt}`, `{nummer}`, `{datum}`) und optional Verkaufsteam; angelegt mit den Rechten des Benutzers.
 - Bekannte Grenze: Vorgänge an Mitarbeitern eines Firmenkontakts findet das Modul nicht, wenn die Firma selbst anruft.
+
+![Vorgang mit Anrufen und Anrufprotokollen](img/wb_voip_crm-vorgang.png)

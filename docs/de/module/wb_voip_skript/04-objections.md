@@ -35,3 +35,5 @@ einzelnen Schritten zuordnen.
 - Hat der Einwand ein Sprungziel, wechselt das Skript dorthin. Mit **Zurück** kommt der Agent wieder zum vorherigen
   Schritt.
 - Nach dem Ende des Skripts werden keine Einwände mehr angezeigt.
+
+![Geöffneter Einwand mit Antwort im Gesprächsskript](img/wb_voip_skript-einwand.png)

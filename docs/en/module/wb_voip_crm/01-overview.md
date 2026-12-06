@@ -20,3 +20,5 @@ No setup of its own; rights and PBX follow `wb_voip`.
 - **Call button "Create opportunity"** (Settings › Technical › WB VoIP › Call buttons) with a title template (`{kontakt}`,
   `{nummer}`, `{datum}`) and optionally a sales team; created with the user's rights.
 - Known limit: opportunities on employees of a company contact are not found when the company itself calls.
+
+![Opportunity with calls and call logs](img/wb_voip_crm-vorgang.png)
