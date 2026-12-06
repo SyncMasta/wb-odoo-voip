@@ -9,8 +9,9 @@ sidebar_position: 3
 # Recording during the call and AI dictation
 
 "Record call (with consent)" opens the consent dialog: read out or play the announcement, then "Other party agrees" or
-"Other party refuses" ("On refusal: remember permanently for this contact"). Every answer becomes a **consent record**
-(time, user, announcement version with a hash of the text, phone number as hash only). Recording runs only in the phone
+"Other party refuses" ("On refusal: remember permanently for this contact"). Every consent becomes a **consent record**
+(time, user, announcement version with a hash of the text, phone number as hash only). A refusal creates no record,
+because nothing is recorded; with "remember permanently" the contact is set to "Refused". Recording runs only in the phone
 tab with exactly one connected call; it stops before a conference or transfer and pauses on hold.
 
 ![Record call dialog with the announcement and the buttons for consent and refusal](img/wb_voip_transkript-einwilligung.png)

@@ -14,8 +14,10 @@ merken“).
 
 ![Dialog „Gespräch aufnehmen“ mit Ansagetext und den Knöpfen für Zustimmung und Ablehnung](img/wb_voip_transkript-einwilligung.png)
 
-Bei schriftlicher Einwilligung genügt „Ansage erfolgt – Aufnahme starten“. Jede Zustimmung und Ablehnung wird als
+Bei schriftlicher Einwilligung genügt „Ansage erfolgt – Aufnahme starten“. Jede Zustimmung wird als
 **Einwilligungsnachweis** gespeichert (Zeit, Benutzer, Ansage-Fassung mit Prüfsumme des Textes, Rufnummer nur als Hash).
+Eine Ablehnung legt keinen Nachweis an, weil nichts aufgenommen wird; mit „dauerhaft merken“ steht der Kontakt danach
+auf „Abgelehnt“.
 
 ![Liste der Einwilligungsnachweise](img/wb_voip_transkript-nachweise.png)
 
