@@ -30,6 +30,9 @@ Recht „WB VoIP Transkripte“ im Benutzerformular (Kategorie Produktivität):
 1. **Anbieter anlegen** (Transkripte › Anbieter): je Firma mindestens einen für die *Transkription* und einen für die
    *Zusammenfassung*, je Art einen als „Standard“. Die Systemverwaltung trägt den API-Schlüssel ein, danach
    „Verbindung testen“.
+
+   ![Liste der Transkript-Anbieter](img/wb_voip_transkript-anbieter.png)
+
 2. **Einstellungen** (Transkripte › Einstellungen, je Firma):
    - Pflichtangaben: „AVV abgeschlossen“ (Art. 28 DSGVO), „DSFA durchgeführt“ (Art. 35 DSGVO), „Betriebsrat“
      (Betriebsvereinbarung geschlossen oder kein Betriebsrat), „Adresse der Datenschutzhinweise“ (`https://`). Odoo
@@ -43,10 +46,19 @@ Recht „WB VoIP Transkripte“ im Benutzerformular (Kategorie Produktivität):
      erlauben, Voxtral 60).
    - „Aufgaben automatisch anlegen“ (Standard aus: Aufgaben werden nur vorgeschlagen), Fachwörterbuch (ein Begriff je
      Zeile, nur an Anbieter, die es unterstützen), Standard-Anbieter.
+
+   ![Transkript-Einstellungen der Firma mit Pflichtangaben, Ansage und Fristen](img/wb_voip_transkript-einstellungen.png)
+
 3. **Benutzer freigeben** (Transkripte › Freigaben) nach der Einweisung.
+
+   ![Freigaben der Gesprächsaufnahme je Benutzer](img/wb_voip_transkript-freigaben.png)
+
 4. **Einwilligung am Kontakt** (Reiter „Gesprächsaufnahme“, nur Transkript-Manager ändern sie): „Nachfragen“ (Standard),
    „Schriftlich“ (mit Datum und optional Dokument) oder „Abgelehnt“. „Abgelehnt“ stoppt laufende Aufnahmen des Kontakts.
    Gibt es noch Aufnahmen oder Zusammenfassungen, fragt Odoo, ob sie ebenfalls gelöscht werden sollen (Hinweis im Reiter,
    Knopf „Gesprächsaufzeichnungen löschen“; gelöscht wird wie bei der Löschung am Kontakt, auch beim Anbieter, die
    Einwilligungsnachweise bleiben).
+
+   ![Kontakt mit Reiter Gesprächsaufnahme und den Knöpfen für Export und Löschung](img/wb_voip_transkript-kontakt.png)
+
 5. **Server prüfen**: Zeitlimit für Crons ([Betrieb](05-operation.md)), Firewall für ausgehende Verbindungen zum Anbieter.
