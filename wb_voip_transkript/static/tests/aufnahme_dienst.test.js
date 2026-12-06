@@ -526,6 +526,9 @@ test("anzeige: nach dem stopp nur beim passenden anruf, nie kompakt", async () =
     mockService("wb_voip_transkript.aufnahme", aufnahme);
     await mountWithCleanup(AufnahmeAnzeige, { props: { anrufId: 11 } });
     expect(".o_wb_voip_transkript_beendet").toHaveCount(0);
+    // Anruf noch ohne ID (Anrufansicht übergibt 0): nicht die Aufnahme eines anderen Anrufs zeigen
+    await mountWithCleanup(AufnahmeAnzeige, { props: { anrufId: 0 } });
+    expect(".o_wb_voip_transkript_beendet").toHaveCount(0);
     await mountWithCleanup(AufnahmeAnzeige, { props: { kompakt: true } });
     expect(".o_wb_voip_transkript_beendet").toHaveCount(0);
 });

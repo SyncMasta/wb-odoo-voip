@@ -57,7 +57,8 @@ patch(Anrufansicht.prototype, {
 
     /** Anruf dieser Ansicht für die Anzeige (undefined ohne Anruf). */
     get aufnahmeAnrufId() {
-        return this.state.anruf?.id;
+        // Vor der Antwort des Servers hat der Anruf noch keine ID (null): 0 passt zu keiner Aufnahme
+        return this.state.anruf?.id || 0;
     },
 
     get aufnahmeKnopfSichtbar() {

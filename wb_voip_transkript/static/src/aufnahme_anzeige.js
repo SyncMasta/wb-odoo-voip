@@ -41,7 +41,7 @@ export class AufnahmeAnzeige extends Component {
         return Boolean(
             !this.props.kompakt &&
                 beendet &&
-                (!this.props.anrufId || beendet.anrufId === this.props.anrufId)
+                (this.props.anrufId === undefined || beendet.anrufId === this.props.anrufId)
         );
     }
 
