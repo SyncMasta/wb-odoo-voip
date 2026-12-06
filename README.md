@@ -321,6 +321,19 @@ Server kann sie nicht gegen die Telefonanlage prüfen, solange kein Abgleich mit
 - Die 5 Sekunden und das Übergabe-Kennzeichen sind Hürden, kein Beweis: Ein Insider kann Meldungen fälschen. Nachvollziehbar bleibt es über
   die Notiz mit seinem Namen; sicher bestätigt nur der Abgleich mit der Anrufliste der Anlage (Adapter mit Anrufliste, z. B. `wb_voip_ansitel`).
 
+**Gesprächsaufnahme mit Transkription (`wb_voip_transkript`, Lizenz `VTRS`)**
+- Aufnahme im Softphone nur mit dokumentierter Einwilligung: Ansage (Text oder Audiodatei), Zustimmung oder Ablehnung als
+  Einwilligungsnachweis, Widerruf im Gespräch löscht die Aufnahme; Aufnahme erst nach Freigabe des Benutzers durch einen
+  Transkript-Manager und mit den Pflichtangaben der Firma (AVV, DSFA, Betriebsrat, Datenschutzhinweise)
+- Transkription und Zusammenfassung über einstellbare Anbieter (Mistral Voxtral, eigener Whisper-Server, Sally.io;
+  Zusammenfassung mit Claude oder Mistral); Ergebnis als Block im Anrufprotokoll, Transkript als Anhang, Aufgabenvorschläge
+- KI-Diktat am Anrufprotokoll (nur die eigene Stimme), Übernahme erst nach Prüfung, „Diktat verwerfen“
+- Ton nach dem Ergebnis gelöscht (spätestens nach 24 bis 72 Stunden), Transkripte nach einstellbarer Frist; Auskunft
+  (ZIP-Export) und Löschung am Kontakt
+- Mit `wb_voip_crm`: Gesprächstranskripte und Aufgaben am Vorgang (`wb_voip_transkript_crm`, installiert sich selbst)
+- Einrichtung, Anbieter, Zeitlimits und Grenzen: [Anleitung Gesprächsaufnahme](docs/de/module/wb_voip_transkript/01-overview.md). Kein
+  Ersatz für die rechtliche Prüfung durch den Betreiber.
+
 ## Voraussetzungen
 
 | | |
@@ -379,6 +392,7 @@ Details stehen in [`wb_voip/README.rst`](wb_voip/README.rst) und [`wb_voip_crm/R
   mit Kennziffern, Ansitel, Asterisk/FreePBX); Fehlersuche, Kompatibilität und Update-Hinweise unter `docs/de/hilfe/`
 - [Getting started](docs/en/erste-schritte/01-overview.md) (English): same content, modules under `docs/en/module/`
 - Gesprächsskripte und Einwände (`wb_voip_skript`): [Anleitung](docs/de/module/wb_voip_skript/01-overview.md) (Deutsch), [Script guide](docs/en/module/wb_voip_skript/01-overview.md) (English); der Knopf **?** im Skript-Formular und im Ablauf-Editor öffnet sie online unter https://docs.wissen-beratung.de/wb-voip/19/scripts/ (ab `wb_voip_skript` 19.0.1.2.0)
+- Gesprächsaufnahme und Transkription (`wb_voip_transkript`): [Anleitung](docs/de/module/wb_voip_transkript/01-overview.md) (Deutsch), [Guide](docs/en/module/wb_voip_transkript/01-overview.md) (English)
 - [Kompatibilität](docs/de/hilfe/02-compatibility.md): geprüfte Telefonanlagen mit Version, Selbsttest, Einstellungen und Hinweisen
 
 ## Module
@@ -393,6 +407,8 @@ Details stehen in [`wb_voip/README.rst`](wb_voip/README.rst) und [`wb_voip_crm/R
 | `wb_voip_hr` | Dynamische Favoriten-Gruppen nach Abteilung (installiert sich mit Mitarbeiter selbst) |
 | `wb_voip_project` | Dynamische Favoriten-Gruppen mit den Kunden von Projekten und Aufgaben (installiert sich mit Projekt selbst) |
 | `wb_voip_headset` | Headset-Tasten und LEDs über WebHID (Chrome, Edge); kostenlos, hängt nur an `wb_voip`, installiert sich nicht selbst |
+| `wb_voip_transkript` | Gesprächsaufnahme mit Einwilligung, Transkription, Zusammenfassung und KI-Diktat am Anrufprotokoll (Lizenz `VTRS`) |
+| `wb_voip_transkript_crm` | Gesprächstranskripte und Aufgaben am Vorgang (installiert sich mit `wb_voip_crm` selbst) |
 
 ## Geplant
 
@@ -405,7 +421,7 @@ Details stehen in [`wb_voip/README.rst`](wb_voip/README.rst) und [`wb_voip_crm/R
 ## Lizenz
 
 Odoo Proprietary License v1.0 (OPL-1), siehe [LICENSE](LICENSE). Der Quelltext ist zur Einsicht veröffentlicht; die
-Nutzung setzt eine Lizenz von WISSEN BERATUNG voraus. Jede Lizenz (`VOIP`, `VSKR`, `VKMP`) gilt für die ganze Datenbank:
+Nutzung setzt eine Lizenz von WISSEN BERATUNG voraus. Jede Lizenz (`VOIP`, `VSKR`, `VKMP`, `VTRS`) gilt für die ganze Datenbank:
 lizenziert werden alle aktiven internen Odoo-Benutzer; bei mehr Benutzern als im Paket ist das jeweilige Modul gesperrt.
 Enthalten ist [SIP.js](https://sipjs.com) 0.21.2 unter der
 MIT-Lizenz (`wb_voip/static/lib/SIP.js-LICENSE`).

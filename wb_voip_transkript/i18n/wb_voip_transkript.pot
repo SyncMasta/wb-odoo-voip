@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 19.0-20261123\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-05 19:02+0000\n"
-"PO-Revision-Date: 2026-12-05 19:02+0000\n"
+"POT-Creation-Date: 2026-12-05 23:58+0000\n"
+"PO-Revision-Date: 2026-12-05 23:58+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "MIME-Version: 1.0\n"
@@ -41,8 +41,40 @@ msgstr ""
 
 #. module: wb_voip_transkript
 #. odoo-javascript
+#: code:addons/wb_voip_transkript/static/src/diktat/diktat.js:0
+msgid "A dictation is already running."
+msgstr ""
+
+#. module: wb_voip_transkript
+#. odoo-javascript
 #: code:addons/wb_voip_transkript/static/src/aufnahme_dienst.js:0
 msgid "A recording is already running."
+msgstr ""
+
+#. module: wb_voip_transkript
+#. odoo-python
+#: code:addons/wb_voip_transkript/models/auftrag_anwenden.py:0
+msgid "A transcript of a call is available:"
+msgstr ""
+
+#. module: wb_voip_transkript
+#. odoo-javascript
+#: code:addons/wb_voip_transkript/static/src/ergebnis/ergebnis.xml:0
+msgid "AI dictation"
+msgstr ""
+
+#. module: wb_voip_transkript
+#. odoo-javascript
+#. odoo-python
+#: code:addons/wb_voip_transkript/models/auftrag_anwenden.py:0
+#: code:addons/wb_voip_transkript/static/src/ergebnis/ergebnis.xml:0
+msgid "AI summary (generated automatically, please review)"
+msgstr ""
+
+#. module: wb_voip_transkript
+#. odoo-javascript
+#: code:addons/wb_voip_transkript/static/src/ergebnis/ergebnis.xml:0
+msgid "AI transcript"
 msgstr ""
 
 #. module: wb_voip_transkript
@@ -67,6 +99,11 @@ msgid "API key unreadable, please enter it again."
 msgstr ""
 
 #. module: wb_voip_transkript
+#: model:ir.model.fields.selection,name:wb_voip_transkript.selection__wb_voip_transkript_anbieter__claude_region__bedrock_eu
+msgid "AWS Bedrock Frankfurt (EU)"
+msgstr ""
+
+#. module: wb_voip_transkript
 #: model_terms:ir.ui.view,arch_db:wb_voip_transkript.anbieter_view_form
 msgid "Access"
 msgstr ""
@@ -84,6 +121,11 @@ msgstr ""
 #. module: wb_voip_transkript
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__activity_ids
 msgid "Activities"
+msgstr ""
+
+#. module: wb_voip_transkript
+#: model:ir.model,name:wb_voip_transkript.model_mail_activity
+msgid "Activity"
 msgstr ""
 
 #. module: wb_voip_transkript
@@ -160,6 +202,11 @@ msgid "Announcement version"
 msgstr ""
 
 #. module: wb_voip_transkript
+#: model:ir.model.fields.selection,name:wb_voip_transkript.selection__wb_voip_transkript_anbieter__claude_region__anthropic
+msgid "Anthropic API (global/US)"
+msgstr ""
+
+#. module: wb_voip_transkript
 #: model:ir.model.fields.selection,name:wb_voip_transkript.selection__wb_voip_transkript_auftrag__zustand__angewendet
 msgid "Applied"
 msgstr ""
@@ -172,6 +219,12 @@ msgstr ""
 #. module: wb_voip_transkript
 #: model_terms:ir.ui.view,arch_db:wb_voip_transkript.freigabe_assistent_view_form
 msgid "Apply"
+msgstr ""
+
+#. module: wb_voip_transkript
+#. odoo-javascript
+#: code:addons/wb_voip_transkript/static/src/ergebnis/ergebnis.xml:0
+msgid "Apply dictation to call log"
 msgstr ""
 
 #. module: wb_voip_transkript
@@ -265,8 +318,8 @@ msgstr ""
 
 #. module: wb_voip_transkript
 #. odoo-python
-#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__protokoll_id
 #: code:addons/wb_voip_transkript/models/auftrag_anwenden.py:0
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__protokoll_id
 msgid "Call log"
 msgstr ""
 
@@ -292,6 +345,18 @@ msgstr ""
 #. odoo-python
 #: code:addons/wb_voip_transkript/models/aufnahme.py:0
 msgid "Call recording is not enabled for you."
+msgstr ""
+
+#. module: wb_voip_transkript
+#. odoo-python
+#: code:addons/wb_voip_transkript/models/res_partner_rechte.py:0
+msgid "Call recordings deleted: %s. The consent records are kept as proof."
+msgstr ""
+
+#. module: wb_voip_transkript
+#. odoo-python
+#: code:addons/wb_voip_transkript/models/res_partner_rechte.py:0
+msgid "Call transcripts"
 msgstr ""
 
 #. module: wb_voip_transkript
@@ -331,6 +396,16 @@ msgid "Chunks"
 msgstr ""
 
 #. module: wb_voip_transkript
+#: model:ir.model.fields.selection,name:wb_voip_transkript.selection__wb_voip_transkript_anbieter__code__claude
+msgid "Claude (Anthropic)"
+msgstr ""
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_anbieter__claude_region
+msgid "Claude route"
+msgstr ""
+
+#. module: wb_voip_transkript
 #: model:ir.model,name:wb_voip_transkript.model_res_company
 msgid "Companies"
 msgstr ""
@@ -346,6 +421,11 @@ msgstr ""
 #. module: wb_voip_transkript
 #: model:ir.model,name:wb_voip_transkript.model_res_config_settings
 msgid "Config Settings"
+msgstr ""
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__bestaetigt_am
+msgid "Confirmed on"
 msgstr ""
 
 #. module: wb_voip_transkript
@@ -408,11 +488,39 @@ msgid "Contact"
 msgstr ""
 
 #. module: wb_voip_transkript
+#. odoo-python
+#: code:addons/wb_voip_transkript/models/auftrag_anwenden.py:0
+msgid "Contact: %s"
+msgstr ""
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__inhalt_geloescht_am
+msgid "Content deleted on"
+msgstr ""
+
+#. module: wb_voip_transkript
+#. odoo-javascript
+#: code:addons/wb_voip_transkript/static/src/ergebnis/ergebnis.xml:0
+msgid "Create selected tasks"
+msgstr ""
+
+#. module: wb_voip_transkript
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_res_company__wb_voip_transkript_aufgaben_automatisch
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_res_config_settings__wb_voip_transkript_aufgaben_automatisch
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_einstellungen_assistent__wb_voip_transkript_aufgaben_automatisch
 #: model_terms:ir.ui.view,arch_db:wb_voip_transkript.res_config_settings_view_form_transkript
 msgid "Create tasks automatically"
+msgstr ""
+
+#. module: wb_voip_transkript
+#. odoo-javascript
+#: code:addons/wb_voip_transkript/static/src/ergebnis/ergebnis.xml:0
+msgid "Created"
+msgstr ""
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__aufgaben_activity_ids
+msgid "Created activities"
 msgstr ""
 
 #. module: wb_voip_transkript
@@ -509,10 +617,22 @@ msgid "Default transcription provider"
 msgstr ""
 
 #. module: wb_voip_transkript
+#: model_terms:ir.ui.view,arch_db:wb_voip_transkript.res_partner_view_form_wb_voip_transkript
+msgid ""
+"Delete all transcripts, summaries and recordings of this contact, also at "
+"the provider? The consent records are kept as proof."
+msgstr ""
+
+#. module: wb_voip_transkript
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_res_company__wb_voip_transkript_ton_frist_h
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_res_config_settings__wb_voip_transkript_ton_frist_h
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_einstellungen_assistent__wb_voip_transkript_ton_frist_h
 msgid "Delete audio after (hours)"
+msgstr ""
+
+#. module: wb_voip_transkript
+#: model_terms:ir.ui.view,arch_db:wb_voip_transkript.res_partner_view_form_wb_voip_transkript
+msgid "Delete call recordings"
 msgstr ""
 
 #. module: wb_voip_transkript
@@ -527,8 +647,20 @@ msgid "Delete from"
 msgstr ""
 
 #. module: wb_voip_transkript
+#. odoo-python
+#: code:addons/wb_voip_transkript/models/res_partner_rechte.py:0
+msgid "Deleted at the contact's request by %s."
+msgstr ""
+
+#. module: wb_voip_transkript
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__anbieter_loeschen_ab
 msgid "Deletion at provider pending since"
+msgstr ""
+
+#. module: wb_voip_transkript
+#. odoo-javascript
+#: code:addons/wb_voip_transkript/static/src/diktat/diktat.xml:0
+msgid "Dictate"
 msgstr ""
 
 #. module: wb_voip_transkript
@@ -537,20 +669,71 @@ msgid "Dictation"
 msgstr ""
 
 #. module: wb_voip_transkript
+#. odoo-python
+#: code:addons/wb_voip_transkript/models/diktat.py:0
+msgid "Dictation discarded by %s."
+msgstr ""
+
+#. module: wb_voip_transkript
+#. odoo-javascript
+#: code:addons/wb_voip_transkript/static/src/diktat/diktat.xml:0
+msgid "Dictation running"
+msgstr ""
+
+#. module: wb_voip_transkript
+#. odoo-javascript
+#: code:addons/wb_voip_transkript/static/src/diktat/diktat.js:0
+msgid "Dictation saved. The result appears here for review when it is ready."
+msgstr ""
+
+#. module: wb_voip_transkript
+#. odoo-javascript
+#: code:addons/wb_voip_transkript/static/src/ergebnis/ergebnis.js:0
+#: code:addons/wb_voip_transkript/static/src/ergebnis/ergebnis.xml:0
+msgid "Discard dictation"
+msgstr ""
+
+#. module: wb_voip_transkript
+#. odoo-javascript
+#: code:addons/wb_voip_transkript/static/src/ergebnis/ergebnis.js:0
+msgid ""
+"Discard this dictation? Its transcript, summary and task suggestions are "
+"deleted."
+msgstr ""
+
+#. module: wb_voip_transkript
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_ir_http__display_name
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_mail_activity__display_name
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_res_company__display_name
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_res_config_settings__display_name
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_res_partner__display_name
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_res_users__display_name
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_anruf__display_name
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_protokoll__display_name
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_adapter__display_name
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_adapter_sally__display_name
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_adapter_voxtral__display_name
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_adapter_whisper__display_name
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_anbieter__display_name
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__display_name
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_einstellungen_assistent__display_name
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_einwilligung__display_name
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_freigabe_assistent__display_name
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_zusammenfassung_adapter__display_name
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_zusammenfassung_adapter_claude__display_name
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_zusammenfassung_adapter_mistral__display_name
 msgid "Display Name"
+msgstr ""
+
+#. module: wb_voip_transkript
+#. odoo-javascript
+#: code:addons/wb_voip_transkript/static/src/diktat/diktat.xml:0
+msgid "Do not play back third-party conversations."
+msgstr ""
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_mail_activity__wb_voip_transkript_erledigt_message_id
+msgid "Done message (transcript)"
 msgstr ""
 
 #. module: wb_voip_transkript
@@ -565,6 +748,12 @@ msgstr ""
 msgid ""
 "E.g. health data (Art. 9 GDPR): the announcement then asks for explicit "
 "consent."
+msgstr ""
+
+#. module: wb_voip_transkript
+#. odoo-python
+#: code:addons/wb_voip_transkript/models/auftrag_anwenden.py:0
+msgid "Employee: %s"
 msgstr ""
 
 #. module: wb_voip_transkript
@@ -583,6 +772,11 @@ msgstr ""
 msgid ""
 "Every change raises the version stored with each consent record. "
 "Placeholders: {company}, {privacy_url}."
+msgstr ""
+
+#. module: wb_voip_transkript
+#: model_terms:ir.ui.view,arch_db:wb_voip_transkript.res_partner_view_form_wb_voip_transkript
+msgid "Export transcripts"
 msgstr ""
 
 #. module: wb_voip_transkript
@@ -609,10 +803,36 @@ msgstr ""
 #. odoo-python
 #: code:addons/wb_voip_transkript/models/anbieter.py:0
 #: code:addons/wb_voip_transkript/models/auftrag_ablauf.py:0
+#: code:addons/wb_voip_transkript/models/res_partner_rechte.py:0
 #: code:addons/wb_voip_transkript/models/res_users.py:0
 #: code:addons/wb_voip_transkript/wizards/einstellungen_assistent.py:0
-#: code:addons/wb_voip_transkript/models/res_partner_rechte.py:0
 msgid "For transcript managers only."
+msgstr ""
+
+#. module: wb_voip_transkript
+#. odoo-python
+#: code:addons/wb_voip_transkript/models/auftrag_anwenden.py:0
+msgid "Full transcript:"
+msgstr ""
+
+#. module: wb_voip_transkript
+#. odoo-python
+#: code:addons/wb_voip_transkript/models/auftrag_anwenden.py:0
+msgid "Generated automatically by speech recognition, please review."
+msgstr ""
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields.selection,name:wb_voip_transkript.selection__wb_voip_transkript_anbieter__claude_region__vertex_eu
+msgid "Google Vertex EU (not available in this version)"
+msgstr ""
+
+#. module: wb_voip_transkript
+#. odoo-python
+#: code:addons/wb_voip_transkript/models/zusammenfasser_claude.py:0
+#: model_terms:ir.ui.view,arch_db:wb_voip_transkript.anbieter_view_form
+msgid ""
+"Google Vertex is not available in this version. Please choose the Anthropic "
+"API or AWS Bedrock Frankfurt (EU)."
 msgstr ""
 
 #. module: wb_voip_transkript
@@ -627,18 +847,25 @@ msgstr ""
 
 #. module: wb_voip_transkript
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_ir_http__id
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_mail_activity__id
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_res_company__id
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_res_config_settings__id
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_res_partner__id
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_res_users__id
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_anruf__id
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_protokoll__id
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_adapter__id
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_adapter_sally__id
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_adapter_voxtral__id
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_adapter_whisper__id
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_anbieter__id
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__id
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_einstellungen_assistent__id
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_einwilligung__id
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_freigabe_assistent__id
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_zusammenfassung_adapter__id
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_zusammenfassung_adapter_claude__id
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_zusammenfassung_adapter_mistral__id
 msgid "ID"
 msgstr ""
 
@@ -693,6 +920,12 @@ msgstr ""
 #. odoo-python
 #: code:addons/wb_voip_transkript/models/auftrag.py:0
 msgid "Invalid recording."
+msgstr ""
+
+#. module: wb_voip_transkript
+#. odoo-python
+#: code:addons/wb_voip_transkript/models/auftrag_anwenden.py:0
+msgid "Invalid task selection."
 msgstr ""
 
 #. module: wb_voip_transkript
@@ -765,6 +998,11 @@ msgid "Limits and retention"
 msgstr ""
 
 #. module: wb_voip_transkript
+#: model:res.groups,name:wb_voip_transkript.group_wb_voip_transkript_manager
+msgid "Manager"
+msgstr ""
+
+#. module: wb_voip_transkript
 #: model:res.groups,comment:wb_voip_transkript.group_wb_voip_transkript_manager
 msgid ""
 "Manages providers, sees all jobs and consent records of the allowed "
@@ -774,6 +1012,13 @@ msgstr ""
 #. module: wb_voip_transkript
 #: model_terms:ir.ui.view,arch_db:wb_voip_transkript.einstellungen_assistent_view_form
 msgid "Mandatory declarations"
+msgstr ""
+
+#. module: wb_voip_transkript
+#. odoo-javascript
+#: code:addons/wb_voip_transkript/static/src/diktat/diktat.js:0
+msgid ""
+"Maximum dictation length reached – the dictation was stopped and saved."
 msgstr ""
 
 #. module: wb_voip_transkript
@@ -808,6 +1053,16 @@ msgstr ""
 #. module: wb_voip_transkript
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__luecken
 msgid "Missing chunks"
+msgstr ""
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields.selection,name:wb_voip_transkript.selection__wb_voip_transkript_anbieter__code__mistral_chat
+msgid "Mistral (chat)"
+msgstr ""
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields.selection,name:wb_voip_transkript.selection__wb_voip_transkript_anbieter__code__voxtral
+msgid "Mistral Voxtral"
 msgstr ""
 
 #. module: wb_voip_transkript
@@ -865,6 +1120,13 @@ msgstr ""
 #. odoo-python
 #: code:addons/wb_voip_transkript/models/anbieter.py:0
 msgid "No adapter installed for this provider."
+msgstr ""
+
+#. module: wb_voip_transkript
+#. odoo-python
+#: code:addons/wb_voip_transkript/models/auftrag_anwenden.py:0
+#: code:addons/wb_voip_transkript/models/diktat.py:0
+msgid "No speech detected."
 msgstr ""
 
 #. module: wb_voip_transkript
@@ -932,8 +1194,26 @@ msgstr ""
 
 #. module: wb_voip_transkript
 #. odoo-python
+#: code:addons/wb_voip_transkript/models/diktat.py:0
+msgid "Only a dictation can be discarded here."
+msgstr ""
+
+#. module: wb_voip_transkript
+#. odoo-python
+#: code:addons/wb_voip_transkript/models/diktat.py:0
+msgid "Only a dictation is applied by confirming it."
+msgstr ""
+
+#. module: wb_voip_transkript
+#. odoo-python
 #: code:addons/wb_voip_transkript/models/auftrag_ablauf.py:0
 msgid "Only failed jobs can be sent again."
+msgstr ""
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields,help:wb_voip_transkript.field_wb_voip_transkript_anbieter__sally_verzeichnis
+msgid ""
+"Only needed if the API key has access to several Sally company accounts."
 msgstr ""
 
 #. module: wb_voip_transkript
@@ -983,6 +1263,12 @@ msgid "Other party refuses"
 msgstr ""
 
 #. module: wb_voip_transkript
+#. odoo-python
+#: code:addons/wb_voip_transkript/models/auftrag_anwenden.py:0
+msgid "Parts of the recording are missing."
+msgstr ""
+
+#. module: wb_voip_transkript
 #. odoo-javascript
 #: code:addons/wb_voip_transkript/static/src/einwilligung_dialog.xml:0
 msgid "Play announcement into the call"
@@ -994,6 +1280,12 @@ msgstr ""
 msgid ""
 "Play the announcement into the call or read it out, then record the answer "
 "of the other party."
+msgstr ""
+
+#. module: wb_voip_transkript
+#. odoo-python
+#: code:addons/wb_voip_transkript/models/zusammenfasser.py:0
+msgid "Please enter the model ID of the provider."
 msgstr ""
 
 #. module: wb_voip_transkript
@@ -1127,6 +1419,12 @@ msgid "Recording paused (call on hold), %s"
 msgstr ""
 
 #. module: wb_voip_transkript
+#. odoo-python
+#: code:addons/wb_voip_transkript/models/res_partner_rechte.py:0
+msgid "Recording stopped and discarded: the contact refused call recording."
+msgstr ""
+
+#. module: wb_voip_transkript
 #. odoo-javascript
 #: code:addons/wb_voip_transkript/static/src/recorder.js:0
 msgid "Recording: the audio of the call is missing."
@@ -1151,6 +1449,11 @@ msgstr ""
 #. module: wb_voip_transkript
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__activity_user_id
 msgid "Responsible User"
+msgstr ""
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__notiz_message_ids
+msgid "Result notes"
 msgstr ""
 
 #. module: wb_voip_transkript
@@ -1185,6 +1488,16 @@ msgstr ""
 #. module: wb_voip_transkript
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__message_has_sms_error
 msgid "SMS Delivery error"
+msgstr ""
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_anbieter__sally_verzeichnis
+msgid "Sally directory ID"
+msgstr ""
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields.selection,name:wb_voip_transkript.selection__wb_voip_transkript_anbieter__code__sally
+msgid "Sally.io"
 msgstr ""
 
 #. module: wb_voip_transkript
@@ -1235,8 +1548,22 @@ msgid "Source"
 msgstr ""
 
 #. module: wb_voip_transkript
+#. odoo-python
+#: code:addons/wb_voip_transkript/models/auftrag_anwenden.py:0
+msgid "Speaker"
+msgstr ""
+
+#. module: wb_voip_transkript
 #: model_terms:ir.ui.view,arch_db:wb_voip_transkript.res_config_settings_view_form_transkript
 msgid "Special categories of data"
+msgstr ""
+
+#. module: wb_voip_transkript
+#. odoo-javascript
+#. odoo-python
+#: code:addons/wb_voip_transkript/models/auftrag_anwenden.py:0
+#: code:addons/wb_voip_transkript/static/src/ergebnis/ergebnis.xml:0
+msgid "Start of transcript:"
 msgstr ""
 
 #. module: wb_voip_transkript
@@ -1272,6 +1599,12 @@ msgstr ""
 
 #. module: wb_voip_transkript
 #. odoo-javascript
+#: code:addons/wb_voip_transkript/static/src/diktat/diktat.xml:0
+msgid "Stop dictation"
+msgstr ""
+
+#. module: wb_voip_transkript
+#. odoo-javascript
 #: code:addons/wb_voip_transkript/static/src/aufnahme_anzeige.xml:0
 msgid "Stop recording"
 msgstr ""
@@ -1281,6 +1614,18 @@ msgstr ""
 msgid ""
 "Stored encrypted. It is never shown again; enter a new one to replace it, "
 "empty to delete it."
+msgstr ""
+
+#. module: wb_voip_transkript
+#. odoo-python
+#: code:addons/wb_voip_transkript/models/auftrag_anwenden.py:0
+msgid "Suggested for a colleague."
+msgstr ""
+
+#. module: wb_voip_transkript
+#. odoo-javascript
+#: code:addons/wb_voip_transkript/static/src/ergebnis/ergebnis.xml:0
+msgid "Suggested tasks (generated automatically, please review)"
 msgstr ""
 
 #. module: wb_voip_transkript
@@ -1297,6 +1642,12 @@ msgstr ""
 
 #. module: wb_voip_transkript
 #. odoo-python
+#: code:addons/wb_voip_transkript/models/auftrag_anwenden.py:0
+msgid "Summary not available."
+msgstr ""
+
+#. module: wb_voip_transkript
+#. odoo-python
 #: code:addons/wb_voip_transkript/models/auftrag_ablauf.py:0
 msgid "Summary not available; only the transcript is applied."
 msgstr ""
@@ -1304,6 +1655,12 @@ msgstr ""
 #. module: wb_voip_transkript
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__zusammenfasser_id
 msgid "Summary provider"
+msgstr ""
+
+#. module: wb_voip_transkript
+#. odoo-python
+#: code:addons/wb_voip_transkript/models/auftrag_anwenden.py:0
+msgid "Summary shortened: it exceeded 50,000 characters."
 msgstr ""
 
 #. module: wb_voip_transkript
@@ -1327,6 +1684,26 @@ msgstr ""
 #. module: wb_voip_transkript
 #: model_terms:ir.ui.view,arch_db:wb_voip_transkript.anbieter_view_form
 msgid "Test connection"
+msgstr ""
+
+#. module: wb_voip_transkript
+#. odoo-javascript
+#: code:addons/wb_voip_transkript/static/src/protokoll_patch.js:0
+msgid ""
+"The AI summary was added to this call log. It is kept when you save; it "
+"shows after saving."
+msgstr ""
+
+#. module: wb_voip_transkript
+#. odoo-python
+#: code:addons/wb_voip_transkript/models/adapter_sally.py:0
+msgid "The Sally directory ID is not valid."
+msgstr ""
+
+#. module: wb_voip_transkript
+#. odoo-python
+#: code:addons/wb_voip_transkript/models/adapter_whisper.py:0
+msgid "The Whisper server %(adresse)s answers."
 msgstr ""
 
 #. module: wb_voip_transkript
@@ -1370,6 +1747,15 @@ msgstr ""
 
 #. module: wb_voip_transkript
 #. odoo-python
+#: code:addons/wb_voip_transkript/models/adapter_whisper.py:0
+msgid ""
+"The base URL of the Whisper server must look like https://host[:port][/path]"
+" and must not point to the Odoo host itself (loopback, link-local or "
+"reserved addresses)."
+msgstr ""
+
+#. module: wb_voip_transkript
+#. odoo-python
 #: code:addons/wb_voip_transkript/models/res_users.py:0
 msgid "The briefing date cannot be in the future."
 msgstr ""
@@ -1378,6 +1764,12 @@ msgstr ""
 #. odoo-javascript
 #: code:addons/wb_voip_transkript/static/src/aufnahme_dienst.js:0
 msgid "The call changed before the recording could start."
+msgstr ""
+
+#. module: wb_voip_transkript
+#. odoo-python
+#: code:addons/wb_voip_transkript/models/diktat.py:0
+msgid "The call log of this dictation no longer exists."
 msgstr ""
 
 #. module: wb_voip_transkript
@@ -1392,6 +1784,31 @@ msgstr ""
 #. odoo-python
 #: code:addons/wb_voip_transkript/models/anbieter.py:0
 msgid "The connection test failed. Please check the provider settings."
+msgstr ""
+
+#. module: wb_voip_transkript
+#. odoo-python
+#: code:addons/wb_voip_transkript/models/zusammenfasser_claude.py:0
+msgid "The connection to Claude works."
+msgstr ""
+
+#. module: wb_voip_transkript
+#. odoo-python
+#: code:addons/wb_voip_transkript/models/adapter_voxtral.py:0
+#: code:addons/wb_voip_transkript/models/zusammenfasser_mistral.py:0
+msgid "The connection to Mistral works."
+msgstr ""
+
+#. module: wb_voip_transkript
+#. odoo-python
+#: code:addons/wb_voip_transkript/models/adapter_sally.py:0
+msgid "The connection to Sally failed: %s"
+msgstr ""
+
+#. module: wb_voip_transkript
+#. odoo-python
+#: code:addons/wb_voip_transkript/models/adapter_sally.py:0
+msgid "The connection to Sally works."
 msgstr ""
 
 #. module: wb_voip_transkript
@@ -1427,6 +1844,20 @@ msgstr ""
 
 #. module: wb_voip_transkript
 #. odoo-python
+#: code:addons/wb_voip_transkript/models/diktat.py:0
+msgid ""
+"The dictation has already been applied to the call log. Edit the call log "
+"instead."
+msgstr ""
+
+#. module: wb_voip_transkript
+#. odoo-python
+#: code:addons/wb_voip_transkript/models/diktat.py:0
+msgid "The dictation is not ready to be applied yet."
+msgstr ""
+
+#. module: wb_voip_transkript
+#. odoo-python
 #: code:addons/wb_voip_transkript/models/res_company.py:0
 msgid "The maximum recording length must be at least one minute."
 msgstr ""
@@ -1452,6 +1883,12 @@ msgid "The recording could not be started."
 msgstr ""
 
 #. module: wb_voip_transkript
+#. odoo-javascript
+#: code:addons/wb_voip_transkript/static/src/aufnahme_dienst.js:0
+msgid "The recording was stopped and discarded."
+msgstr ""
+
+#. module: wb_voip_transkript
 #. odoo-python
 #: code:addons/wb_voip_transkript/models/res_users.py:0
 msgid ""
@@ -1464,6 +1901,12 @@ msgstr ""
 msgid ""
 "The result has already been applied. Please ask a transcript manager to "
 "delete it."
+msgstr ""
+
+#. module: wb_voip_transkript
+#. odoo-python
+#: code:addons/wb_voip_transkript/models/auftrag_anwenden.py:0
+msgid "The result has not been applied yet."
 msgstr ""
 
 #. module: wb_voip_transkript
@@ -1491,6 +1934,11 @@ msgid "There is already a default provider of this type for the company."
 msgstr ""
 
 #. module: wb_voip_transkript
+#: model:ir.model.constraint,message:wb_voip_transkript.constraint_wb_voip_transkript_auftrag_offenes_diktat_eindeutig
+msgid "There is already a running dictation for this call log."
+msgstr ""
+
+#. module: wb_voip_transkript
 #: model:ir.model.constraint,message:wb_voip_transkript.constraint_wb_voip_transkript_auftrag_offene_aufnahme_eindeutig
 msgid "There is already a running recording for this call."
 msgstr ""
@@ -1508,8 +1956,26 @@ msgid "These proof fields are set automatically."
 msgstr ""
 
 #. module: wb_voip_transkript
+#. odoo-javascript
+#: code:addons/wb_voip_transkript/static/src/diktat/diktat.js:0
+msgid "This browser cannot access a microphone."
+msgstr ""
+
+#. module: wb_voip_transkript
+#. odoo-javascript
+#: code:addons/wb_voip_transkript/static/src/diktat/diktat.js:0
+msgid "This browser cannot record audio."
+msgstr ""
+
+#. module: wb_voip_transkript
 #: model:ir.model.constraint,message:wb_voip_transkript.constraint_wb_voip_transkript_auftrag_anbieter_extern_eindeutig
 msgid "This external ID already exists for the provider."
+msgstr ""
+
+#. module: wb_voip_transkript
+#. odoo-python
+#: code:addons/wb_voip_transkript/models/diktat.py:0
+msgid "This is not your dictation."
 msgstr ""
 
 #. module: wb_voip_transkript
@@ -1555,6 +2021,18 @@ msgid "Transcript settings"
 msgstr ""
 
 #. module: wb_voip_transkript
+#. odoo-python
+#: code:addons/wb_voip_transkript/models/aufbewahrung.py:0
+msgid "Transcript, summary and audio deleted."
+msgstr ""
+
+#. module: wb_voip_transkript
+#. odoo-python
+#: code:addons/wb_voip_transkript/models/auftrag_anwenden.py:0
+msgid "Transcript: %(art)s on %(zeit)s"
+msgstr ""
+
+#. module: wb_voip_transkript
 #: model:ir.model.fields.selection,name:wb_voip_transkript.selection__wb_voip_transkript_anbieter__art__transkription
 msgid "Transcription"
 msgstr ""
@@ -1569,6 +2047,12 @@ msgstr ""
 #. odoo-python
 #: code:addons/wb_voip_transkript/models/auftrag_ablauf.py:0
 msgid "Transcription failed: %s"
+msgstr ""
+
+#. module: wb_voip_transkript
+#. odoo-python
+#: code:addons/wb_voip_transkript/models/diktat.py:0
+msgid "Transcription is not enabled for you."
 msgstr ""
 
 #. module: wb_voip_transkript
@@ -1610,6 +2094,12 @@ msgstr ""
 
 #. module: wb_voip_transkript
 #. odoo-javascript
+#: code:addons/wb_voip_transkript/static/src/diktat/diktat.js:0
+msgid "Upload failed – the dictation was stopped."
+msgstr ""
+
+#. module: wb_voip_transkript
+#. odoo-javascript
 #: code:addons/wb_voip_transkript/static/src/aufnahme_dienst.js:0
 msgid "Upload failed – the recording was stopped."
 msgstr ""
@@ -1628,6 +2118,7 @@ msgstr ""
 #: model:ir.model,name:wb_voip_transkript.model_res_users
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__user_id
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_einwilligung__user_id
+#: model:res.groups,name:wb_voip_transkript.group_wb_voip_transkript_user
 msgid "User"
 msgstr ""
 
@@ -1667,6 +2158,16 @@ msgid "Vocabulary"
 msgstr ""
 
 #. module: wb_voip_transkript
+#: model:res.groups.privilege,name:wb_voip_transkript.res_groups_privilege_transkript
+msgid "WB VoIP Transcripts"
+msgstr ""
+
+#. module: wb_voip_transkript
+#: model:ir.model,name:wb_voip_transkript.model_wb_voip_zusammenfassung_adapter_claude
+msgid "WB VoIP Transcripts: Claude summary adapter"
+msgstr ""
+
+#. module: wb_voip_transkript
 #: model:ir.model,name:wb_voip_transkript.model_wb_voip_transkript_einwilligung
 msgid "WB VoIP Transcripts: Consent record"
 msgstr ""
@@ -1677,13 +2178,23 @@ msgid "WB VoIP Transcripts: Job"
 msgstr ""
 
 #. module: wb_voip_transkript
-#: model:res.groups,name:wb_voip_transkript.group_wb_voip_transkript_manager
-msgid "WB VoIP Transcripts: Manager"
+#: model:ir.model,name:wb_voip_transkript.model_wb_voip_transkript_adapter_voxtral
+msgid "WB VoIP Transcripts: Mistral Voxtral adapter"
+msgstr ""
+
+#. module: wb_voip_transkript
+#: model:ir.model,name:wb_voip_transkript.model_wb_voip_zusammenfassung_adapter_mistral
+msgid "WB VoIP Transcripts: Mistral summary adapter"
 msgstr ""
 
 #. module: wb_voip_transkript
 #: model:ir.model,name:wb_voip_transkript.model_wb_voip_transkript_anbieter
 msgid "WB VoIP Transcripts: Provider"
+msgstr ""
+
+#. module: wb_voip_transkript
+#: model:ir.model,name:wb_voip_transkript.model_wb_voip_transkript_adapter_sally
+msgid "WB VoIP Transcripts: Sally.io adapter"
 msgstr ""
 
 #. module: wb_voip_transkript
@@ -1707,8 +2218,8 @@ msgid "WB VoIP Transcripts: Transcription adapter"
 msgstr ""
 
 #. module: wb_voip_transkript
-#: model:res.groups,name:wb_voip_transkript.group_wb_voip_transkript_user
-msgid "WB VoIP Transcripts: User"
+#: model:ir.model,name:wb_voip_transkript.model_wb_voip_transkript_adapter_whisper
+msgid "WB VoIP Transcripts: Whisper server adapter"
 msgstr ""
 
 #. module: wb_voip_transkript
@@ -1724,6 +2235,13 @@ msgstr ""
 #. module: wb_voip_transkript
 #: model:ir.actions.server,name:wb_voip_transkript.cron_anbieter_loeschen_ir_actions_server
 msgid "WB VoIP Transcripts: delete data at the provider"
+msgstr ""
+
+#. module: wb_voip_transkript
+#: model:ir.actions.server,name:wb_voip_transkript.cron_aufbewahrung_ir_actions_server
+msgid ""
+"WB VoIP Transcripts: delete transcripts and consent records after the "
+"retention period"
 msgstr ""
 
 #. module: wb_voip_transkript
@@ -1752,6 +2270,11 @@ msgid "WB VoIP: Call"
 msgstr ""
 
 #. module: wb_voip_transkript
+#: model:ir.model,name:wb_voip_transkript.model_wb_voip_protokoll
+msgid "WB VoIP: Call log"
+msgstr ""
+
+#. module: wb_voip_transkript
 #: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__webhook_token_hash
 msgid "Webhook token hash"
 msgstr ""
@@ -1764,6 +2287,25 @@ msgstr ""
 #. module: wb_voip_transkript
 #: model:ir.model.fields,help:wb_voip_transkript.field_wb_voip_transkript_auftrag__website_message_ids
 msgid "Website communication history"
+msgstr ""
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields,help:wb_voip_transkript.field_wb_voip_transkript_anbieter__claude_region
+msgid ""
+"Where Claude runs. AWS Bedrock needs a long-term Bedrock API key and a model"
+" ID with the prefix \"anthropic.\". Google Vertex needs OAuth and is not "
+"available yet."
+msgstr ""
+
+#. module: wb_voip_transkript
+#: model:ir.model.fields.selection,name:wb_voip_transkript.selection__wb_voip_transkript_anbieter__code__whisper
+msgid "Whisper (own server)"
+msgstr ""
+
+#. module: wb_voip_transkript
+#. odoo-python
+#: code:addons/wb_voip_transkript/models/adapter_whisper.py:0
+msgid "Whisper server %(adresse)s: %(fehler)s"
 msgstr ""
 
 #. module: wb_voip_transkript
@@ -1833,8 +2375,21 @@ msgstr ""
 
 #. module: wb_voip_transkript
 #. odoo-python
+#: code:addons/wb_voip_transkript/models/diktat.py:0
+msgid ""
+"You are not cleared for transcription. Please ask a transcript manager."
+msgstr ""
+
+#. module: wb_voip_transkript
+#. odoo-python
 #: code:addons/wb_voip_transkript/wizards/einstellungen_assistent.py:0
 msgid "You can only change the settings of your own companies."
+msgstr ""
+
+#. module: wb_voip_transkript
+#. odoo-python
+#: code:addons/wb_voip_transkript/models/auftrag_anwenden.py:0
+msgid "[Transcript shortened: the full text exceeded 2 MB.]"
 msgstr ""
 
 #. module: wb_voip_transkript
@@ -1856,6 +2411,30 @@ msgid "conference started"
 msgstr ""
 
 #. module: wb_voip_transkript
+#. odoo-javascript
+#: code:addons/wb_voip_transkript/static/src/ergebnis/ergebnis.js:0
+msgid "due %s days after the call"
+msgstr ""
+
+#. module: wb_voip_transkript
+#. odoo-javascript
+#: code:addons/wb_voip_transkript/static/src/ergebnis/ergebnis.js:0
+msgid "due 1 day after the call"
+msgstr ""
+
+#. module: wb_voip_transkript
+#. odoo-javascript
+#: code:addons/wb_voip_transkript/static/src/ergebnis/ergebnis.js:0
+msgid "due on the day of the call"
+msgstr ""
+
+#. module: wb_voip_transkript
+#. odoo-javascript
+#: code:addons/wb_voip_transkript/static/src/ergebnis/ergebnis.xml:0
+msgid "for a colleague"
+msgstr ""
+
+#. module: wb_voip_transkript
 #: model:ir.model.fields,help:wb_voip_transkript.field_res_company__wb_voip_transkript_datenschutz_url
 #: model:ir.model.fields,help:wb_voip_transkript.field_res_config_settings__wb_voip_transkript_datenschutz_url
 msgid "https address of the privacy notice that the announcement refers to."
@@ -1871,6 +2450,12 @@ msgstr ""
 #: model_terms:ir.ui.view,arch_db:wb_voip_transkript.einstellungen_assistent_view_form
 #: model_terms:ir.ui.view,arch_db:wb_voip_transkript.res_config_settings_view_form_transkript
 msgid "https://"
+msgstr ""
+
+#. module: wb_voip_transkript
+#. odoo-python
+#: code:addons/wb_voip_transkript/models/res_partner_rechte.py:0
+msgid "id"
 msgstr ""
 
 #. module: wb_voip_transkript
@@ -1895,516 +2480,4 @@ msgstr ""
 #. odoo-python
 #: code:addons/wb_voip_transkript/models/auftrag.py:0
 msgid "stopped by the user"
-msgstr ""
-
-#. module: wb_voip_transkript
-#. odoo-python
-#: code:addons/wb_voip_transkript/models/adapter_voxtral.py:0
-msgid "The connection to Mistral works."
-msgstr ""
-
-#. module: wb_voip_transkript
-#: model:ir.model.fields.selection,name:wb_voip_transkript.selection__wb_voip_transkript_anbieter__code__whisper
-msgid "Whisper (own server)"
-msgstr ""
-
-#. module: wb_voip_transkript
-#. odoo-python
-#: code:addons/wb_voip_transkript/models/adapter_whisper.py:0
-msgid "The base URL of the Whisper server must look like https://host[:port][/path] and must not point to the Odoo host itself (loopback, link-local or reserved addresses)."
-msgstr ""
-
-#. module: wb_voip_transkript
-#. odoo-python
-#: code:addons/wb_voip_transkript/models/adapter_whisper.py:0
-msgid "Whisper server %(adresse)s: %(fehler)s"
-msgstr ""
-
-#. module: wb_voip_transkript
-#. odoo-python
-#: code:addons/wb_voip_transkript/models/adapter_whisper.py:0
-msgid "The Whisper server %(adresse)s answers."
-msgstr ""
-
-#. module: wb_voip_transkript
-#: model:ir.model.fields,help:wb_voip_transkript.field_wb_voip_transkript_anbieter__sally_verzeichnis
-msgid "Only needed if the API key has access to several Sally company accounts."
-msgstr ""
-
-#. module: wb_voip_transkript
-#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_anbieter__sally_verzeichnis
-msgid "Sally directory ID"
-msgstr ""
-
-#. module: wb_voip_transkript
-#: model:ir.model.fields.selection,name:wb_voip_transkript.selection__wb_voip_transkript_anbieter__code__sally
-msgid "Sally.io"
-msgstr ""
-
-#. module: wb_voip_transkript
-#. odoo-python
-#: code:addons/wb_voip_transkript/models/adapter_sally.py:0
-msgid "The Sally directory ID is not valid."
-msgstr ""
-
-#. module: wb_voip_transkript
-#. odoo-python
-#: code:addons/wb_voip_transkript/models/adapter_sally.py:0
-msgid "The connection to Sally failed: %s"
-msgstr ""
-
-#. module: wb_voip_transkript
-#. odoo-python
-#: code:addons/wb_voip_transkript/models/adapter_sally.py:0
-msgid "The connection to Sally works."
-msgstr ""
-
-#. module: wb_voip_transkript
-#. odoo-python
-#: code:addons/wb_voip_transkript/models/zusammenfasser.py:0
-msgid "Please enter the model ID of the provider."
-msgstr ""
-
-#. module: wb_voip_transkript
-#. odoo-python
-#: code:addons/wb_voip_transkript/models/zusammenfasser_claude.py:0
-#: model_terms:ir.ui.view,arch_db:wb_voip_transkript.anbieter_view_form
-msgid "Google Vertex is not available in this version. Please choose the Anthropic API or AWS Bedrock Frankfurt (EU)."
-msgstr ""
-
-#. module: wb_voip_transkript
-#. odoo-python
-#: code:addons/wb_voip_transkript/models/zusammenfasser_claude.py:0
-msgid "The connection to Claude works."
-msgstr ""
-
-#. module: wb_voip_transkript
-#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_anbieter__claude_region
-msgid "Claude route"
-msgstr ""
-
-#. module: wb_voip_transkript
-#: model:ir.model.fields,help:wb_voip_transkript.field_wb_voip_transkript_anbieter__claude_region
-msgid "Where Claude runs. AWS Bedrock needs a long-term Bedrock API key and a model ID with the prefix \"anthropic.\". Google Vertex needs OAuth and is not available yet."
-msgstr ""
-
-#. module: wb_voip_transkript
-#: model:ir.model.fields.selection,name:wb_voip_transkript.selection__wb_voip_transkript_anbieter__code__claude
-msgid "Claude (Anthropic)"
-msgstr ""
-
-#. module: wb_voip_transkript
-#: model:ir.model.fields.selection,name:wb_voip_transkript.selection__wb_voip_transkript_anbieter__code__mistral_chat
-msgid "Mistral (chat)"
-msgstr ""
-
-#. module: wb_voip_transkript
-#: model:ir.model.fields.selection,name:wb_voip_transkript.selection__wb_voip_transkript_anbieter__claude_region__anthropic
-msgid "Anthropic API (global/US)"
-msgstr ""
-
-#. module: wb_voip_transkript
-#: model:ir.model.fields.selection,name:wb_voip_transkript.selection__wb_voip_transkript_anbieter__claude_region__bedrock_eu
-msgid "AWS Bedrock Frankfurt (EU)"
-msgstr ""
-
-#. module: wb_voip_transkript
-#: model:ir.model.fields.selection,name:wb_voip_transkript.selection__wb_voip_transkript_anbieter__claude_region__vertex_eu
-msgid "Google Vertex EU (not available in this version)"
-msgstr ""
-
-#. module: wb_voip_transkript
-#: model:ir.model,name:wb_voip_transkript.model_wb_voip_zusammenfassung_adapter_claude
-msgid "WB VoIP Transcripts: Claude summary adapter"
-msgstr ""
-
-#. module: wb_voip_transkript
-#: model:ir.model,name:wb_voip_transkript.model_wb_voip_zusammenfassung_adapter_mistral
-msgid "WB VoIP Transcripts: Mistral summary adapter"
-msgstr ""
-
-#. module: wb_voip_transkript
-#. odoo-python
-#: code:addons/wb_voip_transkript/models/auftrag_anwenden.py:0
-msgid "Speaker"
-msgstr ""
-
-#. module: wb_voip_transkript
-#. odoo-python
-#: code:addons/wb_voip_transkript/models/auftrag_anwenden.py:0
-msgid "Transcript: %(art)s on %(zeit)s"
-msgstr ""
-
-#. module: wb_voip_transkript
-#. odoo-python
-#: code:addons/wb_voip_transkript/models/auftrag_anwenden.py:0
-msgid "Employee: %s"
-msgstr ""
-
-#. module: wb_voip_transkript
-#. odoo-python
-#: code:addons/wb_voip_transkript/models/auftrag_anwenden.py:0
-msgid "Contact: %s"
-msgstr ""
-
-#. module: wb_voip_transkript
-#. odoo-python
-#: code:addons/wb_voip_transkript/models/auftrag_anwenden.py:0
-msgid "Generated automatically by speech recognition, please review."
-msgstr ""
-
-#. module: wb_voip_transkript
-#. odoo-python
-#: code:addons/wb_voip_transkript/models/auftrag_anwenden.py:0
-msgid "Parts of the recording are missing."
-msgstr ""
-
-#. module: wb_voip_transkript
-#. odoo-python
-#: code:addons/wb_voip_transkript/models/auftrag_anwenden.py:0
-msgid "[Transcript shortened: the full text exceeded 2 MB.]"
-msgstr ""
-
-#. module: wb_voip_transkript
-#. odoo-python
-#: code:addons/wb_voip_transkript/models/auftrag_anwenden.py:0
-msgid "Summary shortened: it exceeded 50,000 characters."
-msgstr ""
-
-#. module: wb_voip_transkript
-#. odoo-javascript
-#. odoo-python
-#: code:addons/wb_voip_transkript/models/auftrag_anwenden.py:0
-#: code:addons/wb_voip_transkript/static/src/ergebnis/ergebnis.xml:0
-msgid "AI summary (generated automatically, please review)"
-msgstr ""
-
-#. module: wb_voip_transkript
-#. odoo-python
-#: code:addons/wb_voip_transkript/models/auftrag_anwenden.py:0
-#: code:addons/wb_voip_transkript/models/diktat.py:0
-msgid "No speech detected."
-msgstr ""
-
-#. module: wb_voip_transkript
-#. odoo-python
-#: code:addons/wb_voip_transkript/models/auftrag_anwenden.py:0
-msgid "Summary not available."
-msgstr ""
-
-#. module: wb_voip_transkript
-#. odoo-javascript
-#. odoo-python
-#: code:addons/wb_voip_transkript/models/auftrag_anwenden.py:0
-#: code:addons/wb_voip_transkript/static/src/ergebnis/ergebnis.xml:0
-msgid "Start of transcript:"
-msgstr ""
-
-#. module: wb_voip_transkript
-#. odoo-python
-#: code:addons/wb_voip_transkript/models/auftrag_anwenden.py:0
-msgid "Full transcript:"
-msgstr ""
-
-#. module: wb_voip_transkript
-#. odoo-python
-#: code:addons/wb_voip_transkript/models/auftrag_anwenden.py:0
-msgid "A transcript of a call is available:"
-msgstr ""
-
-#. module: wb_voip_transkript
-#. odoo-python
-#: code:addons/wb_voip_transkript/models/auftrag_anwenden.py:0
-msgid "Suggested for a colleague."
-msgstr ""
-
-#. module: wb_voip_transkript
-#. odoo-python
-#: code:addons/wb_voip_transkript/models/auftrag_anwenden.py:0
-msgid "Invalid task selection."
-msgstr ""
-
-#. module: wb_voip_transkript
-#. odoo-python
-#: code:addons/wb_voip_transkript/models/auftrag_anwenden.py:0
-msgid "The result has not been applied yet."
-msgstr ""
-
-#. module: wb_voip_transkript
-#. odoo-javascript
-#: code:addons/wb_voip_transkript/static/src/ergebnis/ergebnis.js:0
-msgid "due on the day of the call"
-msgstr ""
-
-#. module: wb_voip_transkript
-#. odoo-javascript
-#: code:addons/wb_voip_transkript/static/src/ergebnis/ergebnis.js:0
-msgid "due 1 day after the call"
-msgstr ""
-
-#. module: wb_voip_transkript
-#. odoo-javascript
-#: code:addons/wb_voip_transkript/static/src/ergebnis/ergebnis.js:0
-msgid "due %s days after the call"
-msgstr ""
-
-#. module: wb_voip_transkript
-#. odoo-javascript
-#: code:addons/wb_voip_transkript/static/src/protokoll_patch.js:0
-msgid "The AI summary was added to this call log. It is kept when you save; it shows after saving."
-msgstr ""
-
-#. module: wb_voip_transkript
-#. odoo-javascript
-#: code:addons/wb_voip_transkript/static/src/ergebnis/ergebnis.xml:0
-msgid "AI transcript"
-msgstr ""
-
-#. module: wb_voip_transkript
-#. odoo-javascript
-#: code:addons/wb_voip_transkript/static/src/ergebnis/ergebnis.xml:0
-msgid "Suggested tasks (generated automatically, please review)"
-msgstr ""
-
-#. module: wb_voip_transkript
-#. odoo-javascript
-#: code:addons/wb_voip_transkript/static/src/ergebnis/ergebnis.xml:0
-msgid "for a colleague"
-msgstr ""
-
-#. module: wb_voip_transkript
-#. odoo-javascript
-#: code:addons/wb_voip_transkript/static/src/ergebnis/ergebnis.xml:0
-msgid "Created"
-msgstr ""
-
-#. module: wb_voip_transkript
-#. odoo-javascript
-#: code:addons/wb_voip_transkript/static/src/ergebnis/ergebnis.xml:0
-msgid "Create selected tasks"
-msgstr ""
-
-#. module: wb_voip_transkript
-#: model:ir.model.constraint,message:wb_voip_transkript.constraint_wb_voip_transkript_auftrag_offenes_diktat_eindeutig
-msgid "There is already a running dictation for this call log."
-msgstr ""
-
-#. module: wb_voip_transkript
-#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__bestaetigt_am
-msgid "Confirmed on"
-msgstr ""
-
-#. module: wb_voip_transkript
-#. odoo-python
-#: code:addons/wb_voip_transkript/models/diktat.py:0
-msgid "This is not your dictation."
-msgstr ""
-
-#. module: wb_voip_transkript
-#. odoo-python
-#: code:addons/wb_voip_transkript/models/diktat.py:0
-msgid "Only a dictation is applied by confirming it."
-msgstr ""
-
-#. module: wb_voip_transkript
-#. odoo-python
-#: code:addons/wb_voip_transkript/models/diktat.py:0
-msgid "The call log of this dictation no longer exists."
-msgstr ""
-
-#. module: wb_voip_transkript
-#. odoo-python
-#: code:addons/wb_voip_transkript/models/diktat.py:0
-msgid "The dictation is not ready to be applied yet."
-msgstr ""
-
-#. module: wb_voip_transkript
-#. odoo-python
-#: code:addons/wb_voip_transkript/models/diktat.py:0
-msgid "You are not cleared for transcription. Please ask a transcript manager."
-msgstr ""
-
-#. module: wb_voip_transkript
-#. odoo-python
-#: code:addons/wb_voip_transkript/models/diktat.py:0
-msgid "Transcription is not enabled for you."
-msgstr ""
-
-#. module: wb_voip_transkript
-#. odoo-javascript
-#: code:addons/wb_voip_transkript/static/src/diktat/diktat.js:0
-msgid "This browser cannot access a microphone."
-msgstr ""
-
-#. module: wb_voip_transkript
-#. odoo-javascript
-#: code:addons/wb_voip_transkript/static/src/diktat/diktat.js:0
-msgid "This browser cannot record audio."
-msgstr ""
-
-#. module: wb_voip_transkript
-#. odoo-javascript
-#: code:addons/wb_voip_transkript/static/src/diktat/diktat.js:0
-msgid "A dictation is already running."
-msgstr ""
-
-#. module: wb_voip_transkript
-#. odoo-javascript
-#: code:addons/wb_voip_transkript/static/src/diktat/diktat.js:0
-msgid "Upload failed – the dictation was stopped."
-msgstr ""
-
-#. module: wb_voip_transkript
-#. odoo-javascript
-#: code:addons/wb_voip_transkript/static/src/diktat/diktat.js:0
-msgid "Dictation saved. The result appears here for review when it is ready."
-msgstr ""
-
-#. module: wb_voip_transkript
-#. odoo-javascript
-#: code:addons/wb_voip_transkript/static/src/diktat/diktat.xml:0
-msgid "Dictate"
-msgstr ""
-
-#. module: wb_voip_transkript
-#. odoo-javascript
-#: code:addons/wb_voip_transkript/static/src/diktat/diktat.xml:0
-msgid "Dictation running"
-msgstr ""
-
-#. module: wb_voip_transkript
-#. odoo-javascript
-#: code:addons/wb_voip_transkript/static/src/diktat/diktat.xml:0
-msgid "Stop dictation"
-msgstr ""
-
-#. module: wb_voip_transkript
-#. odoo-javascript
-#: code:addons/wb_voip_transkript/static/src/diktat/diktat.xml:0
-msgid "Do not play back third-party conversations."
-msgstr ""
-
-#. module: wb_voip_transkript
-#. odoo-javascript
-#: code:addons/wb_voip_transkript/static/src/ergebnis/ergebnis.xml:0
-msgid "AI dictation"
-msgstr ""
-
-#. module: wb_voip_transkript
-#. odoo-javascript
-#: code:addons/wb_voip_transkript/static/src/ergebnis/ergebnis.xml:0
-msgid "Apply dictation to call log"
-msgstr ""
-
-#. module: wb_voip_transkript
-#. odoo-python
-#: code:addons/wb_voip_transkript/models/diktat.py:0
-msgid "Only a dictation can be discarded here."
-msgstr ""
-
-#. module: wb_voip_transkript
-#. odoo-python
-#: code:addons/wb_voip_transkript/models/diktat.py:0
-msgid "The dictation has already been applied to the call log. Edit the call log instead."
-msgstr ""
-
-#. module: wb_voip_transkript
-#. odoo-python
-#: code:addons/wb_voip_transkript/models/diktat.py:0
-msgid "Dictation discarded by %s."
-msgstr ""
-
-#. module: wb_voip_transkript
-#. odoo-javascript
-#: code:addons/wb_voip_transkript/static/src/diktat/diktat.js:0
-msgid "Maximum dictation length reached – the dictation was stopped and saved."
-msgstr ""
-
-#. module: wb_voip_transkript
-#. odoo-javascript
-#: code:addons/wb_voip_transkript/static/src/ergebnis/ergebnis.js:0
-msgid "Discard this dictation? Its transcript, summary and task suggestions are deleted."
-msgstr ""
-
-#. module: wb_voip_transkript
-#. odoo-javascript
-#: code:addons/wb_voip_transkript/static/src/ergebnis/ergebnis.xml:0
-#: code:addons/wb_voip_transkript/static/src/ergebnis/ergebnis.js:0
-msgid "Discard dictation"
-msgstr ""
-
-#. module: wb_voip_transkript
-#: model:ir.actions.server,name:wb_voip_transkript.cron_aufbewahrung_ir_actions_server
-msgid "WB VoIP Transcripts: delete transcripts and consent records after the retention period"
-msgstr ""
-
-#. module: wb_voip_transkript
-#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__inhalt_geloescht_am
-msgid "Content deleted on"
-msgstr ""
-
-#. module: wb_voip_transkript
-#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__notiz_message_ids
-msgid "Result notes"
-msgstr ""
-
-#. module: wb_voip_transkript
-#. odoo-python
-#: code:addons/wb_voip_transkript/models/aufbewahrung.py:0
-msgid "Transcript, summary and audio deleted."
-msgstr ""
-
-#. module: wb_voip_transkript
-#. odoo-python
-#: code:addons/wb_voip_transkript/models/res_partner_rechte.py:0
-msgid "Recording stopped and discarded: the contact refused call recording."
-msgstr ""
-
-#. module: wb_voip_transkript
-#. odoo-python
-#: code:addons/wb_voip_transkript/models/res_partner_rechte.py:0
-msgid "Call transcripts"
-msgstr ""
-
-#. module: wb_voip_transkript
-#. odoo-python
-#: code:addons/wb_voip_transkript/models/res_partner_rechte.py:0
-msgid "Deleted at the contact's request by %s."
-msgstr ""
-
-#. module: wb_voip_transkript
-#. odoo-python
-#: code:addons/wb_voip_transkript/models/res_partner_rechte.py:0
-msgid "Call recordings deleted: %s. The consent records are kept as proof."
-msgstr ""
-
-#. module: wb_voip_transkript
-#: model_terms:ir.ui.view,arch_db:wb_voip_transkript.res_partner_view_form_wb_voip_transkript
-msgid "Export transcripts"
-msgstr ""
-
-#. module: wb_voip_transkript
-#: model_terms:ir.ui.view,arch_db:wb_voip_transkript.res_partner_view_form_wb_voip_transkript
-msgid "Delete call recordings"
-msgstr ""
-
-#. module: wb_voip_transkript
-#: model_terms:ir.ui.view,arch_db:wb_voip_transkript.res_partner_view_form_wb_voip_transkript
-msgid "Delete all transcripts, summaries and recordings of this contact, also at the provider? The consent records are kept as proof."
-msgstr ""
-
-#. module: wb_voip_transkript
-#. odoo-javascript
-#: code:addons/wb_voip_transkript/static/src/aufnahme_dienst.js:0
-msgid "The recording was stopped and discarded."
-msgstr ""
-
-#. module: wb_voip_transkript
-#: model:ir.model.fields,field_description:wb_voip_transkript.field_wb_voip_transkript_auftrag__aufgaben_activity_ids
-msgid "Created activities"
-msgstr ""
-
-#. module: wb_voip_transkript
-#: model:ir.model.fields,field_description:wb_voip_transkript.field_mail_activity__wb_voip_transkript_erledigt_message_id
-msgid "Done message (transcript)"
 msgstr ""

@@ -70,6 +70,13 @@ label and order of a folder.
 | [Favoriten nach Abteilung (`wb_voip_hr`)](de/module/wb_voip_hr/01-overview.md) | [Favourites by department (`wb_voip_hr`)](en/module/wb_voip_hr/01-overview.md) |
 | **Favoriten aus Projekten (wb_voip_project)** | **Favourites from projects (wb_voip_project)** |
 | [Favoriten aus Projekten (`wb_voip_project`)](de/module/wb_voip_project/01-overview.md) | [Favourites from projects (`wb_voip_project`)](en/module/wb_voip_project/01-overview.md) |
+| **Gesprächsaufnahme (wb_voip_transkript)** | **Call recording (wb_voip_transkript)** |
+| [Gesprächsaufnahme und Transkription (`wb_voip_transkript`)](de/module/wb_voip_transkript/01-overview.md) | [Call recording and transcription (`wb_voip_transkript`)](en/module/wb_voip_transkript/01-overview.md) |
+| [Rechte und Einrichtung](de/module/wb_voip_transkript/02-setup.md) | [Rights and setup](en/module/wb_voip_transkript/02-setup.md) |
+| [Aufnahme im Gespräch und KI-Diktat](de/module/wb_voip_transkript/03-during-call.md) | [Recording during the call and AI dictation](en/module/wb_voip_transkript/03-during-call.md) |
+| [Anbieter](de/module/wb_voip_transkript/04-providers.md) | [Providers](en/module/wb_voip_transkript/04-providers.md) |
+| [Betrieb und Browser](de/module/wb_voip_transkript/05-operation.md) | [Operation and browsers](en/module/wb_voip_transkript/05-operation.md) |
+| [Datenschutz: Auskunft, Löschung, Aufbewahrung](de/module/wb_voip_transkript/06-privacy.md) | [Data protection](en/module/wb_voip_transkript/06-privacy.md) |
 | **Hilfe** | **Help** |
 | [Fehlersuche](de/hilfe/01-troubleshooting.md) | [Troubleshooting](en/hilfe/01-troubleshooting.md) |
 | [Kompatibilität mit Telefonanlagen](de/hilfe/02-compatibility.md) | [Compatibility with PBXs](en/hilfe/02-compatibility.md) |

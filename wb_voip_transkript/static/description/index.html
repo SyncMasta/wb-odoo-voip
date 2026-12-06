@@ -1,0 +1,40 @@
+<style>
+.wbv{font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:#1f2937;line-height:1.6;font-size:16px}
+.wbv h1{font-size:2.1rem;margin:0 0 .3em;color:#1c3a6b}
+.wbv h2{font-size:1.5rem;margin:1.6em 0 .5em;color:#1c3a6b;border-bottom:2px solid #e5e7eb;padding-bottom:.25em}
+.wbv .lead{font-size:1.15rem;color:#374151}
+.wbv ul{padding-left:1.3em}
+.wbv li{margin:.25em 0}
+.wbv .hinweis{background:#fff7ed;border-left:4px solid #f59e0b;padding:.7em 1em;margin:1em 0}
+.wbv .en{background:#f3f4f6;padding:1em 1.3em;border-radius:6px;margin-top:2em}
+.wbv a{color:#1c3a6b}
+</style>
+
+<section class="wbv"><div class="oe_container"><div class="oe_row">
+<h1>WB VoIP Transkripte</h1>
+<p class="lead">Gesprächsaufnahme mit Einwilligung, Transkription und Zusammenfassung im Softphone von WB VoIP</p>
+<h2>Ihr Nutzen</h2>
+<ul><li>Nach dem Gespräch stehen Zusammenfassung, Transkript und Aufgaben am Anrufprotokoll, ohne Mitschreiben.</li><li>Aufgenommen wird nur mit dokumentierter Einwilligung des Gesprächspartners; jeder Nachweis ist abrufbar.</li><li>Sie wählen den Anbieter: EU-Endpunkte, ein eigener Whisper-Server oder ein Meeting-Assistent.</li><li>Ton wird kurz nach der Verarbeitung gelöscht, Transkripte nach Ihrer Frist; Auskunft und Löschung am Kontakt mit einem Klick.</li></ul>
+<h2>Funktionen</h2>
+<ul><li><strong>Einwilligungsdialog</strong> im Softphone: Ansage als Text oder Audiodatei, Zustimmung oder Ablehnung (auf Wunsch dauerhaft am Kontakt), schriftliche Einwilligung am Kontakt, Widerruf im Gespräch löscht die Aufnahme.</li><li><strong>Einwilligungsnachweise</strong> mit Zeit, Benutzer, Fassung der Ansage und Prüfsumme; Rufnummer nur als Hash.</li><li><strong>Freigabe je Benutzer</strong> nach Einweisung durch einen Transkript-Manager; Aufnahme nur mit den Pflichtangaben der Firma (AVV, DSFA, Betriebsrat, Datenschutzhinweise).</li><li><strong>Anbieter</strong>: Mistral Voxtral (Region EU wählbar), eigener Whisper-Server (OpenAI-kompatibel), Sally.io; Zusammenfassung mit Claude (Anthropic-API oder AWS Bedrock Frankfurt) oder Mistral.</li><li><strong>Ergebnis</strong> als gekennzeichneter KI-Block im Anrufprotokoll, Transkript als Anhang, Aufgabenvorschläge (oder automatisch angelegt).</li><li><strong>KI-Diktat</strong> am Anrufprotokoll mit der eigenen Stimme, Übernahme erst nach Prüfung, jederzeit verwerfbar.</li><li><strong>Datenschutz</strong>: Tonfrist 1 bis 72 Stunden, Aufbewahrungsfrist für Transkripte, ZIP-Export (Art. 15 DSGVO) und Löschung (Art. 17 DSGVO) am Kontakt, auch ohne Lizenz.</li><li>Mit WB VoIP CRM: Gesprächstranskripte und Aufgaben am Vorgang (Modul <code>wb_voip_transkript_crm</code>).</li></ul>
+<h2>Voraussetzungen</h2>
+<ul><li>Odoo 19, Community oder Enterprise, mit dem Modul WB VoIP.</li><li>Lizenzschlüssel für WB VoIP (<code>VOIP</code>) und für die Transkripte (<code>VTRS</code>).</li><li>Ein Konto bei einem der Anbieter oder ein eigener Whisper-Server; Server-Schlüssel <code>WB_VOIP_FERNET_KEY</code>.</li><li>Aktueller Chrome, Edge oder Firefox (MediaRecorder mit WebM/Opus).</li></ul>
+<h2>Datenschutz-Hinweise</h2>
+<p class="hinweis">Dieser Abschnitt ersetzt keine Rechtsberatung. Ob und wie Gespräche aufgezeichnet werden dürfen, prüft der Betreiber mit seinem Datenschutzbeauftragten; er ist für die datenschutzgerechte Nutzung verantwortlich.</p>
+<ul><li>Ton und Transkript gehen an den gewählten Anbieter: Vertrag zur Auftragsverarbeitung (Art. 28 DSGVO) schließen, bei Anbietern außerhalb der EU die Drittlandübermittlung prüfen.</li><li>Aufnahme und Auswertung von Gesprächen der Beschäftigten sind bei vorhandenem Betriebsrat mitbestimmungspflichtig (§ 87 Abs. 1 Nr. 6 BetrVG).</li><li>Einwilligungsnachweise bleiben als Nachweis und werden drei Jahre nach der letzten Verwendung gelöscht.</li><li>Einrichtung, Fristen und Grenzen: Einrichtungsanleitung, Abschnitt 9b.</li></ul>
+<h2>Lizenz und Kontakt</h2>
+<p>Lizenz: <strong>OPL-1</strong> (Odoo Proprietary License v1.0). Die Nutzung setzt <strong>Lizenzschlüssel von
+WISSEN BERATUNG</strong> für WB VoIP (<code>VOIP</code>) und die Transkripte (<code>VTRS</code>) voraus; die Schlüssel werden über das Modul <code>wb_license_client</code> hinterlegt.
+Ohne gültige Lizenz startet keine neue Aufnahme; Ergebnisse bleiben lesbar, Löschen und Fristen laufen weiter.</p>
+<p>Anfragen, Lizenzen und Support: <a href="https://www.wissen-beratung.de">https://www.wissen-beratung.de</a>
+(WISSEN BERATUNG, Tobias Wissen).</p>
+
+<div class="en"><h2 style="margin-top:0">In English</h2>
+<p><strong>Call recording with consent, transcription and summary in the WB VoIP softphone; the result is stored at the call log.</strong></p>
+<ul><li>Consent dialog with announcement (text or audio), consent records with announcement version and hash, revocation during the call.</li><li>Recording only for released users and with the company's mandatory declarations (processor agreement, impact assessment, works council, privacy notice).</li><li>Providers: Mistral Voxtral (EU region), own Whisper server, Sally.io; summaries with Claude (Anthropic API or AWS Bedrock Frankfurt) or Mistral.</li><li>AI dictation at the call log; result applied only after review, discardable at any time.</li><li>Audio deleted after 1 to 72 hours, transcripts after a configurable period; export and erasure at the contact.</li></ul>
+<p><strong>Requirements:</strong> Odoo 19 Community or Enterprise with WB VoIP. Licence keys for <code>VOIP</code> and <code>VTRS</code>. User interface: English and German.</p>
+<p><strong>No legal advice:</strong> the operator is responsible for the lawful use of call recording.</p>
+<p><strong>Licence:</strong> OPL-1 (Odoo Proprietary License v1.0). <strong>Contact:</strong>
+<a href="https://www.wissen-beratung.de">https://www.wissen-beratung.de</a>.</p>
+</div>
+</div></div></section>

@@ -1,0 +1,34 @@
+---
+id: "setup"
+slug: "/wb-voip-transkript/setup"
+title: "Rights and setup"
+sidebar_label: "Rights and setup"
+sidebar_position: 2
+---
+
+# Rights and setup
+
+## Rights
+
+Privilege "WB VoIP Transcripts" in the user form (category Productivity):
+
+- **User**: sees own jobs only. **Recording needs a release**: a transcript manager sets "Call recording allowed" and
+  "Briefed on" under Transcripts › **User releases**. Without it: "Call recording is not enabled for you."
+- **Manager**: main menu **Transcripts** (providers, all jobs, consent records, user releases, settings of the allowed
+  companies); export and erasure at the contact. `admin` and the superuser become managers on installation.
+- **Provider API keys** are set by **system administrators** only, stored encrypted with `WB_VOIP_FERNET_KEY` ([server key](../../erste-schritte/05-server-key.md))
+  and never shown again.
+
+## Setup
+
+1. **Providers** (Transcripts › Providers): per company at least one for *transcription* and one for *summary*, one
+   default per type. A system administrator enters the API key, then "Test connection".
+2. **Settings** (Transcripts › Settings, per company): data processing agreement, impact assessment, works council (works
+   agreement or none) and privacy notice URL (`https://`) are **mandatory**; date and user are stored for each. Announcement
+   text (placeholders `{company}`, `{privacy_url}`; every change raises its version) and optional announcement audio;
+   "Calls may contain special categories of data" (Art. 9 GDPR) adds an explicit consent question. Retention: audio
+   (default 24 h, max. 72 h), transcripts (default = WB VoIP call data retention, `0` = never), maximum recording length
+   (default 90 min; Voxtral allows 60). "Create tasks automatically" (default off: suggestions only), vocabulary.
+3. **Release users** after briefing them.
+4. **Consent at the contact** (tab "Call recording", managers only): Ask (default), Written, Refused.
+5. **Server**: cron time limit and outgoing firewall rules ([Operation](05-operation.md)).

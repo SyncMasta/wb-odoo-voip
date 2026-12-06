@@ -129,3 +129,21 @@ source modules only, CDR in MariaDB with TLS): AMI with TLS, device loading, Do 
 feature code, lamps (FreePBX), and the call-list sync for ring group, ringing with mailbox and queue. Not tested: trunks
 created under FreePBX Connectivity › Trunks, FreePBX "Device and User" mode, forwarding on busy/unavailable, MySQL
 instead of MariaDB, PostgreSQL with TLS, older versions. Setup and limits: [Asterisk/FreePBX adapter](../../en/module/wb_voip_asterisk/01-overview.md).*
+
+## Browser für Gesprächsaufnahme und Diktat (`wb_voip_transkript`)
+
+Aufnahme und Diktat nutzen `MediaRecorder` mit `audio/webm;codecs=opus` (32 kbit/s, 10-Sekunden-Stücke) und für die
+Gesprächsaufnahme zwei Spuren aus dem WebRTC-Gespräch (eigenes Mikrofon und Gegenseite) über einen `AudioContext`.
+
+| Browser | WebM/Opus per MediaRecorder | Stand |
+|---|---|---|
+| Chrome / Chromium | ja | automatische Tests (Chrome headless, simulierte Tonquellen); Labortest mit Anlage ausstehend |
+| Edge | ja (Chromium) | Labortest ausstehend |
+| Firefox | ja | Labortest ausstehend |
+| Safari | nicht geprüft | ohne Unterstützung des Formats startet keine Aufnahme („Dieser Browser kann keinen Ton aufnehmen.“) |
+
+Der Ton der Gegenseite kommt aus dem Gespräch selbst, nicht vom Lautsprecher: Headsets beeinflussen nur die eigene Spur.
+
+*English: recording and dictation use `MediaRecorder` with `audio/webm;codecs=opus`. Chrome/Chromium, Edge and Firefox
+support it (automated tests in headless Chrome only, lab test with a PBX pending); Safari is not tested, without support
+for the format recording does not start.*

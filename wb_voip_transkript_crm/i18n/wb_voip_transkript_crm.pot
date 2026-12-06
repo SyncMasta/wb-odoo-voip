@@ -4,10 +4,10 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: Odoo Server 19.0\n"
+"Project-Id-Version: Odoo Server 19.0-20261123\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-05 22:00+0000\n"
-"PO-Revision-Date: 2026-12-05 22:00+0000\n"
+"POT-Creation-Date: 2026-12-05 23:58+0000\n"
+"PO-Revision-Date: 2026-12-05 23:58+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "MIME-Version: 1.0\n"
@@ -21,4 +21,19 @@ msgstr ""
 #: model:ir.model.fields,field_description:wb_voip_transkript_crm.field_crm_lead__wb_voip_transkript_anzahl
 #: model_terms:ir.ui.view,arch_db:wb_voip_transkript_crm.wb_voip_transkript_crm_lead_view_form
 msgid "Calls (AI)"
+msgstr ""
+
+#. module: wb_voip_transkript_crm
+#: model:ir.model.fields,field_description:wb_voip_transkript_crm.field_crm_lead__display_name
+msgid "Display Name"
+msgstr ""
+
+#. module: wb_voip_transkript_crm
+#: model:ir.model.fields,field_description:wb_voip_transkript_crm.field_crm_lead__id
+msgid "ID"
+msgstr ""
+
+#. module: wb_voip_transkript_crm
+#: model:ir.model,name:wb_voip_transkript_crm.model_crm_lead
+msgid "Lead"
 msgstr ""
