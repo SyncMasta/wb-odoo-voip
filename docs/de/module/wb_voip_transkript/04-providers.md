@@ -27,9 +27,10 @@ Modell-ID in der Dokumentation des Anbieters:
   ausreichend), `claude-sonnet-5-5` (ausgewogen) oder `claude-opus-5-5` (höchste Qualität). Das Modul sendet die
   API-Version `2026-10-21` und `output_config.effort = low`: **Ältere Modelle wie Claude Haiku 4.5 lehnen das ab
   (HTTP 400)**, der Auftrag endet dann mit Fehler.
-- Über AWS Bedrock dieselben Modelle mit dem Präfix `anthropic.` (z. B. `anthropic.claude-sonnet-5-5`). Bedrock nimmt die
-  API-Version `2026-10-21` nur für Claude-Modelle ab 4.7 an. Prüfen Sie in der Bedrock-Konsole, ob das Modell in
-  `eu-central-1` freigeschaltet ist. Der Bedrock-Weg braucht einen **langfristigen Bedrock-API-Schlüssel**; legen Sie
+- Über AWS Bedrock: Tragen Sie die Modell-ID bzw. das Inferenzprofil genau so ein, wie es die Bedrock-Konsole in
+  `eu-central-1` anzeigt. Bedrock nimmt die API-Version `2026-10-21` nur für Claude-Modelle ab 4.7 an. Wählen Sie ein
+  Inferenzprofil, das nur in der EU verarbeitet; **kein regionsübergreifendes Profil außerhalb der EU** (z. B. global
+  oder US), sonst verlassen die Daten die EU. Der Bedrock-Weg braucht einen **langfristigen Bedrock-API-Schlüssel**; legen Sie
   dafür einen eigenen IAM-Benutzer mit dem kleinsten nötigen Recht an und erneuern Sie den Schlüssel regelmäßig.
 - Mistral (Chat): ein aktuelles Mistral-Modell; die Antwort wird als JSON-Objekt angefordert und vom Modul gegen das
   Schema geprüft.

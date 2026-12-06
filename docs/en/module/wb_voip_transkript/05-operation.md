@@ -14,6 +14,8 @@ sidebar_position: 5
   tracks in a row), Whisper up to 300 s per track, summary up to 120 s. With `workers` > 0 Odoo kills a cron after
   `limit_time_real_cron` (default `-1` = `limit_time_real`, often 120 s). Set at least `limit_time_real_cron = 1500`
   (Voxtral) or `700` (Whisper); otherwise the call is aborted, retried, and **every attempt is billed by the provider**.
+  These values assume that the summary runs as its own cron step (as in this module) and that one run handles one
+  job; if a run processes several jobs in a row, set it higher accordingly.
 - **Webhook rate limit** (20 calls per IP and minute) is counted per Odoo process in memory: with several workers the
   effective limit is higher; after 10,000 stored addresses counting restarts. Add a limit in the reverse proxy for a hard
   cap.

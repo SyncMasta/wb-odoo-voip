@@ -15,7 +15,9 @@ sidebar_position: 5
   Mehrprozessbetrieb (`workers` > 0) beendet Odoo einen Cron nach `limit_time_real_cron` (Standard `-1` = wie
   `limit_time_real`, oft 120 Sekunden). Setzen Sie in der `odoo.conf` mindestens `limit_time_real_cron = 1500` (Voxtral)
   bzw. `700` (Whisper). Sonst bricht Odoo den Aufruf ab, der Auftrag wird wiederholt und **jeder Versuch kostet beim
-  Anbieter**.
+  Anbieter**. Die Werte gelten unter der Annahme, dass die Zusammenfassung ein eigener Cron-Schritt ist (so im Modul)
+  und ein Lauf einen Auftrag bearbeitet; verarbeitet ein Lauf mehrere Aufträge nacheinander, entsprechend höher
+  setzen.
 - **Ausgehende Verbindungen** nur per HTTPS zu den Endpunkten der gewählten Anbieter; Weiterleitungen folgt Odoo nicht.
 - **Ratenbegrenzung des Webhooks** (20 Aufrufe je IP und Minute) zählt je Odoo-Prozess im Speicher: Bei mehreren Workern
   ist die Grenze entsprechend höher, nach 10 000 gespeicherten Adressen beginnt die Zählung neu. Für eine harte Grenze

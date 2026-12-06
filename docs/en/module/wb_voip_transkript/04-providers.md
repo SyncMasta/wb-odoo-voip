@@ -24,8 +24,9 @@ than module versions. Use a **current** model and check the ID in the provider's
 - Claude via the Anthropic API, as of December 2026: `claude-haiku-5-5` (low cost, usually enough for summaries),
   `claude-sonnet-5-5` (balanced) or `claude-opus-5-5` (highest quality). The module sends API version `2026-10-21` and
   `output_config.effort = low`; **older models such as Claude Haiku 4.5 reject this (HTTP 400)**.
-- AWS Bedrock: the same models with the prefix `anthropic.` (e.g. `anthropic.claude-sonnet-5-5`). Bedrock accepts API
-  version `2026-10-21` only for Claude models from 4.7 on; check that the model is enabled in `eu-central-1`. The route
+- AWS Bedrock: enter the model ID or inference profile exactly as the Bedrock console shows it in `eu-central-1`.
+  Bedrock accepts API version `2026-10-21` only for Claude models from 4.7 on. Choose an inference profile that
+  processes in the EU only; **no cross-region profile outside the EU** (e.g. global or US), or data leaves the EU. The route
   needs a **long-term Bedrock API key**: use a dedicated IAM user with least privilege and rotate the key.
 - Mistral (chat): a current Mistral model; the answer is requested as JSON object and checked against the schema.
 - After changing the model: "Test connection" and a test call.

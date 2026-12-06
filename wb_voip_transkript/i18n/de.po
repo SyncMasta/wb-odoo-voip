@@ -2388,12 +2388,6 @@ msgstr "https://"
 
 #. module: wb_voip_transkript
 #. odoo-python
-#: code:addons/wb_voip_transkript/models/res_partner_rechte.py:0
-msgid "id"
-msgstr "id"
-
-#. module: wb_voip_transkript
-#. odoo-python
 #: code:addons/wb_voip_transkript/models/auftrag.py:0
 msgid "maximum length reached"
 msgstr "Höchstdauer erreicht"

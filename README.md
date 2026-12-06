@@ -328,7 +328,7 @@ Server kann sie nicht gegen die Telefonanlage prüfen, solange kein Abgleich mit
 - Transkription und Zusammenfassung über einstellbare Anbieter (Mistral Voxtral, eigener Whisper-Server, Sally.io;
   Zusammenfassung mit Claude oder Mistral); Ergebnis als Block im Anrufprotokoll, Transkript als Anhang, Aufgabenvorschläge
 - KI-Diktat am Anrufprotokoll (nur die eigene Stimme), Übernahme erst nach Prüfung, „Diktat verwerfen“
-- Ton nach dem Ergebnis gelöscht (spätestens nach 24 bis 72 Stunden), Transkripte nach einstellbarer Frist; Auskunft
+- Ton nach dem Ergebnis gelöscht (spätestens nach 1 bis 72 Stunden, Standard 24), Transkripte nach einstellbarer Frist; Auskunft
   (ZIP-Export) und Löschung am Kontakt
 - Mit `wb_voip_crm`: Gesprächstranskripte und Aufgaben am Vorgang (`wb_voip_transkript_crm`, installiert sich selbst)
 - Einrichtung, Anbieter, Zeitlimits und Grenzen: [Anleitung Gesprächsaufnahme](docs/de/module/wb_voip_transkript/01-overview.md). Kein

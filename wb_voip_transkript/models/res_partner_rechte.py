@@ -98,12 +98,15 @@ class ResPartnerTranskriptRechte(models.Model):
         """Open the transcription jobs of this contact (transcript managers only)."""
         self.ensure_one()
         self._wb_voip_transkript_manager_pruefen()
+        # Domain vor dem Rückgabe-Dict bauen: Odoos Übersetzungs-Extraktor hielt sonst `('id', ...)`
+        # hinter `self.env._(...)` für einen übersetzbaren Text („id“ in der .pot).
+        domain = [('id', 'in', self._wb_voip_transkript_auftraege().ids)]
         return {
             'type': 'ir.actions.act_window',
             'name': self.env._("Call transcripts"),
             'res_model': 'wb.voip.transkript.auftrag',
             'view_mode': 'list,form',
-            'domain': [('id', 'in', self._wb_voip_transkript_auftraege().ids)],
+            'domain': domain,
             'context': {'create': False},
         }
 
