@@ -163,6 +163,8 @@
                                     <field name="sequence" widget="handle"/>
                                     <field name="eingangsfeld"/>
                                     <field name="ziel"/>
+                                    <field name="frage_key" invisible="ziel != 'skript_frage'"
+                                           required="ziel == 'skript_frage'"/>
                                 </list>
                             </field>
                         </page>

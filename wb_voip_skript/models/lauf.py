@@ -35,6 +35,14 @@ LAUF_HOECHSTDAUER = datetime.timedelta(hours=4)
 _LEERRAUM = ' \t\n\r'
 _ISO_DATUM = re.compile(r'[0-9]{4}-[0-9]{2}-[0-9]{2}')
 _STEUERZEICHEN = zeichen.STEUERZEICHEN
+# Vorbelegung (z. B. aus einem Webhook): Schreibweisen für Ja/Nein, Trenner für Mehrfachauswahl
+_JA = frozenset({'ja', 'j', 'yes', 'y', 'true', '1', 'x', 'wahr'})
+_NEIN = frozenset({'nein', 'n', 'no', 'false', '0', 'falsch'})
+_MEHRFACH_TRENNER = re.compile(r'[,;|\n]')
+_DATUM_DE = re.compile(r'([0-9]{1,2})\.([0-9]{1,2})\.([0-9]{4})')
+_ZAHL = re.compile(r'[+-]?[0-9]+([.,][0-9]+)?')
+# „5.000“ oder „5,000“: Tausender- oder Dezimaltrenner? Mehrdeutig, deshalb kein Vorschlag
+_ZAHL_MEHRDEUTIG = re.compile(r'[+-]?[0-9]{1,3}[.,][0-9]{3}')
 
 
 def _id_pruefen(env, wert, pflicht=False):
@@ -102,6 +110,49 @@ def _antwort_normalisieren(frage, wert):
     return wert
 
 
+def _vorschlag_umwandeln(frage, text):
+    """Return the free text ``text`` as answer to ``frage`` in stored form, or ``None``.
+
+    For suggestions that do not come from the agent (e.g. a web form). Anything that does not fit
+    the question type is dropped instead of raising: a suggestion must never block the run.
+    """
+    if not isinstance(text, str):
+        return None
+    text = text.strip(_LEERRAUM)
+    if not text:
+        return None
+    typ = frage.typ
+    optionen = frage.optionen or []
+    wert = text
+    if typ == 'janein':
+        klein = text.lower()
+        wert = True if klein in _JA else False if klein in _NEIN else None
+    elif typ == 'zahl':
+        if not _ZAHL.fullmatch(text) or _ZAHL_MEHRDEUTIG.fullmatch(text):
+            return None
+        zahl = text.replace(',', '.')
+        wert = float(zahl) if '.' in zahl else int(zahl)
+    elif typ == 'datum':
+        treffer = _DATUM_DE.fullmatch(text)
+        if treffer:
+            tag, monat, jahr = treffer.groups()
+            wert = f'{jahr}-{int(monat):02d}-{int(tag):02d}'
+    elif typ == 'auswahl':
+        wert = next((o for o in optionen if o.casefold() == text.casefold()), None)
+    elif typ == 'mehrfach':
+        wert = []
+        for teil in _MEHRFACH_TRENNER.split(text):
+            option = next((o for o in optionen if o.casefold() == teil.strip(_LEERRAUM).casefold()), None)
+            if option and option not in wert:
+                wert.append(option)
+    elif len(text) > MAX_ANTWORT_TEXT:
+        wert = text[:MAX_ANTWORT_TEXT]
+    try:
+        return _antwort_normalisieren(frage, wert)
+    except ValueError:
+        return None
+
+
 class WbVoipSkriptLauf(models.Model):
     """A run of a published script version during a call: path, answers and objections."""
 
@@ -133,6 +184,11 @@ class WbVoipSkriptLauf(models.Model):
     beendet = fields.Boolean(string='Finished', readonly=True, copy=False, index=True)
     einwand_log = fields.Json(string='Objections used', readonly=True, copy=False)
     antwort_ids = fields.One2many('wb.voip.skript.antwort', 'lauf_id', string='Answers')
+    # Vorschläge für noch unbeantwortete Fragen ``{key: Wert}`` (z. B. aus einer Webanfrage, siehe
+    # _wb_voip_vorbelegung). Nur der Server liest sie; an den Client gehen sie über _zustand. Geleert je
+    # Schritt nach dem Weiter und beim Beenden des Laufs (Datensparsamkeit)
+    vorbelegung = fields.Json(string='Suggested answers', readonly=True, copy=False,
+                              groups='base.group_system')
 
     _anruf_fassung_eindeutig = models.UniqueIndex(
         '(anruf_id, fassung_id) WHERE anruf_id IS NOT NULL',
@@ -172,7 +228,34 @@ class WbVoipSkriptLauf(models.Model):
 
     def _beenden(self):
         """Mark the runs as finished (end step done or call ended); hook for extensions."""
-        self.filtered(lambda lauf: not lauf.beendet).write({'beendet': True})
+        # sudo: Vorschläge schreibt nur der Server; beendete Läufe brauchen sie nicht mehr
+        self.filtered(lambda lauf: not lauf.beendet).sudo().write({'beendet': True, 'vorbelegung': False})
+
+    @api.model
+    def _wb_voip_vorbelegung(self, fassung, anruf, lead, partner):
+        """Return suggested answers ``{question key: free text}`` for a new run; hook, default none.
+
+        Called once when a run is created, after the access checks of ``wb_voip_skript_starten``.
+        Extensions (e.g. call lists with a web form) return what the person entered; the run converts
+        the texts per question type and never suggests answers to special-category questions.
+        """
+        return {}
+
+    @api.model
+    def _vorbelegung_pruefen(self, fassung, roh):
+        """Return the suggestions ``roh`` converted for the questions of ``fassung`` (``{}`` if none)."""
+        if not isinstance(roh, dict) or not roh:
+            return {}
+        vorschlaege = {}
+        # sudo: Fragen der Fassung, die der Benutzer gerade starten darf (oben geprüft)
+        for frage in fassung.sudo().schritt_ids.frage_ids:
+            # Besondere Kategorien (Art. 9 DSGVO) nie aus fremden Quellen vorbelegen
+            if frage.besondere_kategorie or frage.key not in roh:
+                continue
+            wert = _vorschlag_umwandeln(frage, roh[frage.key])
+            if wert is not None:
+                vorschlaege[frage.key] = wert
+        return vorschlaege
 
     @api.model
     def _cron_laeufe_beenden(self):
@@ -363,7 +446,8 @@ class WbVoipSkriptLauf(models.Model):
         # Vorgang und Kontakt mit den Rechten des Benutzers lesen (Platzhalter prüfen Leserechte)
         lead = self.env['crm.lead'].sudo(False).browse(lauf.lead_id.id)
         partner = self.env['res.partner'].sudo(False).browse(lauf.partner_id.id)
-        daten = self._schritt_daten(lauf.aktueller_schritt_id, antworten, lesbar, lead, partner)
+        daten = self._schritt_daten(lauf.aktueller_schritt_id, antworten, lesbar, lead, partner,
+                                    vorschlaege=None if lauf.beendet else lauf.vorbelegung)
         einwaende = [
             {'id': e.id, 'name': e.name, 'antwort': str(e.antwort or '')}
             for e in lauf.fassung_id.einwand_ids.sorted(lambda e: (e.sequence, e.id))
@@ -380,11 +464,13 @@ class WbVoipSkriptLauf(models.Model):
         }
 
     @api.model
-    def _schritt_daten(self, schritt, antworten, lesbar, lead, partner):
+    def _schritt_daten(self, schritt, antworten, lesbar, lead, partner, vorschlaege=None):
         """Return the client data of ``schritt`` (also used by the editor's preview).
 
         :param antworten: all answers so far ``{key: value}`` (decide the visibility of the text)
         :param lesbar: the answers the user may read (only these values go to the client)
+        :param vorschlaege: suggested answers of the run ``{key: value}``; only offered for questions
+            without a stored answer (``vorschlag``), never for special-category questions
         :return: ``{'schritt': {...}, 'antworten_frueher': {...}, 'antworten_unlesbar': [...]}``
         """
         text = ''
@@ -394,7 +480,7 @@ class WbVoipSkriptLauf(models.Model):
         fragen = []
         for frage in schritt.frage_ids.sorted(lambda f: (f.sequence, f.id)):
             wert = lesbar.get(frage.key)
-            fragen.append({
+            daten_frage = {
                 'key': frage.key,
                 'text': frage.text,
                 'typ': frage.typ,
@@ -402,7 +488,12 @@ class WbVoipSkriptLauf(models.Model):
                 'pflicht': frage.pflicht,
                 'sichtbar_wenn': bedingung.aus_feld(frage.sichtbar_wenn),
                 'wert': wert,
-            })
+            }
+            # Vorschlag nur für noch unbeantwortete Fragen (auch keine unlesbare Antwort), nie Art. 9
+            if (vorschlaege and frage.key in vorschlaege and frage.key not in antworten
+                    and not frage.besondere_kategorie):
+                daten_frage['vorschlag'] = vorschlaege[frage.key]
+            fragen.append(daten_frage)
         knoepfe = [
             {'id': u.id, 'text': u.knopf_text, 'bedingung': bedingung.aus_feld(u.bedingung),
              'pflicht_ignorieren': u.pflicht_ignorieren}
@@ -540,6 +631,8 @@ class WbVoipSkriptLauf(models.Model):
                     'pfad': [start.id],
                     'aktueller_schritt_id': start.id,
                     'einwand_log': [],
+                    'vorbelegung': self._vorbelegung_pruefen(
+                        fassung, self._wb_voip_vorbelegung(fassung, anruf, lead, partner)) or False,
                 })
                 lauf.flush_recordset()
         except psycopg2.errors.UniqueViolation:
@@ -611,6 +704,10 @@ class WbVoipSkriptLauf(models.Model):
                 "Please answer the required questions: %(fragen)s", fragen=', '.join(offen)))
         lauf._antworten_speichern(
             schritt, {key: neu.get(key) for key in nach_key}, ausgeblendet)
+        if lauf.vorbelegung and set(lauf.vorbelegung) & set(nach_key):
+            # Vorschläge dieses Schritts sind verbraucht: übernommen, geändert oder bewusst geleert
+            rest = {key: wert for key, wert in lauf.vorbelegung.items() if key not in nach_key}
+            lauf.vorbelegung = rest or False
 
         ziel = lauf._naechster_schritt(schritt, neu, knopf_uebergang_id)
         if ziel:

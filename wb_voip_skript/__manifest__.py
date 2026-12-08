@@ -1,6 +1,6 @@
 {
     'name': 'WB VoIP Call Scripts',
-    'version': '19.0.1.2.2',
+    'version': '19.0.1.3.0',
     'category': 'Productivity/VoIP',
     'summary': 'Guided call scripts for the WB VoIP softphone',
     'description': """

@@ -2105,3 +2105,35 @@ msgstr ""
 #: code:addons/wb_voip_kampagne/static/src/steuerung/listen_steuerung.xml:0
 msgid "s"
 msgstr ""
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields.selection,name:wb_voip_kampagne.selection__wb_voip_kampagne_webhook_feld__ziel__skript_frage
+msgid "Script question"
+msgstr ""
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_webhook_feld__frage_key
+msgid "Question key"
+msgstr ""
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields,help:wb_voip_kampagne.field_wb_voip_kampagne_webhook_feld__frage_key
+msgid "Key of the question in the call script whose answer the incoming value suggests (target \"Script question\"). Never suggested for special-category questions."
+msgstr ""
+
+#. module: wb_voip_kampagne
+#: model:ir.model.fields,field_description:wb_voip_kampagne.field_wb_voip_kampagne_eintrag__vorbelegung
+msgid "Script suggestions"
+msgstr ""
+
+#. module: wb_voip_kampagne
+#. odoo-python
+#: code:addons/wb_voip_kampagne/models/eingang.py:0
+msgid "Target \"Script question\" needs the key of the question (1 to 40 characters a-z, 0-9 and _, starting with a letter)."
+msgstr ""
+
+#. module: wb_voip_kampagne
+#. odoo-python
+#: code:addons/wb_voip_kampagne/models/eingang.py:0
+msgid "A question key is only used with the target \"Script question\"."
+msgstr ""

@@ -16,6 +16,7 @@ from . import zuordnung  # noqa: E402
 from . import ergebnis  # noqa: E402
 from . import wb_voip_protokoll  # noqa: E402
 from . import skript_antwort  # noqa: E402
+from . import skript_lauf  # noqa: E402
 from . import eingang  # noqa: E402
 from . import arbeitsplatz  # noqa: E402
 from . import res_users  # noqa: E402

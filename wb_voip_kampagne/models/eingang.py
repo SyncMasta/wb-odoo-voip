@@ -16,6 +16,7 @@ from odoo.tools import SQL, email_normalize, plaintext2html
 
 from odoo.addons.wb_voip.tools.nummer import e164
 from odoo.addons.wb_voip.tools.rechte import nur_voip_benutzer
+from odoo.addons.wb_voip_skript.models.frage import KEY_MUSTER
 
 from .crm_lead import EINWILLIGUNG_ARTEN, FIRMEN_ARTEN, MAX_NACHWEIS, MAX_TEXT
 
@@ -39,6 +40,10 @@ ZIELE = [
     ('utm_campaign', 'UTM campaign'),
     ('notiz', 'Note'),
 ]
+# Ziel „Skript-Frage“: belegt die Antwort einer Frage im Gesprächsskript vor (nur mit Zuordnung, kein
+# Feld gleichen Namens); der Wert bleibt zusätzlich bei den Angaben des Eingangs für die Verwalter
+ZIEL_SKRIPT = 'skript_frage'
+ZIELE_ZUORDNUNG = ZIELE + [(ZIEL_SKRIPT, 'Script question')]
 MAX_FELDNAME = 64
 MAX_SCHLUESSEL = 128
 # Längen je Ziel; Freitexte länger, alles andere kurz (Namen, Nummern, UTM)
@@ -196,7 +201,12 @@ class WbVoipKampagneWebhookFeld(models.Model):
     company_id = fields.Many2one(related='liste_id.company_id', store=True, index=True)
     sequence = fields.Integer(string='Sequence', default=10)
     eingangsfeld = fields.Char(string='Incoming field', required=True, size=MAX_FELDNAME)
-    ziel = fields.Selection(ZIELE, string='Target', required=True)
+    ziel = fields.Selection(ZIELE_ZUORDNUNG, string='Target', required=True)
+    # Ohne size: Odoo kürzte sonst still, die Prüfung meldet zu lange Keys
+    frage_key = fields.Char(
+        string='Question key',
+        help='Key of the question in the call script whose answer the incoming value suggests '
+             '(target "Script question"). Never suggested for special-category questions.')
 
     _feld_eindeutig = models.UniqueIndex(
         '(liste_id, eingangsfeld)', "Each incoming field can be mapped only once per call list.")
@@ -208,6 +218,16 @@ class WbVoipKampagneWebhookFeld(models.Model):
             if not name.strip() or name != name.strip() or len(name) > MAX_FELDNAME:
                 raise ValidationError(self.env._(
                     "The incoming field must be 1 to 64 characters without leading or trailing spaces."))
+
+    @api.constrains('ziel', 'frage_key')
+    def _check_frage_key(self):
+        for feld in self:
+            if feld.ziel == ZIEL_SKRIPT and not KEY_MUSTER.fullmatch(feld.frage_key or ''):
+                raise ValidationError(self.env._(
+                    'Target "Script question" needs the key of the question (1 to 40 characters a-z, '
+                    '0-9 and _, starting with a letter).'))
+            if feld.ziel != ZIEL_SKRIPT and feld.frage_key:
+                raise ValidationError(self.env._("A question key is only used with the target \"Script question\"."))
 
 
 class WbVoipKampagneWebhookUrl(models.TransientModel):
@@ -282,6 +302,35 @@ class WbVoipKampagneListe(models.Model):
                     werte[ziel] = wert[:MAX_LAENGE.get(ziel, MAX_WERT)]
                     break
         return werte
+
+    def _webhook_vorbelegung(self, daten):
+        """Return ``{question key: text}`` for the script from fields mapped to "Script question"."""
+        self.ensure_one()
+        vorbelegung = {}
+        for feld in self.webhook_zuordnung_ids.filtered(lambda f: f.ziel == ZIEL_SKRIPT):
+            wert = daten.get(feld.eingangsfeld)
+            wert = wert.strip() if isinstance(wert, str) else ''
+            if wert and feld.frage_key not in vorbelegung:
+                vorbelegung[feld.frage_key] = wert[:MAX_ZUSATZ_WERT]
+        return vorbelegung
+
+    def _webhook_vorbelegung_merken(self, lead, daten):
+        """Store the script suggestions of a submission at the lead's entry in this list.
+
+        A later submission replaces the values per question. Read only by the server
+        (``wb.voip.skript.lauf._wb_voip_vorbelegung`` when the agent starts the script).
+        """
+        self.ensure_one()
+        # Ohne Skript der Liste gibt es nichts vorzubelegen (Datensparsamkeit)
+        vorbelegung = self._webhook_vorbelegung(daten) if self.skript_id else {}
+        if not vorbelegung:
+            return
+        # sudo: Einträge pflegt der Server; der technische Benutzer liest sie nicht. Nur Einträge, die noch
+        # angerufen werden (übergebene, erschöpfte und entfernte brauchen keine Vorschläge)
+        for eintrag in self.env['wb.voip.kampagne.eintrag'].sudo().search(
+                [('liste_id', '=', self.id), ('lead_id', '=', lead.id),
+                 ('zustand', 'in', ('offen', 'in_arbeit', 'wiedervorlage'))]):
+            eintrag.vorbelegung = dict(eintrag.vorbelegung or {}, **vorbelegung)
 
     def _webhook_zusatz(self, daten):
         """Return the unmapped request fields as ``Feld: Wert`` lines (K53), cut per value and in total."""
@@ -436,6 +485,7 @@ class WbVoipKampagneListe(models.Model):
         if _art_gueltig(art, lead._wb_voip_firmenregel()) and art.strip().lower() != 'keine':
             lead.write(self._webhook_einwilligung_werte(art.strip().lower(), werte, daten, jetzt))
             self._webhook_wieder_oeffnen(lead)
+        self._webhook_vorbelegung_merken(lead, daten)
         lead.message_post(
             body=self.env._("New submission via call list webhook %s.", self.name),
             message_type='comment', subtype_xmlid='mail.mt_note')
@@ -501,6 +551,7 @@ class WbVoipKampagneListe(models.Model):
             # Der Anlage-Hook hat den neuen Vorgang über den Listenfilter schon eingetragen
             self.env['wb.voip.kampagne.eintrag'].sudo().search(
                 [('liste_id', '=', self.id), ('lead_id', '=', lead.id)]).herkunft = 'webhook'
+        self._webhook_vorbelegung_merken(lead, daten)
         return lead
 
     def _webhook_annehmen(self, daten, schluessel, ip, jetzt):

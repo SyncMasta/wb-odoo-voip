@@ -374,7 +374,8 @@ class WbVoipKampagneEintragErgebnis(models.Model):
                     liste=liste.name, abschluss=abschluss.name),
                 user_id=agent.id).id
         elif folge == 'weiter':
-            werte['zustand'] = 'zugeordnet'
+            # Übergabe an den Verkäufer: Skript-Vorschläge werden nicht mehr gebraucht
+            werte.update(zustand='zugeordnet', vorbelegung=False)
             self._weiter(abschluss, agent)
         elif folge == 'verloren':
             lead.action_set_lost(**({'lost_reason_id': abschluss.lost_reason_id.id}
@@ -383,7 +384,7 @@ class WbVoipKampagneEintragErgebnis(models.Model):
             self._nummer_sperrliste(abschluss)
         if folge in FOLGEN_ENTFERNT:
             # Aus der Liste: niemand bearbeitet den Eintrag mehr, die Notiz wird nicht mehr gebraucht
-            werte.update(zustand='entfernt', letzte_notiz=False)
+            werte.update(zustand='entfernt', letzte_notiz=False, vorbelegung=False)
 
         if folge == 'entfernen':
             self._vorgang_notiz(self.env._(

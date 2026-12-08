@@ -379,6 +379,19 @@ class TestWebhook(KampagneCase, HttpCase):
         self.assertEqual(lead.wb_voip_einwilligung, 'ausdruecklich')
         self.assertEqual(lead.wb_voip_einwilligung_text, 'Neue Zustimmung')
 
+    def test_webhook_skript_frage_vorbelegt(self):
+        self.liste.skript_id = self.env['wb.voip.skript'].create({'name': 'Webhook Skript'})
+        self.env['wb.voip.kampagne.webhook_feld'].create({
+            'liste_id': self.liste.id, 'eingangsfeld': 'nachricht', 'ziel': 'skript_frage', 'frage_key': 'wunsch'})
+        self._senden({'telefon': '+49 170 3330101', 'name': 'Vorbelegt', 'nachricht': 'Rückruf abends'})
+        eintrag = self._eintraege()
+        self.assertEqual(eintrag.sudo().vorbelegung, {'wunsch': 'Rückruf abends'})
+        # Der Wert bleibt bei den Angaben des Eingangs für die Verwalter
+        self.assertIn('nachricht: Rückruf abends', eintrag.lead_id.sudo().wb_voip_kampagne_eingang_text)
+        # Dublette ersetzt den Vorschlag
+        self._senden({'telefon': '+49 170 3330101', 'nachricht': 'lieber morgens'})
+        self.assertEqual(eintrag.sudo().vorbelegung, {'wunsch': 'lieber morgens'})
+
     def test_webhook_freie_felder_bei_angaben_k53(self):
         self._senden({'telefon': '+49 170 3330001', 'name': 'Frei', 'id': 'schluessel-1',
                       'budget': '<b>50k</b>', 'lang': 'x' * 2000, 'notiz': 'Hallo'})

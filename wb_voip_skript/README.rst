@@ -124,6 +124,15 @@ continues.
 The period of a run counts from its last change (``write_date``). Merging opportunities moves the runs to
 the remaining opportunity and so restarts their period.
 
+Suggested answers
+-----------------
+
+Extensions can suggest answers for a new run (hook ``wb.voip.skript.lauf._wb_voip_vorbelegung``, e.g. the web form
+of a call list in ``wb_voip_kampagne``). The run converts the free texts per question type and drops what does not
+fit; special-category questions are never suggested. A suggestion is shown only for a question without a stored
+answer, marked "From the request", and stored only when the agent clicks Next. The suggestions of a step are deleted
+after Next, all of them when the run ends; only the server reads them (field ``vorbelegung``).
+
 Known limits
 ------------
 
