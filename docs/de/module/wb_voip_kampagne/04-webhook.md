@@ -46,6 +46,21 @@ Vorgang: lesbar nur für Verwalter, auf der Karte für den Agenten, der den Lead
 Lead an einen Verkäufer, werden sie an die Beschreibung angehängt (sie können besondere Kategorien enthalten, und Vorgänge
 ohne Verkäufer sehen alle Agenten). Hat der Vorgang schon einen Verkäufer, gehen sie direkt in die Beschreibung.
 
+## Antworten im Gesprächsskript vorbelegen
+
+Mit dem Ziel **Skript-Frage** und dem **Frage-Schlüssel** einer Frage im Gesprächsskript der Liste belegt ein Eingangsfeld
+deren Antwort vor (z. B. `budget_eur` → `budget`). Das geht nur mit einer solchen Zeile, nie automatisch über gleiche
+Namen. Der Wert steht außerdem wie bisher unter „Angaben aus dem Webhook“.
+
+- Startet der Agent, der den Lead gerade hält, das Skript, steht der Wert als Vorschlag in der Frage, gekennzeichnet mit
+  **Aus der Anfrage**. Gespeichert wird erst, wenn er **Weiter** drückt; er kann den Vorschlag vorher ändern oder leeren.
+- Der Wert wird je Fragetyp umgewandelt: Ja/Nein (`ja`, `nein`, `yes`, `no`, `1`, `0`), Zahl (`12`, `1,5`; `5.000` ist
+  mehrdeutig und wird nicht übernommen), Datum (`2027-07-04` oder `4.7.2027`), Auswahl über den Text der Option,
+  Mehrfachauswahl mit `,` oder `;` getrennt. Was nicht passt, entfällt.
+- Fragen zu besonderen Kategorien (Art. 9 DSGVO) werden nie vorbelegt.
+- Die Vorschläge gehen beim ersten Skript-Start in den Lauf über und sind dann am Eintrag gelöscht; ebenso beim Entfernen
+  aus der Liste und wenn der Vorgang gewonnen oder verloren ist. Eine neue Anfrage derselben Person ersetzt sie je Frage.
+
 ## Einwilligung mitschicken
 
 Schicken Sie den **Einwilligungstext des Formulars** mit jedem Lead mit: Er ist Ihr Nachweis.

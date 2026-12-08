@@ -373,3 +373,38 @@ test("Weiter auf denselben Schritt (Schleife) übernimmt die Werte des Servers",
     expect(`${FRAGE}[data-key=raucher] input[value=ja]`).not.toBeChecked();
     expect(`${FRAGE}[data-key=raucher] input[value=nein]`).not.toBeChecked();
 });
+
+test("Vorschlag aus der Anfrage ist vorbelegt und gekennzeichnet", async () => {
+    onRpc(MODELL, "wb_voip_skript_weiter", ({ args }) => {
+        expect.step(`weiter ${JSON.stringify(args)}`);
+        return zustand({}, { id: 2, name: "Zwei", fragen: [], knoepfe: [] });
+    });
+    await starten(
+        {},
+        zustand({}, {
+            fragen: [
+                frage("raucher", "janein", { pflicht: true, vorschlag: true }),
+                frage("seit", "text", { sichtbar_wenn: { frage: "raucher", op: "gleich", wert: true }, vorschlag: "2010" }),
+            ],
+        })
+    );
+    // Vorschlag gilt als Eingabe: Folgefrage ist sichtbar, beide tragen den Hinweis
+    expect(`${FRAGE}[data-key=raucher] input[value=ja]`).toBeChecked();
+    expect(`${FRAGE}[data-key=seit] textarea`).toHaveValue("2010");
+    expect(".o_wb_voip_skript_vorschlag").toHaveCount(2);
+    // Geändert: Hinweis weg, gesendet wird die Eingabe des Agenten
+    await click(`${FRAGE}[data-key=seit] textarea`);
+    await edit("seit 2012");
+    await animationFrame();
+    expect(`${FRAGE}[data-key=seit] .o_wb_voip_skript_vorschlag`).toHaveCount(0);
+    expect(`${FRAGE}[data-key=raucher] .o_wb_voip_skript_vorschlag`).toHaveCount(1);
+    await click(".o_wb_voip_skript_weiter");
+    await animationFrame();
+    expect.verifySteps(['weiter [[7],{"raucher":true,"seit":"seit 2012"},false,1]']);
+});
+
+test("gespeicherte Antwort hat Vorrang vor dem Vorschlag", async () => {
+    await starten({}, zustand({}, { fragen: [frage("raucher", "janein", { wert: false })] }));
+    expect(`${FRAGE}[data-key=raucher] input[value=nein]`).toBeChecked();
+    expect(".o_wb_voip_skript_vorschlag").toHaveCount(0);
+});

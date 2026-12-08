@@ -10,3 +10,4 @@ from . import test_aktion
 from . import test_editor
 from . import test_auswertung
 from . import test_hilfe
+from . import test_vorbelegung

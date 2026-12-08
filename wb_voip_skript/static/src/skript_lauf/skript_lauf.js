@@ -223,6 +223,15 @@ export class SkriptLauf extends Component {
         this.setzen(key, an ? [...ohne, option] : ohne);
     }
 
+    /** Ob die Eingabe noch dem Vorschlag des Servers entspricht (Hinweis „Aus der Anfrage“). */
+    ausVorschlag(frage) {
+        return (
+            frage.vorschlag !== undefined &&
+            frage.vorschlag !== null &&
+            JSON.stringify(this.state.werte[frage.key]) === JSON.stringify(frage.vorschlag)
+        );
+    }
+
     istGewaehlt(key, option) {
         const wert = this.state.werte[key];
         return Array.isArray(wert) && wert.includes(option);
@@ -266,8 +275,9 @@ export class SkriptLauf extends Component {
         const werte = gleicherSchritt && behalten ? { ...this.state.werte } : {};
         for (const f of zustand.schritt.fragen || []) {
             if (!(f.key in werte)) {
-                // Werte, die der Benutzer nicht lesen darf, kommen als null (leer)
-                werte[f.key] = f.wert ?? null;
+                // Werte, die der Benutzer nicht lesen darf, kommen als null (leer); ohne Antwort gilt
+                // ein Vorschlag des Servers (z. B. aus einer Webanfrage), den der Agent bestätigt
+                werte[f.key] = f.wert ?? f.vorschlag ?? null;
             }
         }
         this.state.werte = werte;

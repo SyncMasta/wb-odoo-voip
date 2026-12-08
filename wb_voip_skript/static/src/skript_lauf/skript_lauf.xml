@@ -45,6 +45,8 @@
                         <label class="form-label mb-1" t-att-for="feldId">
                             <t t-esc="frage.text"/>
                             <span t-if="frage.pflicht" class="text-danger ms-1" title="Required">*</span>
+                            <span t-if="ausVorschlag(frage)" class="o_wb_voip_skript_vorschlag badge text-bg-info ms-2"
+                                  title="Entered by the person in the request. Please confirm or correct it in the call.">From the request</span>
                         </label>
                         <t t-if="frage.typ === 'janein'">
                             <div class="d-flex gap-3" role="radiogroup">

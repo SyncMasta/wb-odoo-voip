@@ -1751,3 +1751,20 @@ msgstr ""
 #: code:addons/wb_voip_skript/static/src/editor/editor.js:0
 msgid "The changes to this draft are not saved. Discard them?"
 msgstr ""
+
+#. module: wb_voip_skript
+#: model:ir.model.fields,field_description:wb_voip_skript.field_wb_voip_skript_lauf__vorbelegung
+msgid "Suggested answers"
+msgstr ""
+
+#. module: wb_voip_skript
+#. odoo-javascript
+#: code:addons/wb_voip_skript/static/src/skript_lauf/skript_lauf.xml:0
+msgid "From the request"
+msgstr ""
+
+#. module: wb_voip_skript
+#. odoo-javascript
+#: code:addons/wb_voip_skript/static/src/skript_lauf/skript_lauf.xml:0
+msgid "Entered by the person in the request. Please confirm or correct it in the call."
+msgstr ""

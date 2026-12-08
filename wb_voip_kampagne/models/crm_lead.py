@@ -170,15 +170,15 @@ class CrmLead(models.Model):
             })
 
     def _wb_voip_kampagne_notizen_leeren(self):
-        """Clear the last note of the call list entries of won or lost leads (K18, data minimization)."""
+        """Clear last note and script suggestions of the entries of won or lost leads (K18, data minimization)."""
         erledigt = self.with_context(active_test=False).filtered(lambda l: l.won_status != 'pending')
         if not erledigt:
             return
         # sudo: Aufräumen des Servers; wer den Vorgang gewinnt oder verliert, darf Einträge und ihre
         # Notizen meist nicht lesen
-        eintraege = self.env['wb.voip.kampagne.eintrag'].sudo().search(
-            [('lead_id', 'in', erledigt.ids), ('letzte_notiz', '!=', False)])
-        eintraege.write({'letzte_notiz': False})
+        eintraege = self.env['wb.voip.kampagne.eintrag'].sudo().search([('lead_id', 'in', erledigt.ids)])
+        eintraege.filtered(lambda e: e.letzte_notiz or e.vorbelegung).write(
+            {'letzte_notiz': False, 'vorbelegung': False})
 
     def _wb_voip_einwilligung_ersetzt(self, vals):
         """Return whether ``vals`` change type, date, wording or source of an existing consent."""

@@ -383,7 +383,7 @@ class WbVoipKampagneEintragErgebnis(models.Model):
             self._nummer_sperrliste(abschluss)
         if folge in FOLGEN_ENTFERNT:
             # Aus der Liste: niemand bearbeitet den Eintrag mehr, die Notiz wird nicht mehr gebraucht
-            werte.update(zustand='entfernt', letzte_notiz=False)
+            werte.update(zustand='entfernt', letzte_notiz=False, vorbelegung=False)
 
         if folge == 'entfernen':
             self._vorgang_notiz(self.env._(
