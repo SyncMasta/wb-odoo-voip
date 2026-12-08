@@ -4,6 +4,7 @@ import { ConfirmationDialog } from "@web/core/confirmation_dialog/confirmation_d
 import { _t } from "@web/core/l10n/translation";
 import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
+import { useSetupAction } from "@web/search/action_hook";
 
 import { SkriptLauf } from "@wb_voip_skript/skript_lauf/skript_lauf";
 import { BedingungFeld, bedingungText } from "./bedingung_feld";
@@ -45,6 +46,25 @@ export function refAus(wert) {
         return false;
     }
     return wert.startsWith("neu_") ? wert : Number(wert);
+}
+
+/**
+ * Ersetzt in einer Bedingung den Frage-Key ``alt`` durch ``neu`` (ändert das Objekt). Läuft auch
+ * über von Hand eingegebenes JSON, das noch ungültig sein kann; der Server prüft beim Speichern.
+ */
+export function keyUmbenennen(baum, alt, neu) {
+    if (Array.isArray(baum)) {
+        baum.forEach((kind) => keyUmbenennen(kind, alt, neu));
+        return;
+    }
+    if (!baum || typeof baum !== "object") {
+        return;
+    }
+    if (baum.frage === alt) {
+        baum.frage = neu;
+    }
+    keyUmbenennen(baum.und, alt, neu);
+    keyUmbenennen(baum.oder, alt, neu);
 }
 
 /** Punkt auf dem Rand des Kastens um (cx, cy) in Richtung (tx, ty). */
@@ -90,6 +110,37 @@ export class SkriptEditor extends Component {
         useExternalListener(window, "pointermove", (ev) => this.ziehenBewegen(ev));
         useExternalListener(window, "pointerup", () => this.ziehenEnde());
         onWillStart(() => this.fassungId && this.laden());
+        // Ungespeicherte Änderungen: beim Wechsel in Odoo nachfragen, beim Schließen/Neuladen warnen
+        useSetupAction({
+            beforeLeave: () => (this.ungespeichert ? this.verwerfenBestaetigen() : true),
+            beforeUnload: (ev) => {
+                if (this.ungespeichert) {
+                    ev.preventDefault();
+                    ev.returnValue = "";
+                }
+            },
+        });
+    }
+
+    get ungespeichert() {
+        return this.state.geaendert && this.bearbeitbar;
+    }
+
+    /** Fragt, ob ungespeicherte Änderungen verworfen werden dürfen (Promise auf true/false). */
+    verwerfenBestaetigen() {
+        return new Promise((resolve) => {
+            this.dialog.add(
+                ConfirmationDialog,
+                {
+                    title: _t("Unsaved changes"),
+                    body: _t("The changes to this draft are not saved. Discard them?"),
+                    confirmLabel: _t("Discard"),
+                    confirm: () => resolve(true),
+                    cancel: () => resolve(false),
+                },
+                { onClose: () => resolve(false) }
+            );
+        });
     }
 
     get fassungId() {
@@ -481,6 +532,34 @@ export class SkriptEditor extends Component {
             ziel_modell: false,
             ziel_feld: false,
         });
+        this.geaendert();
+    }
+
+    /**
+     * Ändert den Key einer Frage und zieht die Bedingungen der Fassung mit. ``bedingungKey`` merkt
+     * sich, unter welchem Key die Bedingungen die Frage gerade führen: Gehört der eingegebene Key
+     * (auch nur beim Tippen) einer anderen Frage, bleiben die Bedingungen beim bisherigen Key, damit
+     * sie nicht mit denen der anderen Frage verschmelzen.
+     */
+    keySetzen(frage, neu) {
+        const bisher = frage.bedingungKey ?? frage.key;
+        frage.key = neu;
+        frage.bedingungKey = bisher;
+        const belegt = new Set(
+            this.alleFragen.filter((f) => f !== frage).flatMap((f) => [f.key, f.bedingungKey ?? f.key])
+        );
+        if (neu && neu !== bisher && !belegt.has(neu)) {
+            for (const s of this.schritte) {
+                keyUmbenennen(s.sichtbar_wenn, bisher, neu);
+                for (const f of s.fragen) {
+                    keyUmbenennen(f.sichtbar_wenn, bisher, neu);
+                }
+                for (const u of s.uebergaenge) {
+                    keyUmbenennen(u.bedingung, bisher, neu);
+                }
+            }
+            frage.bedingungKey = neu;
+        }
         this.geaendert();
     }
 

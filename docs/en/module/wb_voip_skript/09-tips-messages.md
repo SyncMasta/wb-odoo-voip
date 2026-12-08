@@ -12,8 +12,8 @@ sidebar_position: 9
 
 - Keep steps short: one thought, few questions. Long texts are not read out in full during a call.
 - Write the text the way the agent should say it. Use placeholders for names.
-- Use meaningful keys (for example `interest`, `appointment_date`) instead of `frage_1`. Do not rename keys later:
-  conditions are not updated (see [Messages when saving and publishing](#messages-when-saving-and-publishing)).
+- Use meaningful keys (for example `interest`, `appointment_date`) instead of `frage_1`. When you rename a key,
+  the editor updates the conditions of the version; stored answers of earlier versions keep the old key.
 - Give buttons such as "Not interested" the tick **Usable without answering required questions**.
 - Test every path through the script before publishing.
 - Check field mappings with a test contact, because the test does not write fields.
@@ -30,7 +30,7 @@ sidebar_position: 9
 | Answers of special categories (Art. 9 GDPR) must not be written to a field. | Remove the field mapping or the tick "Special category". |
 | The field "…" cannot be used for this question. | The field does not fit the question type or is blocked. |
 | Texts must not contain control characters. | Invisible control characters, often from copied text. Type the text again. |
-| The condition refers to an unknown question: … | The key does not exist, often after renaming a key. Adjust the condition. |
+| The condition refers to an unknown question: … | The key does not exist, often after deleting a question. Adjust the condition. |
 | This is not valid JSON. | Typing error in the advanced condition. |
 | The draft has been changed in the meantime. Please reload it. | See [Save](03-flow-editor.md#save). |
 | A published version of a call script cannot be changed. Create a new draft instead. | Click **Edit flow** on the script. |
@@ -52,5 +52,4 @@ Findings in the list **Check before publishing**:
 - Per version at most 200 steps and 100 objections, per step at most 50 questions and 30 transitions.
 - Text lengths: names 200 characters, question text 500, button text and suggested outcome 100, step text and objection
   answer 50,000.
-- Renaming a key does not update the conditions.
-- The editor does not warn before leaving the page with unsaved changes.
+- Stored answers keep the key and question text of the version they were given in.
