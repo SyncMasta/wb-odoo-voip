@@ -374,7 +374,8 @@ class WbVoipKampagneEintragErgebnis(models.Model):
                     liste=liste.name, abschluss=abschluss.name),
                 user_id=agent.id).id
         elif folge == 'weiter':
-            werte['zustand'] = 'zugeordnet'
+            # Übergabe an den Verkäufer: Skript-Vorschläge werden nicht mehr gebraucht
+            werte.update(zustand='zugeordnet', vorbelegung=False)
             self._weiter(abschluss, agent)
         elif folge == 'verloren':
             lead.action_set_lost(**({'lost_reason_id': abschluss.lost_reason_id.id}

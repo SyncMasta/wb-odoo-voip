@@ -48,6 +48,8 @@ class TestVorbelegung(ErgebnisCase):
             liste._webhook_vorbelegung({'budget_eur': ' 5000 ', 'nachricht': 'x' * 900, 'gesundheit': 'Asthma',
                                         'budget': '9', 'leer': ''}),
             {'budget': '5000', 'wunsch': 'x' * 500, 'diagnose': 'Asthma'})
+        # Keine Texte (Zahlen, Listen, Objekte aus JSON): ignoriert
+        self.assertEqual(liste._webhook_vorbelegung({'budget_eur': 5000, 'nachricht': ['a'], 'gesundheit': {'x': 1}}), {})
         # Nicht als Feld gleichen Namens: ohne Zuordnung keine Vorbelegung
         self.assertEqual(liste._webhook_vorbelegung({'wunsch': 'abends'}), {})
         # Werte bleiben auch bei den Angaben des Eingangs für die Verwalter
@@ -61,6 +63,35 @@ class TestVorbelegung(ErgebnisCase):
         self.assertEqual(eintrag.sudo().vorbelegung, {'budget': '7000', 'wunsch': 'abends'})
         # Nur der Server liest das Feld
         self.assertNotIn('vorbelegung', eintrag.with_user(self.manager).fields_get())
+        # Übergebene Einträge bekommen nichts mehr (werden nicht mehr angerufen)
+        eintrag.sudo().write({'zustand': 'zugeordnet', 'vorbelegung': False})
+        self.liste.sudo()._webhook_vorbelegung_merken(lead, {'budget_eur': '9000'})
+        self.assertFalse(eintrag.sudo().vorbelegung)
+
+    def test_liste_ohne_skript_speichert_nichts(self):
+        self.liste.skript_id = False
+        lead = self._lead('+49 170 6690004')
+        eintrag = self._eintrag(self.liste, lead)
+        self.liste.sudo()._webhook_vorbelegung_merken(lead, {'nachricht': 'abends'})
+        self.assertFalse(eintrag.sudo().vorbelegung)
+
+    def test_anderes_skript_verbraucht_nichts(self):
+        env = self.env(user=self.editor)
+        anderes = env['wb.voip.skript'].create({'name': 'Einwände'})
+        fassung = anderes.entwurf_id
+        ende = env['wb.voip.skript.schritt'].create({'fassung_id': fassung.id, 'name': 'Ende', 'ist_ende': True})
+        env['wb.voip.skript.frage'].create({'schritt_id': ende.id, 'key': 'wunsch', 'text': 'Wunsch'})
+        fassung.start_schritt_id = ende
+        fassung.action_veroeffentlichen()
+        eintrag = self._geholt(self.liste)
+        eintrag.sudo().vorbelegung = {'wunsch': 'abends'}
+        zustand = self.env['wb.voip.skript.lauf'].with_user(self.agent1).wb_voip_skript_starten(
+            fassung.id, False, eintrag.lead_id.id, False)
+        self.assertNotIn('vorschlag', zustand['schritt']['fragen'][0])
+        self.assertEqual(eintrag.sudo().vorbelegung, {'wunsch': 'abends'})
+        # Das Skript der Liste bekommt sie danach
+        fragen, _lauf = self._starten(eintrag)
+        self.assertEqual(fragen['wunsch']['vorschlag'], 'abends')
 
     def test_agent_mit_sperre_bekommt_vorschlaege_einmal(self):
         eintrag = self._geholt(self.liste)

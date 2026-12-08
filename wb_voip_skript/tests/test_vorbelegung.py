@@ -84,6 +84,14 @@ class TestVorbelegung(LaufCase):
         self.assertEqual(zustand['schritt']['id'], self.s5b.id)
         self.assertNotIn('vorschlag', zustand['schritt']['fragen'][0])
 
+    def test_ausgeblendete_frage_nicht_gespeichert(self):
+        with self._mit_vorbelegung({'raucher': 'nein', 'seit_wann': '2010'}):
+            lauf, _zustand = self._starten(self._anruf())
+        # Nicht raucher: Folgefrage ausgeblendet, ihr Vorschlag verfällt ohne Antwort
+        lauf.wb_voip_skript_weiter({'raucher': False}, False)
+        self.assertEqual({a.key for a in lauf.sudo().antwort_ids}, {'raucher'})
+        self.assertFalse(lauf.sudo().vorbelegung)
+
     def test_kein_vorschlag_fuer_beantwortete_frage(self):
         with self._mit_vorbelegung({'raucher': 'ja'}):
             lauf, _zustand = self._starten(self._anruf())

@@ -380,6 +380,7 @@ class TestWebhook(KampagneCase, HttpCase):
         self.assertEqual(lead.wb_voip_einwilligung_text, 'Neue Zustimmung')
 
     def test_webhook_skript_frage_vorbelegt(self):
+        self.liste.skript_id = self.env['wb.voip.skript'].create({'name': 'Webhook Skript'})
         self.env['wb.voip.kampagne.webhook_feld'].create({
             'liste_id': self.liste.id, 'eingangsfeld': 'nachricht', 'ziel': 'skript_frage', 'frage_key': 'wunsch'})
         self._senden({'telefon': '+49 170 3330101', 'name': 'Vorbelegt', 'nachricht': 'Rückruf abends'})

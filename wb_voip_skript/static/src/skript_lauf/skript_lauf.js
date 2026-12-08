@@ -225,11 +225,16 @@ export class SkriptLauf extends Component {
 
     /** Ob die Eingabe noch dem Vorschlag des Servers entspricht (Hinweis „Aus der Anfrage“). */
     ausVorschlag(frage) {
-        return (
-            frage.vorschlag !== undefined &&
-            frage.vorschlag !== null &&
-            JSON.stringify(this.state.werte[frage.key]) === JSON.stringify(frage.vorschlag)
-        );
+        const vorschlag = frage.vorschlag;
+        const wert = this.state.werte[frage.key];
+        if (vorschlag === undefined || vorschlag === null) {
+            return false;
+        }
+        if (Array.isArray(vorschlag)) {
+            // Mehrfachauswahl: gleiche Optionen in beliebiger Reihenfolge
+            return Array.isArray(wert) && wert.length === vorschlag.length && vorschlag.every((o) => wert.includes(o));
+        }
+        return wert === vorschlag;
     }
 
     istGewaehlt(key, option) {

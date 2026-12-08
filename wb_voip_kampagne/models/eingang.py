@@ -321,12 +321,15 @@ class WbVoipKampagneListe(models.Model):
         (``wb.voip.skript.lauf._wb_voip_vorbelegung`` when the agent starts the script).
         """
         self.ensure_one()
-        vorbelegung = self._webhook_vorbelegung(daten)
+        # Ohne Skript der Liste gibt es nichts vorzubelegen (Datensparsamkeit)
+        vorbelegung = self._webhook_vorbelegung(daten) if self.skript_id else {}
         if not vorbelegung:
             return
-        # sudo: Einträge pflegt der Server; der technische Benutzer liest sie nicht
+        # sudo: Einträge pflegt der Server; der technische Benutzer liest sie nicht. Nur Einträge, die noch
+        # angerufen werden (übergebene, erschöpfte und entfernte brauchen keine Vorschläge)
         for eintrag in self.env['wb.voip.kampagne.eintrag'].sudo().search(
-                [('liste_id', '=', self.id), ('lead_id', '=', lead.id), ('zustand', '!=', 'entfernt')]):
+                [('liste_id', '=', self.id), ('lead_id', '=', lead.id),
+                 ('zustand', 'in', ('offen', 'in_arbeit', 'wiedervorlage'))]):
             eintrag.vorbelegung = dict(eintrag.vorbelegung or {}, **vorbelegung)
 
     def _webhook_zusatz(self, daten):

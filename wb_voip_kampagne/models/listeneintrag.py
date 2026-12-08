@@ -52,8 +52,9 @@ class WbVoipKampagneEintrag(models.Model):
         'mail.activity', string='Callback activity', readonly=True, ondelete='set null')
     herkunft = fields.Selection(HERKUENFTE, string='Source', required=True, default='manuell')
     # Vorschläge für das Gesprächsskript aus dem Webhook ``{Frage-Key: Text}``. Nur der Server liest sie:
-    # beim ersten Skript-Start des Agenten, der den Eintrag hält, wandern sie in den Lauf und werden hier
-    # geleert; ebenso beim Entfernen und bei gewonnenem/verlorenem Vorgang (Datensparsamkeit)
+    # beim ersten Start des Listen-Skripts durch den Agenten, der den Eintrag hält, wandern sie in den Lauf
+    # und werden hier geleert; ebenso bei Übergabe an den Verkäufer, beim Entfernen und bei
+    # gewonnenem/verlorenem Vorgang (Datensparsamkeit). Gespeichert nur bei Listen mit Skript
     vorbelegung = fields.Json(string='Script suggestions', copy=False, groups='base.group_system')
     erstellt_am = fields.Datetime(string='Added on', default=fields.Datetime.now, readonly=True)
 

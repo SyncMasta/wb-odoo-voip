@@ -48,18 +48,19 @@ description directly.
 
 ## Suggest answers in the call script
 
-With the target **Script question** and the **Question key** of a question in the list's call script, an incoming field
-suggests that question's answer (e.g. `budget_eur` → `budget`). This only works with such a row, never automatically by
+If the list has a call script, an incoming field with the target **Script question** and the **Question key** of a
+question in that script suggests that question's answer (e.g. `budget_eur` → `budget`). This only works with such a row, never automatically by
 equal names. The value also stays under "Webhook details" as before.
 
-- When the agent who holds the lead starts the script, the value is shown as a suggestion in the question, marked
+- When the agent who holds the lead starts the list's script, the value is shown as a suggestion in the question, marked
   **From the request**. It is stored only when the agent clicks **Next**; before that the agent can change or clear it.
-- The value is converted per question type: yes/no (`ja`, `nein`, `yes`, `no`, `1`, `0`), number (`12`, `1,5`; `5.000`
+- The value is converted per question type: yes/no (`ja`, `j`, `x`, `wahr`, `yes`, `y`, `true`, `1` or `nein`, `n`, `falsch`, `no`, `false`, `0`), number (`12`, `1,5`; `5.000`
   is ambiguous and not taken over), date (`2027-07-04` or `4.7.2027`), choice by the option's text, multiple choice
-  separated by `,` or `;`. Anything that does not fit is dropped.
+  separated by `,`, `;`, `|` or a line break. A misspelt question key suggests nothing; check it against the script. Anything that does not fit is dropped.
 - Questions about special categories (Art. 9 GDPR) are never suggested.
-- The suggestions move into the run at the first script start and are then deleted from the entry; likewise when the entry
-  is removed from the list and when the opportunity is won or lost. A new submission of the same person replaces them
+- The suggestions move into the run at the first script start and are then deleted from the entry; likewise on handover to the
+  seller, when the entry is removed from the list and when the opportunity is won or lost. Suggestions not yet answered
+  stay in the running script until the run ends (at most 4 hours). A new submission of the same person replaces them
   per question.
 
 ## Send the consent
