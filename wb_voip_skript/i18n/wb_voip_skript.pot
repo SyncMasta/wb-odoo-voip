@@ -1739,3 +1739,15 @@ msgstr ""
 #: code:addons/wb_voip_skript/static/src/editor/editor.xml:0
 msgid "yes"
 msgstr ""
+
+#. module: wb_voip_skript
+#. odoo-javascript
+#: code:addons/wb_voip_skript/static/src/editor/editor.js:0
+msgid "Discard"
+msgstr ""
+
+#. module: wb_voip_skript
+#. odoo-javascript
+#: code:addons/wb_voip_skript/static/src/editor/editor.js:0
+msgid "The changes to this draft are not saved. Discard them?"
+msgstr ""

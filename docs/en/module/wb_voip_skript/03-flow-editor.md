@@ -48,7 +48,7 @@ Only drafts can be edited. The editor shows a published or old version as "Read 
 2. Enter the question text (field "Question", at most 500 characters).
 3. Check the key in the field next to it (tooltip "Key (a-z, 0-9, _)"). The editor suggests `frage_1`, `frage_2` and so
    on. Allowed are 1 to 40 characters a-z, 0-9 and _, starting with a letter. Each key may be used only once per
-   version. Conditions refer to this key.
+   version. Conditions refer to this key. If you change it, the editor updates the conditions of this version.
 4. Choose the type: **Text**, **Number**, **Date**, **Yes/No**, **Choice** or **Multiple choice**.
 5. For **Choice** and **Multiple choice**, enter the answer options, **one option per line**: 1 to 50 different
    options of at most 200 characters each.
@@ -123,4 +123,5 @@ To add a transition:
 2. If someone changed the draft in another window in the meantime, "The draft has been changed in the meantime.
    Please reload it." appears. Click **Reload (discards unsaved changes)** and apply your changes again.
 
-Important: the editor does not warn when you leave the page with unsaved changes. Save regularly.
+If you leave the editor with unsaved changes, it asks "Unsaved changes". **Discard** leaves the editor, **Cancel**
+stays. When you close or reload the browser tab, the browser warns you.

@@ -274,3 +274,111 @@ test("Konflikt beim Speichern: Meldung mit Neu laden", async () => {
     expect(".o_wb_voip_skript_editor_fehler").toHaveCount(0);
     expect(KASTEN).toHaveCount(2);
 });
+
+/** Daten mit zwei Fragen und Bedingungen auf „raucher“ an Schritt, Frage und Übergang. */
+function datenMitBedingungen() {
+    const geladen = daten();
+    const start = geladen.schritte[0];
+    start.fragen.push({
+        id: 12, key: "alter", text: "Alter?", typ: "zahl", optionen: null, pflicht: false,
+        sichtbar_wenn: { frage: "raucher", op: "gleich", wert: true }, besondere_kategorie: false,
+        ziel_modell: false, ziel_feld: false,
+    });
+    start.uebergaenge.push({
+        id: 21, ziel_id: 2, knopf_text: false, pflicht_ignorieren: false,
+        bedingung: { und: [{ frage: "raucher", op: "gleich", wert: true }, { frage: "alter", op: "groesser", wert: 30 }] },
+    });
+    geladen.schritte[1].sichtbar_wenn = { oder: [{ frage: "raucher", op: "nicht_leer" }] };
+    return geladen;
+}
+
+async function keyEingeben(nr, text) {
+    await click(`.o_wb_voip_skript_editor_frage_key:eq(${nr})`);
+    await edit(text);
+    await animationFrame();
+}
+
+test("Key umbenennen zieht die Bedingungen mit", async () => {
+    let gesendet = null;
+    onRpc(FASSUNG, "wb_voip_skript_editor_speichern", ({ args }) => {
+        gesendet = args[1];
+        return { ...datenMitBedingungen(), ids: {} };
+    });
+    await oeffnen(datenMitBedingungen());
+    await click(`${KASTEN}[data-id='1']`);
+    await animationFrame();
+    await keyEingeben(0, "raucht");
+    await click(".o_wb_voip_skript_editor_speichern");
+    await animationFrame();
+    const [start, b] = gesendet.schritte;
+    expect(start.fragen.map((f) => f.key)).toEqual(["raucht", "alter"]);
+    expect(start.fragen[1].sichtbar_wenn).toEqual({ frage: "raucht", op: "gleich", wert: true });
+    expect(start.uebergaenge[0].bedingung).toEqual({
+        und: [{ frage: "raucht", op: "gleich", wert: true }, { frage: "alter", op: "groesser", wert: 30 }],
+    });
+    expect(b.sichtbar_wenn).toEqual({ oder: [{ frage: "raucht", op: "nicht_leer" }] });
+    // Hilfsfeld des Editors geht nicht an den Server
+    expect("bedingungKey" in start.fragen[0]).toBe(false);
+});
+
+test("Key einer anderen Frage: Bedingungen verschmelzen nicht", async () => {
+    let gesendet = null;
+    onRpc(FASSUNG, "wb_voip_skript_editor_speichern", ({ args }) => {
+        gesendet = args[1];
+        return { ...datenMitBedingungen(), ids: {} };
+    });
+    await oeffnen(datenMitBedingungen());
+    await click(`${KASTEN}[data-id='1']`);
+    await animationFrame();
+    // Zwischenstand gleich dem Key von „alter“: Bedingungen bleiben getrennt
+    await keyEingeben(0, "alter");
+    await keyEingeben(0, "alter_raucher");
+    await click(".o_wb_voip_skript_editor_speichern");
+    await animationFrame();
+    const [start, b] = gesendet.schritte;
+    expect(start.fragen[1].sichtbar_wenn).toEqual({ frage: "alter_raucher", op: "gleich", wert: true });
+    expect(start.uebergaenge[0].bedingung).toEqual({
+        und: [{ frage: "alter_raucher", op: "gleich", wert: true }, { frage: "alter", op: "groesser", wert: 30 }],
+    });
+    expect(b.sichtbar_wenn).toEqual({ oder: [{ frage: "alter_raucher", op: "nicht_leer" }] });
+});
+
+test("Verlassen mit ungespeicherten Änderungen fragt nach", async () => {
+    await oeffnen();
+    // Ohne Änderung kein Dialog
+    await getService("action").doAction({ type: "ir.actions.client", tag: "wb_voip_skript.editor", params: { fassung_id: 3 } });
+    await waitFor(".o_wb_voip_skript_editor");
+    expect(".modal").toHaveCount(0);
+    expect.verifySteps(["laden [[3]]"]);
+    await click(".o_wb_voip_skript_editor_neu");
+    await animationFrame();
+    getService("action").doAction({ type: "ir.actions.client", tag: "wb_voip_skript.editor", params: { fassung_id: 3 } });
+    await waitFor(".modal");
+    expect(".modal-body").toHaveText(/not saved/);
+    // Abbrechen: Editor bleibt mit der Änderung
+    await click(".modal .btn-secondary");
+    await animationFrame();
+    expect(".modal").toHaveCount(0);
+    expect(KASTEN).toHaveCount(3);
+    expect.verifySteps([]);
+    // Verwerfen: neue Aktion lädt
+    getService("action").doAction({ type: "ir.actions.client", tag: "wb_voip_skript.editor", params: { fassung_id: 3 } });
+    await waitFor(".modal");
+    await click(".modal .btn-primary");
+    await animationFrame();
+    await waitFor(".o_wb_voip_skript_editor");
+    expect.verifySteps(["laden [[3]]"]);
+    expect(KASTEN).toHaveCount(2);
+});
+
+test("Schließen des Tabs mit ungespeicherten Änderungen warnt", async () => {
+    await oeffnen();
+    const sauber = new Event("beforeunload", { cancelable: true });
+    window.dispatchEvent(sauber);
+    expect(sauber.defaultPrevented).toBe(false);
+    await click(".o_wb_voip_skript_editor_neu");
+    await animationFrame();
+    const geaendert = new Event("beforeunload", { cancelable: true });
+    window.dispatchEvent(geaendert);
+    expect(geaendert.defaultPrevented).toBe(true);
+});

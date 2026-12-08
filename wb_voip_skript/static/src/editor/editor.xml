@@ -242,7 +242,7 @@
                 <div class="d-flex flex-wrap gap-1 mb-1">
                     <input class="o_wb_voip_skript_editor_frage_key form-control form-control-sm font-monospace w-auto"
                            maxlength="40" title="Key (a-z, 0-9, _)" t-att-value="frage.key" t-att-disabled="!bearbeitbar"
-                           t-on-input="(ev) => this.setzen(frage, 'key', ev.target.value)"/>
+                           t-on-input="(ev) => this.keySetzen(frage, ev.target.value)"/>
                     <select class="form-select form-select-sm w-auto" t-att-disabled="!bearbeitbar"
                             t-on-change="(ev) => this.typSetzen(frage, ev.target.value)">
                         <option t-foreach="typen" t-as="typ" t-key="typ[0]" t-att-value="typ[0]"

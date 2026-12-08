@@ -127,10 +127,8 @@ the remaining opportunity and so restarts their period.
 Known limits
 ------------
 
-* Renaming the key of a question in the flow editor does not update the conditions that use it; saving
-  then reports an unknown question until the conditions are adjusted. Stored answers keep the key and
-  question text of the version they were given in.
-* The flow editor does not warn when the page is left with unsaved changes.
+* Stored answers keep the key and question text of the version they were given in. Renaming a key in the
+  flow editor updates the conditions of the draft, not answers of earlier versions.
 * A run started without a call (e.g. from a form) is resumed while it is open: starting the same version
   again for the same opportunity and contact returns it. Once it has ended (end step, or the hourly cron four
   hours after its start), the next start creates a new run. With a call, the call has one run per version.

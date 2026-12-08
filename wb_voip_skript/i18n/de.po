@@ -1791,3 +1791,15 @@ msgstr "oder"
 #: code:addons/wb_voip_skript/static/src/editor/editor.xml:0
 msgid "yes"
 msgstr "ja"
+
+#. module: wb_voip_skript
+#. odoo-javascript
+#: code:addons/wb_voip_skript/static/src/editor/editor.js:0
+msgid "Discard"
+msgstr "Verwerfen"
+
+#. module: wb_voip_skript
+#. odoo-javascript
+#: code:addons/wb_voip_skript/static/src/editor/editor.js:0
+msgid "The changes to this draft are not saved. Discard them?"
+msgstr "Die Änderungen an diesem Entwurf sind nicht gespeichert. Verwerfen?"

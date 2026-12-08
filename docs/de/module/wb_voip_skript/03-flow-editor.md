@@ -49,7 +49,8 @@ Nur Entwürfe lassen sich bearbeiten. Eine veröffentlichte oder alte Fassung ze
 2. Geben Sie den Fragetext ein (Feld „Frage“, höchstens 500 Zeichen).
 3. Prüfen Sie den Schlüssel im Feld daneben (Tooltip „Schlüssel (a-z, 0-9, _)“). Der Editor schlägt `frage_1`,
    `frage_2` usw. vor. Erlaubt sind 1 bis 40 Zeichen aus a-z, 0-9 und _, beginnend mit einem Buchstaben. Jeder
-   Schlüssel darf je Fassung nur einmal vorkommen. Bedingungen verweisen auf diesen Schlüssel.
+   Schlüssel darf je Fassung nur einmal vorkommen. Bedingungen verweisen auf diesen Schlüssel. Ändern Sie ihn, ändert der
+   Editor die Bedingungen dieser Fassung mit.
 4. Wählen Sie den Typ: **Text**, **Zahl**, **Datum**, **Ja/Nein**, **Auswahl** oder **Mehrfachauswahl**.
 5. Bei **Auswahl** und **Mehrfachauswahl** tragen Sie die Antwortmöglichkeiten ein, **eine Option je Zeile**: 1 bis 50
    verschiedene Optionen mit je höchstens 200 Zeichen.
@@ -125,5 +126,5 @@ So legen Sie einen Übergang an:
    geändert, bitte neu laden.“ Klicken Sie auf **Neu laden (verwirft ungespeicherte Änderungen)** und übernehmen Sie Ihre
    Änderungen danach erneut.
 
-Wichtig: Der Editor warnt nicht, wenn Sie die Seite mit ungespeicherten Änderungen verlassen. Speichern Sie
-regelmäßig.
+Verlassen Sie den Editor mit ungespeicherten Änderungen, fragt er „Ungespeicherte Änderungen“. **Verwerfen** verlässt
+den Editor, **Abbrechen** bleibt. Beim Schließen oder Neuladen des Browser-Tabs warnt der Browser.
