@@ -11,14 +11,24 @@ sidebar_position: 3
 „Gespräch aufnehmen (mit Einwilligung)“ im Softphone öffnet den Einwilligungsdialog: Ansage vorlesen oder abspielen, dann
 „Gesprächspartner stimmt zu“ oder „Gesprächspartner lehnt ab“ (mit „Bei Ablehnung: dauerhaft für diesen Kontakt
 merken“).
-Bei schriftlicher Einwilligung genügt „Ansage erfolgt – Aufnahme starten“. Jede Zustimmung und Ablehnung wird als
+
+![Dialog „Gespräch aufnehmen“ mit Ansagetext und den Knöpfen für Zustimmung und Ablehnung](img/wb_voip_transkript-einwilligung.png)
+
+Bei schriftlicher Einwilligung genügt „Ansage erfolgt – Aufnahme starten“. Jede Zustimmung wird als
 **Einwilligungsnachweis** gespeichert (Zeit, Benutzer, Ansage-Fassung mit Prüfsumme des Textes, Rufnummer nur als Hash).
+Eine Ablehnung legt keinen Nachweis an, weil nichts aufgenommen wird; mit „dauerhaft merken“ steht der Kontakt danach
+auf „Abgelehnt“.
+
+![Liste der Einwilligungsnachweise](img/wb_voip_transkript-nachweise.png)
 
 - Aufgenommen wird nur im Telefon-Tab und nur bei genau einem verbundenen Gespräch; vor Konferenz oder Übergabe stoppt
   die Aufnahme. Halten pausiert sie.
 - **Widerruf im Gespräch** („Einwilligung widerrufen: Aufnahme stoppen und löschen“) löscht diese Aufnahme, auch beim
   Anbieter, wenn er Löschen unterstützt. Er setzt den Kontakt **nicht** auf „Abgelehnt“: Ein Widerruf dieser Aufnahme ist
   keine dauerhafte Ablehnung. Dauerhaft wirkt nur der Haken im Dialog oder das Feld am Kontakt.
+
+  ![Softphone während einer Aufnahme mit rotem Punkt, Stopp und Widerrufen](img/wb_voip_transkript-aufnahme.png)
+
 - **Widerruf nach dem Stopp.** Nach „Stopp“ zeigt die Anrufansicht „Aufnahme beendet“ mit „Widerrufen“, und das
   Anrufprotokoll zeigt „Einwilligung widerrufen“, bis das Ergebnis übernommen ist (Zustand „angewendet“). Bis dahin löscht
   der Widerruf Ton und Ergebnis, auch beim Anbieter. Danach löscht nur noch ein Transkript-Manager.
@@ -48,3 +58,5 @@ nur das eigene Mikrofon. Das Ergebnis erscheint zur Prüfung und wird erst mit �
 übernommen. „**Diktat verwerfen**“ (Diktierender oder Manager) löscht Ton, Transkript, Zusammenfassung und Vorschläge,
 auch ohne Lizenz. Nie bestätigte Diktate löscht der Aufbewahrungslauf nach der Transkript-Frist. Die **Firma eines
 Diktats** ist die Firma, in der der Benutzer beim Start arbeitet (aktive Firma); deren Anbieter und Fristen gelten.
+
+![KI-Diktat im Anrufprotokoll mit Vorschau und Knopf zum Übernehmen](img/wb_voip_transkript-diktat.png)

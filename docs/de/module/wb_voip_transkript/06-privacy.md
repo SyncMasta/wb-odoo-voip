@@ -11,6 +11,9 @@ sidebar_position: 6
 - **Auskunft (Art. 15 DSGVO):** am Kontakt (nur Transkript-Manager) „Transkripte exportieren“: ZIP mit
   `transkripte.csv`, `einwilligungen.csv` und den Transkript-Dateien, beim Herunterladen im Speicher erzeugt und nicht
   abgelegt. Der Smart-Button „Gesprächstranskripte“ zeigt die Aufträge des Kontakts.
+
+  ![Transkript-Aufträge eines Kontakts](img/wb_voip_transkript-auftraege.png)
+
 - **Löschung (Art. 17 DSGVO):** „Gesprächsaufzeichnungen löschen“ am Kontakt löscht Transkripte, Zusammenfassungen,
   Ergebnisblöcke im Protokoll, Notizen, Ton und die aus Vorschlägen angelegten Aktivitäten (offene und erledigte), beim
   Anbieter automatisch oder per Aufgabe (siehe Sally unter [Anbieter](04-providers.md)). Laufende Aufnahmen werden widerrufen. Geht ohne Lizenz.

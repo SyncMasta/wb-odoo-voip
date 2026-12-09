@@ -9,12 +9,20 @@ sidebar_position: 3
 # Recording during the call and AI dictation
 
 "Record call (with consent)" opens the consent dialog: read out or play the announcement, then "Other party agrees" or
-"Other party refuses" ("On refusal: remember permanently for this contact"). Every answer becomes a **consent record**
-(time, user, announcement version with a hash of the text, phone number as hash only). Recording runs only in the phone
+"Other party refuses" ("On refusal: remember permanently for this contact"). Every consent becomes a **consent record**
+(time, user, announcement version with a hash of the text, phone number as hash only). A refusal creates no record,
+because nothing is recorded; with "remember permanently" the contact is set to "Refused". Recording runs only in the phone
 tab with exactly one connected call; it stops before a conference or transfer and pauses on hold.
+
+![Record call dialog with the announcement and the buttons for consent and refusal](img/wb_voip_transkript-einwilligung.png)
+
+![List of consent records](img/wb_voip_transkript-nachweise.png)
 
 - **Revoking during the call** deletes this recording (also at the provider where possible) but does **not** set the
   contact to "Refused": revoking one recording is no permanent refusal.
+
+  ![Softphone during a recording with red dot, Stop and Revoke](img/wb_voip_transkript-aufnahme.png)
+
 - **Revoking after the stop.** After "Stop" the call view shows "Recording stopped" with "Revoke", and the call log
   shows "Revoke consent", until the result is applied (state "applied"). Until then revoking deletes audio and result,
   also at the provider. Afterwards only a transcript manager deletes.
@@ -41,3 +49,5 @@ tab with exactly one connected call; it stops before a conference or transfer an
 "Apply dictation to call log". "**Discard dictation**" (owner or manager, no licence needed) deletes audio, transcript,
 summary and suggestions; unconfirmed dictations are deleted after the transcript retention period. The **company of a
 dictation** is the user's active company when starting it.
+
+![AI dictation in the call log with preview and apply button](img/wb_voip_transkript-diktat.png)

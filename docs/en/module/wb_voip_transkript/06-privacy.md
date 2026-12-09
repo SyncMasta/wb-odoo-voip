@@ -10,6 +10,9 @@ sidebar_position: 6
 
 - **Access (Art. 15 GDPR):** "Export transcripts" at the contact (managers): ZIP with `transkripte.csv`,
   `einwilligungen.csv` and the transcript files, built in memory, never stored.
+
+  ![Transcript jobs of a contact](img/wb_voip_transkript-auftraege.png)
+
 - **Erasure (Art. 17 GDPR):** "Delete call recordings" at the contact deletes transcripts, summaries, result blocks, notes,
   audio and the activities created from suggestions (open and done), at the provider automatically or by to-do; running
   recordings are revoked; works without licence.

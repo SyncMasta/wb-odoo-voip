@@ -15,6 +15,8 @@ Handy). Das Modul braucht die Lizenzprodukte `VOIP` und `VTRS` und ist nicht aut
 `wb_voip_transkript_crm` installiert sich mit `wb_voip_crm` selbst: Smart-Button „Gesprächstranskripte“ am Vorgang,
 Aufgaben aus dem Gespräch am Vorgang.
 
+![Anrufprotokoll mit KI-Zusammenfassung und Aufgabenvorschlägen](img/wb_voip_transkript-ergebnis.png)
+
 > **Keine Rechtsberatung.** Die folgenden Hinweise beschreiben, was das Modul technisch tut und welche Angaben es
 > verlangt. Ob und wie Sie Gespräche aufzeichnen dürfen (§ 201 StGB, DSGVO, BDSG, BetrVG), klären Sie mit Ihrem
 > Datenschutzbeauftragten und gegebenenfalls einem Anwalt. Vorlagen für Datenschutz-Folgenabschätzung,
