@@ -58,8 +58,9 @@
                 </header>
                 <field name="name"/>
                 <field name="login"/>
-                <field name="wb_voip_transkript_einweisung_am"/>
-                <field name="wb_voip_transkript_freigabe"/>
+                <!-- Feste Breite: sonst kürzt die Liste die langen deutschen Spaltenköpfe -->
+                <field name="wb_voip_transkript_einweisung_am" width="150px"/>
+                <field name="wb_voip_transkript_freigabe" width="240px"/>
                 <field name="company_id" groups="base.group_multi_company"/>
             </list>
         </field>

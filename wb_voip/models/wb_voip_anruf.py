@@ -263,6 +263,21 @@ class WbVoipAnruf(models.Model):
         'unique(user_id, sip_call_id)',
         'This SIP call ID already exists for the user.')
 
+    @api.depends('richtung', 'nummer', 'beginn')
+    @api.depends_context('lang', 'tz')
+    def _compute_display_name(self):
+        # Ohne Namensfeld zeigt Odoo „wb.voip.anruf,<id>“ in Many2one-Feldern (Protokoll,
+        # Transkript-Aufträge). Bewusst ohne Kontaktnamen: der Kontakt muss für den Leser des
+        # Anrufs nicht lesbar sein.
+        richtungen = dict(self._fields['richtung']._description_selection(self.env))
+        for anruf in self:
+            teile = (
+                richtungen.get(anruf.richtung),
+                anruf.nummer,
+                anruf.beginn and format_datetime(self.env, anruf.beginn, dt_format='short'),
+            )
+            anruf.display_name = ' · '.join(teil for teil in teile if teil) or False
+
     # --- Schutz der Serverfelder ---
 
     @api.model

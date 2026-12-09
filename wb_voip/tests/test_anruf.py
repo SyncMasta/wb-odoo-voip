@@ -171,6 +171,18 @@ class TestAnruf(WbVoipCase):
         with self.assertRaises(UserError):
             anruf.write({'res_model': 'res.partner'})
 
+    def test_anzeigename_richtung_nummer_zeit(self):
+        # Ohne Namensfeld zeigte Odoo „wb.voip.anruf,333“ in Many2one-Feldern (z. B. am Protokoll)
+        self.user_a.tz = 'Europe/Berlin'
+        with freeze_time('2026-11-24 10:00:00'):
+            daten = self._beginnen()
+        anruf = self.env['wb.voip.anruf'].with_user(self.user_a).browse(daten['id'])
+        name = anruf.with_context(lang='en_US').display_name
+        self.assertNotIn('wb.voip.anruf', name)
+        self.assertIn('Incoming', name)
+        self.assertIn('+49 170 1234567', name)
+        self.assertIn('11:00', name)  # Ortszeit des Benutzers, nicht UTC
+
 
 @tagged('wb_voip', 'post_install', '-at_install')
 class TestAnrufMenge(WbVoipCase):
@@ -244,3 +256,4 @@ class TestAnrufMenge(WbVoipCase):
         kontakt = self.env['res.partner'].create({'name': 'Zahl Kontakt', 'phone': '+49 30 23125 109'})
         daten = Anruf.wb_voip_beginnen('ausgehend', '030 23125 109', 'sip-zahl', False, False)
         self.assertEqual(Anruf.browse(daten['id']).sudo().partner_id, kontakt)
+
