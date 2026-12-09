@@ -154,6 +154,62 @@ export function dongleSammlungen() {
     ];
 }
 
+/**
+ * Jabra-artiges Headset mit USB-Dongle (Aufbau nach Jabra Link 380, Selbsttest vom 07.12.2026) in einem
+ * HIDDevice-Objekt: Consumer-Report 1, Hersteller-Report 155 (2 Byte), Telephony-Report 2 (Hook absolut,
+ * Phone Mute, Flash, Redial; 1 Byte) und Ausgabe-Report 2 mit Off-Hook, Ring, Mute, Hold und Microphone.
+ */
+export function jabraSammlungen() {
+    return [
+        {
+            usagePage: 0x0c,
+            usage: 0x01,
+            type: 1,
+            children: [],
+            inputReports: [{ reportId: 1, items: [FELD([0xe9, 0xea].map((u) => EXT(0x0c, u))), FUELLUNG(6)] }],
+            outputReports: [],
+            featureReports: [],
+        },
+        {
+            usagePage: 0xff30,
+            usage: 0x01,
+            type: 1,
+            children: [],
+            inputReports: [{ reportId: 155, items: [FELD([EXT(0xff30, 0x20)], { reportSize: 16 })] }],
+            outputReports: [],
+            featureReports: [],
+        },
+        {
+            usagePage: 0x0b,
+            usage: 0x05,
+            type: 1,
+            children: [],
+            inputReports: [
+                {
+                    reportId: 2,
+                    items: [
+                        FELD([EXT(0x0b, 0x20)]),
+                        FELD([EXT(0x0b, 0x2f)], { isAbsolute: false }),
+                        FELD([EXT(0x0b, 0x21)], { isAbsolute: false }),
+                        FELD([EXT(0x0b, 0x24)], { isAbsolute: false }),
+                        FUELLUNG(4),
+                    ],
+                },
+            ],
+            outputReports: [
+                {
+                    reportId: 2,
+                    items: [
+                        FELD([EXT(0x08, 0x17), EXT(0x08, 0x18), EXT(0x08, 0x09), EXT(0x08, 0x20), EXT(0x08, 0x21)]),
+                        FUELLUNG(3),
+                    ],
+                },
+            ],
+            featureReports: [],
+        },
+    ];
+}
+
 /** Ein Headset, das Chrome in zwei HIDDevice-Objekte teilt: Tasten (Telephony) und LEDs. */
 export function geteiltesHeadset(werte = {}) {
     return [

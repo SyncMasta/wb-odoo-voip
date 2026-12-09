@@ -2,6 +2,16 @@ import { afterEach, beforeEach, describe, expect, test } from "@odoo/hoot";
 import { translatedTerms, translationLoaded } from "@web/core/l10n/translation";
 
 import { HeadsetDienst, ECHO_MS, HAELT_MS, MOMENT_MS } from "@wb_voip_headset/headset_dienst";
+import { TelefonBefehle } from "@wb_voip/dienste/telefon_befehle";
+import { TelefonDienst } from "@wb_voip/dienste/telefon_dienst";
+import {
+    FakeAgentFabrik,
+    FakeKanalNetz,
+    FakeKlaenge,
+    FakeOrm,
+    FakeSperren,
+    FakeUhr,
+} from "@wb_voip/../tests/sip_fake";
 import { EXT } from "./headset_fake";
 import { PROFILE, ausgabeBauen, eingabeLesen, profilFuer } from "@wb_voip_headset/hid_profile";
 
@@ -13,6 +23,7 @@ import {
     befehleAttrappe,
     dongleSammlungen,
     geteiltesHeadset,
+    jabraSammlungen,
     ruhe,
     telefonAttrappe,
     telefonieSammlungen,
@@ -945,4 +956,75 @@ test("Ohne Off-Hook-LED: der Selbsttest nennt die Grenze beim Verbinden", async 
     expect(texte(mit).some((t) => t.startsWith("No off-hook LED"))).toBe(false);
     w.dienst.stop();
     mit.dienst.stop();
+});
+
+// --- Zusammenspiel mit dem echten Telefon-Dienst ----------------------------------------
+
+/** Echter Telefon-Dienst und echte Befehls-Schnittstelle (SIP, Sperren, ORM als Attrappen). */
+function echteWelt(geraet) {
+    const u = new FakeUhr();
+    const fabrik = new FakeAgentFabrik(u);
+    const telefon = new TelefonDienst({
+        orm: new FakeOrm(),
+        sperren: new FakeSperren(),
+        kanal: new FakeKanalNetz().kanal(),
+        uhr: u,
+        tabId: "tab-1",
+        agentFabrik: fabrik.fabrik,
+        klaenge: new FakeKlaenge(),
+    });
+    const softphone = { state: {}, umschalten() {}, uebergabeOeffnen() {} };
+    const befehle = new TelefonBefehle({ telefon, softphone, favoriten: {} });
+    const hid = new FakeHid({ erlaubt: [geraet], angeboten: [geraet] });
+    const dienst = new HeadsetDienst({
+        hid,
+        befehle,
+        telefon,
+        notification: { add() {} },
+        jetzt: () => u.jetzt(),
+    });
+    return { uhr: u, fabrik, telefon, befehle, dienst, geraet };
+}
+
+test("Jabra-Dongle am echten Telefon-Dienst: ausgehender Anruf schaltet die Off-Hook-LED, Auflegen am Headset legt auf", async () => {
+    const geraet = new FakeGeraet({
+        vendorId: 0x0b0e,
+        productId: 0x24c8,
+        productName: "Jabra Link 380",
+        collections: jabraSammlungen(),
+    });
+    const w = echteWelt(geraet);
+    // Reihenfolge wie beim Laden der Seite: Telefon startet, dann Befehle und Headset
+    w.telefon.start();
+    w.dienst.start();
+    await w.uhr.vorspulen(0);
+    await ruhe();
+    expect(w.telefon.state.halter).toBe(true);
+    expect(w.dienst.state.verbunden).toBe(true);
+    expect(geraet.gesendet.at(-1)).toEqual([2, [0]]);
+    // ausgehender Anruf: Leitung belegt, Off-Hook-LED an
+    expect(await w.telefon.waehlen("+49 30 23125 300")).toBe(true);
+    await w.uhr.vorspulen(0);
+    await ruhe();
+    expect(w.befehle.zustand.belegt).toBe(true);
+    expect(geraet.gesendet.at(-1)).toEqual([2, [0b00001]]);
+    expect(texte(w)[0]).toBe("LEDs: ring off, off-hook on, mute off");
+    // Gegenstelle nimmt an: Leitung bleibt belegt
+    const sitzung = w.fabrik.agenten[0].invites.at(-1);
+    sitzung.gegenstelleNimmtAn();
+    await w.uhr.vorspulen(0);
+    await ruhe();
+    expect(w.telefon.state.anruf.zustand).toBe("laeuft");
+    expect(geraet.gesendet.at(-1)).toEqual([2, [0b00001]]);
+    // Jabra bestätigt das Abheben, dann legt der Benutzer am Headset auf
+    w.uhr.t += ECHO_MS + 1;
+    geraet.druecken(2, [0b0001]);
+    geraet.druecken(2, [0b0000]);
+    await w.uhr.vorspulen(0);
+    await ruhe();
+    expect(sitzung.hat("bye")).toHaveLength(1);
+    expect(w.telefon.state.anruf).toBe(null);
+    expect(geraet.gesendet.at(-1)).toEqual([2, [0]]);
+    w.dienst.stop();
+    w.telefon.stop();
 });
