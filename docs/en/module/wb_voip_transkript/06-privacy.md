@@ -20,3 +20,6 @@ sidebar_position: 6
   record is deleted.
 - **Works council:** recording employees' calls requires co-determination (§ 87 (1) no. 6 BetrVG); without works agreement
   or "No works council" no recording starts.
+- **Employees:** the transcript in the call log names the speakers, including your employee ("Max Mustermann: …").
+  Transcripts therefore contain employee data. Add this processing to your privacy notice for
+  employees (Art. 13 GDPR).

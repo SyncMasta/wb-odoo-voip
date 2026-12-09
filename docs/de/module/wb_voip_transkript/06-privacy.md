@@ -22,3 +22,6 @@ sidebar_position: 6
   Datenschutzhinweise ein.
 - **Betriebsrat:** Aufnahme und Auswertung von Gesprächen der Beschäftigten sind mitbestimmungspflichtig (§ 87 Abs. 1
   Nr. 6 BetrVG). Ohne Betriebsvereinbarung oder die Angabe „kein Betriebsrat“ startet keine Aufnahme.
+- **Beschäftigte:** Das Transkript im Protokoll nennt die Sprecher mit Namen, also auch Ihren Mitarbeiter („Max
+  Mustermann: …“). Transkripte enthalten damit Beschäftigtendaten. Nehmen Sie die
+  Verarbeitung in die Datenschutzhinweise für Beschäftigte (Art. 13 DSGVO) auf.
